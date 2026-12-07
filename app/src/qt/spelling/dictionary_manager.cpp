@@ -30,6 +30,7 @@
 
 #include <QDir>
 #include <QFile>
+#include <QRegularExpression>
 #include <QTextStream>
 
 #include <algorithm>
@@ -124,7 +125,7 @@ QString DictionaryManager::availableDictionary(const QString& language) const
 {
 	QStringList languages = availableDictionaries();
 	if (!languages.isEmpty() && !languages.contains(language)) {
-		int close = languages.indexOf(QRegExp(language.left(2) + ".*"));
+		int close = languages.indexOf(QRegularExpression(language.left(2) + ".*"));
 		return (close != -1) ? languages.at(close) : (languages.contains("en_US") ? "en_US" : languages.first());
 	} else {
 		return language;
@@ -278,7 +279,10 @@ void DictionaryManager::setPersonal(const QStringList& words)
     );
 	if (file.open(QIODevice::WriteOnly | QIODevice::Text)) {
 		QTextStream stream(&file);
+#if QT_VERSION < QT_VERSION_CHECK(6, 0, 0)
+		// Qt 6 uses UTF-8 by default
 		stream.setCodec("UTF-8");
+#endif
 		foreach (const QString& word, m_personal) {
 			stream << word << "\n";
 		}
@@ -307,7 +311,10 @@ DictionaryManager::DictionaryManager()
     );
     if (file.open(QIODevice::ReadOnly | QIODevice::Text)) {
 		QTextStream stream(&file);
+#if QT_VERSION < QT_VERSION_CHECK(6, 0, 0)
+		// Qt 6 uses UTF-8 by default
 		stream.setCodec("UTF-8");
+#endif
 		while (!stream.atEnd()) {
 			m_personal.append(stream.readLine());
 		}

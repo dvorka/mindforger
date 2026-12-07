@@ -70,7 +70,7 @@ RunToolDialog::RunToolDialog(QWidget* parent)
 
     // signals
     QObject::connect(
-        toolCombo, SIGNAL(currentIndexChanged(QString)),
+        toolCombo, SIGNAL(currentTextChanged(QString)),
         this, SLOT(handleChangeToolCombo(QString))
     );
 

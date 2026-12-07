@@ -138,7 +138,7 @@ OrganizerNewDialog::OrganizerNewDialog(Ontology& ontology, QWidget* parent)
         this, SLOT(handleFindOutlineChoice())
     );
     QObject::connect(
-        typeCombo, SIGNAL(currentIndexChanged(QString)),
+        typeCombo, SIGNAL(currentTextChanged(QString)),
         this, SLOT(handleChangeTypeCombo(QString))
     );
 

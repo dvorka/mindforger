@@ -23,6 +23,9 @@ message("Qt version: $$QT_VERSION")
 
 QT += widgets
 
+# Qt 6: QRegExp, QStringRef and QTextCodec live in Qt 5 compatibility module
+greaterThan(QT_MAJOR_VERSION, 5): QT += core5compat
+
 win32 {
   QT += network
 }
@@ -79,7 +82,8 @@ mfwebkit {
 } else {
     message("HTML rendering: Qt WebEngine (modern Chromium)")
     DEFINES += MF_QT_WEB_ENGINE
-    QT += webengine
+    # Qt 6: webengine module was merged to webenginecore (dependency of webenginewidgets)
+    lessThan(QT_MAJOR_VERSION, 6): QT += webengine
     QT += webenginewidgets
 }
 
@@ -212,7 +216,12 @@ win32{
     } else:!mfnocxx {
       QMAKE_CXX = ccache g++
     }
-    CONFIG += c++14
+    # Qt 6 requires C++17
+    greaterThan(QT_MAJOR_VERSION, 5) {
+      CONFIG += c++17
+    } else {
+      CONFIG += c++14
+    }
     QMAKE_CXXFLAGS += -pedantic
 }
 

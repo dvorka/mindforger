@@ -80,7 +80,12 @@ win32{
     }
 
     # -O3 ... can be specified by this variable (overrides -O1 -O2)
-    CONFIG += c++14
+    # Qt 6 requires C++17
+    greaterThan(QT_MAJOR_VERSION, 5) {
+      CONFIG += c++17
+    } else {
+      CONFIG += c++14
+    }
     QMAKE_CXXFLAGS += -pedantic
 }
 

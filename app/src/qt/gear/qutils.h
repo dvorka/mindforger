@@ -36,6 +36,9 @@ QString stringFormatIntAsUs(int i);
 // string
 bool stringMatchByKeywords(const QString& keywords, const QString& s, bool caseSensitive=true);
 
+// spell check
+QTextCharFormat::UnderlineStyle spellCheckUnderlineStyle();
+
 // data and time
 void timetToQDate(const time_t t, QDate& qdate);
 void qdateToTm(const QDate& qdate, struct tm& t);

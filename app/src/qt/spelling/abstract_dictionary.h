@@ -20,9 +20,10 @@
 #ifndef ABSTRACT_DICTIONARY_H
 #define ABSTRACT_DICTIONARY_H
 
-class QString;
-class QStringList;
-class QStringRef;
+// includes instead of forward declarations: QStringList is type alias in Qt 6
+#include <QString>
+#include <QStringList>
+#include <QStringRef>
 
 class AbstractDictionary
 {

@@ -118,7 +118,12 @@ win32{
     } else:!mfnocxx {
       QMAKE_CXX = ccache g++
     }
-    CONFIG += c++14
+    # Qt 6 requires C++17
+    greaterThan(QT_MAJOR_VERSION, 5) {
+      CONFIG += c++17
+    } else {
+      CONFIG += c++14
+    }
     QMAKE_CXXFLAGS += -pedantic
     # ensure valgrind line numbers
     mfunits {

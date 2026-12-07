@@ -30,6 +30,17 @@ void initRandomizer()
 // else new versions of Qt have QRandomGenerator already seeded
 }
 
+QTextCharFormat::UnderlineStyle spellCheckUnderlineStyle()
+{
+#if QT_VERSION >= QT_VERSION_CHECK(6, 0, 0)
+    // Qt 6 removed the style hint - platform specific style is resolved by Qt
+    return QTextCharFormat::SpellCheckUnderline;
+#else
+    return static_cast<QTextCharFormat::UnderlineStyle>(
+        QApplication::style()->styleHint(QStyle::SH_SpellCheckUnderlineStyle));
+#endif
+}
+
 QString stringFormatIntAsUs(int i)
 {
     return QString::fromStdString(stringIntFormat(std::to_string(i)));

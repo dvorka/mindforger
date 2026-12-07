@@ -22,8 +22,9 @@
 
 class AbstractDictionary;
 
-class QString;
-class QStringList;
+// includes instead of forward declarations: QStringList is type alias in Qt 6
+#include <QString>
+#include <QStringList>
 
 class AbstractDictionaryProvider
 {

@@ -363,13 +363,7 @@ void NoteEditHighlighter::spellCheck(const QString& text)
             if(isTypingPaused || (cursorPosInBlock != (startIndex + length))) {
                 QTextCharFormat spellingErrorFormat = q->format(startIndex);
                 spellingErrorFormat.setUnderlineColor(lookAndFeels.getEditorError());
-                spellingErrorFormat.setUnderlineStyle (
-                    static_cast<QTextCharFormat::UnderlineStyle>(
-                        QApplication::style()->styleHint(
-                            QStyle::SH_SpellCheckUnderlineStyle
-                        )
-                    )
-                );
+                spellingErrorFormat.setUnderlineStyle(spellCheckUnderlineStyle());
 
                 q->setFormat(startIndex, length, spellingErrorFormat);
             }

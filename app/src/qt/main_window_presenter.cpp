@@ -2270,10 +2270,20 @@ void MainWindowPresenter::slotRunWingmanFromDialog(bool showDialog)
         this->wingmanDialog->resetProgress(0);
         this->wingmanDialog->setProgressVisible(true);
 
+#if QT_VERSION >= QT_VERSION_CHECK(6, 0, 0)
+        // Qt 6: arguments are passed as rvalues, therefore method with reference
+        // parameter is invoked using lambda (command is copied as in Qt 5)
+        Mind* wingmanMind = this->mind;
+        QFuture<CommandWingmanChat> future = QtConcurrent::run(
+            [wingmanMind, commandWingmanChat]() mutable {
+                return wingmanMind->wingmanChat(commandWingmanChat);
+            });
+#else
         QFuture<CommandWingmanChat> future = QtConcurrent::run(
             this->mind,
             &Mind::wingmanChat,
             commandWingmanChat);
+#endif
 
         // wait for the future to finish
         QFutureWatcher<void> futureWatcher{};
@@ -2630,14 +2640,14 @@ void MainWindowPresenter::doActionOutlineForget()
         };
         QPushButton* yes = msgBox.addButton("&Yes", QMessageBox::YesRole);
 #ifdef __APPLE__
-        yes->setShortcut(QKeySequence(Qt::CTRL+Qt::Key_Y));
+        yes->setShortcut(QKeySequence(Qt::CTRL | Qt::Key_Y));
         yes->setToolTip("⌘Y");
 
         QPushButton* no =
 #endif
         msgBox.addButton("&No", QMessageBox::NoRole);
 #ifdef __APPLE__
-        no->setShortcut(QKeySequence(Qt::CTRL+Qt::Key_N));
+        no->setShortcut(QKeySequence(Qt::CTRL | Qt::Key_N));
         no->setToolTip("⌘N");
 #endif
         msgBox.exec();
@@ -3036,14 +3046,14 @@ void MainWindowPresenter::doActionNoteForget()
             };
             QPushButton* yes = msgBox.addButton("&Yes", QMessageBox::YesRole);
 #ifdef __APPLE__
-            yes->setShortcut(QKeySequence(Qt::CTRL+Qt::Key_Y));
+            yes->setShortcut(QKeySequence(Qt::CTRL | Qt::Key_Y));
             yes->setToolTip("⌘Y");
 
             QPushButton* no =
 #endif
             msgBox.addButton("&No", QMessageBox::NoRole);
 #ifdef __APPLE__
-            no->setShortcut(QKeySequence(Qt::CTRL+Qt::Key_N));
+            no->setShortcut(QKeySequence(Qt::CTRL | Qt::Key_N));
             no->setToolTip("⌘N");
 #endif
             msgBox.exec();
@@ -3771,14 +3781,14 @@ void MainWindowPresenter::handleRmLibrary()
     };
     QPushButton* yes = msgBox.addButton("&Yes", QMessageBox::YesRole);
 #ifdef __APPLE__
-    yes->setShortcut(QKeySequence(Qt::CTRL+Qt::Key_Y));
+    yes->setShortcut(QKeySequence(Qt::CTRL | Qt::Key_Y));
     yes->setToolTip("⌘Y");
 
     QPushButton* no =
 #endif
     msgBox.addButton("&No", QMessageBox::NoRole);
 #ifdef __APPLE__
-    no->setShortcut(QKeySequence(Qt::CTRL+Qt::Key_N));
+    no->setShortcut(QKeySequence(Qt::CTRL | Qt::Key_N));
     no->setToolTip("⌘N");
 #endif
     msgBox.exec();

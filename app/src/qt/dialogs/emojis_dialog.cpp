@@ -78,10 +78,10 @@ EmojisDialog::EmojisDialog(QWidget* parent)
 
     for(int digit=1; digit<=SHORTCUTS; digit++) {
         new QShortcut(
-            QKeySequence(Qt::CTRL+Qt::Key_0+digit),
+            QKeySequence(Qt::CTRL | Qt::Key_0+digit),
             this, SLOT(slotShortcutActivated()));
         new QShortcut(
-            QKeySequence(Qt::ALT+Qt::Key_0+digit),
+            QKeySequence(Qt::ALT | Qt::Key_0+digit),
             this, SLOT(slotShortcutActivated()));
     }
 

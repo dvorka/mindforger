@@ -20,8 +20,10 @@
 #define M8R_NOTE_EDIT_HIGHLIGHTER_H
 
 #include <QtWidgets>
+#include <QRegExp>
 
 #include "look_n_feel.h"
+#include "gear/qutils.h"
 #include "spelling/dictionary_ref.h"
 #include "spelling/dictionary_manager.h"
 
