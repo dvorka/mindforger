@@ -2032,7 +2032,7 @@ Choose new library source:</source>
     <message>
         <location filename="../../../src/qt/main_menu_view.cpp" line="267"/>
         <source>Recall Note by &amp;Metadata</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Find Note by &amp;Metadata</translation>
     </message>
     <message>
         <location filename="../../../src/qt/main_menu_view.cpp" line="269"/>
