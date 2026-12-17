@@ -91,6 +91,7 @@
         <file alias="download.svg">resources/menu-icons/light_download.svg</file>
         <file alias="stencil.svg">resources/menu-icons/light_addduplicateframe.svg</file>
         <file alias="refactor.svg">resources/menu-icons/light_preset-switcher.svg</file>
+        <file alias="move-under.svg">resources/menu-icons/light_preset-switcher-down.svg</file>
         <file alias="off.svg">resources/menu-icons/light_onionOff.svg</file>
         <file alias="on.svg">resources/menu-icons/light_onionOn.svg</file>
         <file alias="limbo.svg">resources/menu-icons/light_process-stop.svg</file>

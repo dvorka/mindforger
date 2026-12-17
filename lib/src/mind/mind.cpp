@@ -1439,6 +1439,13 @@ void Mind::noteDown(Note* note, Outline::Patch* patch)
     }
 }
 
+void Mind::noteMoveUnder(Note* note, Note* parent, Outline::Patch* patch)
+{
+    if(note) {
+        note->getOutline()->moveNoteUnder(note, parent, patch);
+    }
+}
+
 void Mind::noteFirst(Note* note, Outline::Patch* patch)
 {
     if(note) {

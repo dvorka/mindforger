@@ -72,6 +72,9 @@ MainWindowPresenter::MainWindowPresenter(MainWindowView& view)
     findOutlineByNameDialog = new FindOutlineByNameDialog{&view};
     findThingByNameDialog = new FindOutlineByNameDialog{&view};
     findNoteByNameDialog = new FindNoteByNameDialog{&view};
+    moveNoteUnderDialog = new FindNoteByNameDialog{&view};
+    moveNoteUnderDialog->setWindowTitle(tr("Move Note Under Note"));
+    moveNoteUnderDialog->getFindButton()->setText(tr("&Move"));
     findNoteByMetadataDialog = new FindNoteByMetadataDialog{&view};
     findOutlineByTagDialog = new FindOutlineByTagDialog{
         mind->remind().getOntology(), &view};
@@ -158,6 +161,8 @@ MainWindowPresenter::MainWindowPresenter(MainWindowView& view)
         findThingByNameDialog, SIGNAL(searchFinished()), this, SLOT(handleFindThingByName()));
     QObject::connect(
         findNoteByNameDialog, SIGNAL(searchFinished()), this, SLOT(handleFindNoteByName()));
+    QObject::connect(
+        moveNoteUnderDialog, SIGNAL(searchFinished()), this, SLOT(handleNoteMoveUnder()));
     QObject::connect(
         findNoteByMetadataDialog, SIGNAL(searchFinished()), this, SLOT(handleFindNoteByMetadata()));
     QObject::connect(
@@ -276,6 +281,7 @@ MainWindowPresenter::~MainWindowPresenter()
     if(findOutlineByNameDialog) delete findOutlineByNameDialog;
     if(findThingByNameDialog) delete findThingByNameDialog;
     if(findNoteByNameDialog) delete findNoteByNameDialog;
+    if(moveNoteUnderDialog) delete moveNoteUnderDialog;
     if(findNoteByMetadataDialog) delete findNoteByMetadataDialog;
     if(findOutlineByTagDialog) delete findOutlineByTagDialog;
     if(configDialog) delete configDialog;
@@ -3352,6 +3358,76 @@ void MainWindowPresenter::doActionNoteLast()
         }
     } else {
         QMessageBox::critical(&view, tr("Move Note"), tr("Please select a Note to be moved."));
+    }
+}
+
+void MainWindowPresenter::doActionNoteMoveUnder()
+{
+    Note* note = orloj->getOutlineView()->getOutlineTree()->getCurrentNote();
+    if(note && withWriteableOutline(note->getOutline()->getKey())) {
+        Outline* outline = note->getOutline();
+
+        // Note can be moved under any Note but itself and its children
+        vector<Note*> subtree{};
+        outline->getAllNoteChildren(note, &subtree);
+        std::set<const Note*> excluded{subtree.begin(), subtree.end()};
+        excluded.insert(note);
+
+        // Notes are offered in the outline order w/ depth indentation so that
+        // Notes w/ the same name can be told apart by their parents
+        vector<Thing*> targets{};
+        vector<string> targetNames{};
+        for(Note* n:outline->getNotes()) {
+            if(!excluded.count(n)) {
+                targets.push_back(n);
+                targetNames.push_back(string(4*n->getDepth(), ' ') + n->getName());
+            }
+        }
+
+        if(targets.empty()) {
+            QMessageBox::information(
+                &view,
+                tr("Move Note"),
+                tr("There is no other Note in this Notebook to move the Note under."));
+            return;
+        }
+
+        moveNoteUnderDialog->FindOutlineByNameDialog::show(targets, &targetNames);
+    } else {
+        QMessageBox::critical(&view, tr("Move Note"), tr("Please select a Note to be moved."));
+    }
+}
+
+void MainWindowPresenter::handleNoteMoveUnder()
+{
+    Note* note = orloj->getOutlineView()->getOutlineTree()->getCurrentNote();
+    if(!note) {
+        QMessageBox::critical(&view, tr("Move Note"), tr("Please select a Note to be moved."));
+        return;
+    }
+
+    Note* parent = static_cast<Note*>(moveNoteUnderDialog->getChoice());
+    if(!parent) {
+        statusBar->showInfo(
+            tr("Target Note not found: %1").arg(moveNoteUnderDialog->getSearchedString()));
+        return;
+    }
+
+    Outline::Patch patch{Outline::Patch::Diff::NO,0,0}; // explicit initialization required by older GCC versions
+    mind->noteMoveUnder(note, parent, &patch);
+    if(patch.diff != Outline::Patch::Diff::NO) {
+        mind->remind().remember(note->getOutline());
+        orloj->getOutlineView()->getOutlineTree()->refresh(note->getOutline(), &patch);
+        orloj->getOutlineView()->selectRowByNote(note);
+        statusBar->showInfo(
+            tr("Moved Note '%1' under Note '%2'").arg(
+                QString::fromStdString(note->getName()),
+                QString::fromStdString(parent->getName())));
+    } else {
+        statusBar->showInfo(
+            tr("Note '%1' is already the last child of Note '%2'").arg(
+                QString::fromStdString(note->getName()),
+                QString::fromStdString(parent->getName())));
     }
 }
 

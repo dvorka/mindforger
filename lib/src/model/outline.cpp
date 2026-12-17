@@ -960,6 +960,70 @@ void Outline::moveNoteDown(Note* note, Outline::Patch* patch)
     }
 }
 
+void Outline::moveNoteUnder(Note* note, Note* parent, Outline::Patch* patch)
+{
+    if(patch) {
+        patch->diff = Outline::Patch::Diff::NO;
+    }
+
+    if(!note || !parent || note == parent) {
+        return;
+    }
+    const int noteOffset = getNoteOffset(note);
+    const int parentOffset = getNoteOffset(parent);
+    if(noteOffset == NO_OFFSET || parentOffset == NO_OFFSET
+       || notes[noteOffset] != note || notes[parentOffset] != parent)
+    {
+        return;
+    }
+
+    // moved subtree: the Note followed by all its children
+    vector<Note*> subtree{note};
+    getAllNoteChildren(note, &subtree);
+    const int subtreeSize = static_cast<int>(subtree.size());
+
+    // parent must NOT be in the moved subtree
+    if(parentOffset > noteOffset && parentOffset < noteOffset+subtreeSize) {
+        return;
+    }
+
+    // Note already is the last child of the parent
+    vector<Note*> parentChildren{};
+    getDirectNoteChildren(parent, parentChildren);
+    if(!parentChildren.empty() && parentChildren.back() == note) {
+        return;
+    }
+
+    const int depthDelta = parent->getDepth()+1 - note->getDepth();
+    for(Note* n:subtree) {
+        if(n->getDepth()+depthDelta > MAX_NOTE_DEPTH) {
+            return;
+        }
+    }
+
+    // modify outline: cut the subtree & insert it below the parent's last child
+    notes.erase(notes.begin()+noteOffset, notes.begin()+noteOffset+subtreeSize);
+    vector<Note*> parentDescendants{};
+    getAllNoteChildren(parent, &parentDescendants);
+    const int newOffset = getNoteOffset(parent) + 1 + static_cast<int>(parentDescendants.size());
+    notes.insert(notes.begin()+newOffset, subtree.begin(), subtree.end());
+
+    for(Note* n:subtree) {
+        n->setDepth(static_cast<u_int16_t>(n->getDepth()+depthDelta));
+    }
+    note->makeModified();
+    makeModified();
+
+    if(patch) {
+        // rows between the original and new position of the subtree were changed
+        const int start = std::min(noteOffset, newOffset);
+        const int end = std::max(noteOffset, newOffset) + subtreeSize - 1;
+        patch->diff = Outline::Patch::Diff::MOVE;
+        patch->start = static_cast<unsigned int>(start);
+        patch->count = static_cast<unsigned int>(end - start);
+    }
+}
+
 void Outline::moveNoteToLast(Note* note, Outline::Patch* patch)
 {
     if(note) {

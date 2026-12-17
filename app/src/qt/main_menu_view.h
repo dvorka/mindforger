@@ -195,6 +195,7 @@ public:
     QAction* actionNoteUp;
     QAction* actionNoteDown;
     QAction* actionNoteLast;
+    QAction* actionNoteMoveUnder;
     QAction* actionNoteRefactor;
     QAction* actionNoteStencil;
     QAction* actionNoteClone;

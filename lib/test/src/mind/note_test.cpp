@@ -691,6 +691,128 @@ TEST(NoteTestCase, DeepUpDownFirstLastClone) {
 }
 
 
+TEST(NoteTestCase, MoveNoteUnder) {
+    // prepare M8R repository and let the mind think...
+    string repositoryDir{"/tmp/mf-unit-repository-o"};
+    m8r::removeDirectoryRecursively(repositoryDir.c_str());
+    m8r::Installer installer{};
+    installer.createEmptyMindForgerRepository(repositoryDir);
+    string oFile{repositoryDir+"/memory/o.md"};
+    string oContent{
+        "# Note Move Under Test Outline"
+        "\nOutline text."
+        "\n"
+        "\n# 1"
+        "\nT1."
+        "\n"
+        "\n# 2"
+        "\nT2."
+        "\n"
+        "\n# 3"
+        "\nT3."
+        "\n"
+        "\n## 33"
+        "\nT33."
+        "\n"
+        "\n### 333"
+        "\nT333."
+        "\n"
+        "\n# 4"
+        "\nT4."
+        "\n"
+        "\n## 44"
+        "\nT44."
+        "\n"
+        "\n# 5"
+        "\nT5."
+        "\n"
+        "\n# 6"
+        "\nT6."
+        "\n"
+        "\n"};
+    m8r::stringToFile(oFile,oContent);
+
+    m8r::MarkdownRepositoryConfigurationRepresentation repositoryConfigRepresentation{};
+    m8r::Configuration& config = m8r::Configuration::getInstance();
+    config.clear();
+    config.setConfigFilePath("/tmp/cfg-ntc-mnu.md");
+    config.setActiveRepository(
+        config.addRepository(m8r::RepositoryIndexer::getRepositoryForPath(repositoryDir)),
+        repositoryConfigRepresentation
+    );
+    m8r::Mind mind{config};
+    m8r::Memory& memory = mind.remind();
+    mind.learn();
+    mind.think().get();
+
+    // test
+    vector<m8r::Outline*> outlines = memory.getOutlines();
+    m8r::Outline* o = outlines.at(0);
+    m8r::Outline::Patch patch{m8r::Outline::Patch::Diff::NO,0,0};
+
+    auto expectNotes = [o](
+        const vector<string>& names,
+        const vector<int>& depths)
+    {
+        ASSERT_EQ(names.size(), o->getNotesCount());
+        for(size_t i=0; i<names.size(); i++) {
+            EXPECT_EQ(names[i], o->getNotes()[i]->getName()) << "offset " << i;
+            EXPECT_EQ(depths[i], o->getNotes()[i]->getDepth()) << "offset " << i;
+        }
+    };
+
+    expectNotes(
+        {"1", "2", "3", "33", "333", "4", "44", "5", "6"},
+        { 0,   0,   0,   1,    2,     0,   1,    0,   0 });
+
+    // move N w/ children UP under a N w/o children
+    mind.noteMoveUnder(o->getNotes()[2], o->getNotes()[0], &patch);
+    expectNotes(
+        {"1", "3", "33", "333", "2", "4", "44", "5", "6"},
+        { 0,   1,   2,    3,     0,   0,   1,    0,   0 });
+    EXPECT_EQ(m8r::Outline::Patch::Diff::MOVE, patch.diff);
+    EXPECT_EQ(1, patch.start);
+    EXPECT_EQ(3, patch.count);
+
+    // N cannot be moved under itself or its own (deep) child
+    o->moveNoteUnder(o->getNotes()[1], o->getNotes()[1], &patch);
+    EXPECT_EQ(m8r::Outline::Patch::Diff::NO, patch.diff);
+    o->moveNoteUnder(o->getNotes()[0], o->getNotes()[3], &patch);
+    EXPECT_EQ(m8r::Outline::Patch::Diff::NO, patch.diff);
+
+    // N already is the last child of the target
+    o->moveNoteUnder(o->getNotes()[1], o->getNotes()[0], &patch);
+    EXPECT_EQ(m8r::Outline::Patch::Diff::NO, patch.diff);
+    expectNotes(
+        {"1", "3", "33", "333", "2", "4", "44", "5", "6"},
+        { 0,   1,   2,    3,     0,   0,   1,    0,   0 });
+
+    // N stays at the same offset, but it gets deeper
+    o->moveNoteUnder(o->getNotes()[4], o->getNotes()[3], &patch);
+    expectNotes(
+        {"1", "3", "33", "333", "2", "4", "44", "5", "6"},
+        { 0,   1,   2,    3,     4,   0,   1,    0,   0 });
+    EXPECT_EQ(m8r::Outline::Patch::Diff::MOVE, patch.diff);
+    EXPECT_EQ(4, patch.start);
+    EXPECT_EQ(0, patch.count);
+
+    // move N DOWN under another N
+    o->moveNoteUnder(o->getNotes()[6], o->getNotes()[8], &patch);
+    expectNotes(
+        {"1", "3", "33", "333", "2", "4", "5", "6", "44"},
+        { 0,   1,   2,    3,     4,   0,   0,   0,   1 });
+    EXPECT_EQ(6, patch.start);
+    EXPECT_EQ(2, patch.count);
+
+    // move deep subtree DOWN below the existing children of the target
+    o->moveNoteUnder(o->getNotes()[1], o->getNotes()[7], &patch);
+    expectNotes(
+        {"1", "4", "5", "6", "44", "3", "33", "333", "2"},
+        { 0,   0,   0,   0,   1,    1,   2,    3,     4 });
+    EXPECT_EQ(1, patch.start);
+    EXPECT_EQ(7, patch.count);
+}
+
 TEST(NoteTestCase, RefactorNote) {
     // prepare M8R repository and let the mind think...
     string repositoryDir{ m8r::platformSpecificPath("/tmp/mf-unit-repository-refactor")};

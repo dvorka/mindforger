@@ -283,6 +283,9 @@ MainMenuPresenter::MainMenuPresenter(MainWindowPresenter* mwp)
         view->actionNoteLast, SIGNAL(triggered()),
         mwp, SLOT(doActionNoteLast()));
     QObject::connect(
+        view->actionNoteMoveUnder, SIGNAL(triggered()),
+        mwp, SLOT(doActionNoteMoveUnder()));
+    QObject::connect(
         view->actionNoteRefactor, SIGNAL(triggered()),
         mwp, SLOT(doActionRefactorNoteToOutline()));
     QObject::connect(

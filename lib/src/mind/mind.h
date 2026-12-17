@@ -677,6 +677,10 @@ public:
      */
     void noteLast(Note* note, Outline::Patch* patch=nullptr);
     /**
+     * @brief Move note (with its children) to be the last child of the parent note.
+     */
+    void noteMoveUnder(Note* note, Note* parent, Outline::Patch* patch=nullptr);
+    /**
      * @brief Move note one position up on the current level of depth.
      */
     void noteUp(Note* note, Outline::Patch* patch);

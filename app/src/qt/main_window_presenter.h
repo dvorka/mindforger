@@ -138,6 +138,7 @@ private:
     FindOutlineByNameDialog* findThingByNameDialog;
     FindOutlineByNameDialog* findOutlineForNotebookTreeDialog;
     FindNoteByNameDialog* findNoteByNameDialog;
+    FindNoteByNameDialog* moveNoteUnderDialog;
     FindNoteByMetadataDialog* findNoteByMetadataDialog;
     FindOutlineByTagDialog* findOutlineByTagDialog;
     FindNoteByTagDialog* findNoteByTagDialog;
@@ -380,6 +381,8 @@ public slots:
     void doActionNoteDemote();
     void doActionNoteDown();
     void doActionNoteLast();
+    void doActionNoteMoveUnder();
+    void handleNoteMoveUnder();
     void doActionNoteClone();
     void doActionNoteExtract();
     void doActionRefactorNoteToOutline();

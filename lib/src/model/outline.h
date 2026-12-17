@@ -326,6 +326,15 @@ public:
     void moveNoteUp(Note* note, Outline::Patch* patch=nullptr);
     void moveNoteDown(Note* note, Outline::Patch* patch=nullptr);
     void moveNoteToLast(Note* note, Outline::Patch* patch=nullptr);
+    /**
+     * @brief Move Note (with its children) to be the last child of the parent.
+     *
+     * Note depth (and depth of its children) is changed to fit the parent.
+     * The move is NOT performed (patch is NO) if the parent is the Note itself,
+     * if it is one of the Note's children, if the Note already is the last child
+     * of the parent or if the move would exceed MAX_NOTE_DEPTH.
+     */
+    void moveNoteUnder(Note* note, Note* parent, Outline::Patch* patch=nullptr);
 
     Note* getOutlineDescriptorAsNote();
     const NoteType* getOutlineDescriptorNoteType() const {

@@ -1,5 +1,7 @@
 202?-??-??  Martin Dvorak  <martin.dvorak@mindforger.com>
     * Released v2.7.0 - ...
+    * Feature: Note/Move moves the current Note along with its
+      child Notes to be the last child of another Note.
 
 2026-10-28  Martin Dvorak  <martin.dvorak@mindforger.com>
 

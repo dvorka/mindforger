@@ -730,6 +730,11 @@ MainMenuView::MainMenuView(MainWindowView& mainWindowView)
         mainWindow);
     actionNoteLast->setStatusTip(tr("Move the Note to be the last child of its parent"));
 
+    actionNoteMoveUnder = new QAction(
+        QIcon(":/menu-icons/move-under.svg"), tr("Mo&ve"), mainWindow);
+    actionNoteMoveUnder->setStatusTip(
+        tr("Move the Note to be the last child of another Note in this Notebook"));
+
     actionNoteRefactor = new QAction(
         QIcon(":/menu-icons/refactor.svg"),
 #ifdef __APPLE__
@@ -786,6 +791,7 @@ MainMenuView::MainMenuView(MainWindowView& mainWindowView)
     menuNote->addSeparator();
     menuNote->addAction(actionNoteFirst);
     menuNote->addAction(actionNoteUp);
+    menuNote->addAction(actionNoteMoveUnder);
     menuNote->addAction(actionNoteDown);
     menuNote->addAction(actionNoteLast);
     menuNote->addSeparator();
@@ -1262,6 +1268,7 @@ void MainMenuView::showAllMenuItems()
     actionNoteUp->setEnabled(true);
     actionNoteDown->setEnabled(true);
     actionNoteLast->setEnabled(true);
+    actionNoteMoveUnder->setEnabled(true);
 
     menuEdit->setEnabled(true);
 
@@ -1502,6 +1509,7 @@ void MainMenuView::showFacetNoteEdit(bool repositoryMode, bool mfMode)
     actionNoteUp->setEnabled(false);
     actionNoteDown->setEnabled(false);
     actionNoteLast->setEnabled(false);
+    actionNoteMoveUnder->setEnabled(false);
 
     mainWindow->getToolBar()->setEnabled(false);
 
