@@ -2,6 +2,10 @@
     * Released v2.7.0 - ...
     * Feature: Note/Move moves the current Note along with its
       child Notes to be the last child of another Note.
+    * Enhancement: main toolbar has the Notebook shelves button (new icon), its icons
+      are ordered home, Notebooks, shelves, Eisenhower matrices, ... and the Scope Mind
+      button was removed.
+    * Fix: main toolbar Preferences button tooltip said "Adapt".
 
 2026-10-28  Martin Dvorak  <martin.dvorak@mindforger.com>
 

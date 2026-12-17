@@ -9,6 +9,7 @@
         <file alias="open-repository.svg">resources/icons/flat-open-repository.svg</file>
         <file alias="view-eisenhower.svg">resources/icons/flat-view-eisenhower.svg</file>
         <file alias="view-outlines.svg">resources/icons/flat-view-outlines.svg</file>
+        <file alias="view-shelves.svg">resources/icons/flat-view-shelves.svg</file>
         <file alias="dashboard.svg">resources/icons/flat-dashboard.svg</file>
         <file alias="view-navigator.svg">resources/icons/flat-view-navigator.svg</file>
         <file alias="view-recent-notes.svg">resources/icons/flat-view-recent-notes.svg</file>

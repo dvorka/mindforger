@@ -57,12 +57,15 @@ MainToolbarView::MainToolbarView(MainWindowView* mainWindowView)
 
     addSeparator();
 
-    actionViewOrganizers = addAction(
-        QIcon(":/icons/view-eisenhower.svg"),
-        tr("View Eisenhower Matrices"));
     actionViewOutlines = addAction(
         QIcon(":/icons/view-outlines.svg"),
         tr("View Notebooks"));
+    actionViewShelves = addAction(
+        QIcon(":/icons/view-shelves.svg"),
+        tr("View Notebook Shelves"));
+    actionViewOrganizers = addAction(
+        QIcon(":/icons/view-eisenhower.svg"),
+        tr("View Eisenhower Matrices"));
     actionViewNavigator = addAction(
         QIcon(":/icons/view-navigator.svg"),
         tr("View Knowledge Graph Navigator"));
@@ -81,12 +84,13 @@ MainToolbarView::MainToolbarView(MainWindowView* mainWindowView)
 
     addSeparator();
 
-    actionScope = addAction(
-        QIcon(":/icons/scope.svg"),
-        "Scope Mind");
-    actionAdapt = addAction(
+    // REMOVED: Scope Mind (scope.svg icon is kept in resources for later use)
+    //actionScope = addAction(
+    //    QIcon(":/icons/scope.svg"),
+    //    "Scope Mind");
+    actionPreferences = addAction(
         QIcon(":/icons/adapt.svg"),
-        "Adapt");
+        tr("Preferences"));
 
     addSeparator();
 
