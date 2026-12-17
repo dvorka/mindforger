@@ -110,6 +110,7 @@ public:
 
     // menu: View
     QAction* actionViewHome;
+    QAction* actionViewHomeShelf;
     QAction* actionViewDecks;
     QAction* actionViewOrganizers;
     QAction* actionViewOutlines;
@@ -145,6 +146,7 @@ public:
     // menu: Notebook Tree
     QAction* actionNotebookTreeNew;
     QAction* actionNotebookTreeRename;
+    QAction* actionNotebookTreeHome;
     QAction* actionNotebookTreeDelete;
     QAction* actionNotebookTreeAddOutline;
     QAction* actionNotebookTreeRemoveOutline;

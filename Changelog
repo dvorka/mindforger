@@ -5,6 +5,9 @@
     * Enhancement: main toolbar has the Notebook shelves button (new icon), its icons
       are ordered home, Notebooks, shelves, Eisenhower matrices, ... and the Scope Mind
       button was removed.
+    * Feature: home Notebook shelf - Shelf/Make Home marks the opened shelf as home
+      and View/Home Shelf (Ctrl+Shift+D) opens it from anywhere - home shelf has
+      the mindforger-home badge in the list of shelves.
     * Fix: main toolbar Preferences button tooltip said "Adapt".
 
 2026-10-28  Martin Dvorak  <martin.dvorak@mindforger.com>

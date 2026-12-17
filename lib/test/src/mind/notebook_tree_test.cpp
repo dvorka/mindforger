@@ -271,6 +271,76 @@ TEST(NotebookTreeTestCase, OrderPersistsAcrossSaveAndLoad)
     EXPECT_EQ("My Personal Shelf", c.getRepositoryConfiguration().getNotebookTrees()[1]->getName());
 }
 
+TEST(NotebookTreeTestCase, HomeShelfIsUniqueAndPersists)
+{
+    // GIVEN 2 Notebook trees w/o home
+    m8r::TestSandbox box{"", true};
+    string mdFilename{"custom-repository-notebook-tree-home.md"};
+    box.addMdFile(mdFilename);
+
+    m8r::MarkdownConfigurationRepresentation configRepresentation{};
+    m8r::MarkdownRepositoryConfigurationRepresentation repositoryConfigRepresentation{};
+    m8r::Configuration& c = m8r::Configuration::getInstance();
+    c.clear();
+
+    c.setConfigFilePath(box.configPath);
+    m8r::Repository* r = new m8r::Repository{
+        box.repositoryPath,
+        m8r::Repository::RepositoryType::MINDFORGER,
+        m8r::Repository::RepositoryMode::REPOSITORY,
+        mdFilename
+    };
+    c.setActiveRepository(c.addRepository(r), repositoryConfigRepresentation);
+
+    m8r::NotebookTree* personal = new m8r::NotebookTree(
+        "My Personal Shelf", c.getMindPath()+FILE_PATH_SEPARATOR+"notebook-tree-1.md");
+    c.getRepositoryConfiguration().addNotebookTree(personal);
+    m8r::NotebookTree* work = new m8r::NotebookTree(
+        "My Work Shelf", c.getMindPath()+FILE_PATH_SEPARATOR+"notebook-tree-2.md");
+    c.getRepositoryConfiguration().addNotebookTree(work);
+
+    EXPECT_EQ(nullptr, c.getRepositoryConfiguration().getHomeNotebookTree());
+
+    // WHEN: one tree is made home, then another one
+    c.getRepositoryConfiguration().setHomeNotebookTree(personal);
+    EXPECT_EQ(personal, c.getRepositoryConfiguration().getHomeNotebookTree());
+    c.getRepositoryConfiguration().setHomeNotebookTree(work);
+
+    // THEN: home is unique
+    EXPECT_EQ(work, c.getRepositoryConfiguration().getHomeNotebookTree());
+    EXPECT_FALSE(personal->isHome());
+    EXPECT_TRUE(work->isHome());
+
+    // WHEN: saved and (freshly) reloaded
+    configRepresentation.save(c);
+    string* asString = m8r::fileToString(c.getRepositoryConfigFilePath());
+    EXPECT_NE(
+        std::string::npos,
+        asString->find(
+            string{"Notebook shelf name: My Work Shelf\n* Key: mind"}
+            + FILE_PATH_SEPARATOR + "notebook-tree-2.md\n* Home: yes\n"));
+    EXPECT_EQ(asString->find("* Home: "), asString->rfind("* Home: "));
+    delete asString;
+
+    c.setConfigFilePath(box.configPath);
+    ASSERT_TRUE(configRepresentation.load(c));
+
+    // THEN: home round-tripped
+    ASSERT_EQ(2, c.getRepositoryConfiguration().getNotebookTrees().size());
+    ASSERT_NE(nullptr, c.getRepositoryConfiguration().getHomeNotebookTree());
+    EXPECT_EQ("My Work Shelf", c.getRepositoryConfiguration().getHomeNotebookTree()->getName());
+
+    // WHEN: home is cleared, saved and reloaded
+    c.getRepositoryConfiguration().setHomeNotebookTree(nullptr);
+    configRepresentation.save(c);
+    c.setConfigFilePath(box.configPath);
+    ASSERT_TRUE(configRepresentation.load(c));
+
+    // THEN: no tree is home
+    ASSERT_EQ(2, c.getRepositoryConfiguration().getNotebookTrees().size());
+    EXPECT_EQ(nullptr, c.getRepositoryConfiguration().getHomeNotebookTree());
+}
+
 TEST(NotebookTreeTestCase, MigrateLegacyNotebooksMap)
 {
     // GIVEN a repository with a LEGACY outlines-map.md and NO registered Notebook trees

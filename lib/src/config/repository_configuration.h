@@ -100,6 +100,18 @@ public:
      * Notebook Trees are simply listed in this registry's order.
      */
     void touchNotebookTree(NotebookTree* notebookTree);
+
+    /**
+     * @brief Make the Notebook tree the (only) home one.
+     *
+     * Home flag of any other Notebook tree is cleared. Use nullptr to
+     * have no home Notebook tree.
+     */
+    void setHomeNotebookTree(NotebookTree* notebookTree);
+    /**
+     * @brief Get home Notebook tree or nullptr if no tree is home.
+     */
+    NotebookTree* getHomeNotebookTree() const;
 };
 
 } // namespace

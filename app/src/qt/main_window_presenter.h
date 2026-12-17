@@ -245,6 +245,7 @@ public slots:
     void doActionViewOrganizer();
     void doActionViewTagCloud();
     bool doActionViewHome();
+    void doActionViewHomeShelf();
     void doActionViewOutlines();
     void doActionViewNotebookTrees();
     void doActionViewRecentNotes();
@@ -277,6 +278,7 @@ public slots:
     void doActionNotebookTreeNew();
     void handleCreateOrRenameNotebookTree();
     void doActionNotebookTreeRename();
+    void doActionNotebookTreeHome();
     void doActionNotebookTreeDelete();
     void doActionNotebookTreeAddOutline();
     void handleNotebookTreeAddOutlineChoice();

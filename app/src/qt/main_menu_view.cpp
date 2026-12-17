@@ -271,7 +271,7 @@ MainMenuView::MainMenuView(MainWindowView& mainWindowView)
 #ifdef MF_WIP
     actionFindDocByName = new QAction(
         QIcon(":/menu-icons/find.svg"), tr("Recall Library &Doc by Name"), mainWindow);
-    actionFindDocByName->setShortcut(QKeySequence(Qt::CTRL+Qt::SHIFT+Qt::Key_D));
+    // Ctrl+Shift+D opens Home Shelf - set a different shortcut once Library is implemented
     actionFindDocByName->setStatusTip(tr("Find Document by name"));
 #endif
 
@@ -292,8 +292,12 @@ MainMenuView::MainMenuView(MainWindowView& mainWindowView)
     actionViewHome->setShortcut(QKeySequence(Qt::CTRL+Qt::SHIFT+Qt::Key_H));
     actionViewHome->setStatusTip(tr("Open Home Notebook..."));
 
+    actionViewHomeShelf = new QAction(QIcon(":/menu-icons/bookshelf.svg"), tr("Home She&lf"), mainWindow);
+    actionViewHomeShelf->setShortcut(QKeySequence(Qt::CTRL+Qt::SHIFT+Qt::Key_D));
+    actionViewHomeShelf->setStatusTip(tr("Open Home Notebook Shelf..."));
+
     actionViewDecks = new QAction(QIcon(":/menu-icons/tag.svg"), tr("Flashcard &Decks"), mainWindow);
-    actionViewDecks->setShortcut(QKeySequence(Qt::CTRL+Qt::SHIFT+Qt::Key_D));
+    // Ctrl+Shift+D opens Home Shelf - set a shortcut once flashcards are implemented
     actionViewDecks->setStatusTip(tr("Show list of flashcard decks..."));
 
     actionViewOrganizers = new QAction(QIcon(":/menu-icons/cross.svg"), tr("Organiz&ers"), mainWindow);
@@ -379,6 +383,7 @@ MainMenuView::MainMenuView(MainWindowView& mainWindowView)
 
     menuView = qMenuBar->addMenu(tr("&View"));
     menuView->addAction(actionViewHome);
+    menuView->addAction(actionViewHomeShelf);
 #ifdef MF_WIP
     menuView->addAction(actionViewDecks);
 #endif
@@ -538,6 +543,9 @@ MainMenuView::MainMenuView(MainWindowView& mainWindowView)
     actionNotebookTreeRename = new QAction(QIcon(":/menu-icons/edit.svg"), tr("&Rename"), mainWindow);
     actionNotebookTreeRename->setStatusTip(tr("Rename current Notebook tree"));
 
+    actionNotebookTreeHome = new QAction(QIcon(":/menu-icons/home.svg"), tr("Make &Home"), mainWindow);
+    actionNotebookTreeHome->setStatusTip(tr("Toggle whether to use the current Notebook shelf as home"));
+
     actionNotebookTreeDelete = new QAction(QIcon(":/menu-icons/delete.svg"), tr("&Delete"), mainWindow);
     actionNotebookTreeDelete->setStatusTip(tr("Delete Notebook tree without undo"));
 
@@ -549,6 +557,7 @@ MainMenuView::MainMenuView(MainWindowView& mainWindowView)
 
     menuNotebookTree->addAction(actionNotebookTreeNew);
     menuNotebookTree->addAction(actionNotebookTreeRename);
+    menuNotebookTree->addAction(actionNotebookTreeHome);
     menuNotebookTree->addAction(actionNotebookTreeDelete);
     menuNotebookTree->addSeparator();
     menuNotebookTree->addAction(actionNotebookTreeAddOutline);
@@ -1199,6 +1208,7 @@ void MainMenuView::showAllMenuItems()
 
     menuView->setEnabled(true);
     actionViewHome->setEnabled(true);
+    actionViewHomeShelf->setEnabled(true);
     actionViewOrganizers->setEnabled(true);
     actionViewNotebookTrees->setEnabled(true);
     actionViewOutlines->setEnabled(true);
@@ -1231,6 +1241,7 @@ void MainMenuView::showAllMenuItems()
     menuNotebookTree->setEnabled(true);
     actionNotebookTreeNew->setEnabled(true);
     actionNotebookTreeRename->setEnabled(true);
+    actionNotebookTreeHome->setEnabled(true);
     actionNotebookTreeDelete->setEnabled(true);
     actionNotebookTreeAddOutline->setEnabled(true);
     actionNotebookTreeRemoveOutline->setEnabled(true);
@@ -1302,6 +1313,7 @@ void MainMenuView::showModeAwareFacet(bool repositoryMode, bool mfMode)
         actionMindScope->setEnabled(false);
 
         actionViewHome->setEnabled(false);
+        actionViewHomeShelf->setEnabled(false);
         actionViewOrganizers->setEnabled(false);
         actionViewNotebookTrees->setEnabled(false);
 #ifdef MF_WIP
@@ -1371,6 +1383,7 @@ void MainMenuView::showFacetNotebookTreeList(bool repositoryMode, bool mfMode)
     showAllMenuItems();
 
     actionNotebookTreeRename->setEnabled(false);
+    actionNotebookTreeHome->setEnabled(false);
     actionNotebookTreeDelete->setEnabled(false);
     actionNotebookTreeAddOutline->setEnabled(false);
     actionNotebookTreeRemoveOutline->setEnabled(false);
@@ -1471,6 +1484,7 @@ void MainMenuView::showFacetNoteEdit(bool repositoryMode, bool mfMode)
     menuNotebookTree->setEnabled(false);
     actionNotebookTreeNew->setEnabled(false);
     actionNotebookTreeRename->setEnabled(false);
+    actionNotebookTreeHome->setEnabled(false);
     actionNotebookTreeDelete->setEnabled(false);
     actionNotebookTreeAddOutline->setEnabled(false);
     actionNotebookTreeRemoveOutline->setEnabled(false);
@@ -1484,6 +1498,7 @@ void MainMenuView::showFacetNoteEdit(bool repositoryMode, bool mfMode)
 
     menuView->setEnabled(false);
     actionViewHome->setEnabled(false);
+    actionViewHomeShelf->setEnabled(false);
     actionViewOrganizers->setEnabled(false);
     actionViewOutlines->setEnabled(false);
     actionViewTags->setEnabled(false);

@@ -43,6 +43,8 @@ constexpr const auto CONFIG_SECTION_NOTEBOOK_TREES = "Notebook Shelves";
 // notebook trees
 constexpr const auto CONFIG_SETTING_NBT_NAME = "Notebook shelf name: ";
 constexpr const auto CONFIG_SETTING_NBT_KEY = "* Key: ";
+constexpr const auto CONFIG_SETTING_NBT_HOME = "* Home: ";
+constexpr const auto CONFIG_SETTING_NBT_HOME_YES = "yes";
 
 // default name given to the legacy, single Notebooks Map migrated
 // to the first Notebook Tree for backward compatibility
@@ -284,6 +286,7 @@ Organizer* MarkdownRepositoryConfigurationRepresentation
  * # Notebook Shelves
  * Notebook shelf name: My Work Shelf
  * * Key: mind/notebook-tree-1700000000.md
+ * * Home: yes
  * ...
  * Notebook shelf name: My Personal Shelf
  * * Key: mind/notebook-tree-1700000001.md
@@ -314,6 +317,10 @@ void MarkdownRepositoryConfigurationRepresentation
                             FILE_PATH_SEPARATOR
                         )
                     );
+                } else if(t && line->find(CONFIG_SETTING_NBT_HOME) != std::string::npos) {
+                    t->setHome(
+                        line->find(CONFIG_SETTING_NBT_HOME_YES, strlen(CONFIG_SETTING_NBT_HOME))
+                        != std::string::npos);
                 }
             }
         }
@@ -353,6 +360,10 @@ NotebookTree* MarkdownRepositoryConfigurationRepresentation
         if(t && c.hasRepositoryConfiguration()) {
             c.getRepositoryConfiguration().addNotebookTree(t);
             keys.insert(t->getKey());
+            // home shelf is unique - the last one marked as home wins
+            if(t->isHome()) {
+                c.getRepositoryConfiguration().setHomeNotebookTree(t);
+            }
         }
     }
 
@@ -412,8 +423,11 @@ string& MarkdownRepositoryConfigurationRepresentation::to(Configuration* c, stri
                        t->getKey(),
                        c->getActiveRepository()->getDir(),
                        FILE_PATH_SEPARATOR)
-                << endl
                 << endl;
+                if(t->isHome()) {
+                    tss << CONFIG_SETTING_NBT_HOME << CONFIG_SETTING_NBT_HOME_YES << endl;
+                }
+                tss << endl;
             }
         } else {
             tss << endl;

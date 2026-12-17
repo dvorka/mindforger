@@ -1249,6 +1249,23 @@ bool MainWindowPresenter::doActionViewHome()
     }
 }
 
+void MainWindowPresenter::doActionViewHomeShelf()
+{
+    if(config.getActiveRepository()->getType()==Repository::RepositoryType::MINDFORGER
+         &&
+       config.getActiveRepository()->getMode()==Repository::RepositoryMode::REPOSITORY)
+    {
+        NotebookTree* t = config.getRepositoryConfiguration().getHomeNotebookTree();
+        if(t) {
+            orloj->showNotebookTree(t);
+        } else {
+            statusBar->showInfo(
+                tr("Home Notebook shelf not set - use menu 'Shelf/Make Home'")
+            );
+        }
+    }
+}
+
 void MainWindowPresenter::doActionViewOutlines()
 {
     if(config.getActiveRepository()->getMode()==Repository::RepositoryMode::REPOSITORY) {
@@ -4246,6 +4263,30 @@ void MainWindowPresenter::doActionNotebookTreeRename()
     NotebookTree* t = orloj->getCurrentNotebookTree();
     if(t) {
         newNotebookTreeDialog->show(t);
+    }
+}
+
+void MainWindowPresenter::doActionNotebookTreeHome()
+{
+    // available only when a Notebook tree is opened
+    NotebookTree* t = orloj->getCurrentNotebookTree();
+    if(t) {
+        // toggle: home shelf is made non-home, otherwise it becomes the (only) home shelf
+        if(t->isHome()) {
+            config.getRepositoryConfiguration().setHomeNotebookTree(nullptr);
+            statusBar->showInfo(
+                tr("Notebook shelf '%1' is no longer home").arg(t->getName().c_str()));
+        } else {
+            config.getRepositoryConfiguration().setHomeNotebookTree(t);
+            statusBar->showInfo(
+                tr("Notebook shelf '%1' successfully marked as home").arg(t->getName().c_str()));
+        }
+        getConfigRepresentation()->save(config);
+    } else {
+        QMessageBox::critical(
+            &view,
+            tr("Make Notebook shelf home"),
+            tr("Notebook shelf can be marked as home only when opened."));
     }
 }
 

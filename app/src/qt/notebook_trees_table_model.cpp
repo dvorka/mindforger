@@ -56,6 +56,18 @@ void NotebookTreesTableModel::addRow(NotebookTree* notebookTree)
 
     tooltip = notebookTree->getName();
     html = tooltip;
+    if(notebookTree->isHome()) {
+        // badge styled like the home Notebook's tag in the Notebooks table
+        html += "&nbsp;&nbsp;<span style='color: #ffffff; background-color: ";
+        html += Color::MF_BLUE().asHtml();
+        html += "; font-weight: normal;'> ";
+        // same (NOT translated) name as the home Notebook's tag
+        html += Tag::KeyMindForgerHome();
+        html += "&nbsp;</span>";
+        tooltip += " (";
+        tooltip += tr("home shelf").toStdString();
+        tooltip += ")";
+    }
 
     item = new QStandardItem(QString::fromStdString(html));
     item->setToolTip(QString::fromStdString(tooltip));

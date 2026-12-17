@@ -103,6 +103,7 @@ MainMenuPresenter::MainMenuPresenter(MainWindowPresenter* mwp)
         view->actionViewLimbo, SIGNAL(triggered()),
         mwp, SLOT(doActionViewLimbo()));
     QObject::connect(view->actionViewHome, SIGNAL(triggered()), mwp, SLOT(doActionViewHome()));
+    QObject::connect(view->actionViewHomeShelf, SIGNAL(triggered()), mwp, SLOT(doActionViewHomeShelf()));
     QObject::connect(view->actionViewOrganizers, SIGNAL(triggered()), mwp, SLOT(doActionViewOrganizers()));
     QObject::connect(view->actionViewOutlines, SIGNAL(triggered()), mwp, SLOT(doActionViewOutlines()));
     QObject::connect(view->actionViewNotebookTrees, SIGNAL(triggered()), mwp, SLOT(doActionViewNotebookTrees()));
@@ -152,6 +153,9 @@ MainMenuPresenter::MainMenuPresenter(MainWindowPresenter* mwp)
     QObject::connect(
         view->actionNotebookTreeRename, SIGNAL(triggered()),
         mwp, SLOT(doActionNotebookTreeRename()));
+    QObject::connect(
+        view->actionNotebookTreeHome, SIGNAL(triggered()),
+        mwp, SLOT(doActionNotebookTreeHome()));
     QObject::connect(
         view->actionNotebookTreeDelete, SIGNAL(triggered()),
         mwp, SLOT(doActionNotebookTreeDelete()));

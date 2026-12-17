@@ -412,6 +412,26 @@ void OrlojPresenter::forgetNotebookTrees()
     notebookTreesTablePresenter->getModel()->removeAllRows();
 }
 
+void OrlojPresenter::showNotebookTree(NotebookTree* notebookTree)
+{
+    if(!notebookTree) {
+        return;
+    }
+
+    currentNotebookTree = notebookTree;
+
+    // move it to the top of the Notebook Trees list & save the order to config
+    config.getRepositoryConfiguration().touchNotebookTree(notebookTree);
+    mainPresenter->getConfigRepresentation()->save(config);
+
+    Outline* tree = mind->notebookTreeGet(notebookTree->getKey());
+    showFacetOutlinesMap(tree);
+
+    mainPresenter->getStatusBar()->showInfo(
+        QString(tr("Notebook Tree: '%1'")).arg(notebookTree->getName().c_str())
+    );
+}
+
 void OrlojPresenter::slotShowSelectedNotebookTree()
 {
     if(activeFacet == OrlojPresenterFacets::FACET_LIST_NOTEBOOK_TREES) {
@@ -422,18 +442,7 @@ void OrlojPresenter::slotShowSelectedNotebookTree()
                 NotebookTree* notebookTree = item->data(Qt::UserRole + 1).value<NotebookTree*>();
                 MF_DEBUG("Notebook tree selected by Orloj: data(user)=" << notebookTree << endl);
 
-                currentNotebookTree = notebookTree;
-
-                // move it to the top of the Notebook Trees list & save the order to config
-                config.getRepositoryConfiguration().touchNotebookTree(notebookTree);
-                mainPresenter->getConfigRepresentation()->save(config);
-
-                Outline* tree = mind->notebookTreeGet(notebookTree->getKey());
-                showFacetOutlinesMap(tree);
-
-                mainPresenter->getStatusBar()->showInfo(
-                    QString(tr("Notebook Tree: '%1'")).arg(notebookTree->getName().c_str())
-                );
+                showNotebookTree(notebookTree);
                 return;
             } else {
                 mainPresenter->getStatusBar()->showInfo(QString(tr("Selected Notebook Tree not found!")));
