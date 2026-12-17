@@ -72,7 +72,9 @@ class OutlineTreeView : public QTableView
 
 private:
     // if view is width < threshold columns, then shows simplified view w/o Mind-related columns
-    static constexpr int SIMPLIFIED_VIEW_THRESHOLD_WIDTH = 75;
+    // (Done, Rs, Ws) - tree has 40% of the window: hidden in half-width window on
+    // 4K screen (~88 chars), shown in maximized window on 1920x1080 screen (~110 chars)
+    static constexpr int SIMPLIFIED_VIEW_THRESHOLD_WIDTH = 100;
 
 public:
     explicit OutlineTreeView(QWidget* parent);

@@ -8,6 +8,8 @@
     * Feature: home Notebook shelf - Shelf/Make Home marks the opened shelf as home
       and View/Home Shelf (Ctrl+Shift+D) opens it from anywhere - home shelf has
       the mindforger-home badge in the list of shelves.
+    * Enhancement: Notebook outline and shelf trees hide Done, Rs and Ws columns
+      sooner when the window is narrow (e.g. half-width window on 4K screen).
     * Fix: main toolbar Preferences button tooltip said "Adapt".
 
 2026-10-28  Martin Dvorak  <martin.dvorak@mindforger.com>
