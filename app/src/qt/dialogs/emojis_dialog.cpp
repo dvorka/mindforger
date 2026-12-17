@@ -90,11 +90,77 @@ EmojisDialog::EmojisDialog(QWidget* parent)
         this, SLOT(slotFilterChanged(QString)));
     slotFilterChanged("");
 
-    resize(560, 560);
+    // low enough to fit below/above the name of a new Notebook/Note
+    resize(560, 360);
 }
 
 EmojisDialog::~EmojisDialog()
 {
+}
+
+QRect EmojisDialog::getScreenRect(const QPoint& point) const
+{
+#if QT_VERSION >= QT_VERSION_CHECK(5, 10, 0)
+    QScreen* screen = QGuiApplication::screenAt(point);
+    if(!screen) {
+        screen = QGuiApplication::primaryScreen();
+    }
+    return screen ? screen->availableGeometry() : QRect{};
+#else
+    return QApplication::desktop()->availableGeometry(point);
+#endif
+}
+
+QRect EmojisDialog::getAnchorRect(QWidget* target) const
+{
+    // multi-line editors: anchor to the text cursor, NOT to the whole widget
+    QRect local = target->rect();
+    if(QPlainTextEdit* plainTextEdit = qobject_cast<QPlainTextEdit*>(target)) {
+        local = plainTextEdit->cursorRect();
+        local.translate(plainTextEdit->viewport()->pos());
+    } else if(QTextEdit* textEdit = qobject_cast<QTextEdit*>(target)) {
+        local = textEdit->cursorRect();
+        local.translate(textEdit->viewport()->pos());
+    }
+
+    return QRect{target->mapToGlobal(local.topLeft()), local.size()};
+}
+
+void EmojisDialog::placeNear(QWidget* target)
+{
+    if(!target || !target->isVisible()) {
+        // the position might be set by previous placement > center explicitly
+        if(parentWidget()) {
+            QRect parentRect = parentWidget()->window()->frameGeometry();
+            QRect r{QPoint{}, frameGeometry().size()};
+            r.moveCenter(parentRect.center());
+            move(r.topLeft());
+        }
+        return;
+    }
+
+    static const int GAP = 4;
+
+    const QRect anchor = getAnchorRect(target);
+    const QRect screen = getScreenRect(anchor.center());
+    const QSize size = frameGeometry().size();
+
+    int x = anchor.left();
+    int y = anchor.bottom() + GAP;
+    if(y + size.height() > screen.bottom()) {
+        const int above = anchor.top() - GAP - size.height();
+        if(above >= screen.top()) {
+            y = above;
+        } else {
+            // no space above/below > overlap as little as possible
+            y = screen.bottom() - size.height();
+        }
+    }
+
+    x = qMax(screen.left(), qMin(x, screen.right() - size.width()));
+    y = qMax(screen.top(), y);
+
+    move(x, y);
 }
 
 QString EmojisDialog::getSectionName(const EmojiSection& emojiSection) const

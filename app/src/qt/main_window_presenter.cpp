@@ -4338,6 +4338,8 @@ void MainWindowPresenter::doActionHelpCheckForUpdates()
 
 void MainWindowPresenter::doActionEmojisDialog()
 {
+    // don't cover the text the user is inserting emojis to
+    emojisDialog->placeNear(lastFocusedTextInput.data());
     emojisDialog->exec();
 
     // exec() steals focus - give it back to the name/description field

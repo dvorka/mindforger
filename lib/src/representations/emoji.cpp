@@ -109,7 +109,7 @@ Emojis::Emojis()
 
     EmojiSection emoji{"Emoji"};
     emoji.addEmoji("🎯", "direct hit", "target bullseye goal aim focus");
-    emoji.addEmoji("🚀", "rocket", "launch start boost ship release fast");
+    emoji.addEmoji("🚀", "rocket", "launch rocket ship");
     emoji.addEmoji("🌟", "glowing star", "enhancement feature shine sparkle new");
     emoji.addEmoji("🔧", "wrench", "tool fix repair configuration settings");
     emoji.addEmoji("🐞", "lady beetle", "bug defect fix error issue");
@@ -120,6 +120,7 @@ Emojis::Emojis()
     emoji.addEmoji("🚧", "construction", "wip work in progress roadblock building");
     emoji.addEmoji("👁️", "eye", "see watch look review observe");
     emoji.addEmoji("🗑", "wastebasket", "trash delete remove bin garbage");
+    emoji.addEmoji("❓", "question mark", "help inquiry unknown question");
     emoji.addEmoji("❗", "exclamation mark", "important attention warning bang");
     emoji.addEmoji("❌", "cross mark", "no wrong error fail cancel");
     emoji.addEmoji("✔", "check mark", "ok yes done correct tick");
