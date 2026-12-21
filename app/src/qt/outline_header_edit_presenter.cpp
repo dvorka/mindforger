@@ -46,6 +46,9 @@ OutlineHeaderEditPresenter::OutlineHeaderEditPresenter(
     QObject::connect(
         view, SIGNAL(signalSaveAndCloseEditor()),
         this, SLOT(slotSaveAndCloseEditor()));
+    QObject::connect(
+        view->getSemanticTabs(), SIGNAL(signalQuery(QString)),
+        mwp, SLOT(doActionSemanticQuery(QString)));
 }
 
 OutlineHeaderEditPresenter::~OutlineHeaderEditPresenter()
@@ -60,6 +63,7 @@ void OutlineHeaderEditPresenter::setOutline(Outline* outline)
     mwp->getMarkdownRepresentation()->toDescription(outlineHeader, &mdDescription);
 
     view->setOutline(outline, mdDescription);
+    view->getSemanticTabs()->setTarget(mwp->getMind(), SemanticTarget::of(outline));
 }
 
 void OutlineHeaderEditPresenter::slotKeyPressed()
@@ -109,6 +113,9 @@ void OutlineHeaderEditPresenter::slotSaveOutlineHeader()
         if(currentOutline->getReads()<currentOutline->getRevision()) {
             currentOutline->setReads(currentOutline->getRevision());
         }
+
+        // semantics (attributes and relationships)
+        view->getSemanticTabs()->commit();
 
         // remember
         mwp->getMind()->remember(currentOutline->getKey());

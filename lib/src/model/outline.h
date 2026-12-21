@@ -24,6 +24,7 @@
 
 #include "../mind/ontology/thing_class_rel_triple.h"
 #include "note.h"
+#include "semantic_frame.h"
 #include "outline_type.h"
 #include "eisenhower_matrix.h"
 #include "kanban.h"
@@ -139,6 +140,12 @@ private:
     std::vector<Note*> notes;
 
     Note* outlineDescriptorAsNote;
+
+    // custom semantic claims (attributes and relationships) of this O
+    SemanticFrame semantics;
+    // .cave frames which belong neither to this O nor to its Ns (free entities,
+    // orphans, hand-written content) - kept and written back unchanged
+    std::vector<SemanticFrame> foreignSemantics;
 
     /**
      * @brief Markdown file size.
@@ -335,6 +342,12 @@ public:
      * of the parent or if the move would exceed MAX_NOTE_DEPTH.
      */
     void moveNoteUnder(Note* note, Note* parent, Outline::Patch* patch=nullptr);
+
+    SemanticFrame& getSemantics() { return semantics; }
+    const SemanticFrame& getSemantics() const { return semantics; }
+    std::vector<SemanticFrame>& getForeignSemantics() { return foreignSemantics; }
+    const std::vector<SemanticFrame>& getForeignSemantics() const { return foreignSemantics; }
+    Note* getNoteById(const std::string& id) const;
 
     Note* getOutlineDescriptorAsNote();
     const NoteType* getOutlineDescriptorNoteType() const {

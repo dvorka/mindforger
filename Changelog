@@ -9,6 +9,22 @@
       and View/Home Shelf (Ctrl+Shift+D) opens it from anywhere - home shelf has
       the mindforger-home badge in the list of shelves.
     * Fix: main toolbar Preferences button tooltip said "Adapt".
+    * Feature: semantic layer inspired by CAVE - Notebook and Note editors have
+      Description, Attributes (price: 10000 CZK) and Relationships (DEPRECATES ml/mse)
+      tabs, attributes and relationships (custom, incoming and generated system ones)
+      are shown next to associations in the view mode and are stored in the .cave
+      file next to the Notebook's Markdown file (ml.md > ml.cave). Unknown verbs,
+      attributes and classes are defined in the Ontology Notebook automatically.
+    * Feature: Recall/Semantic Query (Ctrl+Shift+Q) finds Notebooks and Notes by
+      attributes and relationships (?x IS laptop, ?x HAS ram >= 32 GB, ?x REPLACES+ ?old)
+      and shows them as a table with their attributes - suggested queries are derived
+      from the repository, double click on an attribute or entity finds similar things.
+    * Feature: class templates - Make Template turns attributes of a Note into what
+      every Note of its class (IS laptop) is offered to fill in, missing values are
+      shown in the view and found by ?x HAS mf/missing: ?what. Class definitions in
+      the Ontology list their instances.
+    * Feature: backlinks - Notebooks and Notes linking to the current one are shown
+      as LINKED-FROM incoming relationships.
 
 2026-10-28  Martin Dvorak  <martin.dvorak@mindforger.com>
 

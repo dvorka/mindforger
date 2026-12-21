@@ -90,6 +90,13 @@ SOURCES += \
     ./src/gear/file_utils.cpp \
     ./src/gear/string_utils.cpp \
     ./src/mind/ontology/ontology.cpp \
+    ./src/mind/semantics/cave_id.cpp \
+    ./src/mind/semantics/semantic_vocabulary.cpp \
+    ./src/mind/semantics/semantics.cpp \
+    ./src/mind/semantics/semantic_query.cpp \
+    ./src/representations/cave/cave_parser.cpp \
+    ./src/representations/cave/cave_writer.cpp \
+    ./src/representations/cave/cave_outline_representation.cpp \
     ./src/model/note_type.cpp \
     ./src/model/note.cpp \
     ./src/model/outline_type.cpp \
@@ -199,6 +206,14 @@ HEADERS += \
     ./src/gear/string_utils.h \
     ./src/mind/ontology/ontology_vocabulary.h \
     ./src/mind/ontology/ontology.h \
+    ./src/model/semantic_frame.h \
+    ./src/mind/semantics/cave_id.h \
+    ./src/mind/semantics/semantic_vocabulary.h \
+    ./src/mind/semantics/semantics.h \
+    ./src/mind/semantics/semantic_query.h \
+    ./src/representations/cave/cave_parser.h \
+    ./src/representations/cave/cave_writer.h \
+    ./src/representations/cave/cave_outline_representation.h \
     ./src/model/note_type.h \
     ./src/model/note.h \
     ./src/model/outline_type.h \

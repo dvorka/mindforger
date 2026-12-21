@@ -28,6 +28,7 @@
 #include "note_type.h"
 #include "tag.h"
 #include "link.h"
+#include "semantic_frame.h"
 #include "../exceptions.h"
 
 namespace m8r {
@@ -79,6 +80,11 @@ private:
 
     u_int8_t progress;
     time_t deadline;
+
+    // stable N identifier unique within O (Crockford Base32), empty if not assigned
+    std::string id;
+    // custom semantic claims (attributes and relationships) of this N
+    SemanticFrame semantics;
 
     /*
      * Transient fields
@@ -177,6 +183,11 @@ public:
         for(auto l:links) { delete l; }
         links.clear();
     }
+
+    const std::string& getId() const { return id; }
+    void setId(const std::string& id) { this->id = id; }
+    SemanticFrame& getSemantics() { return semantics; }
+    const SemanticFrame& getSemantics() const { return semantics; }
 
     void promote();
     void demote();

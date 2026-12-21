@@ -184,6 +184,21 @@ Outline::Outline(const Outline& o)
 
     flags = o.flags;
     dirty = o.dirty;
+
+    // claims are cloned, identity is NOT (it is re-assigned on save)
+    semantics.copyContent(o.semantics);
+}
+
+Note* Outline::getNoteById(const string& id) const
+{
+    if(!id.empty()) {
+        for(Note* n:notes) {
+            if(n->getId() == id) {
+                return n;
+            }
+        }
+    }
+    return nullptr;
 }
 
 void Outline::completeProperties(const time_t fileModificationTime)

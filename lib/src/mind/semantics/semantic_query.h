@@ -1,0 +1,84 @@
+/*
+ semantic_query.h     MindForger thinking notebook
+
+ Copyright (C) 2016-2026 Martin Dvorak <martin.dvorak@mindforger.com>
+
+ This program is free software; you can redistribute it and/or
+ modify it under the terms of the GNU General Public License
+ as published by the Free Software Foundation; either version 2
+ of the License, or (at your option) any later version.
+
+ This program is distributed in the hope that it will be useful,
+ but WITHOUT ANY WARRANTY; without even the implied warranty of
+ MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
+ GNU General Public License for more details.
+
+ You should have received a copy of the GNU General Public License
+ along with this program. If not, see <http://www.gnu.org/licenses/>.
+*/
+#ifndef M8R_SEMANTIC_QUERY_H
+#define M8R_SEMANTIC_QUERY_H
+
+#include <string>
+#include <utility>
+#include <vector>
+
+#include "semantics.h"
+
+namespace m8r {
+
+struct SemanticQueryResult
+{
+    // ?variables in the order of their first occurrence (w/o ?)
+    std::vector<std::string> variables;
+    // distinct bindings - values in the order of variables
+    std::vector<std::vector<std::string>> rows;
+    // empty if the query was parsed and evaluated
+    std::string error;
+    // more rows than MAX_ROWS were found
+    bool truncated{false};
+};
+
+/**
+ * @brief CAVE-Q subset over custom and system claims of the repository.
+ *
+ * Premises separated by comma are joined (AND):
+ *
+ * ```
+ * ?x IS regression-metric           ; class membership incl. sub classes (EXTENDS)
+ * ?x USES core                      ; relationship, reverse verbs work too (?x USED-BY y)
+ * ?x USES+ core                     ; one or more hops (* zero or more)
+ * ?x HAS price                      ; attribute exists
+ * ?x HAS price: ?p                  ; attribute value binding
+ * ?x HAS direction: lower-is-better ; attribute value
+ * ?x HAS price < 1000               ; comparison (= != < <= > >= ~ contains)
+ * ?p >= 100                         ; filter on a bound variable
+ * NOT ?x HAS price                  ; negation as failure
+ * _                                 ; wildcard
+ * ```
+ *
+ * Numbers w/ units, ISO dates and text are compared - see CAVE book §5.2.
+ */
+class SemanticQuery
+{
+public:
+    static constexpr size_t MAX_ROWS = 10000;
+
+    SemanticQuery() = delete;
+
+    static SemanticQueryResult run(Semantics& semantics, const std::string& query);
+
+    /**
+     * @brief Queries derived from the vocabulary used in the repository: (description, query).
+     */
+    static std::vector<std::pair<std::string,std::string>> suggestions(Semantics& semantics);
+
+    /**
+     * @brief Compare attribute values: numbers (w/ units), ISO dates, text.
+     */
+    static bool compare(const std::string& value, const std::string& op, const std::string& operand);
+    static bool isOperator(const std::string& token);
+};
+
+}
+#endif // M8R_SEMANTIC_QUERY_H

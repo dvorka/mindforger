@@ -26,6 +26,7 @@ OutlineHeaderEditView::OutlineHeaderEditView(QWidget* parent)
     // widgets
     topNamePanel = new EditNamePanel{MfWidgetMode::OUTLINE_MODE, this};
     noteEditor = new NoteEditorView{this};
+    tabs = new SemanticEditTabs{noteEditor, this};
     bottomButtonsPanel = new EditButtonsPanel{MfWidgetMode::OUTLINE_MODE, this};
 
     // assembly
@@ -33,7 +34,7 @@ OutlineHeaderEditView::OutlineHeaderEditView(QWidget* parent)
     // ensure that wont be extra space around member widgets
     layout->setContentsMargins(QMargins(0,0,0,0));
     layout->addWidget(topNamePanel);
-    layout->addWidget(noteEditor);
+    layout->addWidget(tabs);
     layout->addWidget(bottomButtonsPanel);
     setLayout(layout);
 

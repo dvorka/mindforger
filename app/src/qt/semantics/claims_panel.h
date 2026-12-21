@@ -1,0 +1,205 @@
+/*
+ claims_panel.h     MindForger thinking notebook
+
+ Copyright (C) 2016-2026 Martin Dvorak <martin.dvorak@mindforger.com>
+
+ This program is free software; you can redistribute it and/or
+ modify it under the terms of the GNU General Public License
+ as published by the Free Software Foundation; either version 2
+ of the License, or (at your option) any later version.
+
+ This program is distributed in the hope that it will be useful,
+ but WITHOUT ANY WARRANTY; without even the implied warranty of
+ MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
+ GNU General Public License for more details.
+
+ You should have received a copy of the GNU General Public License
+ along with this program. If not, see <http://www.gnu.org/licenses/>.
+*/
+#ifndef M8RUI_CLAIMS_PANEL_H
+#define M8RUI_CLAIMS_PANEL_H
+
+#include <vector>
+
+#include <QtWidgets>
+
+#include "../../lib/src/mind/semantics/semantics.h"
+
+#include "../model_meta_definitions.h"
+
+namespace m8r {
+
+class FindOutlineByNameDialog;
+class FindNoteByNameDialog;
+
+/**
+ * @brief Attributes or relationships of O/N - edit and (read-only) view.
+ *
+ * Tree w/ groups:
+ *
+ * - Custom   ... user's claims (editable in edit mode) + rows expected by the class
+ *                (EXPECTS template) which become claims once filled in
+ * - Incoming ... relationships of other O/Ns pointing here (read-only)
+ * - System   ... claims generated from O/N (read-only, collapsed)
+ *
+ * See CAVE_DESIGN.md §7 and §8.
+ */
+class ClaimsPanel : public QWidget
+{
+    Q_OBJECT
+
+public:
+    enum class Kind { ATTRIBUTES, RELATIONSHIPS };
+    enum Column { COL_TERM, COL_VALUE, COL_CONTEXT, COL_TAGS, COL_CONFIDENCE, COL_COMMENT, COL_COUNT };
+
+    // CaveClaim (w/ the fields not shown in the table) @ COL_TERM
+    static constexpr int ROLE_CLAIM = Qt::UserRole + 1;
+    // Outline* / Note* of the row target @ COL_TERM
+    static constexpr int ROLE_OUTLINE = Qt::UserRole + 2;
+    static constexpr int ROLE_NOTE = Qt::UserRole + 3;
+    // relationship object CAVE ID @ COL_VALUE
+    static constexpr int ROLE_ID = Qt::UserRole + 4;
+    // class which expects the row (template row) @ COL_TERM
+    static constexpr int ROLE_EXPECTED = Qt::UserRole + 5;
+
+    static constexpr const char* ENTITY_SEPARATOR = " — ";
+
+private:
+    Kind kind;
+    bool editable;
+    Semantics* semantics;
+    SemanticTarget target;
+
+    QLineEdit* quickAddLine;
+    QCompleter* quickAddCompleter;
+    QStringListModel* quickAddModel;
+    QPushButton* addButton;
+    QTreeView* tree;
+    QStandardItemModel* model;
+    QStandardItem* customGroup;
+    QStandardItem* incomingGroup;
+    QStandardItem* systemGroup;
+    QPushButton* removeButton;
+    QPushButton* upButton;
+    QPushButton* downButton;
+    QPushButton* pickNotebookButton;
+    QPushButton* pickNoteButton;
+    QPushButton* templateButton;
+    QCheckBox* advancedCheck;
+
+    FindOutlineByNameDialog* findOutlineDialog;
+    FindNoteByNameDialog* findNoteDialog;
+
+    bool dirty;
+    bool loading;
+
+public:
+    explicit ClaimsPanel(Kind kind, bool editable, QWidget* parent);
+    ClaimsPanel(const ClaimsPanel&) = delete;
+    ClaimsPanel(const ClaimsPanel&&) = delete;
+    ClaimsPanel& operator=(const ClaimsPanel&) = delete;
+    ClaimsPanel& operator=(const ClaimsPanel&&) = delete;
+    ~ClaimsPanel() override = default;
+
+    Kind getKind() const { return kind; }
+    bool isAttributes() const { return kind == Kind::ATTRIBUTES; }
+    bool isEditable() const { return editable; }
+    Semantics* getSemantics() const { return semantics; }
+
+    /**
+     * @brief Show claims of O/N.
+     */
+    void setTarget(Semantics* semantics, const SemanticTarget& target);
+    void clear();
+
+    /**
+     * @brief Custom claims as edited by the user.
+     */
+    std::vector<CaveClaim> getClaims() const;
+    /**
+     * @brief Custom claims w/o template rows which were not filled in.
+     */
+    int getCustomCount() const { return customGroup ? customGroup->rowCount() - getMissingCount() : 0; }
+    int getMissingCount() const;
+    int getVisibleCount() const {
+        return (customGroup ? customGroup->rowCount() : 0) + (incomingGroup ? incomingGroup->rowCount() : 0);
+    }
+    bool isDirty() const { return dirty; }
+
+    void focusQuickAdd();
+    void addClaim(const CaveClaim& claim);
+    /**
+     * @brief Add claim written in CAVE: key: value, VERB object or a whole claim (its subject is ignored).
+     *
+     * @return 0 if not parsed, 1 if added here, 2 if handed over to the other panel.
+     */
+    int addCave(QString text);
+    /**
+     * @brief Add claims from more lines of CAVE.
+     */
+    void pasteCave(const QString& text);
+
+    /**
+     * @brief Show what the classes of O/N expect (template) as rows to be filled in.
+     */
+    void setExpectations(const std::vector<SemanticExpectation>& expectations);
+    /**
+     * @brief Query which finds O/Ns w/ the same attribute value or relationship as the row.
+     */
+    QString getSimilarQuery(const QModelIndex& index) const;
+
+    /*
+     * Delegate support
+     */
+    QStringList getTermCompletions() const;
+    QIcon getVerbIcon(const QString& verb) const;
+    QStringList getEntityCompletions() const;
+    const AttributeTerm* getAttributeTerm(const QModelIndex& index) const;
+    QString getObjectDisplay(const QString& id, const SemanticTarget& t) const;
+    /**
+     * @brief Icon and name of O/N.
+     */
+    static QString getTargetLabel(const SemanticTarget& t);
+    void decorateRow(int row);
+
+signals:
+    void signalChanged();
+    void signalNavigate(Outline* outline, Note* note);
+    void signalQuery(const QString& query);
+    void signalMakeTemplate();
+    /**
+     * @brief Quick-add line got a claim for the other panel (relationship in attributes or vice versa).
+     */
+    void signalOtherKindClaim(const CaveClaim& claim);
+
+private slots:
+    void slotQuickAdd();
+    void slotQuickAddEdited(const QString& text);
+    void slotRemove();
+    void slotUp();
+    void slotDown();
+    void slotPickNotebook();
+    void slotPickNote();
+    void slotPickNotebookChosen();
+    void slotPickNoteChosen();
+    void slotAdvancedColumns(bool show);
+    void slotItemChanged(QStandardItem* item);
+    void slotActivated(const QModelIndex& index);
+    void slotContextMenu(const QPoint& pos);
+
+private:
+    QStandardItem* addGroup(const QString& title, bool expanded);
+    QList<QStandardItem*> createRow(const CaveClaim& claim, const SemanticTarget& t, bool editableRow, bool dimmed) const;
+    void addRows(QStandardItem* group, const std::vector<SemanticRow>& rows, bool editableRow, bool dimmed);
+    int currentCustomRow() const;
+    bool isMissing(int row) const;
+    CaveClaim claimAt(const QModelIndex& index) const;
+    void moveCustomRow(int delta);
+    void setObjectOfCurrentRow(const std::string& id);
+    void updateGroupTitles();
+    void markDirty();
+    bool eventFilter(QObject* watched, QEvent* event) override;
+};
+
+}
+#endif // M8RUI_CLAIMS_PANEL_H

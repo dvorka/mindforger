@@ -91,6 +91,7 @@ Configuration::Configuration()
       uiOsTableSortColumn{DEFAULT_OS_TABLE_SORT_COLUMN},
       uiOsTableSortOrder{DEFAULT_OS_TABLE_SORT_ORDER},
       uiDoubleClickNoteViewToEdit{DEFAULT_CLICK_NOTE_VIEW_TO_EDIT},
+      uiSemanticFactLine{DEFAULT_UI_SEMANTIC_FACT_LINE},
       uiRecentNotesEditedOnly{DEFAULT_RECENT_NOTES_EDITED_ONLY},
       installer(new Installer{})
 {
@@ -224,6 +225,7 @@ void Configuration::clear()
     uiOsTableSortColumn = DEFAULT_OS_TABLE_SORT_COLUMN;
     uiOsTableSortOrder = DEFAULT_OS_TABLE_SORT_ORDER;
     uiDoubleClickNoteViewToEdit = DEFAULT_CLICK_NOTE_VIEW_TO_EDIT;
+    uiSemanticFactLine = DEFAULT_UI_SEMANTIC_FACT_LINE;
     uiRecentNotesEditedOnly = DEFAULT_RECENT_NOTES_EDITED_ONLY;
 }
 

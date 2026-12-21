@@ -33,6 +33,7 @@
 #include "../representations/html/html_outline_representation.h"
 #include "../representations/twiki/twiki_outline_representation.h"
 #include "../representations/csv/csv_outline_representation.h"
+#include "../representations/cave/cave_outline_representation.h"
 #include "../model/outline.h"
 #include "../model/note.h"
 #include "../model/stencil.h"
@@ -42,6 +43,7 @@
 #include "../persistence/filesystem_persistence.h"
 #include "aspect/mind_scope_aspect.h"
 #include "limbo.h"
+#include "semantics/semantics.h"
 
 namespace m8r {
 
@@ -81,6 +83,10 @@ private:
 
     // IMPROVE unordered_map
     std::map<std::string,Outline*> outlinesMap;
+
+    // semantic layer: .cave sidecar representation and facade
+    CaveOutlineRepresentation caveRepresentation;
+    Semantics semantics;
 
 public:
     explicit Memory(
@@ -192,6 +198,7 @@ public:
      * @return Ontology
      */
     Ontology& getOntology() { return ontology; }
+    Semantics& getSemantics() { return semantics; }
 
     /**
      * @brief Get the number of Outlines.
@@ -244,6 +251,11 @@ public:
 
 private:
     const OutlineType* toOutlineType(const MarkdownAstSectionMetadata&);
+    /**
+     * @brief Load O semantics from its .cave sidecar and register the O.
+     */
+    void learnOutline(Outline* outline);
+    void rememberOutline(Outline* outline);
 
 };
 

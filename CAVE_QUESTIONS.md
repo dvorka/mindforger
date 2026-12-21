@@ -1,0 +1,145 @@
+# CAVE Semantic Layer: Questions & Implementation Decisions
+
+Decisions taken **during implementation**, without asking, to keep the work moving.
+Each one can be revisited. The approved design is in [CAVE_DESIGN.md](CAVE_DESIGN.md).
+
+Legend: ❓ = open question for the author, ✅ = decision taken (can be revisited).
+
+## Architecture
+
+* ✅ **I1 — frames live in the model.** Each `Note` and `Outline` owns its `SemanticFrame`
+  (its custom claims). This replaces a separate store keyed by IDs. As a result, N move,
+  refactor and clone carry their semantics with no extra code. The `.cave` sidecar is the
+  serialization of the O frame + the N frames + the foreign frames.
+* ✅ **I2 — the "SemanticStore" seam is `CaveRepresentation`** (`load(Outline*)` /
+  `save(Outline*)`), owned by `Memory`, next to the Markdown representation. The production
+  backend replaces this class. The FE talks only to the `Semantics` facade.
+* ✅ **I3 — `Semantics` facade** (owned by `Memory`): vocabulary, ID index, system claims,
+  incoming claims, identity assignment, open-world definition of unknown terms.
+* ✅ **I4 — the vocabulary is a standalone light registry** (`SemanticVocabulary`), **not** an
+  extension of `Ontology::RelationshipType`. `RelationshipType` holds a `const Color&` into the
+  palette and the `Clazz` ownership hierarchy, and is almost unused. A value-type registry is
+  simpler and testable. ✅ Keep them separate: nothing in MindForger uses `RelationshipType` for
+  semantics, a merge would only add coupling.
+* ✅ **I5 — definitions are discovered, not located.** Any N anywhere whose frame says
+  `IS mf/verb` / `IS mf/attribute` / `IS mf/class` defines a term. The *Ontology* notebook
+  (`<memory>/ontology.md`) is only where the **auto-created** definitions go. In
+  single-file mode, nothing is auto-created.
+* ✅ **I6 — foreign frames.** Frames whose subject is neither the O nor one of its Ns
+  (`person/alice HAS role: x`, orphans whose N was deleted externally, hand-written content)
+  are kept and written back unchanged.
+
+## Identity
+
+* ✅ **I7 — the O CAVE ID** = the subject of the O frame in its `.cave` (authoritative once it
+  exists). Otherwise `slug(file basename)`, and on a repository-wide collision
+  `slug--<4-char Crockford hash of the path>`. The result is deterministic.
+* ✅ **I8 — the N `id`** = 4 random Crockford Base32 characters, unique within the O. It is
+  written as the **last** property of the `<!-- Metadata: ... -->` comment, so that older
+  MindForger versions, whose lexer drops all properties after an unknown one, lose only
+  the `id`.
+* ✅ **I9 — fallback mapping.** When a frame's `mf/id` does not match any N (an older MF
+  version or an external tool removed the `id:`), the frame is matched by `mf/name`. If that
+  fails, the frame becomes a foreign (orphan) frame and is kept.
+* ✅ **I10 — Markdown repositories** (no MF metadata is written) rely on the `mf/name` mapping.
+* ✅ **I11 — identity on demand.** An N gets an `id` + CAVE ID when it gets custom claims
+  **or** when it becomes the **object** of a relationship (it must be addressable). This
+  extends D9. The target O is then saved too.
+* ✅ **I12 — clone.** A cloned N/O copies the custom claims, but **not** the identity, which
+  is re-assigned on save so that CAVE IDs stay unique. Relationships between the cloned Ns
+  keep pointing to the originals.
+
+## Format
+
+* ✅ **I13 — value quoting.** Values containing `@ # ; "` or ending with `!` are written
+  `"quoted"`, so `color: "#c62828"` (CAVE treats `#` as a tag). Values containing `"` use
+  backticks.
+* ✅ **I14 — unparsed lines.** Unknown indented lines (e.g. `WHEN`, `BECAUSE` qualifiers)
+  are attached to the preceding claim and written right after it. Unknown top-level lines
+  stay with the frame of the preceding claim. Lines before the first claim are kept as the
+  file header.
+* ✅ **I15 — the identity claims** (`IS mf/note|mf/notebook`, `HAS mf/id`, `HAS mf/name`) are
+  generated on write and consumed on read. They are never shown as custom claims.
+
+## UX
+
+* ✅ **I16 — `QStandardItemModel`** instead of a custom `QAbstractItemModel`: groups are
+  top-level items, and the read-only state is set per item. It is less code and has the
+  same UX.
+* ✅ **I17 — one `ClaimsPanel` class** serves both attributes and relationships, in edit and
+  view modes (DRY). The differences are parameterized by kind.
+* ✅ **I18 — incoming claims** cover custom claims of other Things **and backlinks** (`LINKED-FROM`,
+  v1.1). The links of all descriptions are scanned once per index rebuild (part of the ~140 ms on
+  24k Notes) and reused by `LINKS-TO` system claims.
+* ✅ **I19 — the incoming verb display:** the declared inverse (`DEPRECATED-BY`) if known,
+  otherwise `← VERB`.
+
+## Found during implementation
+
+* ✅ **I20 — research correction.** Crockford Base32 of `1,000,000` is `ygj0`, not `Y40` as
+  `CAVE_RESEARCH.md` says (31250·32 + 0 → digits 30,16,18,0). The tests assert `ygj0`.
+* ✅ **I21 — claim order on save.** The writer groups each frame as `IS` claims, the `HAS` block,
+  then the other relationships. A hand-written order that interleaves them is normalized
+  (content is preserved).
+* ✅ **I22 — "show system" checkbox → collapsed *System* group** in both edit and view modes.
+  One mechanism instead of two (DRY).
+* ✅ **I23 — navigation only in view mode** (double-click / Enter on a row with an O/N target).
+  In the editor, navigating away would lose unsaved edits.
+* ✅ **I24 — object display.** Icon + O/N name. The CAVE ID is in the tooltip and in the
+  completion list. A dimmed inline ID was dropped because it doesn't fit the narrow view pane.
+* ✅ **I25 — shortcuts.** Ctrl+PgUp / Ctrl+PgDown switch the editor tabs. The proposed
+  Ctrl+Shift+1/2/3 was not added (risk of conflicts). ✅ No other binding: switching to Attributes or
+  Relationships now **focuses the quick-add line**, so Ctrl+PgDown + typing is the keyboard path.
+* ✅ **I26 — verb combo** shows color swatches, but is **not grouped** by origin
+  (MindForger / CAVE / user). ✅ Not wanted: the completer filters as you type, groups would only add
+  scrolling.
+* ✅ **I27 — verb hierarchy** (`EXTENDS` on verb definitions, §5.1) stays unused (YAGNI): no query or
+  view needs it yet. The **class** hierarchy is used (v1.1): `X EXTENDS Y` claims and the `extends:`
+  attribute of class definitions drive `?x IS class` and inherited templates.
+* ✅ **I28 — `ON-SHELF` system relationship** (§6) is deferred: shelves (`NotebookTree`) are not
+  reachable from `Semantics` and no use case needs them yet.
+* ✅ **I29 — l10n.** All new strings use `tr()`; the catalogs are updated by `make l10n` at release
+  time (as for any other feature) - not on the feature branch to keep the diff reviewable.
+* ✅ **I30 — performance.** Measured on 640 Notebooks / 24,535 Notes: index rebuild 140 ms after a
+  save, view refresh ~200 ms once after a save (custom facts only), all 319k facts ~600 ms on the first
+  query after a save, queries 5-120 ms. Good enough for v1; the production backend indexes
+  incrementally.
+* ✅ **I31 — the CAVE book** stays **local** (not committed): the PDF states no license and `doc` is a
+  submodule. Link it from the docs instead: https://mirekrusin.com/cave/cave-book.pdf
+* ✅ **I32 — Markdown repositories** (no MF metadata) have no N `id:`. Their mapping relies on
+  `mf/name` (I9/I10), so an external rename there orphans the frame (kept as foreign, never lost).
+  No re-attach action (YAGNI) until it happens in practice - the frame is plain text and can be renamed
+  by hand.
+* ✅ **I33 — CAVE source mode** is replaced by a simpler round trip: Copy as CAVE (row context menu)
+  and **multi-line paste** into the quick-add line (v1.1) - subjects are dropped, attributes and
+  relationships go to their tabs, identity claims are skipped. Covers copying claims between Notes,
+  pasting from `.cave` files and from LLM chats, w/o a second editor to keep in sync.
+* ✅ **I34 — URL values** (attribute with `http(s)://` value) open in the browser on double-click in
+  view mode.
+
+## v1.1: query, templates, backlinks
+
+* ✅ **I35 — fact base levels.** Custom facts (cheap) for the taxonomy, templates and health of the viewed
+  thing; system facts of all O/Ns only when a query runs. Otherwise every view refresh after a save would
+  cost ~600 ms on a 24k Notes repository.
+* ✅ **I36 — query results are a table** w/ one column per variable plus up to 8 attribute columns of the
+  first variable bound to O/Ns (most frequent first) - a "database view" of a class for free.
+* ✅ **I37 — the dialog is non-modal** and keeps CAVE IDs (not pointers) in cells - O/Ns are resolved on use,
+  so deleting a Note while the dialog is open is safe. Opening a result while an editor is open is refused
+  w/ a status bar message (unsaved changes are never lost).
+* ✅ **I38 — suggested queries are data driven** (classes, custom verbs and keys in use, `mf/missing` first if
+  anything is missing) + two generic ones (modified this week, Notes w/o description). Ontology definition
+  frames are excluded, they describe the vocabulary.
+* ✅ **I39 — templates are fill-in rows**, not pre-filled values: a guessed default is worse than an empty
+  value, because it looks like knowledge. Hints show allowed values, unit or datatype.
+* ✅ **I40 — quick-add routing.** `VERB object` typed in Attributes goes to Relationships, `key: value` typed
+  in Relationships goes to Attributes; a claim for a fill-in row fills it.
+* ✅ **I41 — click-to-query.** Double click (or Find Similar) on an attribute, a class or a free entity runs
+  the query for things sharing it; on an O/N it navigates as before.
+* ✅ **I42 — builtin verbs** `REPLACES`, `DEPRECATES`, `OWNS`, `MENTIONS` (w/ reverses) and `EXPECTS` - the
+  examples in the research use them, and reverses make incoming rows readable (`REPLACED-BY`, not `← REPLACES`).
+* ❓ **I43 — query history** is kept for the session only. Persist it (and named saved queries) in the
+  repository configuration?
+* ❓ **I44 — templates of system types** (`mf-type/action EXPECTS mf/deadline`) would work for MindForger Note
+  types too - wanted?
+

@@ -973,6 +973,11 @@ bool Mind::outlineForget(string outlineKey)
         auto k = memory.createLimboKey(&o->getName());
         o->setKey(k);
         moveFile(outlineKey, k);
+        // semantic sidecar follows its Markdown file to limbo
+        string caveKey = CaveOutlineRepresentation::sidecarPath(outlineKey);
+        if(isFile(caveKey.c_str())) {
+            moveFile(caveKey, CaveOutlineRepresentation::sidecarPath(k));
+        }
         return true;
     }
     return false;

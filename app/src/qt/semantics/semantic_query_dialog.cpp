@@ -1,0 +1,368 @@
+/*
+ semantic_query_dialog.cpp     MindForger thinking notebook
+
+ Copyright (C) 2016-2026 Martin Dvorak <martin.dvorak@mindforger.com>
+
+ This program is free software; you can redistribute it and/or
+ modify it under the terms of the GNU General Public License
+ as published by the Free Software Foundation; either version 2
+ of the License, or (at your option) any later version.
+
+ This program is distributed in the hope that it will be useful,
+ but WITHOUT ANY WARRANTY; without even the implied warranty of
+ MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
+ GNU General Public License for more details.
+
+ You should have received a copy of the GNU General Public License
+ along with this program. If not, see <http://www.gnu.org/licenses/>.
+*/
+#include "semantic_query_dialog.h"
+
+#include <map>
+
+#include "claims_panel.h"
+
+namespace m8r {
+
+using namespace std;
+
+namespace {
+
+constexpr int MAX_HISTORY = 20;
+constexpr int MAX_COLUMN_WIDTH = 320;
+constexpr int MAX_THING_COLUMN_WIDTH = 480;
+
+/**
+ * @brief Natural sort: 9 CZK < 10 CZK, case insensitive.
+ */
+class CollatingProxyModel : public QSortFilterProxyModel
+{
+    QCollator collator;
+
+public:
+    explicit CollatingProxyModel(QObject* parent) : QSortFilterProxyModel(parent) {
+        collator.setNumericMode(true);
+        collator.setCaseSensitivity(Qt::CaseInsensitive);
+    }
+
+protected:
+    bool lessThan(const QModelIndex& left, const QModelIndex& right) const override {
+        return collator.compare(left.data().toString(), right.data().toString()) < 0;
+    }
+};
+
+} // anonymous namespace
+
+SemanticQueryDialog::SemanticQueryDialog(QWidget* parent)
+    : QDialog(parent),
+      semantics{nullptr}
+{
+    setWindowTitle(tr("Semantic Query"));
+
+    queryCombo = new QComboBox{this};
+    queryCombo->setEditable(true);
+    queryCombo->setInsertPolicy(QComboBox::NoInsert);
+    // suggestions are long - they must not widen the dialog
+    queryCombo->setSizeAdjustPolicy(QComboBox::AdjustToMinimumContentsLengthWithIcon);
+    queryCombo->setMinimumContentsLength(40);
+    queryCombo->setCompleter(nullptr);
+    queryCombo->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Fixed);
+    queryCombo->lineEdit()->setPlaceholderText(tr("?x IS class, ?x HAS price < 1000    (open the list for suggestions)"));
+    queryCombo->setToolTip(tr("Type a query and hit Enter, or open the list to choose a suggested query"));
+    runButton = new QPushButton{tr("&Run"), this};
+    runButton->setDefault(true);
+
+    QHBoxLayout* queryLayout = new QHBoxLayout{};
+    queryLayout->addWidget(new QLabel{tr("Query:"), this});
+    queryLayout->addWidget(queryCombo);
+    queryLayout->addWidget(runButton);
+
+    helpLabel = new QLabel{this};
+    helpLabel->setWordWrap(true);
+    helpLabel->setTextFormat(Qt::RichText);
+    // cheat sheet: 3 columns, cells must not wrap
+    const QStringList help{
+        tr("<b>?x IS book</b> &nbsp;instances, sub classes too"),
+        tr("<b>?x USES+ ml</b> &nbsp;one or more hops"),
+        tr("<b>?x HAS price &lt; 1000</b> &nbsp;compare"),
+        tr("<b>?x USES ml</b> &nbsp;relationship, reverse verbs too"),
+        tr("<b>?x HAS price: ?p</b> &nbsp;value"),
+        tr("<b>?p &gt;= 10 CZK</b> &nbsp;filter &nbsp;<b>~</b> contains"),
+        tr("<b>NOT ?x HAS price</b> &nbsp;negation"),
+        tr("<b>,</b> &nbsp;and"),
+        tr("system: <b>tag IN LINKS-TO mf/missing</b> ...")};
+    QString cheatSheet{"<table cellspacing='0' cellpadding='1'>"};
+    for(int i=0; i<help.size(); i++) {
+        if(i%3 == 0) cheatSheet += "<tr>";
+        cheatSheet += "<td nowrap><small>" + help[i] + "</small>&nbsp;&nbsp;&nbsp;</td>";
+        if(i%3 == 2) cheatSheet += "</tr>";
+    }
+    helpLabel->setText(cheatSheet + "</table>");
+    helpLabel->setEnabled(false);
+
+    model = new QStandardItemModel{this};
+    proxy = new CollatingProxyModel{this};
+    proxy->setSourceModel(model);
+    table = new QTableView{this};
+    table->setModel(proxy);
+    table->setSortingEnabled(true);
+    table->setSelectionBehavior(QAbstractItemView::SelectRows);
+    table->setSelectionMode(QAbstractItemView::SingleSelection);
+    table->setEditTriggers(QAbstractItemView::NoEditTriggers);
+    table->setAlternatingRowColors(true);
+    table->verticalHeader()->setVisible(false);
+    table->horizontalHeader()->setStretchLastSection(true);
+    table->setWordWrap(false);
+
+    statusLabel = new QLabel{this};
+    copyButton = new QPushButton{tr("&Copy as Markdown"), this};
+    copyButton->setToolTip(tr("Copy results as a Markdown table - paste it to a Note"));
+    closeButton = new QPushButton{tr("Close"), this};
+
+    QHBoxLayout* buttonsLayout = new QHBoxLayout{};
+    buttonsLayout->addWidget(statusLabel, 1);
+    buttonsLayout->addWidget(copyButton);
+    buttonsLayout->addWidget(closeButton);
+
+    QVBoxLayout* layout = new QVBoxLayout{this};
+    layout->addLayout(queryLayout);
+    layout->addWidget(helpLabel);
+    layout->addWidget(table);
+    layout->addLayout(buttonsLayout);
+    setLayout(layout);
+
+    QObject::connect(queryCombo->lineEdit(), SIGNAL(returnPressed()), this, SLOT(slotRun()));
+    QObject::connect(queryCombo, SIGNAL(activated(int)), this, SLOT(slotSuggestionChosen(int)));
+    QObject::connect(runButton, SIGNAL(clicked()), this, SLOT(slotRun()));
+    QObject::connect(table, SIGNAL(activated(QModelIndex)), this, SLOT(slotActivated(QModelIndex)));
+    QObject::connect(copyButton, SIGNAL(clicked()), this, SLOT(slotCopy()));
+    QObject::connect(closeButton, SIGNAL(clicked()), this, SLOT(hide()));
+
+    resize(980, 580);
+}
+
+void SemanticQueryDialog::show(Semantics* semantics, const QString& query)
+{
+    this->semantics = semantics;
+    // suggestions need all facts - the first query after a save builds them
+    QApplication::setOverrideCursor(Qt::WaitCursor);
+    refreshSuggestions();
+    QApplication::restoreOverrideCursor();
+    if(!query.isEmpty()) {
+        queryCombo->setEditText(query);
+        slotRun();
+    } else if(!model->rowCount() || model->item(0)->data(ROLE_QUERY).isValid()) {
+        showSuggestions();
+    }
+    QDialog::show();
+    raise();
+    activateWindow();
+    queryCombo->setFocus();
+    queryCombo->lineEdit()->selectAll();
+}
+
+void SemanticQueryDialog::refreshSuggestions()
+{
+    if(!semantics) {
+        return;
+    }
+    QString text = queryCombo->currentText();
+    queryCombo->blockSignals(true);
+    queryCombo->clear();
+    auto add = [this](const QString& label, const QString& query) {
+        queryCombo->addItem(label);
+        queryCombo->setItemData(queryCombo->count()-1, query, ROLE_QUERY);
+        queryCombo->setItemData(queryCombo->count()-1, query, Qt::ToolTipRole);
+    };
+    for(const QString& h:history) {
+        add(h, h);
+    }
+    if(!history.isEmpty()) {
+        queryCombo->insertSeparator(queryCombo->count());
+    }
+    for(const auto& s:SemanticQuery::suggestions(*semantics)) {
+        QString q = QString::fromStdString(s.second);
+        add(QString("%1      — %2").arg(q, QString::fromStdString(s.first)), q);
+    }
+    queryCombo->setCurrentIndex(-1);
+    queryCombo->setEditText(text);
+    queryCombo->blockSignals(false);
+}
+
+void SemanticQueryDialog::showSuggestions()
+{
+    model->clear();
+    model->setHorizontalHeaderLabels({tr("Suggested query"), tr("Finds")});
+    for(const auto& s:SemanticQuery::suggestions(*semantics)) {
+        QStandardItem* query = new QStandardItem{QString::fromStdString(s.second)};
+        query->setData(query->text(), ROLE_QUERY);
+        model->appendRow({query, new QStandardItem{QString::fromStdString(s.first)}});
+    }
+    table->sortByColumn(-1, Qt::AscendingOrder);
+    proxy->sort(-1);
+    table->resizeColumnsToContents();
+    statusLabel->setText(tr("Double click a suggested query to run it, or type your own"));
+}
+
+void SemanticQueryDialog::slotSuggestionChosen(int index)
+{
+    QString query = queryCombo->itemData(index, ROLE_QUERY).toString();
+    if(!query.isEmpty()) {
+        queryCombo->setEditText(query);
+        slotRun();
+    }
+}
+
+QStandardItem* SemanticQueryDialog::createCell(const string& value) const
+{
+    SemanticTarget t = semantics->resolve(value);
+    QString id = QString::fromStdString(value);
+    QStandardItem* item = new QStandardItem{t.isValid() ? ClaimsPanel::getTargetLabel(t) : id};
+    if(t.isValid()) {
+        item->setData(id, ROLE_ID);
+        item->setToolTip(t.isNote()
+            ? QString("%1\n%2: %3").arg(id, tr("Notebook"), QString::fromStdString(t.outline->getName()))
+            : id);
+    } else {
+        item->setToolTip(id);
+    }
+    return item;
+}
+
+SemanticTarget SemanticQueryDialog::targetOf(const QModelIndex& sourceIndex) const
+{
+    QString id = sourceIndex.data(ROLE_ID).toString();
+    return id.isEmpty() || !semantics ? SemanticTarget{} : semantics->resolve(id.toStdString());
+}
+
+void SemanticQueryDialog::slotRun()
+{
+    QString query = queryCombo->currentText().trimmed();
+    if(!semantics || query.isEmpty()) {
+        return;
+    }
+
+    QElapsedTimer timer{};
+    timer.start();
+    QApplication::setOverrideCursor(Qt::WaitCursor);
+    SemanticQueryResult result = SemanticQuery::run(*semantics, query.toStdString());
+    QApplication::restoreOverrideCursor();
+
+    model->clear();
+    if(!result.error.empty()) {
+        statusLabel->setText(QString("<font color='#c62828'>%1</font>").arg(QString::fromStdString(result.error).toHtmlEscaped()));
+        return;
+    }
+
+    // attribute columns describe the things found by the first variable bound to O/Ns
+    int thingColumn{-1};
+    for(size_t c=0; c<result.variables.size() && thingColumn<0; c++) {
+        for(const auto& row:result.rows) {
+            if(semantics->resolve(row[c]).isValid()) { thingColumn = static_cast<int>(c); break; }
+        }
+    }
+    vector<string> keys{};
+    if(thingColumn >= 0) {
+        map<string,int> frequency{};
+        set<string> seen{};
+        for(const auto& row:result.rows) {
+            const string& id = row[static_cast<size_t>(thingColumn)];
+            SemanticTarget t = semantics->resolve(id);
+            if(!t.isValid() || !seen.insert(id).second) continue;
+            set<string> keysOfThing{};
+            for(const SemanticRow& r:semantics->getCustomRows(t, true)) {
+                if(keysOfThing.insert(r.claim.key).second) {
+                    if(!frequency[r.claim.key]++) keys.push_back(r.claim.key);
+                }
+            }
+        }
+        stable_sort(keys.begin(), keys.end(), [&frequency](const string& a, const string& b) {
+            return frequency[a] > frequency[b];
+        });
+        if(keys.size() > MAX_ATTRIBUTE_COLUMNS) keys.resize(MAX_ATTRIBUTE_COLUMNS);
+    }
+
+    QStringList headers{};
+    for(const string& v:result.variables) headers << "?" + QString::fromStdString(v);
+    for(const string& k:keys) headers << QString::fromStdString(k);
+    model->setHorizontalHeaderLabels(headers);
+
+    for(const auto& row:result.rows) {
+        QList<QStandardItem*> items{};
+        for(const string& value:row) items << createCell(value);
+        if(thingColumn >= 0) {
+            SemanticTarget t = semantics->resolve(row[static_cast<size_t>(thingColumn)]);
+            vector<SemanticRow> attributes = t.isValid() ? semantics->getCustomRows(t, true) : vector<SemanticRow>{};
+            for(const string& k:keys) {
+                QStringList values{};
+                for(const SemanticRow& r:attributes) {
+                    if(r.claim.key == k) values << QString::fromStdString(r.claim.value);
+                }
+                items << new QStandardItem{values.join(", ")};
+            }
+        }
+        model->appendRow(items);
+    }
+    table->sortByColumn(0, Qt::AscendingOrder);
+    table->resizeColumnsToContents();
+    for(int c=0; c<model->columnCount(); c++) {
+        int max = c < static_cast<int>(result.variables.size()) ? MAX_THING_COLUMN_WIDTH : MAX_COLUMN_WIDTH;
+        if(table->columnWidth(c) > max) table->setColumnWidth(c, max);
+    }
+
+    QString status = result.rows.empty()
+        ? tr("Nothing found")
+        : tr("%1 result(s) in %2 ms - double click (or Enter) opens the Notebook or Note")
+              .arg(result.rows.size()).arg(timer.elapsed());
+    if(result.truncated) status += " " + tr("(truncated)");
+    statusLabel->setText(status);
+
+    history.removeAll(query);
+    history.prepend(query);
+    while(history.size() > MAX_HISTORY) history.removeLast();
+    refreshSuggestions();
+}
+
+void SemanticQueryDialog::slotActivated(const QModelIndex& index)
+{
+    QModelIndex source = proxy->mapToSource(index);
+    QString query = model->index(source.row(), 0).data(ROLE_QUERY).toString();
+    if(!query.isEmpty()) {
+        queryCombo->setEditText(query);
+        slotRun();
+        return;
+    }
+    // the clicked O/N, or the first O/N of the row
+    SemanticTarget t = targetOf(source);
+    for(int c=0; !t.isValid() && c<model->columnCount(); c++) {
+        t = targetOf(model->index(source.row(), c));
+    }
+    if(t.isValid()) {
+        emit signalNavigate(t.outline, t.note);
+    }
+}
+
+void SemanticQueryDialog::slotCopy()
+{
+    auto cell = [](QString s) { return s.replace('|', "\\|"); };
+    QStringList lines{};
+    QStringList header{}, rule{};
+    for(int c=0; c<model->columnCount(); c++) {
+        header << cell(model->horizontalHeaderItem(c)->text());
+        rule << "---";
+    }
+    lines << "| " + header.join(" | ") + " |" << "| " + rule.join(" | ") + " |";
+    for(int r=0; r<proxy->rowCount(); r++) {
+        QStringList row{};
+        for(int c=0; c<proxy->columnCount(); c++) {
+            QModelIndex source = proxy->mapToSource(proxy->index(r, c));
+            SemanticTarget t = targetOf(source);
+            row << cell(t.isValid() ? QString::fromStdString(t.getName()) : source.data().toString());
+        }
+        lines << "| " + row.join(" | ") + " |";
+    }
+    QApplication::clipboard()->setText(lines.join("\n") + "\n");
+    statusLabel->setText(tr("%1 row(s) copied as Markdown table").arg(proxy->rowCount()));
+}
+
+}

@@ -60,6 +60,8 @@ Note::Note(const Note& n)
     reads = n.reads;
     revision = n.revision;
     progress = n.progress;
+    // claims are cloned, identity is NOT (it is re-assigned on save)
+    semantics.copyContent(n.semantics);
     // share old N's similarity assessment
     aiAaMatrixIndex = n.aiAaMatrixIndex;
 

@@ -272,6 +272,10 @@ HEADERS += \
     ./src/qt/dialogs/emojis_dialog.h \
     ./src/qt/dialogs/configuration_dialog.h \
     ./src/qt/widgets/edit_tags_panel.h \
+    ./src/qt/semantics/claims_panel.h \
+    ./src/qt/semantics/claim_item_delegate.h \
+    ./src/qt/semantics/semantic_edit_tabs.h \
+    ./src/qt/semantics/semantic_query_dialog.h \
     ./src/qt/widgets/labeled_edit_line_panel.h \
     ./src/qt/widgets/line_number_panel.h \
     ./src/qt/widgets/minimap_panel.h \
@@ -405,6 +409,10 @@ SOURCES += \
     ./src/qt/dialogs/emojis_dialog.cpp \
     ./src/qt/dialogs/configuration_dialog.cpp \
     ./src/qt/widgets/edit_tags_panel.cpp \
+    ./src/qt/semantics/claims_panel.cpp \
+    ./src/qt/semantics/claim_item_delegate.cpp \
+    ./src/qt/semantics/semantic_edit_tabs.cpp \
+    ./src/qt/semantics/semantic_query_dialog.cpp \
     ./src/qt/widgets/labeled_edit_line_panel.cpp \
     ./src/qt/widgets/line_number_panel.cpp \
     ./src/qt/widgets/minimap_panel.cpp \

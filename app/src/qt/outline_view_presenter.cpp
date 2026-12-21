@@ -18,6 +18,8 @@
 */
 #include "outline_view_presenter.h"
 
+#include "main_window_presenter.h"
+
 namespace m8r {
 
 OutlineViewPresenter::OutlineViewPresenter(OutlineViewSplitter* view, OrlojPresenter* orloj)
@@ -35,6 +37,35 @@ OutlineViewPresenter::OutlineViewPresenter(OutlineViewSplitter* view, OrlojPrese
     QObject::connect(
         view->getOutlineTree(), SIGNAL(signalFromOutlineTreeToOutlines()),
         orloj, SLOT(slotShowOutlines()));
+
+    this->orloj = orloj;
+    QObject::connect(
+        view->getAttributesView(), SIGNAL(signalNavigate(Outline*,Note*)),
+        this, SLOT(slotNavigate(Outline*,Note*)));
+    QObject::connect(
+        view->getRelationshipsView(), SIGNAL(signalNavigate(Outline*,Note*)),
+        this, SLOT(slotNavigate(Outline*,Note*)));
+    QObject::connect(
+        view->getAttributesView(), SIGNAL(signalQuery(QString)),
+        this, SLOT(slotQuery(QString)));
+    QObject::connect(
+        view->getRelationshipsView(), SIGNAL(signalQuery(QString)),
+        this, SLOT(slotQuery(QString)));
+}
+
+void OutlineViewPresenter::refreshSemantics(const SemanticTarget& target)
+{
+    view->refreshSemantics(orloj->getMind()->remind().getSemantics(), target);
+}
+
+void OutlineViewPresenter::slotNavigate(Outline* outline, Note* note)
+{
+    orloj->getMainPresenter()->showFoundThing(outline, note);
+}
+
+void OutlineViewPresenter::slotQuery(const QString& query)
+{
+    orloj->getMainPresenter()->doActionSemanticQuery(query);
 }
 
 OutlineViewPresenter::~OutlineViewPresenter()

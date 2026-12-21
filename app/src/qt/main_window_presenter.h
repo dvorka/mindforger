@@ -51,6 +51,7 @@
 #include "dialogs/find_note_by_name_dialog.h"
 #include "dialogs/find_note_by_metadata_dialog.h"
 #include "dialogs/find_note_by_tag_dialog.h"
+#include "semantics/semantic_query_dialog.h"
 #include "dialogs/refactor_note_to_outline_dialog.h"
 #include "dialogs/scope_dialog.h"
 #include "dialogs/configuration_dialog.h"
@@ -142,6 +143,7 @@ private:
     FindNoteByMetadataDialog* findNoteByMetadataDialog;
     FindOutlineByTagDialog* findOutlineByTagDialog;
     FindNoteByTagDialog* findNoteByTagDialog;
+    SemanticQueryDialog* semanticQueryDialog;
     RefactorNoteToOutlineDialog* refactorNoteToOutlineDialog;
     ConfigurationDialog* configDialog;
     TerminalDialog* terminalDialog;
@@ -233,6 +235,11 @@ public slots:
     void handleFindNoteByName();
     void doActionFindNoteByMetadata();
     void handleFindNoteByMetadata();
+    void doActionSemanticQuery(const QString& query=QString{});
+    /**
+     * @brief Open O/N found by semantics (query, relationship) - unless O/N is being edited.
+     */
+    void showFoundThing(Outline* outline, Note* note);
     void doActionFindOutlineByTag(const std::string& tag="");
     void handleFindOutlineByTag();
     void doActionFindNoteByTag();

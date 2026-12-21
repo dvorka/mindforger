@@ -96,6 +96,8 @@ MarkdownLexemTable::MarkdownLexemTable()
     lexems.insert(META_PROPERTY_deadline);
     META_PROPERTY_scope = new MarkdownLexem{MarkdownLexemType::META_PROPERTY_scope};
     lexems.insert(META_PROPERTY_scope);
+    META_PROPERTY_id = new MarkdownLexem{MarkdownLexemType::META_PROPERTY_id};
+    lexems.insert(META_PROPERTY_id);
     META_NAMEVALUE_DELIMITER = new MarkdownLexem{MarkdownLexemType::META_NAMEVALUE_DELIMITER};
     lexems.insert(META_NAMEVALUE_DELIMITER);
     HTML_COMMENT_BEGIN = new MarkdownLexem{MarkdownLexemType::HTML_COMMENT_BEGIN};
@@ -126,6 +128,7 @@ MarkdownLexemTable::~MarkdownLexemTable()
     delete META_PROPERTY_links;
     delete META_PROPERTY_deadline;
     delete META_PROPERTY_scope;
+    delete META_PROPERTY_id;
     delete META_NAMEVALUE_DELIMITER;
     delete HTML_COMMENT_BEGIN;
     delete HTML_COMMENT_END;
@@ -417,6 +420,13 @@ bool MarkdownLexerSections::lexMetaPropertyName(const unsigned offset, unsigned 
             }
             return false;
         case 'i':
+            if(lines[offset]->size() > (size_t)(idx+3) &&
+               lines[offset]->at(idx+2)=='d' &&
+               lines[offset]->at(idx+3)==':') {
+                lexems.push_back(symbolTable.LEXEM.META_PROPERTY_id);
+                idx+=2;
+                return true;
+            }
             if(lines[offset]->at(idx+2)=='m' &&
                lines[offset]->at(idx+3)=='p' &&
                lines[offset]->at(idx+4)=='o' &&

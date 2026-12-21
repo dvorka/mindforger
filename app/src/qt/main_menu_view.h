@@ -102,6 +102,7 @@ public:
     QAction* actionFindOutlineByName;
     QAction* actionFindNoteByName;
     QAction* actionFindNoteByMetadata;
+    QAction* actionFindSemantic;
     QAction* actionFindOutlineByTag;
     QAction* actionFindNoteByTag;
 #ifdef MF_WIP

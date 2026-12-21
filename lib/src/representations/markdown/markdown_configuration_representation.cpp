@@ -69,6 +69,7 @@ constexpr const auto CONFIG_SETTING_UI_EDITOR_TABS_AS_SPACES_LABEL =  "* Editor 
 constexpr const auto CONFIG_SETTING_UI_EDITOR_AUTOSAVE_LABEL =  "* Editor autosave on close: ";
 constexpr const auto CONFIG_SETTING_EXTERNAL_EDITOR_CMD_LABEL =  "* External editor command: ";
 constexpr const auto CONFIG_SETTING_UI_FULL_O_PREVIEW_LABEL =  "* Full Outline preview: ";
+constexpr const auto CONFIG_SETTING_UI_SEMANTIC_FACT_LINE_LABEL =  "* Show attributes in HTML preview: ";
 constexpr const auto CONFIG_SETTING_NAVIGATOR_MAX_GRAPH_NODES_LABEL = "* Navigator max knowledge graph nodes: ";
 constexpr const auto CONFIG_SETTING_MD_HIGHLIGHT_LABEL = "* Enable source code syntax highlighting support in Markdown: ";
 constexpr const auto CONFIG_SETTING_MD_MATH_LABEL = "* Enable math support in Markdown: ";
@@ -312,6 +313,8 @@ void MarkdownConfigurationRepresentation::configurationSection(
                     } else if(line->find(CONFIG_SETTING_EXTERNAL_EDITOR_CMD_LABEL) != std::string::npos) {
                         string p = line->substr(strlen(CONFIG_SETTING_EXTERNAL_EDITOR_CMD_LABEL));
                         c.setExternalEditorCmd(p);
+                    } else if(line->find(CONFIG_SETTING_UI_SEMANTIC_FACT_LINE_LABEL) != std::string::npos) {
+                        c.setUiSemanticFactLine(line->find("yes") != std::string::npos);
                     } else if(line->find(CONFIG_SETTING_UI_FULL_O_PREVIEW_LABEL) != std::string::npos) {
                         if(line->find("yes") != std::string::npos) {
                             c.setUiFullOPreview(true);
@@ -741,6 +744,9 @@ string& MarkdownConfigurationRepresentation::to(Configuration* c, string& md)
          CONFIG_SETTING_UI_EDITOR_AUTOSAVE_LABEL << (c?(c->isUiEditorAutosave()?"yes":"no"):(Configuration::DEFAULT_EDITOR_AUTOSAVE?"yes":"no")) << endl <<
          "    * Examples: yes, no" << endl <<
          CONFIG_SETTING_UI_CLICK_NOTE_VIEW_TO_EDIT_LABEL << (c?(c->isUiDoubleClickNoteViewToEdit()?"yes":"no"):(Configuration::DEFAULT_CLICK_NOTE_VIEW_TO_EDIT?"yes":"no")) << endl <<
+         "    * Examples: yes, no" << endl <<
+         CONFIG_SETTING_UI_SEMANTIC_FACT_LINE_LABEL << (c?(c->isUiSemanticFactLine()?"yes":"no"):(Configuration::DEFAULT_UI_SEMANTIC_FACT_LINE?"yes":"no")) << endl <<
+         "    * Show Notebook/Note attributes (semantic layer) as a line under the title in HTML preview." << endl <<
          "    * Examples: yes, no" << endl <<
          CONFIG_SETTING_EXTERNAL_EDITOR_CMD_LABEL << (c?c->getExternalEditorCmd():"") << endl <<
          "    * Command to run external Markdown editor. Filename with Markdown is appended at the end." << endl <<

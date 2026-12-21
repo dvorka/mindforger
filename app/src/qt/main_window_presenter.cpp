@@ -79,6 +79,7 @@ MainWindowPresenter::MainWindowPresenter(MainWindowView& view)
     findOutlineByTagDialog = new FindOutlineByTagDialog{
         mind->remind().getOntology(), &view};
     findNoteByTagDialog = new FindNoteByTagDialog{mind->remind().getOntology(), &view};
+    semanticQueryDialog = new SemanticQueryDialog{&view};
     refactorNoteToOutlineDialog = new RefactorNoteToOutlineDialog{&view};
     configDialog = new ConfigurationDialog{&view};
     terminalDialog = new TerminalDialog{&view};
@@ -171,6 +172,8 @@ MainWindowPresenter::MainWindowPresenter(MainWindowView& view)
         findOutlineByTagDialog, SIGNAL(switchDialogs(bool)), this, SLOT(doSwitchFindByTagDialog(bool)));
     QObject::connect(
         findNoteByTagDialog, SIGNAL(searchFinished()), this, SLOT(handleFindNoteByTag()));
+    QObject::connect(
+        semanticQueryDialog, SIGNAL(signalNavigate(Outline*,Note*)), this, SLOT(showFoundThing(Outline*,Note*)));
     QObject::connect(
         findNoteByTagDialog, SIGNAL(switchDialogs(bool)), this, SLOT(doSwitchFindByTagDialog(bool)));
     QObject::connect(
@@ -688,7 +691,7 @@ void MainWindowPresenter::doActionMindSleep()
         statusBar->showError(tr("Cannot start sleeping - please wait until dreaming finishes and then try again"));
     }
 
-    orloj->getOutlineView()->getAssocLeaderboard()->getView()->hide();
+    orloj->getView()->getOutlineView()->setBottomPanelVisible(false);
 }
 
 void MainWindowPresenter::doActionMindToggleThink()
@@ -1133,6 +1136,25 @@ Outline* MainWindowPresenter::getFindNotesScope(vector<Note*>& notes)
 
     mind->getAllNotes(notes);
     return nullptr;
+}
+
+void MainWindowPresenter::doActionSemanticQuery(const QString& query)
+{
+    semanticQueryDialog->show(&mind->remind().getSemantics(), query);
+}
+
+void MainWindowPresenter::showFoundThing(Outline* outline, Note* note)
+{
+    if(orloj->isFacetActiveOutlineOrNoteEdit()) {
+        statusBar->showError(tr("Please save or cancel the edited Notebook or Note first"));
+        return;
+    }
+    if(note) {
+        showFoundNote(note);
+    } else if(outline) {
+        orloj->showFacetOutline(outline);
+        statusBar->showInfo(tr("Notebook ")+QString::fromStdString(outline->getName()));
+    }
 }
 
 void MainWindowPresenter::showFoundNote(Note* note)

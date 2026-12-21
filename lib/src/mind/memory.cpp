@@ -36,7 +36,9 @@ Memory::Memory(
       persistence(new FilesystemPersistence{mdRepresentation, htmlRepresentation}),
       twikiRepresentation{mdRepresentation, persistence},
       csvRepresentation{},
-      limbo{}
+      limbo{},
+      caveRepresentation{},
+      semantics{ontology, outlines}
 {
     cache = true;
     mindScope = nullptr;
@@ -85,8 +87,7 @@ void Memory::learn()
                 MF_DEBUG(endl << "    VIRGIN ~ most probably wrongly parsed > SKIPPING it");
                 delete outline;
             } else {
-                outlines.push_back(outline);
-                outlinesMap.insert(map<string,Outline*>::value_type(outline->getKey(), outline));
+                learnOutline(outline);
             }
         }
 
@@ -151,13 +152,19 @@ void Memory::learn()
                 MF_DEBUG(endl << "    VIRGIN ~ most probably wrongly parsed > SKIPPING it");
                 delete outline;
             } else {
-                outlines.push_back(outline);
-                outlinesMap.insert(map<string,Outline*>::value_type(outline->getKey(), outline));
+                learnOutline(outline);
             }
 
             MF_DEBUG(endl);
         } // else wrong number of files (typically none)
     }
+
+    // open world: unknown semantic terms are defined in the Ontology O of the repository
+    semantics.setOntologyKey(
+        config.getActiveRepository()->getMode() == Repository::RepositoryMode::REPOSITORY
+            ? config.getMemoryPath() + FILE_PATH_SEPARATOR + Semantics::ONTOLOGY_FILE_NAME
+            : string{});
+    semantics.invalidate();
 
 #ifdef DO_MF_DEBUG
     auto end = chrono::high_resolution_clock::now();
@@ -179,6 +186,7 @@ void Memory::amnesia()
     }
     outlines.clear();
     outlinesMap.clear();
+    semantics.invalidate();
 
     for(Outline*& outline:limboOutlines) {
         delete outline;
@@ -235,7 +243,7 @@ void Memory::remember(const std::string& outlineKey)
     if((o=getOutline(outlineKey)) != nullptr) {
         o->makeModified();
         o->checkAndFixProperties();
-        persistence->save(o);
+        rememberOutline(o);
     } else {
         throw MindForgerException{
             "Save: unable to find outline w/ given key (" + outlineKey + ") to save"
@@ -252,12 +260,29 @@ void Memory::remember(Outline* outline)
     }
 
     outline->checkAndFixProperties();
-    persistence->save(outline);
+    rememberOutline(outline);
 
     if(!getOutline(outline->getKey())) {
         outlines.push_back(outline);
         outlinesMap.insert(map<string,Outline*>::value_type(outline->getKey(), outline));
     }
+    semantics.invalidate();
+}
+
+void Memory::learnOutline(Outline* outline)
+{
+    caveRepresentation.load(outline);
+    outlines.push_back(outline);
+    outlinesMap.insert(map<string,Outline*>::value_type(outline->getKey(), outline));
+}
+
+void Memory::rememberOutline(Outline* outline)
+{
+    // identities (N ids written to Markdown metadata) MUST be assigned before Markdown is saved
+    semantics.assignIdentities(outline);
+    persistence->save(outline);
+    caveRepresentation.save(outline);
+    semantics.invalidate();
 }
 
 bool Memory::exportToHtml(Outline* outline, const string& fileName)
@@ -303,6 +328,7 @@ void Memory::forget(Outline* outline)
     outlinesMap.erase(outline->getKey());
     limboOutlines.push_back(outline);
     outlines.erase(std::remove(outlines.begin(), outlines.end(), outline), outlines.end());
+    semantics.invalidate();
 }
 
 Memory::~Memory()

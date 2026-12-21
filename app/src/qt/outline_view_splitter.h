@@ -24,19 +24,21 @@
 #include "outline_view.h"
 #include "outline_tree_view.h"
 #include "assoc_leaderboard_view.h"
+#include "semantics/claims_panel.h"
 
 namespace m8r {
 
 /**
  * @brief Outline view splitter.
  *
- * - Splitter ----------
- * | OutlineView       |
- * |   OutlineLabel    |
- * |   OutlineTreeView |
- * ---------------------
- * | AALeaderboardView |
- * ---------------------
+ * - Splitter --------------------------------------
+ * | OutlineView                                   |
+ * |   OutlineLabel                                |
+ * |   OutlineTreeView                             |
+ * -------------------------------------------------
+ * | Associations | Attributes | Relationships     |
+ * |   AALeaderboardView or (read-only) ClaimsPanel|
+ * -------------------------------------------------
  *
  */
 class OutlineViewSplitter : public QSplitter
@@ -45,7 +47,10 @@ class OutlineViewSplitter : public QSplitter
 
 private:
     OutlineView* outlineView;
+    QTabWidget* bottomTabs;
     AssocLeaderboardView* assocLeaderboardView;
+    ClaimsPanel* attributesView;
+    ClaimsPanel* relationshipsView;
 
 public:
     explicit OutlineViewSplitter(QWidget* parent);
@@ -59,6 +64,18 @@ public:
     const QPushButton* getNameLabel() const { return outlineView->getNameLabel(); }
     OutlineTreeView* getOutlineTree() const { return outlineView->getOutlineTree(); }
     AssocLeaderboardView* getAssocLeaderboard() const { return assocLeaderboardView; }
+    ClaimsPanel* getAttributesView() const { return attributesView; }
+    ClaimsPanel* getRelationshipsView() const { return relationshipsView; }
+
+    /**
+     * @brief Show/hide the bottom panel w/ associations, attributes and relationships.
+     */
+    void setBottomPanelVisible(bool visible) { bottomTabs->setVisible(visible); }
+
+    /**
+     * @brief Show (read-only) attributes and relationships of O/N.
+     */
+    void refreshSemantics(Semantics& semantics, const SemanticTarget& target);
 };
 
 }

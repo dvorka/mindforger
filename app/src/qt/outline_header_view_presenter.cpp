@@ -136,6 +136,9 @@ void OutlineHeaderViewPresenter::refresh(Outline* outline)
 
     view->setHtml(QString::fromStdString(html));
 
+    // attributes and relationships
+    orloj->getOutlineView()->refreshSemantics(SemanticTarget::of(outline));
+
     // leaderboard
     orloj->getMind()->associate();
 }

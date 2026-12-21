@@ -268,6 +268,11 @@ MainMenuView::MainMenuView(MainWindowView& mainWindowView)
     actionFindNoteByMetadata->setShortcut(QKeySequence(Qt::CTRL+Qt::SHIFT+Qt::Key_M));
     actionFindNoteByMetadata->setStatusTip(tr("Find Note by metadata - sort Notes by size, reads, writes, created or modified"));
 
+    actionFindSemantic = new QAction(
+        QIcon(":/menu-icons/find.svg"), tr("Semantic &Query"), mainWindow);
+    actionFindSemantic->setShortcut(QKeySequence(Qt::CTRL+Qt::SHIFT+Qt::Key_Q));
+    actionFindSemantic->setStatusTip(tr("Find Notebooks and Notes by attributes and relationships e.g. ?x IS book, ?x HAS price < 1000"));
+
 #ifdef MF_WIP
     actionFindDocByName = new QAction(
         QIcon(":/menu-icons/find.svg"), tr("Recall Library &Doc by Name"), mainWindow);
@@ -285,6 +290,8 @@ MainMenuView::MainMenuView(MainWindowView& mainWindowView)
     menuFind->addAction(actionFindDocByName);
 #endif
     menuFind->addAction(actionFindNoteByMetadata);
+    menuFind->addSeparator();
+    menuFind->addAction(actionFindSemantic);
 
     // menu: view
 

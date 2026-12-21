@@ -48,6 +48,9 @@ NoteEditPresenter::NoteEditPresenter(
     QObject::connect(
         view, SIGNAL(signalSaveAndCloseEditor()),
         this, SLOT(slotSaveAndCloseEditor()));
+    QObject::connect(
+        view->getSemanticTabs(), SIGNAL(signalQuery(QString)),
+        mwp, SLOT(doActionSemanticQuery(QString)));
 }
 
 NoteEditPresenter::~NoteEditPresenter()
@@ -56,13 +59,14 @@ NoteEditPresenter::~NoteEditPresenter()
 
 void NoteEditPresenter::setNote(Note* note)
 {
-    mwp->getOrloj()->getOutlineView()->getAssocLeaderboard()->getView()->setVisible(false);
+    mwp->getOrloj()->getView()->getOutlineView()->setBottomPanelVisible(false);
 
     this->currentNote = note;
     string mdDescription{};
     mwp->getMarkdownRepresentation()->toDescription(note, &mdDescription);
 
     view->setNote(note, mdDescription);
+    view->getSemanticTabs()->setTarget(mwp->getMind(), SemanticTarget::of(note));
 }
 
 void NoteEditPresenter::slotKeyPressed()
@@ -109,6 +113,9 @@ void NoteEditPresenter::slotSaveNote()
         // (if user doesn't open dialog, nothing is blindly saved there & here)
 
         currentNote->makeModified();
+
+        // semantics (attributes and relationships)
+        view->getSemanticTabs()->commit();
 
         // remember
         mwp->getMind()->remember(currentNote->getOutlineKey());

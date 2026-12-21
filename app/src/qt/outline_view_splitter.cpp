@@ -25,10 +25,18 @@ OutlineViewSplitter::OutlineViewSplitter(QWidget* parent)
 {
     outlineView = new OutlineView(this);
     addWidget(outlineView);
-    assocLeaderboardView = new AssocLeaderboardView(this);
-    addWidget(assocLeaderboardView);
 
-    assocLeaderboardView->setVisible(false);
+    bottomTabs = new QTabWidget(this);
+    bottomTabs->setDocumentMode(true);
+    assocLeaderboardView = new AssocLeaderboardView(bottomTabs);
+    attributesView = new ClaimsPanel{ClaimsPanel::Kind::ATTRIBUTES, false, bottomTabs};
+    relationshipsView = new ClaimsPanel{ClaimsPanel::Kind::RELATIONSHIPS, false, bottomTabs};
+    bottomTabs->addTab(assocLeaderboardView, tr("Associations"));
+    bottomTabs->addTab(attributesView, tr("Attributes"));
+    bottomTabs->addTab(relationshipsView, tr("Relationships"));
+    addWidget(bottomTabs);
+
+    bottomTabs->setVisible(false);
 
     // the first parameter is index
     setStretchFactor(0, 2);
@@ -37,6 +45,22 @@ OutlineViewSplitter::OutlineViewSplitter(QWidget* parent)
 
 OutlineViewSplitter::~OutlineViewSplitter()
 {
+}
+
+void OutlineViewSplitter::refreshSemantics(Semantics& semantics, const SemanticTarget& target)
+{
+    attributesView->setTarget(&semantics, target);
+    relationshipsView->setTarget(&semantics, target);
+
+    auto label = [](const QString& name, const ClaimsPanel* panel) {
+        return panel->getVisibleCount() ? QString("%1 (%2)").arg(name).arg(panel->getVisibleCount()) : name;
+    };
+    bottomTabs->setTabText(1, label(tr("Attributes"), attributesView));
+    bottomTabs->setTabText(2, label(tr("Relationships"), relationshipsView));
+
+    if(attributesView->getVisibleCount() || relationshipsView->getVisibleCount()) {
+        bottomTabs->setVisible(true);
+    }
 }
 
 } // m8r namespace
