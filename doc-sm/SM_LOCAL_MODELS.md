@@ -107,5 +107,5 @@ schema `enum` instead: the same "pick one" shape, and it works with every provid
 1. Speed: `ollama run --verbose qwen3.5:4b "Explain RMSE in two sentences."` - the `eval rate` is the output speed
    (tokens/s), `prompt eval rate` the reading speed. Compare with the CPU table above.
 2. Quality, end-to-end: in the ML Notebook run *Notebook > Wingman LLM > Suggest Missing Values*, then count correct
-   suggestions in *Mind > Review Suggestions* (`direction`: errors and losses are lower-is-better, scores higher-is-better).
+   suggestions in *View > Ontology > Suggestions* (`direction`: errors and losses are lower-is-better, scores higher-is-better).
 3. Write the numbers into this document - the GPU section becomes measured.

@@ -45,11 +45,22 @@ public:
     static constexpr const char* EXTENSION = ".cave";
 
     static std::string sidecarPath(const std::string& outlineKey);
+    /**
+     * @brief Claim written by MindForger to identify the frame (IS mf/note, mf/id, ...).
+     */
+    static bool isIdentityClaim(const CaveClaim& c);
+
+    /**
+     * @brief Parse .cave file, no frames if it can't be read.
+     */
+    static std::vector<SemanticFrame> loadFrames(const std::string& path);
 
     /**
      * @brief Load the sidecar of the O (if exists) and attach its frames to O/Ns.
+     *
+     * @return true if the sidecar says that O is the Ontology (IS mf/ontology).
      */
-    void load(Outline* outline) const;
+    bool load(Outline* outline) const;
 
     /**
      * @brief Write the sidecar of the O, or delete it if there is nothing to write.
@@ -58,6 +69,9 @@ public:
 
     /**
      * @brief Attach parsed frames to O and its Ns.
+     *
+     * A frame is attached only if it is certain which N it describes. Other frames are kept
+     * among foreign ones - see SemanticFrame::isDetached() and Semantics::checkReferences().
      */
     static void attach(Outline* outline, std::vector<SemanticFrame>& frames);
 
@@ -65,9 +79,6 @@ public:
      * @brief Build frames (including identity claims) of O and its Ns to be written.
      */
     static std::vector<SemanticFrame> detach(Outline* outline);
-
-private:
-    static bool isIdentityClaim(const CaveClaim& claim);
 };
 
 }

@@ -19,43 +19,38 @@
 #ifndef M8RUI_ONTOLOGY_DIALOG_H
 #define M8RUI_ONTOLOGY_DIALOG_H
 
-#include <vector>
-
 #include <QtWidgets>
 
-#include "../../lib/src/mind/semantics/semantics.h"
+#include "ontology_notebook_tab.h"
+#include "ontology_references_tab.h"
+#include "ontology_suggestions_tab.h"
+#include "ontology_terms_tab.h"
 
 namespace m8r {
 
 /**
- * @brief Overview of the Ontology: all verbs, attributes and classes w/ their look, description and uses.
+ * @brief The place to manage the semantic memory: terms, the Ontology Notebook, references and suggestions.
  *
- * Health check of the vocabulary: terms without description, defined but unused terms.
- * Double click opens the definition Note.
+ * Changes are made by the main window - the dialog only asks for them.
  */
 class OntologyDialog : public QDialog
 {
     Q_OBJECT
 
+public:
+    enum Tab { TERMS, NOTEBOOK, REFERENCES, SUGGESTIONS };
+
 private:
-    enum Show { ALL, RELATIONSHIPS, ATTRIBUTES, CLASSES, UNDOCUMENTED, UNUSED };
+    Semantics* semantics;
 
-    struct Row {
-        Show kind;
-        const SemanticTerm* term;
-        QString tooltip;
-        size_t uses;
-    };
-
-    // rows point to the vocabulary - valid while the (modal) dialog is shown
-    std::vector<Row> rows;
-
-    QComboBox* showCombo;
-    QTableView* table;
-    QStandardItemModel* model;
-    QSortFilterProxyModel* proxy;
+    QTabWidget* tabWidget;
+    OntologyTermsTab* termsTab;
+    OntologyNotebookTab* notebookTab;
+    OntologyReferencesTab* referencesTab;
+    OntologySuggestionsTab* suggestionsTab;
+    // the only button row: buttons of the current tab and Close
+    QStackedWidget* tabButtons;
     QLabel* statusLabel;
-    QPushButton* closeButton;
 
 public:
     explicit OntologyDialog(QWidget* parent);
@@ -65,18 +60,25 @@ public:
     OntologyDialog& operator=(const OntologyDialog&&) = delete;
     ~OntologyDialog() override = default;
 
-    void show(Semantics* semantics);
+    void show(Semantics* semantics, Tab tab=TERMS);
+    /**
+     * @brief Reload all tabs after a change.
+     */
+    void refresh();
 
 signals:
+    void signalCreate();
+    void signalRestore();
+    void signalChoose();
+    void signalDefine(const TermId& term);
+    void signalRepair(const std::vector<OntologyFinding>& findings);
+    void signalResolve(const ReferenceFinding& finding, ReferenceDecision decision, const SemanticTarget& target);
+    void signalReview(const std::vector<SemanticSuggestion>& suggestions, bool accepted);
     void signalNavigate(Outline* outline, Note* note);
 
-private slots:
-    void slotShow();
-    void slotActivated(const QModelIndex& index);
-
 private:
-    static bool isUndocumented(const Row& row);
-    static bool isUnused(const Row& row);
+    void addTab(OntologyTab* tab);
+    OntologyTab* getTab(int index) const;
 };
 
 }

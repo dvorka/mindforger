@@ -43,6 +43,19 @@ enum class TermOrigin {
     USED
 };
 
+enum class TermKind { VERB, ATTRIBUTE, CLASS };
+
+/**
+ * @brief Verb, attribute and class may have the same name.
+ */
+struct TermId
+{
+    TermKind kind;
+    std::string name;
+
+    bool operator<(const TermId& o) const { return kind != o.kind ? kind < o.kind : name < o.name; }
+};
+
 /**
  * @brief Term of the vocabulary: what every verb, attribute key and class has.
  *
@@ -172,7 +185,15 @@ public:
     void reset();
 
     /**
-     * @brief Register term defined by the frame (if it is a definition frame).
+     * @brief Terms defined by the frame - the name is empty if the definition does not say it.
+     */
+    static std::vector<TermId> definedTerms(const SemanticFrame& frame);
+    /**
+     * @brief Claims which define the term as it is known now (defaults for unknown terms).
+     */
+    std::vector<CaveClaim> toDefinition(const TermId& id) const;
+    /**
+     * @brief Register terms defined by the frame - the first definition of the term wins.
      */
     void define(const SemanticFrame& frame, const Note* definition);
 
@@ -190,6 +211,7 @@ public:
      * @brief Verb, attribute or class (looked up in this order) - nullptr if unknown.
      */
     const SemanticTerm* getTerm(const std::string& name) const;
+    const SemanticTerm* getTerm(const TermId& id) const;
 
     /**
      * @brief Verb used to show the claim from the object's perspective (USES > USED-BY), empty if unknown.
@@ -212,7 +234,8 @@ private:
     AttributeTerm& addAttribute(
         const std::string& key, const std::string& datatype, TermOrigin origin, bool multiple=false, const std::string& description="");
     void addEnumAttribute(const std::string& key, const std::vector<std::string>& values, bool multiple, const std::string& description);
-    void defineVerb(const SemanticFrame& frame, const SemanticTerm& look);
+    bool isDefined(const TermId& id) const;
+    void defineVerb(const std::string& name, const SemanticFrame& frame, const SemanticTerm& look);
 };
 
 }

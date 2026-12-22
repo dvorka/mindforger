@@ -573,6 +573,10 @@ public:
     Outline* outlineClone(const std::string& outlineKey);
 
     /**
+     * @brief Restore the deleted Ontology O from limbo - see Memory::restoreOntology().
+     */
+    Outline* ontologyRestore();
+    /**
      * @brief Move Outline to limbo.
      *
      * Note that Outline is note deleted as object instance - it's kept in Limbo container.

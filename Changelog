@@ -1,8 +1,8 @@
 202?-??-??  Martin Dvorak  <martin.dvorak@mindforger.com>
     * Released v3.0.0 - CAVE inspired semantic memory.
     * Cleanup: removed the Semantic Search stub (it computed text embeddings of all
-      Notes and dropped them) and its configuration setting; Mind menu has Adapt,
-      Ontology, Review Suggestions and Scope together, Recall menu ends with
+      Notes and dropped them) and its configuration setting; Mind menu has Adapt
+      and Scope together, Recall menu ends with
       Recall by Semantics and Find on Web.
     * Feature: semantic memory inspired by CAVE - Notebook and Note editors have
       Description, Attributes (price: 10000 CZK) and Relationships (DEPRECATES ml/mse)
@@ -33,7 +33,7 @@
     * Feature: Wingman suggestions - Note and Notebook/Wingman LLM/Suggest Missing Values
       and Notebook/Wingman LLM/Classify List Items ask a local (Ollama) or cloud LLM
       for values from the Ontology; suggestions are not facts until accepted in
-      Mind/Review Suggestions or in the claims panel, rejected ones are never
+      View/Ontology/Suggestions or in the claims panel, rejected ones are never
       suggested again. Cloud providers are confirmed before Note text is sent.
     * Feature: Recall/Recall by Semantics (Find by Semantics) has Ask and Query tabs - Ask
       turns a question in natural language into queries using the Wingman LLM, MindForger
@@ -46,9 +46,21 @@
       used by Wingman), enum values are described by '- value: description' lines,
       verbs have reverse-label, subject-class, object-class, transitive and symmetric.
       The look is shown in the claims panel, editors, queries and reviews.
-      Mind/Ontology... shows all terms with descriptions and uses - terms without
+      View/Ontology shows all terms with descriptions and uses - terms without
       description and unused terms tell what to polish. The UI uses one vocabulary:
       relationships (CAVE verbs), attributes, classes.
+    * Feature: Ontology management in View/Ontology (Ctrl+Shift+T) - exactly one Ontology
+      Notebook with any name, it is known by its mindforger-ontology tag (by default
+      mindforger-ontology.md). It can be opened, created, changed (also by Notebook/Make
+      Ontology), or restored from limbo when it is deleted. The repair finds missing sections, undefined terms,
+      typos and duplicates, and it adds what is missing without changing existing Notes.
+      Undefined terms can be defined and standard terms customized by one click.
+    * Feature: safe references - MindForger never guesses which Notebook or Note
+      a claim belongs to. Copied files with the same IDs, Notes with the same name which
+      lost their ids, claims of missing Notes, new Notes with the name of a deleted one
+      and .cave files without their Markdown file are listed in View/Ontology/References,
+      where the user decides. A .cave file is never taken over by a new Notebook.
+    * Fix: the file of a Notebook which can't be copied to limbo is not deleted.
 
 202?-??-??  Martin Dvorak  <martin.dvorak@mindforger.com>
     * Released v2.7.0 - home shelf and UX enhancements.

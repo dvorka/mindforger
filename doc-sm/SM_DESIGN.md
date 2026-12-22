@@ -188,12 +188,12 @@ An O needs no id: the `.cave` sidecar is matched to its `.md` by file name.
 ### 5.1 The ontology Notebook
 
 The ontology is a regular MindForger Notebook, so it is browsable, searchable, linkable and
-versioned like any other knowledge. DECIDED (D4): one Notebook **"Ontology"**
-(`memory/ontology.md` + `memory/ontology.cave`), on the system shelf, tagged `#system`:
+versioned like any other knowledge. DECIDED (D4, D33): exactly one Notebook w/ tag `mindforger-ontology`
+(by default `memory/mindforger-ontology.md` + `.cave`, any file name works - see §20):
 
 ```
 Ontology                       (O)
-├── Relationships              (N, depth 1; "Verbs" in Ontologies created before v1.3, still read)
+├── Relationships              (N, depth 1)
 │   ├── DEPRECATES             (N)  ; one N per relationship (CAVE verb)
 │   ├── LIKE
 │   └── ...
@@ -207,7 +207,7 @@ Ontology                       (O)
 ```
 
 The N **text** is the human documentation of the term (its first paragraph is the description, see §17).
-The **semantics** of the definition are the N's own frame in `ontology.cave`, which is the dogfooding part
+The **semantics** of the definition are the N's own frame in the `.cave` file of the Notebook, which is the dogfooding part
 (the full schema of definition keys is in §17):
 
 ```cave
@@ -265,9 +265,9 @@ The behavior is the same as tags: the completer offers the known items, and anyt
 be typed.
 
 1. The user types `IS-CHEAPER-THAN` in the verb cell. It is unknown, so it is shown in
-   *italics* and the tooltip reads "New verb - it will be added to the Ontology on save".
+   *italics* and the tooltip reads "New relationship - it will be added to the Ontology on save".
 2. On **save**, MindForger normalizes the verb (uppercase, spaces → `-`) and creates an N
-   `IS-CHEAPER-THAN` under *Ontology / Verbs* with a default color from the palette, no
+   `IS-CHEAPER-THAN` under *Ontology / Relationships* with a default color from the palette, no
    inverse, the first use as its `example` and a hint for the author (v1.3, §17).
 3. The user can later open that N to describe it and set the label, color, inverse, ... (§17).
 4. Attribute keys and classes work the same way; `children-are: <class>` defines its class too (§16.4).
@@ -529,8 +529,12 @@ app/src/qt/semantics/semantic_edit_tabs.h/.cpp   Description | Attributes | Rela
                                                  live template rows, Make Template
 app/src/qt/semantics/semantic_query_dialog.h/.cpp  Recall/Recall by Semantics (Ctrl+Shift+Q): query, suggestions, results table,
                                                    Include suggested, Group by
-app/src/qt/semantics/review_suggestions_dialog.h/.cpp  Mind/Review Suggestions (v1.2)
-app/src/qt/semantics/ontology_dialog.h/.cpp      Mind/Ontology... (v1.3)
+app/src/qt/semantics/ontology_dialog.h/.cpp      View/Ontology: tabs and the only button row (v1.7)
+app/src/qt/semantics/ontology_tab.h/.cpp         help + table + details, base class of the tabs
+app/src/qt/semantics/ontology_terms_tab.h/.cpp   terms, Define / Customize
+app/src/qt/semantics/ontology_notebook_tab.h/.cpp  the Ontology Notebook and its repair
+app/src/qt/semantics/ontology_references_tab.h/.cpp  decisions about references (§21)
+app/src/qt/semantics/ontology_suggestions_tab.h/.cpp  review of suggestions (v1.2)
 app/src/qt/semantics/term_look.h/.cpp            the look of terms and things from the Ontology - one place (v1.3)
 ```
 
@@ -616,7 +620,7 @@ vision of later versions are consolidated in the [backlog](README.md#backlog-ope
 | D22 | 2026-12-22 | v1.3: every term has label, color, icon, example and a description = first paragraph of its definition N text | §17 |
 | D23 | 2026-12-22 | v1.3: labels are display only - claims, files and queries keep names | §17 |
 | D24 | 2026-12-22 | v1.3: verb `subject-class`/`object-class` warn and filter completion, they never block (open world) | §17 |
-| D25 | 2026-12-22 | UI terminology: relationship / attribute / to instead of verb / key / object; Ontology section *Relationships* (legacy *Verbs* still read) | [glossary](SM_GLOSSARY.md) |
+| D25 | 2026-12-22 | UI terminology: relationship / attribute / to instead of verb / key / object; Ontology section *Relationships* | [glossary](SM_GLOSSARY.md) |
 | D26 | 2026-12-22 | Menus: *Mind* has Adapt · Ontology · Review Suggestions · Scope in one section; *Recall* starts w/ Full-text Search, *Recall by Embeddings* (`MF_WIP` reminder) and *Recall by Semantics* (`Ctrl+Shift+Q`), then the Recall ... by ... items and Find on Web (no separator); the normal UI wording is *Knowledge*, *Find*, *Find by Semantics* (`mindforger_en.ts`) | author's call |
 | D27 | 2026-12-22 | **Standard hardware: NVIDIA RTX 4070 12 GB** - a CPU-only laptop is the weakest case for prototyping; designs do not compromise for small CPU models | author's call; [SM_LOCAL_MODELS.md](SM_LOCAL_MODELS.md) |
 | D28 | 2026-12-22 | v1.4 Ask: Wingman only **writes** queries; MindForger validates, runs and counts; failed queries go back once w/ their errors | §18 |
@@ -624,6 +628,13 @@ vision of later versions are consolidated in the [backlog](README.md#backlog-ope
 | D30 | 2026-12-22 | v1.5: **no silent guessing** - the UI shows the kind and the ID of every thing; an ambiguous or unresolvable reference is asked or reported, never re-attached | §19.1, author's call: integrity over brevity |
 | D31 | 2026-12-22 | v1.5: icons are never the only explanation - a visible legend next to every list of things and tooltips in words | §19.3, author's call |
 | D32 | 2026-12-22 | Notebooks, Notes and free entities get no prefix (`nb/`, `ent/`) - the UI shows the kind and `.cave` stays readable | §19.2 |
+| D33 | 2026-12-22 | v1.6: exactly one Ontology Notebook, identified by tag `mindforger-ontology`; default file `mindforger-ontology.md`, any name works; no lookup by file name, no backward compatibility | §20.1, author's call |
+| D34 | 2026-12-22 | v1.6: more Ontology Notebooks, or a deleted one > MindForger does not choose and defines no new terms until the user decides; claims are saved | §20.2 |
+| D35 | 2026-12-22 | v1.6: *Check & Repair* only adds Notes, never changes, moves or deletes them; standard terms are not copied to the Notebook - *Customize* does it one by one | §20.3, author's call |
+| D36 | 2026-12-22 | v1.7: claims are attached only if it is **certain** which Notebook or Note they belong to, everything else is kept unchanged and waits for the decision of the user | §21, author's call |
+| D37 | 2026-12-22 | v1.7: an ID which is used by any claim is never given to a new Notebook or Note silently | §21.2 |
+| D38 | 2026-12-22 | v1.7: one dialog w/ tabs (*Ontology*) instead of more dialogs and menu items | §22, author's call |
+| D39 | 2026-12-22 | v1.7: *Ontology* is in the *View* menu below *Knowledge Graph Navigator* (`G`, Ctrl+Shift+T), *Notebook > Make Ontology* is below *Make Home*; supersedes the *Mind* menu of D26 | §22, author's call |
 
 ---
 
@@ -722,7 +733,7 @@ Legend: `[x]` done, `[ ]` to do. Keep this up to date so the work can resume aft
 - [x] builtin verbs and attributes ship descriptions
 - [x] look everywhere: claims panel, editors, completers, query (headers, cells), review, Ontology overview
 - [x] generated definitions: hint for the author + the first use as `example`
-- [x] Mind > Ontology...: all terms, descriptions, uses, origin; without description / unused filters
+- [x] View > Ontology: all terms, descriptions, uses, origin; without description / unused filters
 - [x] definition Ns always show their fact line (colors as swatches)
 - [x] tests: lib 219/219 (25 CAVE tests)
 
@@ -742,8 +753,24 @@ Legend: `[x]` done, `[ ]` to do. Keep this up to date so the work can resume aft
 - [x] step 1: `cls/` in files, facts, queries and the UI; files w/o the prefix are read and rewritten on save
 - [x] step 1: kind and ID of every thing, visible legend, tooltips in words
 - [x] step 1: query result knows which columns are things and which are attribute values
-- [ ] step 2: safe loading - Ns w/ the same name, copied files, IDs which are still referenced (backlog P-16)
+- [x] step 2: safe loading - Ns w/ the same name, copied files, IDs which are still referenced (v1.7, §21)
 - [ ] step 3: "which one did you mean?" list and the "new free entity" notice (backlog P-17)
+
+### v1.6: Ontology management (§20)
+
+- [x] exactly one Ontology Notebook: tag `mindforger-ontology` + generated `IS mf/ontology`, any file name
+- [x] states: missing, deleted (in limbo), ready, more than one; new terms are defined only if it is clear where
+- [x] Ontology... dialog: Open, Create, Restore, Change / Choose, Check & Repair, Define / Customize a term
+- [x] warnings: claim editors, start of MindForger (more Notebooks), delete of the Ontology Notebook
+- [x] legacy *Verbs* section and lookup by `ontology.md` removed
+
+### v1.7: Safe references, one dialog (§21, §22)
+
+- [x] a claim is attached only if it is certain which Notebook or Note it belongs to
+- [x] shared IDs, detached claims, IDs of missing Notes, new things w/ an old name, `.cave` w/o `.md`: reported, the user decides
+- [x] warnings: claim panels, start of MindForger
+- [x] Ontology dialog w/ tabs Terms, Ontology Notebook, References, Suggestions; *Review Suggestions...* menu item removed
+- [x] tests: lib 244/244 (49 CAVE tests)
 
 ---
 
@@ -887,7 +914,7 @@ User guide: [SM_USER_DOC.md](SM_USER_DOC.md) (step by step on the ML Notebook).
 ### 16.5 Suggestions for a whole Notebook
 
 *Notebook > Wingman LLM > Suggest Missing Values* asks for every incomplete N of the Notebook (window-modal progress
-with *Stop*, suggestions made before a stop or failure are kept), then opens *Review Suggestions*. A key with a
+with *Stop*, suggestions made before a stop or failure are kept), then opens *View > Ontology > Suggestions*. A key with a
 suggestion waiting for review is not asked again, so re-running is cheap.
 
 ---
@@ -926,8 +953,8 @@ the semantics. The look is shown wherever the term appears; files, claims and qu
   w/ the icons of their kind and class and w/ their ID (§19.3); warning when the subject/object does not fit the verb.
 * Editors: color (palette), emoji, class (combo of classes), enum values w/ descriptions.
 * Recall by Semantics: suggested queries and attribute columns by display names, things w/ class icons.
-* Review Suggestions: `better when: higher-is-better`.
-* Mind > Ontology...: all terms w/ label, description, uses and origin; *without description* and *unused* show
+* Suggestions tab: `better when: higher-is-better`.
+* View > Ontology: all terms w/ label, description, uses and origin; *without description* and *unused* show
   what to polish. Definition Ns show all their attributes under the title.
 
 ### 17.4 Code
@@ -1021,10 +1048,10 @@ Notebook and no class was defined.
 | Situation | Before v1.5 | Rule | Status |
 | --- | --- | --- | --- |
 | Notebook w/ the ID of a class | `IS laptop` means the Notebook | `cls/` makes it impossible | done |
-| Note `ml/rmse` deleted, another "RMSE" created | old references point to the new Note | ask whether it is the same thing, otherwise a new ID | step 2 |
-| `person.md` added while `person/alice` is a free entity | it becomes a Note or it is flagged as missing | the Notebook gets another ID | step 2 |
-| Ns w/ the same name and a lost `id:` | claims may go to the wrong Note | leave them unattached and report it | step 2 |
-| `ml.md` + `ml.cave` copied outside MindForger | both are `ml`, the last loaded one wins | report it, the user chooses which one keeps the ID | step 2 |
+| Note `ml/rmse` deleted, another "RMSE" created | old references point to the new Note | ask whether it is the same thing, otherwise a new ID | done (§21) |
+| `person.md` added while `person/alice` is a free entity | it becomes a Note or it is flagged as missing | the Notebook gets another ID | done (§21) |
+| Ns w/ the same name and a lost `id:` | claims may go to the wrong Note | leave them unattached and report it | done (§21) |
+| `ml.md` + `ml.cave` copied outside MindForger | both are `ml`, the last loaded one wins | report it, the user chooses which one keeps the ID | done (§21) |
 
 ### 19.2 Class IDs (D29, D32)
 
@@ -1054,9 +1081,10 @@ Every thing is shown as `<kind icon> <class icon, if any> <name> · <ID>`:
 | ☑ | list item extracted from a Note | `☑ gift/thermos` |
 | ◌ | free entity - exists in claims only | `◌ person/alice` |
 | ⚠ | missing Note - the Notebook exists, the Note does not | `⚠ ml/gone` |
+| ❓ | shared ID - more Notebooks or Notes have it (§21) | `❓ ml/rmse` |
 
 * The **legend** (icon + word) is always visible below the list: Relationships tab (view and edit), Recall by
-  Semantics (Ask, Query) and Review Suggestions. Its tooltip explains every kind w/ an example.
+  Semantics (Ask, Query) and the Suggestions tab. Its tooltip explains every kind w/ an example.
 * The **tooltip** of every thing says its kind, name, Notebook and the meaning of the class icon in words.
 * Attribute values are shown as they are - the text `laptop` in a query result never looks like a Notebook.
 
@@ -1065,3 +1093,126 @@ Every thing is shown as `<kind icon> <class icon, if any> <name> · <ID>`:
 lib: `CaveId::classId/className/objectId/isReserved`, `ThingKind` + `Semantics::getKind`,
 `CaveOutlineRepresentation::attach` (files before v1.5), `SemanticQueryResult::things`;
 app: `TermLook::thing/thingTooltip/legend` (one place for the icons and their explanation).
+
+---
+
+## 20. v1.6: Ontology management
+
+*View > Ontology* is the start point. The Ontology Notebook stays an ordinary Notebook which the user can edit,
+rename, refactor or delete by mistake - and the dialog can always get it right again.
+
+### 20.1 Which Notebook is it (D33)
+
+* The Notebook w/ tag **`mindforger-ontology`** (like `mindforger-home`). File name and title are up to the user.
+* MindForger writes `IS mf/ontology` to its `.cave` file, so queries and CAVE tools see it. It follows the tag:
+  two sources of truth could disagree. Only plain Markdown repositories, which can't save tags, read it back.
+* A new one is `memory/mindforger-ontology.md` (`-1`, `-2`, ... if the file exists - user's files are never reused).
+* Definition Notes work in **any** Notebook. The Ontology Notebook is where new ones are added; if a term is defined
+  more than once, the definition in the Ontology Notebook wins, otherwise the first one.
+
+### 20.2 States (D34)
+
+| State | New terms | What the dialog offers |
+| --- | --- | --- |
+| ready | defined in the Notebook | Open, Change..., Repair |
+| missing | the first one creates the Notebook | Create, Choose... |
+| deleted - there is one in limbo | not defined | Restore (a copy, limbo keeps the file), Create, Choose... |
+| more than one (copied files, Git merge) | not defined | Choose... |
+| single file mode | not defined | - |
+
+* *Deleted* is a state of its own, because a new empty Notebook would silently replace user's labels, colors and templates.
+* *Choose* lists marked Notebooks and Notebooks w/ definitions. The chosen one gets the tag, the others lose it.
+* When terms are not defined, claims are still saved and claim editors show a warning w/ the reason.
+
+### 20.3 Repair (D35)
+
+| Problem | Repair |
+| --- | --- |
+| section is missing | add the section Note |
+| term is used, but not defined | add its definition Note, w/ the claim which uses it as the example |
+| the same, but the name is almost the name of a known term (`USE` / `USES`) | as above, but not ticked: "did you mean" |
+| definition does not say which term it defines | reported only |
+| term is defined more than once | reported only (the ignored definition) |
+| term is defined outside of the Ontology Notebook | reported only, it works |
+
+Nothing is written before the user confirms ticked rows. Existing Notes are never changed, moved or deleted, so
+the repair can be repeated at any time.
+
+### 20.4 Define and Customize
+
+*Define* (undefined term) and *Customize* (standard term) add the definition Note and open it. It starts w/ the current
+settings (`price` stays `money`), because a definition replaces the standard one. The standard description applies
+until the Note has its own text.
+
+### 20.5 Code
+
+lib: `Semantics::getOntologyState/getOntology/getOntologyCandidates/createOntology/define/checkOntology/repairOntology`,
+`SemanticVocabulary::definedTerms/toDefinition`, `Memory::findDeletedOntology/restoreOntology`;
+app: `OntologyDialog`, `OntologyNotebookTab` (ask only), `MainWindowPresenter::slotOntology*` (make changes).
+
+---
+
+## 21. v1.7: Safe references
+
+Files are edited, copied, renamed and merged outside of MindForger. When it is not certain what a claim belongs to,
+MindForger keeps the claim as it is, shows it in *View > Ontology > References* and waits. It never writes anything
+because of such a problem before the user decides.
+
+### 21.1 Whose claims are these
+
+| The `.cave` frame of a Note | Result |
+| --- | --- |
+| one Note has its `mf/id` | attached, whatever the name is |
+| more Notes have the id (copied text) | attached if just one of them has the name, otherwise detached |
+| no Note has the id, one Note w/o id has the name and no other frame wants it | attached (older MindForger dropped ids) |
+| the name is not unique, or it is gone | **detached** |
+| Git merge: two Notes w/ one ID, claims of each are complete | split by `mf/id`, IDs `ml/rmse--<note id>`; references are asked |
+| Git merge conflict: claims of two Notes are mixed | **detached** as a whole |
+
+* A detached frame is written back w/ `mf/detached: true`. From then on it is attached only by its id or by the user -
+  a Note created later w/ the same name does not get the claims by accident.
+* If Notes share an id and its claims are detached, all of them get new ids on save, otherwise one of them would match
+  after the next start.
+* **Plain Markdown repositories** can't save ids. Notes w/ the same name are told by `mf/occurrence: 2/3`, which is
+  used only while the number of such Notes is the same. Known limit: reordering them in another editor can't be detected.
+
+### 21.2 What does this ID mean
+
+| Situation | Until the user decides | Decisions |
+| --- | --- | --- |
+| **shared ID** - `ml.md` + `ml.cave` were copied | the ID means none of them; every copy uses `ml--<hash>`, files are not changed | which one keeps the IDs; the others get new ones and claims among their own Notes follow |
+| **same name** - `ml/rmse` is used by claims, nothing has it, and a new "RMSE" is there | the new Note is `ml/rmse--<id>` | the same thing / another thing / remove the claims |
+| **missing** - `ml/gone` is used by claims | shown as ⚠ | which Note is it / remove the claims |
+| **detached** claims | kept in the `.cave` file | which Note gets them / remove the claims |
+| **lost file** - `ml.cave` w/o `ml.md` | the file is not touched; a new Notebook is never named `ml.md` | which Notebook gets it / move it to limbo |
+
+* `person.md` never takes `person` while `person/alice` is used, so a free entity does not become a missing Note.
+* IDs in claims are objects of relationships (w/o classes and `EXPECTS` terms), the object in `children-claim` and values
+  of `ref` attributes. Everything a claim refers to gets a persistent ID w/ the claim.
+* The file of a lost `.cave` is moved to limbo after its claims are taken over. A repository w/o limbo renames it to `.cave.bak`.
+
+### 21.3 Code
+
+lib: `CaveOutlineRepresentation::attach` (§21.1), `Semantics::refresh/isTaken/visitReferences` (§21.2),
+`semantic_references.cpp` - `Semantics::checkReferences/resolveReference`, `Memory::resolveReference/findLostFiles`;
+app: `OntologyReferencesTab` (asks), `MainWindowPresenter::slotOntologyResolve` (checks files, saves), `ClaimsPanel` (warning).
+
+---
+
+## 22. v1.7: Ontology dialog
+
+| Tab | What it is for | Buttons |
+| --- | --- | --- |
+| Terms | all relationships 🔗, attributes 🔶 and classes 🏷 - filter by text and kind | Define / Customize / Open Definition |
+| Ontology Notebook | which Notebook is the ontology, what is missing in it (§20) | Repair, Open, Change... / Create, Restore, Choose... |
+| References | what waits for a decision (§21) | Apply, Open |
+| Suggestions | review of Wingman suggestions (§16) | Accept, Reject |
+
+* Tabs share `OntologyTab`: one line of help, table, details of the selected row. A tab title has the number of things to do.
+* *View > Ontology* (Ctrl+Shift+T) opens the dialog; like other views, it is not available while a Notebook or Note is edited.
+* *Notebook > Make Ontology* makes the viewed Notebook the ontology and asks first if there is another one. Unlike
+  *Make Home* it is not a toggle: w/o any Ontology Notebook the next new term would create an empty one.
+* **One button row** at the bottom: buttons of the current tab and *Close*.
+* **Width**: one column takes the space which is left, other columns are limited and elided; the full text is in the
+  details. Label and name share one column (`used for · USED-FOR`), the kind is an icon explained by the filter buttons,
+  its tooltip and the details. The path of the Ontology Notebook is a tooltip, only its file name is shown.

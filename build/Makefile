@@ -229,10 +229,6 @@ else
 endif
 
 
-run-sm:
-	$(HOME)/bin/mind-sm $(HOME)/mf-semantic-memory
-
-
 run-gdb: clean build-dev ## run MindForger using gdb
 ifeq ($(UNAME), Darwin)
 	cd ../app/mindforger.app/Contents/MacOS && ./mindforger /Users/dvorka/mf-devel/mf-copy
@@ -314,11 +310,6 @@ devenv-debian: ## dev env for build/debian/debian-make-deb.sh, which is pinned t
 install-dev-local: ../deps/cmark-gfm/build ../Makefile ../lib/tests/Makefile clean build-rc ## install MindForger RC build to ~/bin as 'mind' executable
 	cp -vf ../app/mindforger ~/bin/mind
 	~/bin/mind --version
-
-
-install-sm-local: ../deps/cmark-gfm/build ../Makefile ../lib/tests/Makefile clean build-rc ## install MindForger RC build to ~/bin as 'mind' executable
-	cp -vf ../app/mindforger ~/bin/mind-sm
-	~/bin/mind-sm --version
 
 
 #

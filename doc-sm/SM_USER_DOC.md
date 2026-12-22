@@ -64,7 +64,7 @@ never written to files, so they cannot go stale. Only your decisions are stored,
 
 ## Before you start
 
-* Open the repository; the Ontology Notebook is created automatically on first use.
+* Open the repository; the Ontology Notebook is created when you use the first new relationship, attribute or class.
 * **Wingman (optional, only step 6):** in *Mind > Adapt > Wingman*, choose an `ollama` provider with a local model, for example
   `qwen3.5:2b` (CPU only, about 15 s per Note). Cloud providers work too, and MindForger asks once per session before sending any
   text out.
@@ -74,7 +74,7 @@ never written to files, so they cannot go stale. Only your decisions are stored,
 
 ### What the icons mean
 
-Every Notebook, Note, class or other thing in the Relationships tab, *Recall by Semantics* and *Review Suggestions* is
+Every Notebook, Note, class or other thing in the Relationships tab, *Recall by Semantics* and *View > Ontology > Suggestions* is
 shown as **icon, name · ID**, for example `📝 RMSE · ml/rmse`. The same legend is below each of these lists, and the tooltip of
 every row says it in words.
 
@@ -86,11 +86,52 @@ every row says it in words.
 | ☑ | checkbox list item of a Note | `gift/thermos` |
 | ◌ | free entity - exists in claims only, there is no Notebook or Note for it | `person/alice` |
 | ⚠ | missing Note - the Notebook exists, but it has no such Note | `ml/gone` |
+| ❓ | shared ID - more Notebooks or Notes have it, choose one in *View > Ontology > References* | `ml/rmse` |
 
 A second icon, as 📏 in `📝 📏 RMSE · ml/rmse`, is the icon you gave to the class of the thing in the Ontology.
 
 **`cls/`:** after `IS` and `EXTENDS` you can type just `laptop` - it is always the class and MindForger shows `cls/laptop` right
 away. Anywhere else `laptop` is the Notebook (or a free entity) and `cls/laptop` is the class.
+
+### Manage the Ontology
+
+*View > Ontology* (Ctrl+Shift+T) is the place to start. It has four tabs, a number in the title says how many things wait for you:
+
+* **Terms** - all relationships 🔗, attributes 🔶 and classes 🏷. Select one to read all about it.
+* **Ontology Notebook** - which Notebook is your ontology and what is missing or wrong in it.
+* **References** - claims which need your decision, see below.
+* **Suggestions** - suggestions by Wingman to accept or reject.
+
+| Button | What it does |
+| --- | --- |
+| *Open* | opens the Ontology Notebook |
+| *Change... / Choose...* | makes another Notebook the ontology: it gets tag `mindforger-ontology`, the others lose it |
+| *Create* | creates a new Ontology Notebook with empty sections |
+| *Restore* | returns the deleted Ontology Notebook from limbo, with all your labels, colors and templates |
+| *Repair* | adds the Notes you tick in the list of problems; your existing Notes are never changed |
+| *Define* | adds a definition Note of the selected undefined term, so that you can describe it |
+| *Customize* | the same for a standard term - for example to give `USES` your own label and color |
+
+*Notebook > Make Ontology* makes the Notebook you are viewing the ontology, it asks first if there is another one.
+
+You can rename the Ontology Notebook and its file as you like - MindForger knows it by the tag. There must be exactly one: if
+there are more, MindForger asks you to choose and does not define new terms until you do. Your claims are saved anyway.
+
+### When MindForger asks which one you mean
+
+You can edit, copy, rename and merge your files outside of MindForger. If it is then not certain which Note or Notebook a claim
+belongs to, MindForger does not guess: it keeps the claim, warns you and lists it in *View > Ontology > References*. Select a
+row, choose a decision and click *Apply*:
+
+| Problem | Typical reason | You decide |
+| --- | --- | --- |
+| more things have this ID | a Notebook was copied with its `.cave` file | which copy keeps the ID and the references |
+| claims lost their Note | two Notes have the same name and their `id:` was lost | which Note the claims belong to |
+| is the new one the same thing? | a Note was deleted and another one with its name was created | yes, or no - it gets its own ID |
+| there is no such Note | the Note was deleted or renamed in another editor | which Note the claims mean |
+| claims lost their Notebook | the `.md` file was renamed, its `.cave` was not | which Notebook the claims belong to |
+
+*Decide later* is always fine - nothing is lost. When you rename or copy files yourself, treat `ml.md` and `ml.cave` as a pair.
 
 ---
 
@@ -160,7 +201,7 @@ In the ML Notebook, 14 exclusions were needed in total.
 
 ## Step 4: Describe the classes in the Ontology (about 10 minutes)
 
-Open the **Ontology** Notebook. Your new classes are under *Classes*. Edit the Notes:
+Open *View > Ontology*, tab *Ontology Notebook*, and click *Open* - it is the **MindForger Ontology** Notebook. Your new classes are under *Classes*. Edit the Notes:
 
 | Ontology Note | Tab | Claims |
 | --- | --- | --- |
@@ -186,7 +227,7 @@ accuracy, from 40 % to 80 %.
 A new relationship already has a `color` row - edit its value (the palette opens) rather than adding a second one. In the
 quick-add line quote colors: `color: "#2e7d32"` (`#` starts a CAVE tag).
 
-*Mind > Ontology...* lists all terms with their descriptions and uses. *Show: Without description* tells you what to describe
+*View > Ontology* lists all terms with their descriptions and uses. *No description* tells you what to describe
 next, *Unused* what to delete.
 
 Shortcut: fill one real Note completely, then use *Make Template* in its Attributes tab to turn its attributes into the `EXPECTS`
@@ -204,11 +245,11 @@ The ML Notebook shows 31 incomplete Notes: 30 lack `direction` and 1 lacks `USED
 * **By hand** (precise, about 10 s per Note): open the Note → **Attributes** → choose the value of the *fill in…* row from the
   combo box.
 * **With Wingman** (about 15 s per Note on a CPU): *Notebook > Wingman LLM > Suggest Missing Values* asks for every incomplete
-  Note of the Notebook (30 Notes ≈ 8 minutes), shows progress with a *Stop* button, then opens *Review Suggestions*. For a single
+  Note of the Notebook (30 Notes ≈ 8 minutes), shows progress with a *Stop* button, then opens *View > Ontology > Suggestions*. For a single
   Note use *Note > Wingman LLM > Suggest Missing Values*. Running it again asks only for Notes without a pending suggestion. Values
   are stored as **suggestions**: dimmed and italic, `#suggested`. They are **not facts**: queries ignore them unless *Include suggested*
   is ticked.
-* **Review:** *Mind > Review Suggestions...* lists every suggestion in the repository. Sort by *Claim*, select a group, then
+* **Review:** *View > Ontology > Suggestions* lists every suggestion in the repository. Sort by *Claim*, select a group, then
   **A**ccept or **R**eject. Accepted suggestions become plain facts. A rejected suggestion is stored as a negation and is never
   suggested again.
 
@@ -234,6 +275,7 @@ In a query you can type a quoted alias instead of the ID: `"R square" HAS direct
 
 * When you add a Note under an anchor, it is classified automatically and its template tells you what to fill in.
 * Re-run these queries now and then: `?x IN ml, ?x HAS mf/missing: ?what` and `?x IN ml, ?x HAS mf/broken-link: ?l`.
+* If a number is shown at *View > Ontology > References*, decide what the claims mean.
 * When you rename a header, the abbreviation, expansion and alias claims follow it automatically.
 
 ---
@@ -258,5 +300,7 @@ In a query you can type a quoted alias instead of the ID: `"R square" HAS direct
 
 ## Known limits
 
+* A directory with plain Markdown files (not a MindForger workspace) can't save ids of Notes. If more Notes have the same name
+  there, reordering them in another editor can't be detected.
 * There is no automatic named entity recognition. Things come from your claims, the rules above, or accepted suggestions.
 * Classifying terse list items with a small CPU model is weak (about 30 % right), so treat it as a hint and always review.

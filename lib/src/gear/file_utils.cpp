@@ -132,6 +132,14 @@ string getCwd() {
     return cwd;
 }
 
+string basenameWithoutExtension(const string& path)
+{
+    size_t slash = path.find_last_of("/\\");
+    string name = slash == string::npos ? path : path.substr(slash+1);
+    size_t dot = name.find_last_of('.');
+    return dot == string::npos || dot == 0 ? name : name.substr(0, dot);
+}
+
 void pathToDirectoryAndFile(const std::string& path, std::string& directory, std::string& file)
 {
     if(!path.empty()) {
@@ -377,18 +385,33 @@ bool copyFile(const string &from, const string &to)
 {
     ifstream  src(from, ios::binary);
     ofstream  dst(to,   ios::binary);
-    dst << src.rdbuf();
-    return true;
+    if(!src.is_open() || !dst.is_open()) {
+        return false;
+    }
+    // empty file: << of an empty buffer is reported as a failure
+    if(src.peek() != ifstream::traits_type::eof()) {
+        dst << src.rdbuf();
+    }
+    dst.close();
+    return dst.good() && !src.bad();
+}
+
+vector<string> listFiles(const string& directory)
+{
+    vector<string> files{};
+    if(DIR* dir = opendir(directory.c_str())) {
+        while(const struct dirent* entry = readdir(dir)) {
+            string path = directory + FILE_PATH_SEPARATOR + entry->d_name;
+            if(isFile(path.c_str())) files.push_back(path);
+        }
+        closedir(dir);
+    }
+    return files;
 }
 
 bool moveFile(const string &from, const string &to)
 {
-    copyFile(from,to);
-    if(remove(from.c_str())) {
-      return false;
-    } else {
-        return true;
-    }
+    return copyFile(from, to) && remove(from.c_str()) == 0;
 }
 
 #define BUFSIZE 4096

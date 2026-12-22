@@ -18,6 +18,8 @@
 */
 #include "term_look.h"
 
+#include <algorithm>
+
 #include "../../lib/src/mind/semantics/cave_id.h"
 
 namespace m8r {
@@ -125,6 +127,61 @@ QString TermLook::valueTooltip(const AttributeTerm* attribute, const string& val
     return QString{};
 }
 
+QString TermLook::kindName(TermKind kind)
+{
+    switch(kind) {
+    case TermKind::VERB: return QObject::tr("relationship");
+    case TermKind::ATTRIBUTE: return QObject::tr("attribute");
+    default: return QObject::tr("class");
+    }
+}
+
+QString TermLook::kindIcon(TermKind kind)
+{
+    switch(kind) {
+    case TermKind::VERB: return "🔗";
+    case TermKind::ATTRIBUTE: return "🔶";
+    default: return kindIcon(ThingKind::CLASS);
+    }
+}
+
+QString TermLook::term(TermKind kind, const SemanticTerm* term)
+{
+    const QString name = QString::fromStdString(
+        kind == TermKind::CLASS ? CaveId::classId(term->name) : term->name);
+    return (term->icon.empty() ? QString{} : QString::fromStdString(term->icon) + " ")
+        + (term->label.empty() ? name : QString::fromStdString(term->label) + " · " + name);
+}
+
+QString TermLook::place(const SemanticTarget& target)
+{
+    QString notebook = QObject::tr("Notebook '%1' (%2)").arg(
+        QString::fromStdString(target.outline->getName()),
+        QFileInfo{QString::fromStdString(target.outline->getKey())}.fileName());
+    if(!target.isNote()) {
+        return notebook;
+    }
+    const vector<Note*>& notes = target.outline->getNotes();
+    auto position = find(notes.begin(), notes.end(), target.note) - notes.begin() + 1;
+    return QObject::tr("Note #%1 '%2' in the %3").arg(
+        QString::number(position), QString::fromStdString(target.getName()), notebook);
+}
+
+QString TermLook::ontologyProblem(const Semantics& semantics)
+{
+    switch(semantics.getOntologyState()) {
+    case OntologyState::UNAVAILABLE:
+        return QObject::tr("a single file has no Ontology Notebook");
+    case OntologyState::DELETED:
+        return QObject::tr("the Ontology Notebook was deleted, but it can be restored");
+    case OntologyState::AMBIGUOUS:
+        return QObject::tr("%1 Notebooks are marked as the ontology, choose one")
+            .arg(semantics.getOntologies().size());
+    default:
+        return QString{};
+    }
+}
+
 QString TermLook::kindIcon(ThingKind kind)
 {
     switch(kind) {
@@ -133,6 +190,7 @@ QString TermLook::kindIcon(ThingKind kind)
     case ThingKind::CLASS: return "🏷";
     case ThingKind::LIST_ITEM: return "☑";
     case ThingKind::MISSING: return "⚠";
+    case ThingKind::AMBIGUOUS: return "❓";
     default: return "◌";
     }
 }
@@ -145,6 +203,7 @@ QString TermLook::kindName(ThingKind kind)
     case ThingKind::CLASS: return QObject::tr("class");
     case ThingKind::LIST_ITEM: return QObject::tr("list item");
     case ThingKind::MISSING: return QObject::tr("missing Note");
+    case ThingKind::AMBIGUOUS: return QObject::tr("shared ID");
     default: return QObject::tr("free entity");
     }
 }
@@ -208,6 +267,9 @@ QString TermLook::thingTooltip(Semantics& semantics, const string& id)
     case ThingKind::MISSING:
         html += "<br/>" + QObject::tr("the Notebook exists, but it has no such Note");
         break;
+    case ThingKind::AMBIGUOUS:
+        html += "<br/>" + QObject::tr("more Notebooks or Notes have this ID, choose one in Ontology > References");
+        break;
     default:
         html += "<br/>" + QObject::tr("exists in claims only - it is neither a Notebook nor a Note");
     }
@@ -227,7 +289,8 @@ QLabel* TermLook::legend(QWidget* parent)
         {ThingKind::LIST_ITEM, QObject::tr("a checkbox list item of a Note")},
         {ThingKind::FREE_ENTITY, QObject::tr(
             "exists in claims only, e.g. <code>person/alice</code> - neither a Notebook nor a Note")},
-        {ThingKind::MISSING, QObject::tr("the Notebook exists, but it has no such Note")}};
+        {ThingKind::MISSING, QObject::tr("the Notebook exists, but it has no such Note")},
+        {ThingKind::AMBIGUOUS, QObject::tr("more Notebooks or Notes have the same ID, e.g. copied files")}};
     QStringList items{}, details{};
     for(const auto& k:kinds) {
         QString item = kindIcon(k.first) + " " + kindName(k.first);

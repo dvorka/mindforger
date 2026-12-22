@@ -35,8 +35,10 @@ decisions](#open-naming-decisions).
 | **Free entity** ⚖ | individual | entity | foreign frame subject | a thing without its own Note, described in a `.cave` file | `person/alice` |
 | **List item** | individual | entity | `SemanticItem` | a checkbox item that becomes a thing (Notebook `extract: list-items`) | `gift/lego-set` |
 | **ID** | ≈ IRI (global, an ID is local) | name | CAVE ID | short, human friendly, stable identifier of a thing (D2); shown after `·` next to its name | `ml`, `ml/rmse`, `cls/laptop` |
-| **Kind** | - | - | `ThingKind` | what an ID stands for: 📓 Notebook, 📝 Note, 🏷 class, ☑ list item, ◌ free entity, ⚠ missing Note (D31) | 📝 *RMSE* · `ml/rmse` |
+| **Kind** | - | - | `ThingKind` | what an ID stands for: 📓 Notebook, 📝 Note, 🏷 class, ☑ list item, ◌ free entity, ⚠ missing Note, ❓ shared ID (D31, D36) | 📝 *RMSE* · `ml/rmse` |
 | **Note ID** | ≈ `dcterms:identifier` | - | `id:` metadata, `mf/id` | 4 Crockford Base32 characters in the Note metadata that keep the ID through renames (D1) | `y10` |
+| **Shared ID** | - | - | `ThingKind::AMBIGUOUS` | an ID which more Notebooks or Notes have, e.g. copied files; it means none of them until the user decides (D36) | `ml` |
+| **Detached claims** | - | - | `mf/detached` | claims whose Note was not found; kept until the user decides (D36) | |
 | **Alias** (attribute) | `skos:altLabel` | - | `alias:` | another name of a thing, a text | `alias: Marketka` |
 | **Alias** (relationship) | ≈ `owl:sameAs` | `ALIAS` | `ALIAS` | two IDs denote one thing | `X ALIAS Y` |
 | **Sidecar** | ≈ RDF document (Turtle file) | `.cave` file | `.cave` file | the semantic memory of a Notebook, next to its Markdown | `ml.md` → `ml.cave` |
@@ -65,7 +67,7 @@ decisions](#open-naming-decisions).
 
 | MindForger | RDF / OWL | CAVE | Code | Meaning | Example |
 | --- | --- | --- | --- | --- | --- |
-| **Ontology** | ontology (its TBox), vocabulary | vocabulary | Ontology Notebook | the vocabulary: relationships, attributes and classes, one definition Note per term | `memory/ontology.md` |
+| **Ontology** | ontology (its TBox), vocabulary | vocabulary | Ontology Notebook | the vocabulary: relationships, attributes and classes, one definition Note per term; exactly one Notebook w/ tag `mindforger-ontology` (D33) | `memory/mindforger-ontology.md` |
 | **Term** | vocabulary term; OWL 2 says *entity* | verb, attribute, type | `SemanticTerm` | a relationship type, attribute or class | USED-FOR, `direction`, `loss-function` |
 | **Relationship** (type) ⚖ | object property, `owl:ObjectProperty`; predicate | verb | `VerbTerm`, `mf/verb` | a kind of connection between things | USED-FOR |
 | **Attribute** (type) ⚖ | datatype property, `owl:DatatypeProperty` | attribute | `AttributeTerm`, key, `mf/attribute` | a kind of value a thing has | `direction` |
@@ -107,7 +109,7 @@ MindForger specific: neither RDF / OWL nor CAVE has a counterpart, unless the me
 | **Link facts** | `mf/domain`, `mf/attachment`, `mf/broken-link` | what the links of a Note point to; `mf/domain` is a web domain, not `rdfs:domain` | `arxiv.org` |
 | **Ask** | `SemanticSuggester::questionRequest` | a question in natural language; Wingman writes queries, MindForger runs them (D28) | "Which encoder language models do I know?" |
 | **Wingman** | LLM provider | the (local or cloud) LLM that makes suggestions | Ollama `qwen3.5:2b` |
-| **Review** | *Mind > Review Suggestions* | accepting (fact) or rejecting (negation) suggestions | |
+| **Review** | *View > Ontology > Suggestions* | accepting (fact) or rejecting (negation) suggestions | |
 
 ## Open naming decisions
 

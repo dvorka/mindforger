@@ -93,6 +93,7 @@ SOURCES += \
     ./src/mind/semantics/cave_id.cpp \
     ./src/mind/semantics/semantic_vocabulary.cpp \
     ./src/mind/semantics/semantics.cpp \
+    ./src/mind/semantics/semantic_references.cpp \
     ./src/mind/semantics/semantic_query.cpp \
     ./src/mind/semantics/semantic_rules.cpp \
     ./src/mind/semantics/semantic_suggester.cpp \

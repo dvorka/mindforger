@@ -112,7 +112,7 @@ Rules of thumb:
   queries - and the only kind of attribute Wingman suggests (§7).
 * **Describe every class and attribute in one line in its Ontology Note.** *The description is the prompt*:
   measured on 30 ML Notes, the same 2B model was right in **40 %** of cases without the description of `direction`
-  and in **80 %** with one generic sentence (§5.3). It is also what the human reads (tooltips, Mind > Ontology...).
+  and in **80 %** with one generic sentence (§5.3). It is also what the human reads (tooltips, View > Ontology).
   Describe enum values as `- value: description` lines - Wingman gets them too.
 * **Give the terms a look** (`label`, `color`, `icon`, `reverse-label`): a class icon marks its instances everywhere;
   `object-class` of a verb makes completion offer fitting objects first (SM_DESIGN.md §17).
@@ -427,7 +427,7 @@ For each attribute the class template of the Note expects (incl. classes from an
 closed set of values: schema `{"<key>": {"enum": [values..., "unknown"]}}`; prompt = title, path of parent Notes,
 classes, the first 1,500 characters of the description, and per key its Ontology description and allowed values.
 `unknown` and invalid values are dropped. The suggestions appear as dimmed italic rows in the Attributes tab and in
-*Review Suggestions*.
+*View > Ontology > Suggestions*.
 
 ### 7.3 P3 - Classify List Items (built: Notebook > Wingman LLM > Classify List Items)
 
@@ -467,7 +467,7 @@ and Claude's labels (gifts) as stand-ins.
 | H4 | dictionary | `keywords` on classes | 15 classes | - |
 | H5 | review suggestions | accept / reject (negation) | as needed | ~30 `direction` values |
 
-**Review Suggestions** (Recall menu): all `#suggested` claims of the repository - thing, claim, source, Notebook;
+**Suggestions** (*View > Ontology*): all `#suggested` claims of the repository - thing, claim, source, Notebook;
 sort by the claim column to decide a group, multi-select, *Accept* (A), *Reject* (R), *Accept All*, double click
 opens the Note. **Claims panel**: suggestions are dimmed italic rows with the tooltip "not a fact until accepted";
 in the editor the context menu offers *Accept Suggestion* / *Reject Suggestion* (rejected rows are struck out).
@@ -485,7 +485,8 @@ opened during the run - an editor's save would otherwise overwrite the decisions
 | Note > Wingman LLM | *Suggest Missing Values* |
 | Notebook > Wingman LLM | *Suggest Missing Values* (every incomplete N, progress + Stop, then Review) · *Classify List Items* |
 | Recall | *Recall by Semantics* (Ctrl+Shift+Q, w/ *Include suggested* + *Group by*) |
-| Mind | *Review Suggestions...* · *Ontology...* (v1.3) - next to *Adapt* and *Scope* |
+| View | *Ontology* (Ctrl+Shift+T) w/ tabs Terms, Ontology Notebook, References, Suggestions (v1.7) |
+| Notebook | *Make Ontology* (v1.7) |
 | Notebook / Note Attributes tab | `extract`, `item-class`, `children-are`, `children-claim`, `keywords` are builtin keys (completer, documented) |
 
 Dialogs and messages say what is missing (no categories -> "give classes keywords", no list items -> "the Notebook
@@ -516,7 +517,7 @@ lib/src/mind/ai/llm/wingman.h, ollama_*, openai_*, openrouter_*   system prompt 
 ### 11.2 Application
 
 ```
-app/src/qt/semantics/review_suggestions_dialog.*   Review Suggestions
+app/src/qt/semantics/ontology_suggestions_tab.*    Suggestions
 app/src/qt/semantics/claims_panel.*                 suggestion rows, Accept/Reject in the editor
 app/src/qt/semantics/semantic_query_dialog.*        Include suggested, Group by
 app/src/qt/main_window_presenter.*, main_menu_*     actions, worker-thread Wingman runs, cloud confirmation
@@ -551,7 +552,7 @@ answer validation (invalid / unknown values dropped, compact classification sche
 | G1 | `06-21` parses as a number | documented: use `--MM-DD` |
 | G2 | templates / `mf/missing` for free entities | open |
 | G3 | aliases in queries | **done** (`alias:` attributes); `ALIAS` closure open |
-| G4 | free entities have no editor | open (*Review Suggestions* covers suggestions of free entities) |
+| G4 | free entities have no editor | open (*View > Ontology > Suggestions* covers suggestions of free entities) |
 | G5 / G8 | suggestions were facts | **done** |
 | G6 | memory-root relative links | **done** |
 | G7 | home of shared entities | convention: a People Notebook whose O CAVE ID is `person` |
@@ -580,7 +581,7 @@ answer validation (invalid / unknown values dropped, compact classification sche
 * Demo data on `~/mf-dev-2026` migrated to the v0.3 conventions by `scratchpad/onto2/migrate.py`: `ai/ML.cave`
   (anchors, exclusions, `extract: headers`), `family/INCOMMING-gifts.cave` (opt-in, person anchors, people),
   `ontology.cave` (keywords on 15 classes), `ontology.md` (description of `direction`). `ai/ML.cave` also holds the
-  37 `direction` suggestions of the second end-to-end run (qwen3.5:2b) - open *Mind > Review Suggestions* to try
+  37 `direction` suggestions of the second end-to-end run (qwen3.5:2b) - open *View > Ontology > Suggestions* to try
   the review. Backups of the v0.1 files: `scratchpad/onto2/backup/`.
 * Benchmarks (Python): `scratchpad/bench/` - `knn.py`, `zeroshot.py`, `llm_cls.py`, `ml_dir.py`, `score_e2e.py`,
   logs and outputs; English translations of the 100 sampled labels: `en_labels.txt`.
@@ -630,7 +631,7 @@ Open (author) - also tracked, with the pending work and the vision, in the backl
 ## Appendix A: changes
 
 **v0.4 (2026-12-22)**: "semantic memory" naming; Ontology as documentation (labels, colors, icons, descriptions in
-the definition N text, enum value descriptions in Wingman prompts, `Mind > Ontology...`, SM_DESIGN.md §17);
+the definition N text, enum value descriptions in Wingman prompts, `View > Ontology`, SM_DESIGN.md §17);
 anchors are first-class (instances, incoming rows, editor templates); Notebook-level *Suggest Missing Values*; open
 items consolidated in the backlog of `README.md`.
 

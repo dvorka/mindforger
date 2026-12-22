@@ -102,10 +102,8 @@ public:
     QAction* actionFindNoteByName;
     QAction* actionFindNoteByMetadata;
     QAction* actionFindSemantic;
-    QAction* actionMindReviewSuggestions;
     // created only in MF_WIP builds - the member is always declared so the class layout never depends on MF_WIP
     QAction* actionFindByEmbeddings{nullptr};
-    QAction* actionMindOntology;
     QAction* actionFindOutlineByTag;
     QAction* actionFindNoteByTag;
 #ifdef MF_WIP
@@ -124,6 +122,7 @@ public:
 #endif
     QAction* actionViewTags;
     QAction* actionViewNavigator;
+    QAction* actionViewOntology;
     QAction* actionViewDwell;
     QAction* actionViewStencils;
     QAction* actionViewCli;
@@ -166,6 +165,7 @@ public:
     QAction* actionOutlineNew;
     QAction* actionOutlineEdit;
     QAction* actionOutlineHome;
+    QAction* actionOutlineOntology;
     QAction* actionOutlineStencil;
     QAction* actionOutlineClone;
     QAction* actionOutlineArtExamine;

@@ -276,8 +276,12 @@ HEADERS += \
     ./src/qt/semantics/claim_item_delegate.h \
     ./src/qt/semantics/semantic_edit_tabs.h \
     ./src/qt/semantics/semantic_query_dialog.h \
-    ./src/qt/semantics/review_suggestions_dialog.h \
     ./src/qt/semantics/ontology_dialog.h \
+    ./src/qt/semantics/ontology_tab.h \
+    ./src/qt/semantics/ontology_terms_tab.h \
+    ./src/qt/semantics/ontology_notebook_tab.h \
+    ./src/qt/semantics/ontology_references_tab.h \
+    ./src/qt/semantics/ontology_suggestions_tab.h \
     ./src/qt/semantics/term_look.h \
     ./src/qt/widgets/labeled_edit_line_panel.h \
     ./src/qt/widgets/line_number_panel.h \
@@ -416,8 +420,12 @@ SOURCES += \
     ./src/qt/semantics/claim_item_delegate.cpp \
     ./src/qt/semantics/semantic_edit_tabs.cpp \
     ./src/qt/semantics/semantic_query_dialog.cpp \
-    ./src/qt/semantics/review_suggestions_dialog.cpp \
     ./src/qt/semantics/ontology_dialog.cpp \
+    ./src/qt/semantics/ontology_tab.cpp \
+    ./src/qt/semantics/ontology_terms_tab.cpp \
+    ./src/qt/semantics/ontology_notebook_tab.cpp \
+    ./src/qt/semantics/ontology_references_tab.cpp \
+    ./src/qt/semantics/ontology_suggestions_tab.cpp \
     ./src/qt/semantics/term_look.cpp \
     ./src/qt/widgets/labeled_edit_line_panel.cpp \
     ./src/qt/widgets/line_number_panel.cpp \

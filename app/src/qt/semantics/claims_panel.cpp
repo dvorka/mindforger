@@ -78,6 +78,7 @@ ClaimsPanel::ClaimsPanel(Kind kind, bool editable, QWidget* parent)
       pickNotebookButton{nullptr},
       pickNoteButton{nullptr},
       templateButton{nullptr},
+      problemLabel{nullptr},
       advancedCheck{nullptr},
       findOutlineDialog{nullptr},
       findNoteDialog{nullptr},
@@ -145,6 +146,10 @@ ClaimsPanel::ClaimsPanel(Kind kind, bool editable, QWidget* parent)
     QObject::connect(tree, SIGNAL(customContextMenuRequested(QPoint)), this, SLOT(slotContextMenu(QPoint)));
     layout->addWidget(tree);
     if(!isAttributes()) layout->addWidget(TermLook::legend(this));
+    problemLabel = new QLabel{this};
+    problemLabel->setWordWrap(true);
+    problemLabel->hide();
+    layout->addWidget(problemLabel);
 
     if(editable) {
         removeButton = new QPushButton{tr("&Remove"), this};
@@ -287,6 +292,9 @@ void ClaimsPanel::decorateRow(int row)
         return;
     }
     const SemanticVocabulary& vocabulary = semantics->getVocabulary();
+    QString onSave = semantics->canDefine()
+        ? tr("it will be added to the Ontology on save")
+        : tr("it will stay undefined: %1").arg(TermLook::ontologyProblem(*semantics));
     QStandardItem* term = customGroup->child(row, COL_TERM);
     QStandardItem* value = customGroup->child(row, COL_VALUE);
     string name = term->text().toStdString();
@@ -312,7 +320,7 @@ void ClaimsPanel::decorateRow(int row)
         value->setIcon(misfit.isEmpty() ? QIcon{} : style()->standardIcon(QStyle::SP_MessageBoxWarning));
         QString toolTip = TermLook::thingTooltip(*semantics, object);
         if(CaveId::isClassId(object) && !vocabulary.isKnownClass(object)) {
-            toolTip += "<br/>" + tr("New class - it will be added to the Ontology on save");
+            toolTip += "<br/>" + tr("New class") + " - " + onSave;
         }
         if(!misfit.isEmpty()) toolTip += "<br/>" + misfit.toHtmlEscaped();
         value->setToolTip(toolTip);
@@ -334,8 +342,8 @@ void ClaimsPanel::decorateRow(int row)
     term->setToolTip(known
         ? getTermTooltip(QString::fromStdString(name))
         : isAttributes()
-            ? tr("New attribute - it will be added to the Ontology on save")
-            : tr("New relationship - it will be added to the Ontology on save"));
+            ? tr("New attribute") + " - " + onSave
+            : tr("New relationship") + " - " + onSave);
 
     if(isAttributes()) {
         // attribute w/ single value (multiple: false in the Ontology) must not repeat
@@ -419,6 +427,22 @@ void ClaimsPanel::setTarget(Semantics* semantics, const SemanticTarget& target)
     if(templateButton) {
         templateButton->setVisible(semantics->canDefine());
     }
+    // a single file never has the Ontology - nothing to warn about
+    QString problem = semantics->getOntologyState() == OntologyState::UNAVAILABLE
+        ? QString{}
+        : TermLook::ontologyProblem(*semantics);
+    QStringList problems{};
+    if(editable && !problem.isEmpty()) {
+        problems << tr("⚠ New terms will not be defined: %1 (menu View/Ontology, tab Ontology Notebook)").arg(problem);
+    }
+    const vector<ReferenceFinding>& references = semantics->checkReferences();
+    if(any_of(references.begin(), references.end(), [&target](const ReferenceFinding& f) {
+        return f.outlines.count(target.outline) > 0;
+    })) {
+        problems << tr("⚠ Some claims or IDs of this Notebook wait for your decision (menu View/Ontology, tab References)");
+    }
+    problemLabel->setText(problems.join("\n"));
+    problemLabel->setVisible(!problems.isEmpty());
     loading = false;
     setExpectations(missing);
 }

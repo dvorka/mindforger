@@ -199,6 +199,18 @@ public:
      */
     Ontology& getOntology() { return ontology; }
     Semantics& getSemantics() { return semantics; }
+    /**
+     * @brief Look for a deleted Ontology O in limbo (the last deleted one) - unless there is one in the memory.
+     */
+    void findDeletedOntology();
+    /**
+     * @brief Apply user's decision about references and save changed Os - see Semantics::checkReferences().
+     */
+    void resolveReference(ReferenceFinding finding, ReferenceDecision decision, const SemanticTarget& target);
+    /**
+     * @brief Copy the deleted Ontology O from limbo back to the memory, nullptr if it can't be done.
+     */
+    Outline* restoreOntology();
 
     /**
      * @brief Get the number of Outlines.
@@ -252,10 +264,20 @@ public:
 private:
     const OutlineType* toOutlineType(const MarkdownAstSectionMetadata&);
     /**
+     * @brief Load O from the file, nullptr if there is nothing to load.
+     */
+    Outline* learnFile(const std::string& path);
+    /**
      * @brief Load O semantics from its .cave sidecar and register the O.
      */
     void learnOutline(Outline* outline);
     void rememberOutline(Outline* outline);
+    void saveOutline(Outline* outline);
+    /**
+     * @brief Look for .cave files whose Markdown file is gone (renamed or deleted by other application).
+     */
+    void findLostFiles();
+    void adoptLostFile(const std::string& path, Outline* outline);
 
 };
 

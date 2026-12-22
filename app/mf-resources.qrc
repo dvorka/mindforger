@@ -80,6 +80,7 @@
         <file alias="open-recent.svg">resources/menu-icons/light_document-open-recent.svg</file>
         <file alias="clear.svg">resources/menu-icons/light_edit-clear.svg</file>
         <file alias="help.svg">resources/menu-icons/light_system-help.svg</file>
+        <file alias="ontology.svg">resources/menu-icons/light_ontology.svg</file>
         <file alias="grid.svg">resources/menu-icons/light_view-grid.svg</file>
         <file alias="list-text.svg">resources/menu-icons/light_view-list-text.svg</file>
         <file alias="dashboard.svg">resources/menu-icons/light_view-list-details.svg</file>

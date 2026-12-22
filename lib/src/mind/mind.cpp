@@ -915,6 +915,13 @@ string Mind::outlineNew(Outline* outline)
 }
 
 
+Outline* Mind::ontologyRestore()
+{
+    Outline* o = memory.restoreOntology();
+    onRemembering();
+    return o;
+}
+
 Outline* Mind::learnOutlineTWiki(const string& twikiFile)
 {
     string directory{}, file{};
@@ -978,6 +985,7 @@ bool Mind::outlineForget(string outlineKey)
         if(isFile(caveKey.c_str())) {
             moveFile(caveKey, CaveOutlineRepresentation::sidecarPath(k));
         }
+        if(o->isOntology()) memory.findDeletedOntology();
         return true;
     }
     return false;

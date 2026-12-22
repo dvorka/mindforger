@@ -52,7 +52,6 @@
 #include "dialogs/find_note_by_metadata_dialog.h"
 #include "dialogs/find_note_by_tag_dialog.h"
 #include "semantics/semantic_query_dialog.h"
-#include "semantics/review_suggestions_dialog.h"
 #include "semantics/ontology_dialog.h"
 #include "dialogs/refactor_note_to_outline_dialog.h"
 #include "dialogs/scope_dialog.h"
@@ -146,7 +145,6 @@ private:
     FindOutlineByTagDialog* findOutlineByTagDialog;
     FindNoteByTagDialog* findNoteByTagDialog;
     SemanticQueryDialog* semanticQueryDialog;
-    ReviewSuggestionsDialog* reviewSuggestionsDialog;
     OntologyDialog* ontologyDialog;
     RefactorNoteToOutlineDialog* refactorNoteToOutlineDialog;
     ConfigurationDialog* configDialog;
@@ -239,14 +237,19 @@ public slots:
     void doActionFindNoteByMetadata();
     void handleFindNoteByMetadata();
     void doActionSemanticQuery(const QString& query=QString{});
-    void doActionReviewSuggestions();
-    void doActionOntology();
+    void slotOntologyCreate();
+    void slotOntologyRestore();
+    void slotOntologyChoose();
+    void slotOntologyDefine(const TermId& term);
+    void slotOntologyRepair(const std::vector<OntologyFinding>& findings);
+    void slotOntologyResolve(
+        const ReferenceFinding& finding, ReferenceDecision decision, const SemanticTarget& target);
+    void slotOntologyReview(const std::vector<SemanticSuggestion>& suggestions, bool accepted);
     void doActionSuggestMissingValues();
     void doActionSuggestMissingValuesOfNotebook();
     void slotAskSemantics(const QString& question);
     void doActionClassifyListItems();
     void doActionClassifyChildren();
-    void slotSuggestionsReviewed(std::set<Outline*> outlines);
     /**
      * @brief Open O/N found by semantics (query, relationship) - unless O/N is being edited.
      */
@@ -268,6 +271,7 @@ public slots:
     void doActionViewNotebookTrees();
     void doActionViewRecentNotes();
     void doActionViewKnowledgeGraphNavigator();
+    void doActionViewOntology();
     void doActionCli();
     void doActionViewTerminal();
     void doActionViewLimbo();
@@ -364,6 +368,7 @@ public slots:
     void handleOutlineNew();
     void doActionOutlineClone();
     void doActionOutlineHome();
+    void doActionOutlineOntology();
     void doActionOutlineForget();
     void doActionOutlineHtmlExport();
     void handleOutlineHtmlExport();
@@ -387,6 +392,16 @@ public slots:
 
     // Note
     void doActionNoteNew();
+    /**
+     * @brief O/N editor would overwrite changes made elsewhere: show error and return `false` if it is open.
+     */
+    bool withoutOpenEditor();
+    bool withChangeableOntology();
+    void rememberOntology(Outline* o);
+    /**
+     * @brief Make O the only Ontology Notebook, return `false` if a file can't be written.
+     */
+    bool makeOntology(Outline* o);
     bool withWriteableOutline(const std::string& outlineKey);
     void handleNoteNew();
     void doActionNoteHoist();

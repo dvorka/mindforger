@@ -18,6 +18,8 @@
 */
 #include "filesystem_persistence.h"
 
+#include "../representations/cave/cave_outline_representation.h"
+
 #include <sys/stat.h>
 
 using namespace std;
@@ -29,19 +31,16 @@ string FilesystemPersistence::getUniqueDirOrFileName(
     const string* text,
     const string& extension
 ) {
-    string filename = normalizeToNcName(*text, '-');
-    string fullname{};
-    struct stat buffer{};
-
-    for(int discriminator=0; (fullname.size()?!stat(fullname.c_str(),&buffer):true); discriminator++) {
-        fullname =
-            directory +
-            FILE_PATH_SEPARATOR +
-            filename +
-            (discriminator?"-"+std::to_string(discriminator):"") +
-            extension;
+    const string path = directory + FILE_PATH_SEPARATOR + normalizeToNcName(*text, '-');
+    string fullname = path + extension;
+    // .cave w/o its Markdown has claims of another O - a new O must neither adopt nor overwrite it
+    for(int discriminator=1;
+        isDirectoryOrFileExists(fullname.c_str())
+        || isFile(CaveOutlineRepresentation::sidecarPath(fullname).c_str());
+        discriminator++)
+    {
+        fullname = path + "-" + std::to_string(discriminator) + extension;
     }
-
     return fullname;
 }
 

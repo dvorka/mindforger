@@ -19,6 +19,7 @@
 #ifndef M8R_SEMANTICS_H
 #define M8R_SEMANTICS_H
 
+#include <functional>
 #include <map>
 #include <set>
 #include <string>
@@ -67,7 +68,9 @@ enum class ThingKind {
     // named in claims only e.g. person/alice
     FREE_ENTITY,
     // looks like a N of an existing O, but there is no such N
-    MISSING
+    MISSING,
+    // more Os or Ns have the ID (copied files)
+    AMBIGUOUS
 };
 
 /**
@@ -153,6 +156,87 @@ struct SemanticExpectation
 };
 
 /**
+ * @brief There must be exactly one Ontology Notebook (mindforger-ontology tag).
+ */
+enum class OntologyState
+{
+    // single file mode - terms can't be defined
+    UNAVAILABLE,
+    // none yet - created when the first term is defined
+    MISSING,
+    // none, but there is one in limbo - to be restored (or replaced) by the user
+    DELETED,
+    READY,
+    // more of them - the user has to choose one
+    AMBIGUOUS
+};
+
+/**
+ * @brief What the check of the Ontology Notebook found - see doc-sm/SM_DESIGN.md §20.
+ */
+struct OntologyFinding
+{
+    enum class Problem {
+        // repaired by adding a N to the Ontology
+        NO_SECTION, UNDEFINED,
+        // reported only - it is up to the user what to do w/ existing Ns
+        INCOMPLETE, DUPLICATE, ELSEWHERE
+    };
+
+    Problem problem;
+    // section: only the kind is set
+    TermId term;
+    // undefined: claim which uses the term, known term w/ almost the same name (typo?)
+    std::string example;
+    std::string similar;
+    // reported: O/N w/ the definition
+    SemanticTarget definition;
+
+    bool isRepairable() const { return problem == Problem::NO_SECTION || problem == Problem::UNDEFINED; }
+};
+
+/**
+ * @brief Reference or claims which MindForger can't safely attach - see doc-sm/SM_DESIGN.md §21.
+ */
+struct ReferenceFinding
+{
+    enum class Problem {
+        // more Os or Ns have the ID: which one keeps it?
+        SHARED_ID,
+        // claims of a N (or O) which was not found: which one is it?
+        DETACHED,
+        // the ID is used, nothing has it, but the name of a new O/N gives it: is it the same thing?
+        SAME_NAME,
+        // the ID of a N which does not exist (anymore) is used
+        MISSING,
+        // .cave file w/o its Markdown file: which O does it belong to?
+        LOST_FILE
+    };
+
+    Problem problem;
+    // ID or path of the .cave file
+    std::string id;
+    // detached: name and id of the N when it was saved
+    std::string name;
+    std::string noteId;
+    // claims it is about
+    std::vector<std::string> claims;
+    // what it can be, the most likely first
+    std::vector<SemanticTarget> candidates;
+    // Os which have the ID, the detached claims or claims which use the ID
+    std::set<Outline*> outlines;
+};
+
+enum class ReferenceDecision {
+    // it is the target: it keeps the ID or gets the claims
+    ASSIGN,
+    // the target is another thing: it gets its own ID
+    SEPARATE,
+    // remove the claims (.cave file is moved to limbo)
+    REMOVE
+};
+
+/**
  * @brief Semantic memory facade used by the frontend.
  *
  * Provides CAVE IDs, vocabulary, generated and incoming claims, identity
@@ -162,11 +246,11 @@ struct SemanticExpectation
 class Semantics
 {
 public:
-    static constexpr const char* ONTOLOGY_FILE_NAME = "ontology.md";
-    static constexpr const char* ONTOLOGY_NAME = "Ontology";
-    // sections of the Ontology O - relationships are CAVE verbs ("Verbs" is the legacy name of the section)
+    // defaults of a new Ontology O - it is identified by its tag, both can be changed
+    static constexpr const char* ONTOLOGY_FILE_NAME = "mindforger-ontology";
+    static constexpr const char* ONTOLOGY_NAME = "MindForger Ontology";
+    // sections of the Ontology O - relationships are CAVE verbs
     static constexpr const char* SECTION_RELATIONSHIPS = "Relationships";
-    static constexpr const char* SECTION_RELATIONSHIPS_LEGACY = "Verbs";
     static constexpr const char* SECTION_CLASSES = "Classes";
     static constexpr const char* SECTION_ATTRIBUTES = "Attributes";
     static constexpr const char* INCOMING_PREFIX = "← ";
@@ -197,15 +281,25 @@ public:
 private:
     Ontology& ontology;
     const std::vector<Outline*>& outlines;
-    // empty > unknown terms are not defined automatically (e.g. single file mode)
-    std::string ontologyKey;
-    // created, but not yet remembered Ontology O
-    Outline* pendingOntology;
+    // directory w/ Os, empty in single file mode (unknown terms can't be defined there)
+    std::string memoryPath;
+    // key of the Ontology O in limbo, empty if there is none
+    std::string deletedOntology;
 
     SemanticVocabulary vocabulary;
     bool dirty;
     std::map<std::string,SemanticTarget> targets;
     std::map<const void*,std::string> ids;
+    // ID used by claims or foreign frames > Os which use it
+    std::map<std::string,std::set<Outline*>> references;
+    // ID > O/Ns which have it - never resolved until the user chooses one
+    std::map<std::string,std::vector<SemanticTarget>> sharedIds;
+    std::vector<ReferenceFinding> referenceFindings;
+    bool referenceFindingsReady;
+    // .cave files w/o Markdown files
+    std::vector<std::string> lostFiles;
+    // Os w/ identities which are not saved yet
+    std::set<Outline*> unsavedIdentities;
     std::map<std::string,Outline*> outlinesByKey;
     std::map<std::string,std::vector<SemanticRow>> incoming;
     std::vector<std::string> foreignSubjects;
@@ -245,8 +339,9 @@ public:
     ~Semantics() = default;
 
     const std::vector<Outline*>& getOutlines() const { return outlines; }
-    void setOntologyKey(const std::string& key) { ontologyKey = key; }
-    const std::string& getOntologyKey() const { return ontologyKey; }
+    void setMemoryPath(const std::string& path) { memoryPath = path; }
+    void setDeletedOntology(const std::string& key) { deletedOntology = key; }
+    const std::string& getDeletedOntology() const { return deletedOntology; }
 
     /**
      * @brief Mark index as stale - call after any change of Os/Ns or their claims.
@@ -331,15 +426,66 @@ public:
      */
     std::vector<SemanticExpectation> getMissing(const SemanticTarget& target);
     /**
-     * @brief Can unknown terms and templates be defined in the Ontology O (repository mode only)?
+     * @brief All Os marked as the Ontology - there should be just one.
      */
-    bool canDefine() const { return !ontologyKey.empty(); }
+    std::vector<Outline*> getOntologies() const;
+    OntologyState getOntologyState() const;
+    /**
+     * @brief The Ontology O, nullptr unless READY.
+     */
+    Outline* getOntology() const;
+    /**
+     * @brief Os which can become the Ontology: marked ones and Os w/ definitions (O > their number).
+     */
+    std::map<Outline*,size_t> getOntologyCandidates() const;
+    /**
+     * @brief Can unknown terms and templates be defined? MindForger never guesses which O to use.
+     */
+    bool canDefine() const {
+        OntologyState s = getOntologyState();
+        return s == OntologyState::READY || s == OntologyState::MISSING;
+    }
+    /**
+     * @brief New Ontology O w/ empty sections - to be remembered by the caller.
+     */
+    Outline* createOntology() const;
+    /**
+     * @brief Define a used or customize a builtin term: its new definition N has what is known about the term.
+     *
+     * @return the N, its O must be remembered (nullptr if the term can't be defined).
+     */
+    Note* define(const TermId& term);
+    std::vector<OntologyFinding> checkOntology();
+    /**
+     * @brief Add what is missing - existing Ns are never changed, moved or deleted.
+     *
+     * @return Ontology O which must be remembered (nullptr if nothing changed).
+     */
+    Outline* repairOntology(const std::vector<OntologyFinding>& findings);
     /**
      * @brief Make terms expected by the class (template): class EXPECTS term.
      *
      * @return Ontology O which must be remembered (nullptr if nothing changed).
      */
     Outline* addExpectations(const std::string& classIdOrName, const std::vector<std::string>& terms);
+
+    /**
+     * @brief IDs, claims and files which need a decision of the user.
+     */
+    const std::vector<ReferenceFinding>& checkReferences();
+    /**
+     * @brief Apply the decision of the user (lost files are handled by Memory).
+     *
+     * @return changed Os which must be remembered.
+     */
+    std::set<Outline*> resolveReference(
+        ReferenceFinding finding, ReferenceDecision decision, const SemanticTarget& target);
+    const std::vector<std::string>& getLostFiles() const { return lostFiles; }
+    void setLostFiles(const std::vector<std::string>& files) { lostFiles = files; invalidate(); }
+    /**
+     * @brief Os whose identities were assigned since the last call - whatever refers to them must find them.
+     */
+    std::set<Outline*> takeUnsavedIdentities();
 
     /**
      * @brief Assign identities (O CAVE ID, N id + CAVE ID) needed to persist O semantics - call before O save.
@@ -369,6 +515,25 @@ private:
     bool isSatisfied(const SemanticTarget& target, const SemanticExpectation& expectation);
     std::vector<SemanticRow> systemRows(const SemanticTarget& target, bool attributes, bool anchors=true);
     bool ensureIdentity(const SemanticTarget& target);
+    /**
+     * @brief Can't the ID be given to a new O/N? IDs which are used by claims are never reused silently.
+     */
+    bool isTaken(const std::string& id, bool notebook) const;
+    std::string provisionalId(const Outline* outline) const;
+    /**
+     * @brief Visit (and optionally change) IDs of things in the claim: object, children-claim, ref attribute.
+     */
+    void visitReferences(CaveClaim& claim, const std::function<void(std::string&)>& visit) const;
+    /**
+     * @brief The thing is going to be referred to: it must have an ID which is not given to anything else.
+     */
+    std::string secureReference(const std::string& id, std::set<Outline*>& changed);
+    void renameId(const std::string& from, const std::string& to, const std::vector<Outline*>& where, std::set<Outline*>& changed);
+    void findSharedIds();
+    void findDetached();
+    void findUnresolved();
+    void findLostFiles();
+    std::vector<std::string> claimsWith(const std::string& id);
     std::string uniqueNoteId(const Outline* outline) const;
     std::vector<SemanticTarget> scanLinks(const std::vector<std::string*>& description, Outline* outline, std::vector<CaveClaim>& claims);
     std::string resolveLinkPath(const std::string& path, const std::string& directory) const;
@@ -376,9 +541,22 @@ private:
     std::vector<CaveClaim> headerRows(const SemanticTarget& target);
     bool isExtracting(const Outline* outline, const char* rule) const;
     void addDerivedFact(const std::string& subject, const CaveClaim& claim);
-    Outline* findOrCreateOntology();
+    /**
+     * @brief All frames w/ their owners: the Ontology first - its definitions win.
+     */
+    void forEachFrame(const std::function<void(const SemanticFrame&, const SemanticTarget&)>& visit) const;
     Note* newNote(Outline* o, const std::string& name, u_int16_t depth) const;
-    Note* defineTerm(Outline* ontologyOutline, const std::string& section, const std::string& name, const std::vector<CaveClaim>& claims);
+    /**
+     * @brief Offset of the section N in O - the section is added if it is missing.
+     */
+    size_t ensureSection(Outline* ontologyOutline, const std::string& section) const;
+    Note* defineTerm(Outline* ontologyOutline, const TermId& term, const std::vector<CaveClaim>& claims) const;
+    std::vector<CaveClaim> toDefinition(const TermId& term) const;
+    /**
+     * @brief The first custom claim which uses the term - facts must be refreshed.
+     */
+    std::string findExample(const TermId& term) const;
+    std::string findSimilar(const TermId& term) const;
 };
 
 }

@@ -233,6 +233,14 @@ public:
             return true;
         }
     }
+    /**
+     * @brief Is it the Ontology Notebook i.e. has it the mindforger-ontology tag?
+     */
+    bool isOntology() const {
+        return std::any_of(tags.begin(), tags.end(), [](const Tag* t) {
+            return t->getName() == Tag::KeyMindForgerOntology();
+        });
+    }
     bool hasTagStrings(std::vector<std::string>& filterTags) {
         return Tag::hasTagStrings(this->tags, filterTags);
     }

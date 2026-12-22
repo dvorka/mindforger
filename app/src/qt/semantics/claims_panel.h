@@ -85,6 +85,8 @@ private:
     QPushButton* pickNotebookButton;
     QPushButton* pickNoteButton;
     QPushButton* templateButton;
+    // warning: new terms can't be defined
+    QLabel* problemLabel;
     QCheckBox* advancedCheck;
 
     FindOutlineByNameDialog* findOutlineDialog;

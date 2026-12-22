@@ -210,6 +210,8 @@ void SemanticVocabulary::reset()
     addAttribute("mf/path", DATATYPE_TEXT, S, false, "path of the Notebook file");
     addAttribute(CAVE_KEY_ID, DATATYPE_TEXT, S, false, "stable identifier of the Note");
     addAttribute(CAVE_KEY_NAME, DATATYPE_TEXT, S, false, "name of the Notebook or Note");
+    addAttribute(CAVE_KEY_DETACHED, DATATYPE_BOOL, S, false, "the Note with these claims was not found");
+    addAttribute(CAVE_KEY_OCCURRENCE, DATATYPE_TEXT, S, false, "position among Notes with the same name in a plain Markdown file");
     addAttribute("tag", DATATYPE_TEXT, S, true, "tag of the Notebook or Note");
     addAttribute("mf/missing", DATATYPE_TEXT, S, true, "attribute or relationship expected by the class template, but missing");
     // link classifier
@@ -259,7 +261,8 @@ void SemanticVocabulary::reset()
     addEnumAttribute(KEY_DATATYPE, datatypes(), false, "kind of the value - it decides the editor of the value");
 
     // MindForger generated classes
-    for(const char* c:{CAVE_CLASS_NOTEBOOK, CAVE_CLASS_NOTE, CLASS_VERB, CLASS_ATTRIBUTE, CLASS_CLASS}) {
+    for(const char* c:{
+        CAVE_CLASS_NOTEBOOK, CAVE_CLASS_NOTE, CAVE_CLASS_ONTOLOGY, CLASS_VERB, CLASS_ATTRIBUTE, CLASS_CLASS}) {
         ClassTerm& t = classes[c];
         t.name = c;
         t.origin = TermOrigin::SYSTEM;
@@ -284,38 +287,97 @@ void SemanticVocabulary::define(const SemanticFrame& frame, const Note* definiti
         SemanticRules::termDocumentation(definition->getDescription(), look.description, valueDescriptions);
     }
 
-    if(isA(frame, CLASS_VERB)) {
-        defineVerb(frame, look);
-    }
-    if(isA(frame, CLASS_ATTRIBUTE)) {
-        string key = CaveId::normalizeKey(attributeValue(frame, KEY_KEY));
-        if(!key.empty()) {
-            AttributeTerm& a = attributes[key];
-            applyLook(a, key, look);
+    for(const TermId& id:definedTerms(frame)) {
+        if(id.name.empty() || isDefined(id)) {
+            continue;
+        }
+        if(id.kind == TermKind::VERB) {
+            defineVerb(id.name, frame, look);
+        } else if(id.kind == TermKind::ATTRIBUTE) {
+            AttributeTerm& a = attributes[id.name];
+            applyLook(a, id.name, look);
             a.datatype = attributeValue(frame, KEY_DATATYPE);
             if(a.datatype.empty()) a.datatype = DATATYPE_TEXT;
             a.unit = attributeValue(frame, KEY_UNIT);
             a.values = splitList(attributeValue(frame, KEY_VALUES));
             a.valueDescriptions = valueDescriptions;
             a.multiple = attributeValue(frame, KEY_MULTIPLE) != "false";
-        }
-    }
-    if(isA(frame, CLASS_CLASS)) {
-        string name = CaveId::className(attributeValue(frame, KEY_CLASS));
-        if(!name.empty()) {
-            ClassTerm& c = classes[name];
-            applyLook(c, name, look);
+        } else {
+            ClassTerm& c = classes[id.name];
+            applyLook(c, id.name, look);
             c.extends = CaveId::className(attributeValue(frame, KEY_EXTENDS));
         }
     }
 }
 
-void SemanticVocabulary::defineVerb(const SemanticFrame& frame, const SemanticTerm& look)
+vector<TermId> SemanticVocabulary::definedTerms(const SemanticFrame& frame)
 {
-    string name = CaveId::normalizeVerb(attributeValue(frame, KEY_VERB));
-    if(name.empty()) {
-        return;
+    vector<TermId> terms{};
+    if(isA(frame, CLASS_VERB)) {
+        terms.push_back({TermKind::VERB, CaveId::normalizeVerb(attributeValue(frame, KEY_VERB))});
     }
+    if(isA(frame, CLASS_ATTRIBUTE)) {
+        terms.push_back({TermKind::ATTRIBUTE, CaveId::normalizeKey(attributeValue(frame, KEY_KEY))});
+    }
+    if(isA(frame, CLASS_CLASS)) {
+        terms.push_back({TermKind::CLASS, CaveId::className(attributeValue(frame, KEY_CLASS))});
+    }
+    return terms;
+}
+
+bool SemanticVocabulary::isDefined(const TermId& id) const
+{
+    const SemanticTerm* term = getTerm(id);
+    // the reverse side is defined w/ its verb, but it may have its own definition
+    return term && term->origin == TermOrigin::DEFINED
+        && (id.kind != TermKind::VERB || getVerb(id.name)->reverseOf.empty());
+}
+
+vector<CaveClaim> SemanticVocabulary::toDefinition(const TermId& id) const
+{
+    vector<CaveClaim> claims{};
+    auto is = [&claims](const char* clazz) {
+        claims.push_back(CaveClaim::relationship(CAVE_VERB_IS, clazz));
+    };
+    auto has = [&claims](const char* key, const string& value) {
+        if(!value.empty()) claims.push_back(CaveClaim::attribute(key, value));
+    };
+    if(id.kind == TermKind::VERB) {
+        const VerbTerm* known = getVerb(id.name);
+        VerbTerm v = known ? *known : VerbTerm{};
+        const VerbTerm* reverse = getVerb(v.reverse);
+        is(CLASS_VERB);
+        has(KEY_VERB, id.name);
+        has(KEY_COLOR, v.color.empty() ? defaultColor(id.name) : v.color);
+        if(v.isSymmetric()) {
+            has(KEY_SYMMETRIC, "true");
+        } else {
+            has(KEY_REVERSE, v.reverse);
+            has(KEY_REVERSE_LABEL, reverse ? reverse->label : string{});
+        }
+        has(KEY_SUBJECT_CLASS, v.subjectClass);
+        has(KEY_OBJECT_CLASS, v.objectClass);
+        has(KEY_TRANSITIVE, v.transitive ? "true" : "");
+    } else if(id.kind == TermKind::ATTRIBUTE) {
+        const AttributeTerm* known = getAttribute(id.name);
+        AttributeTerm a = known ? *known : AttributeTerm{};
+        string values{};
+        for(const string& v:a.values) values += (values.empty() ? "" : ", ") + v;
+        is(CLASS_ATTRIBUTE);
+        has(KEY_KEY, id.name);
+        has(KEY_DATATYPE, a.datatype.empty() ? DATATYPE_TEXT : a.datatype);
+        has(KEY_UNIT, a.unit);
+        has(KEY_VALUES, values);
+        has(KEY_MULTIPLE, a.multiple ? "" : "false");
+    } else {
+        is(CLASS_CLASS);
+        has(KEY_CLASS, id.name);
+    }
+    return claims;
+}
+
+void SemanticVocabulary::defineVerb(const string& name, const SemanticFrame& frame, const SemanticTerm& look)
+{
     VerbTerm& v = verbs[name];
     // (re)defined builtin verb keeps its reverse unless the definition says otherwise
     string reverse = attributeValue(frame, KEY_SYMMETRIC) == "true"
@@ -395,6 +457,13 @@ const SemanticTerm* SemanticVocabulary::getTerm(const string& name) const
     if(const VerbTerm* v = getVerb(name)) return v;
     if(const AttributeTerm* a = getAttribute(name)) return a;
     return getClass(name);
+}
+
+const SemanticTerm* SemanticVocabulary::getTerm(const TermId& id) const
+{
+    if(id.kind == TermKind::VERB) return getVerb(id.name);
+    if(id.kind == TermKind::ATTRIBUTE) return getAttribute(id.name);
+    return getClass(id.name);
 }
 
 string SemanticVocabulary::getReverse(const string& verb) const

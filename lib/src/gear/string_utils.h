@@ -247,6 +247,11 @@ static inline bool isWordByte(const char c)
 void stringToLowerWords(const std::string& s, std::vector<std::string>& words);
 
 /**
+ * @brief Number of characters to insert, delete or replace to get b from a (Levenshtein).
+ */
+size_t editDistance(const std::string& a, const std::string& b);
+
+/**
  * @brief Count whole word occurrences of the terms in the text ignoring case.
  *
  * The text is scanned just once for all the terms and no memory is allocated.

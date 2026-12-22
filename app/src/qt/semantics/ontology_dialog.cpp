@@ -1,5 +1,5 @@
 /*
- ontology_dialog.cpp            MindForger thinking notebook
+ ontology_dialog.cpp              MindForger thinking notebook
 
  Copyright (C) 2016-2026 Martin Dvorak <martin.dvorak@mindforger.com>
 
@@ -18,201 +18,107 @@
 */
 #include "ontology_dialog.h"
 
-#include "../../lib/src/mind/semantics/cave_id.h"
-
-#include "term_look.h"
-
 namespace m8r {
 
 using namespace std;
 
-namespace {
-
-enum Column { COL_TERM, COL_NAME, COL_KIND, COL_DESCRIPTION, COL_USES, COL_ORIGIN };
-
-constexpr int ROLE_ROW = Qt::UserRole + 1;
-
-QString originOf(TermOrigin origin)
-{
-    switch(origin) {
-    case TermOrigin::BUILTIN: return QObject::tr("standard");
-    case TermOrigin::SYSTEM: return QObject::tr("generated");
-    case TermOrigin::DEFINED: return QObject::tr("defined by you");
-    default: return QObject::tr("undefined");
-    }
-}
-
-QString originToolTip(TermOrigin origin)
-{
-    switch(origin) {
-    case TermOrigin::BUILTIN:
-        return QObject::tr(
-            "Shipped with MindForger for your claims - "
-            "define it in the Ontology to change it");
-    case TermOrigin::SYSTEM:
-        return QObject::tr(
-            "Shipped with MindForger for claims which it generates "
-            "from your Notebooks and Notes");
-    case TermOrigin::DEFINED:
-        return QObject::tr("Defined by a Note - double click opens it");
-    default:
-        return QObject::tr(
-            "Used in a claim, but no Note defines it - "
-            "it has no description, check it for typos");
-    }
-}
-
-} // anonymous namespace
-
 OntologyDialog::OntologyDialog(QWidget* parent)
-    : QDialog(parent)
+    : QDialog(parent),
+      semantics{nullptr}
 {
     setWindowTitle(tr("Ontology"));
 
-    showCombo = new QComboBox{this};
-    showCombo->addItems({
-        tr("All terms"), tr("Relationships"), tr("Attributes"), tr("Classes"), tr("Without description"), tr("Unused")});
-    QLabel* help = new QLabel{
-        tr("Relationships, attributes and classes of the semantic memory. Double click opens the definition Note - "
-           "its text is the description, its attributes the label, color, icon, ..."), this};
-    help->setWordWrap(true);
-    QHBoxLayout* top = new QHBoxLayout{};
-    top->addWidget(new QLabel{tr("Show:"), this});
-    top->addWidget(showCombo);
-    top->addWidget(help, 1);
-
-    model = new QStandardItemModel{this};
-    proxy = new QSortFilterProxyModel{this};
-    proxy->setSourceModel(model);
-    proxy->setSortCaseSensitivity(Qt::CaseInsensitive);
-    table = new QTableView{this};
-    table->setModel(proxy);
-    table->setSortingEnabled(true);
-    table->setSelectionBehavior(QAbstractItemView::SelectRows);
-    table->setSelectionMode(QAbstractItemView::SingleSelection);
-    table->setEditTriggers(QAbstractItemView::NoEditTriggers);
-    table->setAlternatingRowColors(true);
-    table->verticalHeader()->setVisible(false);
-    table->horizontalHeader()->setStretchLastSection(true);
-    table->setWordWrap(false);
-
+    tabWidget = new QTabWidget{this};
+    tabButtons = new QStackedWidget{this};
     statusLabel = new QLabel{this};
-    closeButton = new QPushButton{tr("Close"), this};
-    QHBoxLayout* buttons = new QHBoxLayout{};
-    buttons->addWidget(statusLabel, 1);
-    buttons->addWidget(closeButton);
+    statusLabel->setWordWrap(true);
 
-    QVBoxLayout* layout = new QVBoxLayout{this};
-    layout->addLayout(top);
-    layout->addWidget(table);
-    layout->addLayout(buttons);
-    setLayout(layout);
+    termsTab = new OntologyTermsTab{this};
+    notebookTab = new OntologyNotebookTab{this};
+    referencesTab = new OntologyReferencesTab{this};
+    suggestionsTab = new OntologySuggestionsTab{this};
+    // order of Tab
+    addTab(termsTab);
+    addTab(notebookTab);
+    addTab(referencesTab);
+    addTab(suggestionsTab);
 
-    QObject::connect(showCombo, SIGNAL(currentIndexChanged(int)), this, SLOT(slotShow()));
-    QObject::connect(closeButton, SIGNAL(clicked()), this, SLOT(hide()));
-    QObject::connect(table, SIGNAL(activated(QModelIndex)), this, SLOT(slotActivated(QModelIndex)));
+    QPushButton* closeButton = new QPushButton{tr("&Close"), this};
+    closeButton->setAutoDefault(false);
+    tabButtons->setSizePolicy(QSizePolicy::Maximum, QSizePolicy::Fixed);
+    QHBoxLayout* buttonLayout = new QHBoxLayout{};
+    buttonLayout->addWidget(statusLabel, 1);
+    buttonLayout->addWidget(tabButtons);
+    buttonLayout->addWidget(closeButton);
 
-    // modal: rows point to the vocabulary which changes when a Notebook is saved
+    QVBoxLayout* mainLayout = new QVBoxLayout{this};
+    mainLayout->addWidget(tabWidget);
+    mainLayout->addLayout(buttonLayout);
+    setLayout(mainLayout);
+
+    // signals
+    QObject::connect(closeButton, &QPushButton::clicked, this, &QDialog::hide);
+    QObject::connect(tabWidget, &QTabWidget::currentChanged, this, [this](int index) {
+        tabButtons->setCurrentIndex(index);
+        statusLabel->setText(getTab(index)->getStatus());
+    });
+    QObject::connect(termsTab, &OntologyTermsTab::signalDefine, this, &OntologyDialog::signalDefine);
+    QObject::connect(notebookTab, &OntologyNotebookTab::signalCreate, this, &OntologyDialog::signalCreate);
+    QObject::connect(notebookTab, &OntologyNotebookTab::signalRestore, this, &OntologyDialog::signalRestore);
+    QObject::connect(notebookTab, &OntologyNotebookTab::signalChoose, this, &OntologyDialog::signalChoose);
+    QObject::connect(notebookTab, &OntologyNotebookTab::signalRepair, this, &OntologyDialog::signalRepair);
+    QObject::connect(referencesTab, &OntologyReferencesTab::signalResolve, this, &OntologyDialog::signalResolve);
+    QObject::connect(suggestionsTab, &OntologySuggestionsTab::signalReview, this, &OntologyDialog::signalReview);
+
+    // dialog - modal: rows point to the memory which changes when a Notebook is saved
     setModal(true);
-    resize(1000, 600);
+    resize(fontMetrics().averageCharWidth()*115, fontMetrics().lineSpacing()*36);
 }
 
-bool OntologyDialog::isUndocumented(const Row& row)
+void OntologyDialog::addTab(OntologyTab* tab)
 {
-    return row.term->description.empty() && row.term->origin != TermOrigin::SYSTEM;
+    tabWidget->addTab(tab, QString{});
+
+    QWidget* row = new QWidget{this};
+    QHBoxLayout* layout = new QHBoxLayout{row};
+    layout->setContentsMargins(0, 0, 0, 0);
+    layout->addStretch(1);
+    for(QPushButton* b:tab->getButtons()) layout->addWidget(b);
+    tabButtons->addWidget(row);
+
+    QObject::connect(tab, &OntologyTab::signalStatus, this, [this, tab](const QString& status) {
+        if(tabWidget->currentWidget() == tab) statusLabel->setText(status);
+    });
+    QObject::connect(tab, &OntologyTab::signalNavigate, this, [this](Outline* outline, Note* note) {
+        hide();
+        emit signalNavigate(outline, note);
+    });
 }
 
-bool OntologyDialog::isUnused(const Row& row)
+OntologyTab* OntologyDialog::getTab(int index) const
 {
-    return row.uses == 0 && row.term->origin == TermOrigin::DEFINED;
+    return static_cast<OntologyTab*>(tabWidget->widget(index));
 }
 
-void OntologyDialog::show(Semantics* semantics)
+void OntologyDialog::show(Semantics* semantics, Tab tab)
 {
-    QApplication::setOverrideCursor(Qt::WaitCursor);
-    SemanticUses uses = semantics->getUses();
-    QApplication::restoreOverrideCursor();
-    auto count = [](const map<string,size_t>& m, const string& name) {
-        auto i = m.find(name);
-        return i == m.end() ? size_t{0} : i->second;
-    };
-
-    rows.clear();
-    const SemanticVocabulary& vocabulary = semantics->getVocabulary();
-    for(const auto& v:vocabulary.getVerbs()) {
-        // the reverse side is shown w/ its verb
-        if(v.second.reverseOf.empty()) {
-            size_t n = count(uses.verbs, v.first) + (v.second.isSymmetric() ? 0 : count(uses.verbs, v.second.reverse));
-            rows.push_back(Row{RELATIONSHIPS, &v.second, TermLook::tooltip(&v.second, v.first), n});
-        }
-    }
-    for(const auto& a:vocabulary.getAttributes()) {
-        rows.push_back(Row{ATTRIBUTES, &a.second, TermLook::tooltip(&a.second, a.first), count(uses.attributes, a.first)});
-    }
-    for(const auto& c:vocabulary.getClasses()) {
-        rows.push_back(Row{CLASSES, &c.second, TermLook::tooltip(&c.second, c.first), count(uses.classes, c.first)});
-    }
-    slotShow();
+    this->semantics = semantics;
+    refresh();
+    tabWidget->setCurrentIndex(tab);
     QDialog::show();
     raise();
     activateWindow();
 }
 
-void OntologyDialog::slotShow()
+void OntologyDialog::refresh()
 {
-    Show show = static_cast<Show>(showCombo->currentIndex());
-    model->clear();
-    model->setHorizontalHeaderLabels({tr("Term"), tr("Name"), tr("Kind"), tr("Description"), tr("Uses"), tr("Origin")});
-    size_t undocumented{0}, unused{0};
-    for(size_t i=0; i<rows.size(); i++) {
-        const Row& r = rows[i];
-        undocumented += isUndocumented(r);
-        unused += isUnused(r);
-        if((show <= CLASSES && show != ALL && r.kind != show)
-           || (show == UNDOCUMENTED && !isUndocumented(r))
-           || (show == UNUSED && !isUnused(r)))
-        {
-            continue;
-        }
-        QStandardItem* uses = new QStandardItem{};
-        uses->setData(static_cast<qulonglong>(r.uses), Qt::DisplayRole);
-        QList<QStandardItem*> row{
-            new QStandardItem{TermLook::colorIcon(r.term->color), TermLook::displayName(r.term, r.term->name)},
-            new QStandardItem{QString::fromStdString(
-                r.kind == CLASSES ? CaveId::classId(r.term->name) : r.term->name)},
-            new QStandardItem{r.kind == RELATIONSHIPS ? tr("relationship") : r.kind == ATTRIBUTES ? tr("attribute") : tr("class")},
-            new QStandardItem{QString::fromStdString(r.term->description)},
-            uses,
-            new QStandardItem{originOf(r.term->origin)}};
-        row[COL_TERM]->setData(static_cast<int>(i), ROLE_ROW);
-        for(QStandardItem* item:row) item->setToolTip(r.tooltip);
-        row.last()->setToolTip(originToolTip(r.term->origin));
-        model->appendRow(row);
-    }
-    table->sortByColumn(COL_TERM, Qt::AscendingOrder);
-    table->resizeColumnsToContents();
-    table->setColumnWidth(COL_DESCRIPTION, qMin(table->columnWidth(COL_DESCRIPTION), 420));
-    statusLabel->setText(tr("%1 terms · %2 without description · %3 defined, but unused")
-        .arg(rows.size()).arg(undocumented).arg(unused));
-}
-
-void OntologyDialog::slotActivated(const QModelIndex& index)
-{
-    QModelIndex source = proxy->mapToSource(index);
-    int i = source.sibling(source.row(), COL_TERM).data(ROLE_ROW).toInt();
-    if(i < 0 || i >= static_cast<int>(rows.size())) {
-        return;
-    }
-    const SemanticTerm* term = rows[static_cast<size_t>(i)].term;
-    if(term->definition) {
-        Note* note = const_cast<Note*>(term->definition);
-        hide();
-        emit signalNavigate(note->getOutline(), note);
-    } else {
-        QString message = term->origin == TermOrigin::USED
-            ? tr("'%1' has no definition Note yet - it is only used in claims")
-            : tr("'%1' has no definition Note - it is shipped with MindForger");
-        statusLabel->setText(message.arg(QString::fromStdString(term->name)));
+    const QStringList titles{tr("&Terms"), tr("Ontology &Notebook"), tr("Re&ferences"), tr("&Suggestions")};
+    for(int i=0; i<tabWidget->count(); i++) {
+        OntologyTab* tab = getTab(i);
+        tab->refresh(semantics);
+        tabWidget->setTabText(i, tab->countToDo()
+            ? QString{"%1 (%2)"}.arg(titles[i]).arg(tab->countToDo())
+            : titles[i]);
     }
 }
 

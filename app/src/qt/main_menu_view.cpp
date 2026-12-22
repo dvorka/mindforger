@@ -119,11 +119,6 @@ MainMenuView::MainMenuView(MainWindowView& mainWindowView)
     actionFindOnWeb->setStatusTip(tr("Find Notebook or Note name; selected text or text under cursor on the web..."));
 
     // scope ... don't show any N/O older than 1Y/3M/...
-    actionMindReviewSuggestions = new QAction(tr("Re&view Suggestions..."), mainWindow);
-    actionMindReviewSuggestions->setStatusTip(tr("Accept or reject attributes and classes suggested by Wingman"));
-    actionMindOntology = new QAction(tr("&Ontology..."), mainWindow);
-    actionMindOntology->setStatusTip(tr("Relationships, attributes and classes of the semantic memory w/ their descriptions and uses"));
-
     actionMindScope = new QAction(QIcon(":/menu-icons/filter.svg"), tr("S&cope"), mainWindow);
     actionMindScope->setStatusTip(tr("Don't show Notebooks and Notes older than..."));
 
@@ -216,8 +211,6 @@ MainMenuView::MainMenuView(MainWindowView& mainWindowView)
     menuMind->addMenu(submenuMindLibrary);
     menuMind->addSeparator();
     menuMind->addAction(actionMindPreferences);
-    menuMind->addAction(actionMindOntology);
-    menuMind->addAction(actionMindReviewSuggestions);
     menuMind->addAction(actionMindScope);
     menuMind->addSeparator();
     menuMind->addMenu(submenuMindExport);
@@ -338,6 +331,11 @@ MainMenuView::MainMenuView(MainWindowView& mainWindowView)
     actionViewNavigator->setShortcut(QKeySequence(Qt::CTRL+Qt::SHIFT+Qt::Key_K));
     actionViewNavigator->setStatusTip(tr("Open knowledge graph Navigator..."));
 
+    actionViewOntology = new QAction(QIcon(":/menu-icons/ontology.svg"), tr("Ontolo&gy"), mainWindow);
+    actionViewOntology->setShortcut(QKeySequence(Qt::CTRL+Qt::SHIFT+Qt::Key_T));
+    actionViewOntology->setStatusTip(
+        tr("Terms of the semantic memory, references to check and suggestions to review..."));
+
     actionViewDwell = new QAction(tr("&Memory Dwell"), mainWindow);
     actionViewDwell->setStatusTip(tr("Open memory dwell..."));
     actionViewDwell->setEnabled(false);
@@ -407,6 +405,7 @@ MainMenuView::MainMenuView(MainWindowView& mainWindowView)
 #endif
     menuView->addAction(actionViewTags);
     menuView->addAction(actionViewNavigator);
+    menuView->addAction(actionViewOntology);
     menuView->addAction(actionViewCli);
 #ifdef MF_WIP
     menuView->addAction(actionViewTerminal);
@@ -597,6 +596,9 @@ MainMenuView::MainMenuView(MainWindowView& mainWindowView)
     actionOutlineHome = new QAction(QIcon(":/menu-icons/home.svg"), tr("Make &Home"), mainWindow);
     actionOutlineHome->setStatusTip(tr("Toggle tag indicating whether to use the current Notebook as home"));
 
+    actionOutlineOntology = new QAction(QIcon(":/menu-icons/ontology.svg"), tr("Make Ontolo&gy"), mainWindow);
+    actionOutlineOntology->setStatusTip(tr("Define new terms of the semantic memory in the current Notebook"));
+
     actionOutlineStencil = new QAction(QIcon(":/menu-icons/stencil.svg"), tr("Make &Stencil"), mainWindow);
     actionOutlineStencil->setStatusTip(tr("Copy the current Notebook as to Stencil"));
     actionOutlineStencil->setEnabled(false);
@@ -684,6 +686,7 @@ MainMenuView::MainMenuView(MainWindowView& mainWindowView)
     menuOutline->addAction(actionOutlineLast);
     menuOutline->addSeparator();
     menuOutline->addAction(actionOutlineHome);
+    menuOutline->addAction(actionOutlineOntology);
 #ifdef MF_WIP
     menuOutline->addAction(actionOutlineStencil);
 #endif
@@ -1246,6 +1249,7 @@ void MainMenuView::showAllMenuItems()
     actionViewOutlines->setEnabled(true);
     actionViewTags->setEnabled(true);
     actionViewNavigator->setEnabled(true);
+    actionViewOntology->setEnabled(true);
 #ifdef MF_WIP
     actionViewLibraryDocs->setEnabled(true);
     actionViewDecks->setEnabled(true);
@@ -1283,6 +1287,7 @@ void MainMenuView::showAllMenuItems()
     actionOutlineEdit->setEnabled(true);
     actionOutlineClone->setEnabled(true);
     actionOutlineHome->setEnabled(true);
+    actionOutlineOntology->setEnabled(true);
     actionOutlineForget->setEnabled(true);
     submenuOutlineWingman->setEnabled(true);
 
@@ -1290,6 +1295,7 @@ void MainMenuView::showAllMenuItems()
     actionOutlineEdit->setEnabled(true);
     actionOutlineClone->setEnabled(true);
     actionOutlineHome->setEnabled(true);
+    actionOutlineOntology->setEnabled(true);
     actionOutlineForget->setEnabled(true);
     actionOutlineUp->setEnabled(true);
     actionOutlineDown->setEnabled(true);
@@ -1447,6 +1453,7 @@ void MainMenuView::showFacetOutlineList(bool repositoryMode, bool mfMode)
     actionOutlineEdit->setEnabled(false);
     actionOutlineClone->setEnabled(false);
     actionOutlineHome->setEnabled(false);
+    actionOutlineOntology->setEnabled(false);
     actionOutlineForget->setEnabled(false);
     actionOutlineUp->setEnabled(false);
     actionOutlineDown->setEnabled(false);
@@ -1535,6 +1542,7 @@ void MainMenuView::showFacetNoteEdit(bool repositoryMode, bool mfMode)
     actionViewOutlines->setEnabled(false);
     actionViewTags->setEnabled(false);
     actionViewNavigator->setEnabled(false);
+    actionViewOntology->setEnabled(false);
     actionViewLimbo->setEnabled(false);
     actionViewRecentNotes->setEnabled(false);
 
@@ -1543,6 +1551,7 @@ void MainMenuView::showFacetNoteEdit(bool repositoryMode, bool mfMode)
     actionOutlineEdit->setEnabled(false);
     actionOutlineClone->setEnabled(false);
     actionOutlineHome->setEnabled(false);
+    actionOutlineOntology->setEnabled(false);
     actionOutlineForget->setEnabled(false);
 
     menuOutline->setEnabled(false);

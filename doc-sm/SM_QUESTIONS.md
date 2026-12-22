@@ -24,7 +24,7 @@ Open questions are also listed, with recommendations, in the [backlog](README.md
   semantics, a merge would only add coupling.
 * ✅ **I5 — definitions are discovered, not located.** Any N anywhere whose frame says
   `IS mf/verb` / `IS mf/attribute` / `IS mf/class` defines a term. The *Ontology* notebook
-  (`<memory>/ontology.md`) is only where the **auto-created** definitions go. In
+  (tag `mindforger-ontology`, D33) is only where **new** definitions go. In
   single-file mode, nothing is auto-created.
 * ✅ **I6 — foreign frames.** Frames whose subject is neither the O nor one of its Ns
   (`person/alice HAS role: x`, orphans whose N was deleted externally, hand-written content)
@@ -156,7 +156,7 @@ Open questions are also listed, with recommendations, in the [backlog](README.md
 * ✅ **I48 — suggestions carry no confidence**: a local model's number is not a probability; no auto-accept.
 * ✅ **I49 — OpenAI structured outputs are non-strict**: strict mode rejects some schema keywords (`minItems`); every
   answer is validated against the vocabulary anyway.
-* ✅ **I50 — Review Suggestions is modal and refused while an editor is open**, Wingman results are discarded when
+* ✅ **I50 — the Ontology dialog is modal and it refuses changes while an editor is open**, Wingman results are discarded when
   an editor was opened meanwhile - an editor's save would overwrite the decisions.
 * ❓ **I51 — custom checkbox states** (`[w]` planned) and status names (given/idea) for list items - wanted?
 
@@ -170,10 +170,10 @@ Open questions are also listed, with recommendations, in the [backlog](README.md
   text is ignored, nothing has to be regenerated (deleting the Ontology would lose templates, hierarchy and values).
 * ✅ **I56 — `subject-class`/`object-class` never block**: open world - a misfit is a warning, completion offers
   fitting objects first.
-* ❓ **I57 — Ontology overview inside the Ontology Notebook view** (instead of the Mind > Ontology... dialog) - wanted?
+* ❓ **I57 — Ontology overview inside the Ontology Notebook view** (instead of the View > Ontology dialog) - wanted?
 * ✅ **I58 — one UI vocabulary** (D25, [glossary](SM_GLOSSARY.md)): *Relationships* tab w/ *Relationship · To*
   columns, *Attributes* tab w/ *Attribute · Value*, the Ontology dialog says *relationship*, the Ontology section is
-  *Relationships*. An existing *Verbs* section keeps receiving new definitions (no second section, no migration).
+  *Relationships*.
   CAVE syntax, `.cave` files and the code keep *verb*.
 * ✅ **I59 — standard hardware is an RTX 4070 12 GB** (D27): the CPU-only laptop is the weakest case; prototypes run
   there, designs are not cut down for small CPU models.
@@ -189,4 +189,12 @@ Open questions are also listed, with recommendations, in the [backlog](README.md
   the file unambiguous, but the user unsure.
 * ✅ **I64 — only things get a kind icon in query results**: a column is a thing if its variable is a subject, an object
   of a relationship or a value of a `ref` attribute; other attribute values are plain text.
-
+* ✅ **I65 — a deleted Ontology Notebook is not replaced silently** (D34): the next saved claim would create an empty one
+  and hide that user's customizations are in limbo.
+* ✅ **I66 — Restore copies the file from limbo** instead of moving it: whatever happens, the original is safe.
+* ✅ **I67 — uncertain claims wait, they are not matched by the best guess** (D36): a wrong guess is invisible, a question
+  is not. Matching by a unique name stays, because older MindForger versions drop ids on save.
+* ✅ **I68 — a shared ID means none of the copies** (D36): keeping it for the older or the first file would be a guess too,
+  modification times do not survive Git or a sync tool.
+* ❓ **I69 — deciding more references at once** (e.g. 40 Notes w/ the same names after an old version saved the file) - wait
+  for a real case.

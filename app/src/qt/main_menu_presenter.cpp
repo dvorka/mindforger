@@ -88,8 +88,6 @@ MainMenuPresenter::MainMenuPresenter(MainWindowPresenter* mwp)
     QObject::connect(view->actionFindNoteByName, SIGNAL(triggered()), mwp, SLOT(doActionFindNoteByName()));
     QObject::connect(view->actionFindNoteByMetadata, SIGNAL(triggered()), mwp, SLOT(doActionFindNoteByMetadata()));
     QObject::connect(view->actionFindSemantic, SIGNAL(triggered()), mwp, SLOT(doActionSemanticQuery()));
-    QObject::connect(view->actionMindReviewSuggestions, SIGNAL(triggered()), mwp, SLOT(doActionReviewSuggestions()));
-    QObject::connect(view->actionMindOntology, SIGNAL(triggered()), mwp, SLOT(doActionOntology()));
     QObject::connect(view->actionOutlineWingmanSuggestValues, SIGNAL(triggered()), mwp, SLOT(doActionSuggestMissingValuesOfNotebook()));
     QObject::connect(view->actionOutlineWingmanClassifyItems, SIGNAL(triggered()), mwp, SLOT(doActionClassifyListItems()));
     QObject::connect(view->actionNoteWingmanSuggestValues, SIGNAL(triggered()), mwp, SLOT(doActionSuggestMissingValues()));
@@ -111,6 +109,7 @@ MainMenuPresenter::MainMenuPresenter(MainWindowPresenter* mwp)
     QObject::connect(view->actionViewNotebookTrees, SIGNAL(triggered()), mwp, SLOT(doActionViewNotebookTrees()));
     QObject::connect(view->actionViewTags, SIGNAL(triggered()), mwp, SLOT(doActionViewTagCloud()));
     QObject::connect(view->actionViewNavigator, SIGNAL(triggered()), mwp, SLOT(doActionViewKnowledgeGraphNavigator()));
+    QObject::connect(view->actionViewOntology, SIGNAL(triggered()), mwp, SLOT(doActionViewOntology()));
     QObject::connect(view->actionViewCli, SIGNAL(triggered()), mwp, SLOT(doActionCli()));
     QObject::connect(view->actionViewRecentNotes, SIGNAL(triggered()), mwp, SLOT(doActionViewRecentNotes()));
     QObject::connect(view->actionViewHoist, SIGNAL(triggered()), mwp, SLOT(doActionNoteHoist()));
@@ -181,6 +180,9 @@ MainMenuPresenter::MainMenuPresenter(MainWindowPresenter* mwp)
     QObject::connect(
         view->actionOutlineHome, SIGNAL(triggered()),
         mwp, SLOT(doActionOutlineHome()));
+    QObject::connect(
+        view->actionOutlineOntology, SIGNAL(triggered()),
+        mwp, SLOT(doActionOutlineOntology()));
     QObject::connect(
         view->actionOutlineClone, SIGNAL(triggered()),
         mwp, SLOT(doActionOutlineClone()));

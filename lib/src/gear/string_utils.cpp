@@ -391,6 +391,23 @@ void stringToLowerWords(const string& s, vector<string>& words)
     }
 }
 
+size_t editDistance(const string& a, const string& b)
+{
+    // distances of the current prefix of a to all prefixes of b
+    vector<size_t> row(b.size()+1);
+    for(size_t j=0; j<=b.size(); j++) row[j] = j;
+    for(size_t i=1; i<=a.size(); i++) {
+        size_t diagonal = row[0];
+        row[0] = i;
+        for(size_t j=1; j<=b.size(); j++) {
+            size_t replace = diagonal + (a[i-1] == b[j-1] ? 0 : 1);
+            diagonal = row[j];
+            row[j] = min(replace, min(row[j], row[j-1]) + 1);
+        }
+    }
+    return row[b.size()];
+}
+
 size_t countWordsIgnoreCase(
     const string& text,
     const vector<string>& lowerTerms,

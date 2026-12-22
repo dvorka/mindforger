@@ -6,9 +6,11 @@ suggestions. Branch `feat-1616/cave-semantics`, issue #1616.
 
 ## Status
 
-**v1.4 implemented** (2026-12-22): v1.0 attributes and relationships, v1.1 semantic query + class templates + backlinks,
+**v1.7 implemented** (2026-12-22): v1.0 attributes and relationships, v1.1 semantic query + class templates + backlinks,
 v1.2 extraction rules + Wingman suggestions + review, v1.3 Ontology as documentation, v1.4 *Ask* - questions in natural
-language turned into queries. Library tests 221/221 (28 CAVE tests).
+language turned into queries, v1.5 explicit classes (`cls/`) and kinds of things, v1.6 Ontology management,
+v1.7 safe references and one Ontology dialog.
+Library tests 244/244 (49 CAVE tests).
 
 **Standard hardware: NVIDIA RTX 4070 12 GB** (D27). CPU-only laptops are the weakest case: everything runs there, slower,
 but no design is compromised for small CPU models.
@@ -39,7 +41,7 @@ The single list of what is not done. The documents above keep the context; IDs p
 | I44 | Templates of generated types (`mf-type/action EXPECTS mf/deadline`)? | cheap, wait for a use case |
 | I51 / O1 | Custom checkbox states (`[w]` planned) and status names (given/idea) for list items? | only when a second Notebook needs it: `status-<char>: <value>` on the O |
 | O2 | Re-attach human claims when a list item label is edited (the item ID changes)? | wait for real cases - the claims stay as a foreign frame, never lost |
-| I57 | Ontology overview inside the Ontology Notebook view instead of the *Mind > Ontology...* dialog? | keep the dialog unless reading the Notebook is the common path |
+| I57 | Ontology overview inside the Ontology Notebook view instead of the *View > Ontology* dialog? | keep the dialog unless reading the Notebook is the common path |
 | I31 | The CAVE book (`doc-sm/cave/`, no license stated) was committed in `7942e8cd` (not pushed) - keep it in the repository? | remove it from the index and git-ignore it before pushing; link the public PDF |
 
 ### Pending work (planned)
@@ -48,7 +50,7 @@ The single list of what is not done. The documents above keep the context; IDs p
 | --- | --- | --- |
 | P-1 | **CAVE ID rename** (refactoring an ID across all `.cave` files) | §4.1, §10 phase 6; research: "user CAN edit CAVE IDs" |
 | P-2 | **G0** - ask for the reverse when a new relationship (verb) is created | generated definitions hint at `reverse`; reverse queries are silent without it |
-| P-3 | **G2 / G4** - templates, `mf/missing` and an editor for free entities (`person/x`) | today: claims in `.cave`, Review Suggestions |
+| P-3 | **G2 / G4** - templates, `mf/missing` and an editor for free entities (`person/x`) | today: claims in `.cave`, *View > Ontology > Suggestions* |
 | P-4 | **G3** - `ALIAS` closure in queries | `alias:` attributes work |
 | P-5 | **Gold mode + calibration** (I2, §8 of SM_ONTO_MODELING) | the condition for confidence and auto-accept (D17) |
 | P-6 | *Suggest* button in the Attributes tab | today: Note / Notebook > Wingman LLM > Suggest Missing Values |
@@ -61,7 +63,6 @@ The single list of what is not done. The documents above keep the context; IDs p
 | P-13 | l10n catalogs for the new strings (I29) | `make l10n` at release time |
 | P-14 | Quick-add: accept a bare `#rrggbb` as a color value (today `color: #2e7d32` fails to parse - `#` starts a tag) | quoting or the palette editor work |
 | P-15 | **Recall by Embeddings** - similar Notes by text embeddings w/ a separate embedding model setting (the old Semantic Search stub was removed: it computed embeddings and dropped them); measured GPU numbers in SM_LOCAL_MODELS.md | reminder in *Recall* menu of `MF_WIP` builds; `embeddinggemma` / `qwen3-embedding:0.6b` |
-| P-16 | **Safe loading** (integrity step 2): Notes w/ the same name and a lost `id:`, copied `.md` + `.cave`, a new Note or Notebook taking an ID which is still referenced | SM_DESIGN.md §19.1; report and ask, never guess |
 | P-17 | **"Which one did you mean?"** list for ambiguous names and a notice when a typed target is a new free entity (integrity step 3) | SM_DESIGN.md §19.1 |
 
 ### Vision (from the research, not planned yet)

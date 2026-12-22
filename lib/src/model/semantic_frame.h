@@ -34,8 +34,14 @@ constexpr const auto CAVE_TAG_SUGGESTED = "suggested";
 // identity claims of O/N frames - generated on write, consumed on read
 constexpr const auto CAVE_CLASS_NOTEBOOK = "mf/notebook";
 constexpr const auto CAVE_CLASS_NOTE = "mf/note";
+// Notebook w/ the mindforger-ontology tag
+constexpr const auto CAVE_CLASS_ONTOLOGY = "mf/ontology";
 constexpr const auto CAVE_KEY_ID = "mf/id";
 constexpr const auto CAVE_KEY_NAME = "mf/name";
+// N w/ this frame was not found - the frame is never attached by the name only
+constexpr const auto CAVE_KEY_DETACHED = "mf/detached";
+// Markdown repository can't save N ids: 2/3 is the second of three Ns w/ the same name
+constexpr const auto CAVE_KEY_OCCURRENCE = "mf/occurrence";
 // classes of definition frames (Ontology Ns)
 constexpr const auto CAVE_CLASS_VERB = "mf/verb";
 constexpr const auto CAVE_CLASS_ATTRIBUTE = "mf/attribute";
@@ -149,6 +155,22 @@ struct SemanticFrame
         });
     }
     bool isEmpty() const { return subject.empty() && !hasContent(); }
+    bool isInstanceOf(const std::string& clazz) const {
+        return std::any_of(claims.begin(), claims.end(), [&clazz](const CaveClaim& c) {
+            return c.verb == CAVE_VERB_IS && !c.negated && c.value == clazz;
+        });
+    }
+    /**
+     * @brief Value of the attribute, empty if there is none.
+     */
+    std::string getAttribute(const std::string& key) const {
+        for(const CaveClaim& c:claims) if(c.isAttribute() && !c.negated && c.key == key) return c.value;
+        return std::string{};
+    }
+    /**
+     * @brief Frame of O/N which is not attached to it (kept among foreign frames).
+     */
+    bool isDetached() const { return isInstanceOf(CAVE_CLASS_NOTE) || isInstanceOf(CAVE_CLASS_NOTEBOOK); }
 
     size_t countAttributes() const {
         size_t c{0};
@@ -165,6 +187,14 @@ struct SemanticFrame
         return false;
     }
 
+    /**
+     * @brief Add claims which the frame does not have yet.
+     */
+    void addClaims(const std::vector<CaveClaim>& others) {
+        for(const CaveClaim& c:others) {
+            if(std::find(claims.begin(), claims.end(), c) == claims.end()) claims.push_back(c);
+        }
+    }
     /**
      * @brief Copy claims w/o identity (used on clone).
      */

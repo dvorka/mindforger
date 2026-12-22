@@ -18,6 +18,8 @@
 */
 #include "main_window_presenter.h"
 
+#include "semantics/term_look.h"
+
 #include "../../lib/src/mind/semantics/cave_id.h"
 #include "../../lib/src/mind/semantics/semantic_suggester.h"
 
@@ -83,7 +85,6 @@ MainWindowPresenter::MainWindowPresenter(MainWindowView& view)
         mind->remind().getOntology(), &view};
     findNoteByTagDialog = new FindNoteByTagDialog{mind->remind().getOntology(), &view};
     semanticQueryDialog = new SemanticQueryDialog{&view};
-    reviewSuggestionsDialog = new ReviewSuggestionsDialog{&view};
     ontologyDialog = new OntologyDialog{&view};
     refactorNoteToOutlineDialog = new RefactorNoteToOutlineDialog{&view};
     configDialog = new ConfigurationDialog{&view};
@@ -180,12 +181,15 @@ MainWindowPresenter::MainWindowPresenter(MainWindowView& view)
     QObject::connect(
         semanticQueryDialog, SIGNAL(signalNavigate(Outline*,Note*)), this, SLOT(showFoundThing(Outline*,Note*)));
     QObject::connect(
-        reviewSuggestionsDialog, SIGNAL(signalNavigate(Outline*,Note*)), this, SLOT(showFoundThing(Outline*,Note*)));
-    QObject::connect(
         ontologyDialog, SIGNAL(signalNavigate(Outline*,Note*)), this, SLOT(showFoundThing(Outline*,Note*)));
+    QObject::connect(ontologyDialog, SIGNAL(signalCreate()), this, SLOT(slotOntologyCreate()));
+    QObject::connect(ontologyDialog, SIGNAL(signalRestore()), this, SLOT(slotOntologyRestore()));
+    QObject::connect(ontologyDialog, SIGNAL(signalChoose()), this, SLOT(slotOntologyChoose()));
+    QObject::connect(ontologyDialog, &OntologyDialog::signalDefine, this, &MainWindowPresenter::slotOntologyDefine);
+    QObject::connect(ontologyDialog, &OntologyDialog::signalRepair, this, &MainWindowPresenter::slotOntologyRepair);
+    QObject::connect(ontologyDialog, &OntologyDialog::signalResolve, this, &MainWindowPresenter::slotOntologyResolve);
+    QObject::connect(ontologyDialog, &OntologyDialog::signalReview, this, &MainWindowPresenter::slotOntologyReview);
     QObject::connect(semanticQueryDialog, &SemanticQueryDialog::signalAsk, this, &MainWindowPresenter::slotAskSemantics);
-    QObject::connect(
-        reviewSuggestionsDialog, &ReviewSuggestionsDialog::signalReviewed, this, &MainWindowPresenter::slotSuggestionsReviewed);
     QObject::connect(
         findNoteByTagDialog, SIGNAL(switchDialogs(bool)), this, SLOT(doSwitchFindByTagDialog(bool)));
     QObject::connect(
@@ -418,6 +422,17 @@ void MainWindowPresenter::showInitialView()
                     AsyncTaskNotificationsDistributor::TaskType::DREAM_TO_THINK};
             distributor->add(task);
         }
+    }
+
+    // what waits for a decision of the user
+    Semantics& semantics = mind->remind().getSemantics();
+    if(semantics.getOntologyState() == OntologyState::AMBIGUOUS) {
+        statusBar->showError(
+            tr("Ontology: %1 (menu View/Ontology, tab Ontology Notebook)").arg(TermLook::ontologyProblem(semantics)));
+    } else if(!semantics.checkReferences().empty()) {
+        statusBar->showError(
+            tr("Claims which wait for your decision: %1 (menu View/Ontology, tab References)")
+                .arg(semantics.checkReferences().size()));
     }
 }
 
@@ -1121,25 +1136,171 @@ void MainWindowPresenter::doActionSemanticQuery(const QString& query)
     semanticQueryDialog->show(&mind->remind().getSemantics(), query);
 }
 
-void MainWindowPresenter::doActionReviewSuggestions()
-{
-    // decisions are saved to the Notebooks - an open editor would overwrite them on its save
-    if(orloj->isFacetActiveOutlineOrNoteEdit()) {
-        statusBar->showError(tr("Please save or cancel the edited Notebook or Note first"));
-        return;
-    }
-    reviewSuggestionsDialog->show(&mind->remind().getSemantics());
-}
-
-void MainWindowPresenter::doActionOntology()
+void MainWindowPresenter::doActionViewOntology()
 {
     ontologyDialog->show(&mind->remind().getSemantics());
 }
 
-void MainWindowPresenter::slotSuggestionsReviewed(std::set<Outline*> outlines)
+bool MainWindowPresenter::withoutOpenEditor()
 {
+    if(orloj->isFacetActiveOutlineOrNoteEdit()) {
+        QMessageBox::information(
+            QApplication::activeWindow(),
+            tr("Notebook or Note is Edited"),
+            tr("Please save or cancel the edited Notebook or Note first"));
+        return false;
+    }
+    return true;
+}
+
+bool MainWindowPresenter::withChangeableOntology()
+{
+    Outline* o = mind->remind().getSemantics().getOntology();
+    return withoutOpenEditor() && (!o || withWriteableOutline(o->getKey()));
+}
+
+void MainWindowPresenter::rememberOntology(Outline* o)
+{
+    // O might be new, or it has new Ns
+    mind->outlineNew(o);
+    if(orloj->isFacetActive(OrlojPresenterFacets::FACET_LIST_OUTLINES)) {
+        orloj->getOutlinesTable()->refresh(mind->getOutlines());
+    }
+    ontologyDialog->refresh();
+}
+
+void MainWindowPresenter::slotOntologyCreate()
+{
+    if(withChangeableOntology()) {
+        rememberOntology(mind->remind().getSemantics().createOntology());
+    }
+}
+
+void MainWindowPresenter::slotOntologyRestore()
+{
+    if(!withChangeableOntology()) {
+        return;
+    }
+    if(Outline* o = mind->ontologyRestore()) {
+        rememberOntology(o);
+    } else {
+        QMessageBox::critical(
+            ontologyDialog, tr("Restore Ontology"), tr("The Ontology Notebook can't be restored from limbo."));
+    }
+}
+
+void MainWindowPresenter::slotOntologyChoose()
+{
+    if(!withChangeableOntology()) {
+        return;
+    }
+    Semantics& semantics = mind->remind().getSemantics();
+    vector<Outline*> candidates{};
+    QStringList items{};
+    int current{0};
+    for(const auto& c:semantics.getOntologyCandidates()) {
+        if(c.first == semantics.getOntology()) current = items.size();
+        candidates.push_back(c.first);
+        items << tr("%1 · %2 · definitions: %3").arg(
+            QString::fromStdString(c.first->getName()),
+            QString::fromStdString(c.first->getKey()),
+            QString::number(c.second));
+    }
+    QString tag = QString::fromStdString(Tag::KeyMindForgerOntology());
+    if(items.isEmpty()) {
+        QMessageBox::information(
+            ontologyDialog, tr("Choose Ontology Notebook"),
+            tr("No Notebook has definitions of terms. Use Create, or add tag '%1' to your Notebook.").arg(tag));
+        return;
+    }
+    bool ok{false};
+    QString chosen = QInputDialog::getItem(
+        ontologyDialog, tr("Choose Ontology Notebook"),
+        tr("New terms will be defined in the chosen Notebook. It gets tag '%1',\n"
+           "other Notebooks lose the tag - nothing else is changed in them:").arg(tag),
+        items, current, false, &ok);
+    if(!ok) {
+        return;
+    }
+    if(makeOntology(candidates[static_cast<size_t>(items.indexOf(chosen))])) {
+        ontologyDialog->refresh();
+    }
+}
+
+bool MainWindowPresenter::makeOntology(Outline* o)
+{
+    vector<Outline*> changed = mind->remind().getSemantics().getOntologies();
+    changed.push_back(o);
+    for(Outline* c:changed) {
+        if(!withWriteableOutline(c->getKey())) return false;
+    }
+    return mind->setOutlineUniqueTag(
+        mind->remind().getOntology().findOrCreateTag(Tag::KeyMindForgerOntology()), o->getKey());
+}
+
+void MainWindowPresenter::slotOntologyDefine(const TermId& term)
+{
+    if(!withChangeableOntology()) {
+        return;
+    }
+    if(Note* n = mind->remind().getSemantics().define(term)) {
+        rememberOntology(n->getOutline());
+        ontologyDialog->hide();
+        showFoundThing(n->getOutline(), n);
+    }
+}
+
+void MainWindowPresenter::slotOntologyRepair(const vector<OntologyFinding>& findings)
+{
+    if(!withChangeableOntology()) {
+        return;
+    }
+    if(Outline* o = mind->remind().getSemantics().repairOntology(findings)) {
+        rememberOntology(o);
+    }
+}
+
+void MainWindowPresenter::slotOntologyResolve(
+    const ReferenceFinding& finding, ReferenceDecision decision, const SemanticTarget& target)
+{
+    if(!withoutOpenEditor()) {
+        return;
+    }
+    set<Outline*> outlines = finding.outlines;
+    if(target.isValid()) outlines.insert(target.outline);
+    for(Outline* o:outlines) {
+        if(!withWriteableOutline(o->getKey())) return;
+    }
+    // .cave w/o Markdown is moved to limbo, it can be taken back
+    if(decision == ReferenceDecision::REMOVE
+       && finding.problem != ReferenceFinding::Problem::LOST_FILE
+       && QMessageBox::question(
+            ontologyDialog, tr("Remove Claims"),
+            tr("Do you really want to remove %1 claim(s)? It can't be undone.").arg(finding.claims.size()),
+            QMessageBox::Yes | QMessageBox::Cancel, QMessageBox::Cancel) != QMessageBox::Yes)
+    {
+        return;
+    }
+    mind->remind().resolveReference(finding, decision, target);
+    ontologyDialog->refresh();
+}
+
+void MainWindowPresenter::slotOntologyReview(const vector<SemanticSuggestion>& suggestions, bool accepted)
+{
+    if(!withoutOpenEditor()) {
+        return;
+    }
+    set<Outline*> outlines{};
+    for(const SemanticSuggestion& s:suggestions) outlines.insert(s.outline);
+    for(Outline* o:outlines) {
+        if(!withWriteableOutline(o->getKey())) return;
+    }
+    for(const SemanticSuggestion& s:suggestions) {
+        CaveClaim& c = s.frame->claims[s.claim];
+        accepted ? c.accept() : c.reject();
+    }
     for(Outline* o:outlines) mind->remind().remember(o);
-    statusBar->showInfo(tr("Reviewed suggestions saved"));
+    ontologyDialog->refresh();
 }
 
 namespace {
@@ -1215,8 +1376,7 @@ bool MainWindowPresenter::suggestMissingValues(Note* note, const QString& progre
 void MainWindowPresenter::doActionSuggestMissingValues()
 {
     Note* note = orloj->getOutlineView()->getOutlineTree()->getCurrentNote();
-    if(orloj->isFacetActiveOutlineOrNoteEdit()) {
-        statusBar->showError(tr("Please save or cancel the edited Notebook or Note first"));
+    if(!withoutOpenEditor()) {
         return;
     }
     if(!note || !checkWingmanAvailability() || !confirmCloudProvider(&view, config.getActiveLlmProvider())) {
@@ -1236,14 +1396,13 @@ void MainWindowPresenter::doActionSuggestMissingValues()
     if(orloj->isFacetActive(OrlojPresenterFacets::FACET_VIEW_NOTE)) {
         orloj->getNoteView()->refresh(note);
     }
-    statusBar->showInfo(tr("Wingman suggested values - review them in the Attributes tab or in Mind > Review Suggestions"));
+    statusBar->showInfo(tr("Wingman suggested values - review them in the Attributes tab or in the Ontology dialog"));
 }
 
 void MainWindowPresenter::doActionSuggestMissingValuesOfNotebook()
 {
     Outline* outline = orloj->getOutlineView()->getCurrentOutline();
-    if(orloj->isFacetActiveOutlineOrNoteEdit()) {
-        statusBar->showError(tr("Please save or cancel the edited Notebook or Note first"));
+    if(!withoutOpenEditor()) {
         return;
     }
     if(!outline || !checkWingmanAvailability() || !confirmCloudProvider(&view, config.getActiveLlmProvider())) {
@@ -1276,7 +1435,7 @@ void MainWindowPresenter::doActionSuggestMissingValuesOfNotebook()
     // suggestions made before a stop or a failure are kept
     for(Outline* o:changed) mind->remind().remember(o);
     if(!changed.empty() && !orloj->isFacetActiveOutlineOrNoteEdit()) {
-        reviewSuggestionsDialog->show(&semantics);
+        ontologyDialog->show(&semantics, OntologyDialog::SUGGESTIONS);
     } else if(changed.empty()) {
         statusBar->showInfo(tr("Wingman did not suggest any value"));
     }
@@ -1313,8 +1472,7 @@ void MainWindowPresenter::slotAskSemantics(const QString& question)
 void MainWindowPresenter::doActionClassifyListItems()
 {
     Outline* outline = orloj->getOutlineView()->getCurrentOutline();
-    if(orloj->isFacetActiveOutlineOrNoteEdit()) {
-        statusBar->showError(tr("Please save or cancel the edited Notebook or Note first"));
+    if(!withoutOpenEditor()) {
         return;
     }
     if(!outline || !checkWingmanAvailability() || !confirmCloudProvider(&view, config.getActiveLlmProvider())) {
@@ -1348,7 +1506,7 @@ void MainWindowPresenter::doActionClassifyListItems()
     }
     for(Outline* o:changed) mind->remind().remember(o);
     if(!changed.empty() && !orloj->isFacetActiveOutlineOrNoteEdit()) {
-        reviewSuggestionsDialog->show(&semantics);
+        ontologyDialog->show(&semantics, OntologyDialog::SUGGESTIONS);
     } else {
         statusBar->showInfo(tr("Wingman did not suggest any category"));
     }
@@ -1357,8 +1515,7 @@ void MainWindowPresenter::doActionClassifyListItems()
 void MainWindowPresenter::doActionClassifyChildren()
 {
     Note* note = orloj->getOutlineView()->getOutlineTree()->getCurrentNote();
-    if(orloj->isFacetActiveOutlineOrNoteEdit()) {
-        statusBar->showError(tr("Please save or cancel the edited Notebook or Note first"));
+    if(!withoutOpenEditor()) {
         return;
     }
     if(!note) {
@@ -1395,8 +1552,7 @@ void MainWindowPresenter::doActionClassifyChildren()
 
 void MainWindowPresenter::showFoundThing(Outline* outline, Note* note)
 {
-    if(orloj->isFacetActiveOutlineOrNoteEdit()) {
-        statusBar->showError(tr("Please save or cancel the edited Notebook or Note first"));
+    if(!withoutOpenEditor()) {
         return;
     }
     if(note) {
@@ -2889,6 +3045,40 @@ void MainWindowPresenter::doActionOutlineClone()
     }
 }
 
+void MainWindowPresenter::doActionOutlineOntology()
+{
+    if(!orloj->isFacetActiveOutlineOrNoteView()) {
+        QMessageBox::critical(
+            &view, tr("Make Notebook ontology"), tr("Notebook can be marked as ontology only when viewed."));
+        return;
+    }
+    Outline* o = orloj->getOutlineView()->getCurrentOutline();
+    const QString name = QString::fromStdString(o->getName());
+    const vector<Outline*> ontologies = mind->remind().getSemantics().getOntologies();
+    // not a toggle: w/o the tag a new empty Ontology Notebook would be created on the next new term
+    if(ontologies.size() == 1 && o->isOntology()) {
+        statusBar->showInfo(tr("Notebook '%1' already is the ontology").arg(name));
+        return;
+    }
+    QStringList others{};
+    for(Outline* other:ontologies) {
+        if(other != o) others << "'" + QString::fromStdString(other->getName()) + "'";
+    }
+    if(!others.isEmpty()
+       && QMessageBox::question(
+            &view, tr("Make Notebook ontology"),
+            tr("The ontology is %1 now. Do you want to define new terms in '%2' instead?\n\n"
+               "Terms which are already defined keep working, no Note is changed or moved.")
+                .arg(others.join(", "), name),
+            QMessageBox::Yes | QMessageBox::Cancel, QMessageBox::Cancel) != QMessageBox::Yes)
+    {
+        return;
+    }
+    if(makeOntology(o)) {
+        statusBar->showInfo(tr("Notebook '%1' successfully marked as ontology").arg(name));
+    }
+}
+
 void MainWindowPresenter::doActionOutlineHome()
 {
     if(orloj->isFacetActiveOutlineOrNoteView()) {
@@ -2923,6 +3113,11 @@ void MainWindowPresenter::doActionOutlineForget()
             QString::fromStdString(orloj->getOutlineView()->getCurrentOutline()->getName()) +
             tr("' Notebook?")
         };
+        if(orloj->getOutlineView()->getCurrentOutline()->isOntology()) {
+            msgBox.setInformativeText(
+                tr("It is the Ontology Notebook: labels, icons, colors and templates of your terms are defined there. "
+                   "It can be restored in the Ontology dialog."));
+        }
         QPushButton* yes = msgBox.addButton("&Yes", QMessageBox::YesRole);
 #ifdef __APPLE__
         yes->setShortcut(QKeySequence(Qt::CTRL+Qt::Key_Y));

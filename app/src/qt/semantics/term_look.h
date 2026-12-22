@@ -62,6 +62,24 @@ public:
      */
     static QString valueTooltip(const AttributeTerm* attribute, const std::string& value);
 
+    static QString kindName(TermKind kind);
+    /**
+     * @brief Icon of the kind of term - explained by filter buttons of the Ontology dialog and tooltips.
+     */
+    static QString kindIcon(TermKind kind);
+    /**
+     * @brief Term in one column: its icon and label (if any) and the name used in claims.
+     */
+    static QString term(TermKind kind, const SemanticTerm* term);
+    /**
+     * @brief Where the O/N is, so that things w/ the same name can be told: position, name, Notebook and file.
+     */
+    static QString place(const SemanticTarget& target);
+    /**
+     * @brief Why terms can't be defined - empty if they can.
+     */
+    static QString ontologyProblem(const Semantics& semantics);
+
     /**
      * @brief Icon of the kind of thing - explained by legend().
      */

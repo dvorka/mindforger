@@ -225,6 +225,10 @@ std::string getSystemAppsConfigPath();
  */
 std::string getSystemMindForgerConfigPath();
 
+/**
+ * @brief File name w/o directory and extension (/a/ml.md > ml).
+ */
+std::string basenameWithoutExtension(const std::string& path);
 void pathToDirectoryAndFile(const std::string& path, std::string& directory, std::string& file);
 void pathToLinuxDelimiters(const std::string& path, std::string& linuxPath);
 std::string platformSpecificPath(const char* path);
@@ -241,6 +245,10 @@ void resolvePath(const std::string& path, std::string& resolvedAbsolutePath);
 bool isDirectoryOrFileExists(const char* path);
 bool isDirectory(const char* path);
 bool isFile(const char* path);
+/**
+ * @brief Paths of files in the directory (not recursive), empty if it can't be read.
+ */
+std::vector<std::string> listFiles(const std::string& directory);
 bool isPathRelative(const std::string& path);
 char* makeTempDirectory(char* dirNamePrefix);
 int removeDirectoryRecursively(const char* path);
