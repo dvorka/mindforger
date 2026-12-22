@@ -83,13 +83,42 @@ OntologyTermsTab::OntologyTermsTab(QWidget* parent)
     top->addWidget(filterLine);
     top->addLayout(filters);
 
+    usesButton = addButton(
+        tr("Find &Uses"), tr("Find Notebooks and Notes which use the selected term - opens the query and its results"));
     termButton = addButton(tr("&Define"));
+    table->setContextMenuPolicy(Qt::CustomContextMenu);
 
     QObject::connect(filterLine, &QLineEdit::textChanged, this, [this](const QString& text) {
         proxy->setFilterFixedString(text);
         if(proxy->rowCount() && selectedRow() < 0) table->selectRow(0);
     });
+    QObject::connect(table, &QTableView::customContextMenuRequested, this, &OntologyTermsTab::showContextMenu);
+    QObject::connect(usesButton, &QPushButton::clicked, this, &OntologyTermsTab::findUses);
     QObject::connect(termButton, &QPushButton::clicked, this, [this]() { onActivated(selectedRow()); });
+}
+
+void OntologyTermsTab::findUses()
+{
+    const int i = selectedRow();
+    if(i >= 0) {
+        const Row& row = rows[static_cast<size_t>(i)];
+        emit signalQuery(QString::fromStdString(SemanticQuery::usesOf(row.kind, row.term->name)));
+    }
+}
+
+void OntologyTermsTab::showContextMenu(const QPoint& position)
+{
+    if(!table->indexAt(position).isValid()) {
+        return;
+    }
+    // the same actions as buttons
+    QMenu menu{this};
+    for(QPushButton* b:{usesButton, termButton}) {
+        QAction* action = menu.addAction(b->text());
+        action->setEnabled(b->isEnabled());
+        QObject::connect(action, &QAction::triggered, b, &QPushButton::click);
+    }
+    menu.exec(table->viewport()->mapToGlobal(position));
 }
 
 bool OntologyTermsTab::isShown(const Row& row, int show)
@@ -172,6 +201,7 @@ void OntologyTermsTab::onSelection()
     const Row* row = i < 0 ? nullptr : &rows[static_cast<size_t>(i)];
     TermOrigin origin = row ? row->term->origin : TermOrigin::SYSTEM;
     bool open = row && row->term->definition;
+    usesButton->setEnabled(row && row->uses);
     termButton->setText(open
         ? tr("Open &Definition")
         : origin == TermOrigin::BUILTIN ? tr("Customi&ze") : tr("&Define"));

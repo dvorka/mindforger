@@ -41,6 +41,22 @@
       turns a question in natural language into queries using the Wingman LLM, MindForger
       runs them; exact names of Notebooks and Notes can be used in queries and
       ?x HAS mf/name ~ word finds them by name.
+    * Enhancement: Recall/Recall by Semantics/Ask shows what is being done (steps, LLM
+      model, elapsed time) and it can be stopped, the question can be then asked again.
+      Queries which take too long are stopped, a query which finds nothing tells which
+      of its terms is unknown and broken links are among suggested queries.
+    * Enhancement: completion of relationships, attributes, their values, classes,
+      Notebooks and Notes by any part of their name in Recall by Semantics/Query and in
+      Attributes and Relationships tabs - IS and EXTENDS offer classes only. HAS, NOT and
+      known relationships are written in upper case, new terms are announced in the row
+      (did you mean...) and Pick Note can't be used where a class is needed.
+    * Feature: Pick Class in the Relationships tab shows classes as a tree w/ their
+      descriptions and uses, a new class can be given its parent.
+    * Fix: parent of a class (EXTENDS) is defined in the Ontology on save as well.
+    * Enhancement: every Wingman request can be stopped, MindForger does not freeze when
+      the LLM provider does not answer - closing Wingman Chat stops its request too.
+    * Enhancement: View/Ontology/Terms has Find Uses (button and context menu) which finds
+      Notebooks and Notes using the selected relationship, attribute or class.
     * Feature: Recall/Recall by Semantics has Include suggested and Group by, aliases can be used
       instead of IDs.
     * Feature: Ontology as documentation - every verb, attribute and class has a label,

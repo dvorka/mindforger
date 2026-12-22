@@ -63,6 +63,10 @@ OntologyDialog::OntologyDialog(QWidget* parent)
         statusLabel->setText(getTab(index)->getStatus());
     });
     QObject::connect(termsTab, &OntologyTermsTab::signalDefine, this, &OntologyDialog::signalDefine);
+    QObject::connect(termsTab, &OntologyTermsTab::signalQuery, this, [this](const QString& query) {
+        hide();
+        emit signalQuery(query);
+    });
     QObject::connect(notebookTab, &OntologyNotebookTab::signalCreate, this, &OntologyDialog::signalCreate);
     QObject::connect(notebookTab, &OntologyNotebookTab::signalRestore, this, &OntologyDialog::signalRestore);
     QObject::connect(notebookTab, &OntologyNotebookTab::signalChoose, this, &OntologyDialog::signalChoose);

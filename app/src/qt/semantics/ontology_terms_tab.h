@@ -19,6 +19,8 @@
 #ifndef M8RUI_ONTOLOGY_TERMS_TAB_H
 #define M8RUI_ONTOLOGY_TERMS_TAB_H
 
+#include "../../lib/src/mind/semantics/semantic_query.h"
+
 #include "ontology_tab.h"
 
 namespace m8r {
@@ -45,6 +47,7 @@ private:
 
     QButtonGroup* showButtons;
     QLineEdit* filterLine;
+    QPushButton* usesButton;
     QPushButton* termButton;
 
 public:
@@ -52,6 +55,8 @@ public:
 
 signals:
     void signalDefine(const TermId& term);
+    // find uses of the term
+    void signalQuery(const QString& query);
 
 protected:
     void fill() override;
@@ -59,6 +64,8 @@ protected:
     void onActivated(int row) override;
 
 private:
+    void findUses();
+    void showContextMenu(const QPoint& position);
     static bool isShown(const Row& row, int show);
 };
 

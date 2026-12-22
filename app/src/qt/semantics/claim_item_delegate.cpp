@@ -20,6 +20,7 @@
 
 #include "../../lib/src/mind/semantics/cave_id.h"
 #include "claims_panel.h"
+#include "semantic_completer.h"
 #include "term_look.h"
 
 namespace m8r {
@@ -66,18 +67,6 @@ QComboBox* ClaimItemDelegate::createCombo(QWidget* parent, const QStringList& it
     return combo;
 }
 
-QLineEdit* ClaimItemDelegate::createLineEdit(QWidget* parent, const QStringList& completions) const
-{
-    QLineEdit* line = new QLineEdit{parent};
-    if(!completions.isEmpty()) {
-        QCompleter* completer = new QCompleter{completions, line};
-        completer->setCaseSensitivity(Qt::CaseInsensitive);
-        completer->setFilterMode(Qt::MatchContains);
-        line->setCompleter(completer);
-    }
-    return line;
-}
-
 void ClaimItemDelegate::initStyleOption(QStyleOptionViewItem* option, const QModelIndex& index) const
 {
     QStyledItemDelegate::initStyleOption(option, index);
@@ -94,6 +83,8 @@ void ClaimItemDelegate::initStyleOption(QStyleOptionViewItem* option, const QMod
         if(a && a->datatype == SemanticVocabulary::DATATYPE_COLOR) option->icon = TermLook::colorIcon(option->text.toStdString());
     }
     if(!option->icon.isNull()) option->features |= QStyleOptionViewItem::HasDecoration;
+    const QString notice = index.data(ClaimsPanel::ROLE_NOTICE).toString();
+    if(!notice.isEmpty()) option->text += "   (" + notice + ")";
 
     if(index.column() != ClaimsPanel::COL_VALUE
        || !option->text.isEmpty()
@@ -149,7 +140,10 @@ QWidget* ClaimItemDelegate::createEditor(QWidget* parent, const QStyleOptionView
     case ClaimsPanel::COL_VALUE: {
         if(isObject(index)) {
             QString verb = panel->isAttributes() ? QString{} : index.sibling(index.row(), ClaimsPanel::COL_TERM).data().toString();
-            return createLineEdit(parent, panel->getEntityCompletions(verb));
+            QLineEdit* line = new QLineEdit{parent};
+            new SemanticCompleter{
+                line, [this]() { return panel->getSemantics(); }, SemanticCompletion::Syntax::OBJECT, verb.toStdString()};
+            return line;
         }
         const AttributeTerm* a = panel->getAttributeTerm(index);
         const string datatype = a ? a->datatype : SemanticVocabulary::DATATYPE_TEXT;
@@ -201,7 +195,7 @@ QWidget* ClaimItemDelegate::createEditor(QWidget* parent, const QStyleOptionView
             }
             return combo;
         }
-        QLineEdit* line = createLineEdit(parent, {});
+        QLineEdit* line = new QLineEdit{parent};
         if(datatype == SemanticVocabulary::DATATYPE_NUMBER
            || datatype == SemanticVocabulary::DATATYPE_QUANTITY
            || datatype == SemanticVocabulary::DATATYPE_MONEY)
@@ -255,17 +249,13 @@ void ClaimItemDelegate::setModelData(QWidget* editor, QAbstractItemModel* model,
 {
     if(isObject(index) && !panel->isAttributes()) {
         QString text = static_cast<QLineEdit*>(editor)->text().trimmed();
-        int separator = text.indexOf(ClaimsPanel::ENTITY_SEPARATOR);
-        if(separator > 0) text = text.left(separator);
         string id = CaveId::normalizeEntity(text.toStdString());
         QString qid = QString::fromStdString(id);
         model->setData(index, qid, ClaimsPanel::ROLE_ID);
         model->setData(index, panel->getObjectDisplay(qid), Qt::EditRole);
     } else if(isObject(index)) {
-        // attribute w/ ref datatype - keep the ID only
-        QString text = static_cast<QLineEdit*>(editor)->text().trimmed();
-        int separator = text.indexOf(ClaimsPanel::ENTITY_SEPARATOR);
-        model->setData(index, separator > 0 ? text.left(separator) : text, Qt::EditRole);
+        // attribute w/ ref datatype
+        model->setData(index, static_cast<QLineEdit*>(editor)->text().trimmed(), Qt::EditRole);
     } else if(QComboBox* combo = qobject_cast<QComboBox*>(editor)) {
         model->setData(index, combo->currentText().trimmed(), Qt::EditRole);
     } else if(QDateEdit* date = qobject_cast<QDateEdit*>(editor)) {

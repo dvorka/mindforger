@@ -271,14 +271,17 @@ void Semantics::refresh()
         }
     }
     auto use = [this](const SemanticFrame& f) {
+        // a class might have a parent or a template, but no instances yet
+        if(CaveId::isClassId(f.subject)) vocabulary.useClass(f.subject);
         for(const CaveClaim& c:f.claims) {
             if(c.isAttribute()) {
                 vocabulary.useAttribute(c.key);
                 // anchor: children-are names a class
-                if(c.key == KEY_CHILDREN_ARE) vocabulary.useClass(c.value);
+                if(c.key == KEY_CHILDREN_ARE || c.key == SemanticVocabulary::KEY_EXTENDS) vocabulary.useClass(c.value);
             } else {
                 vocabulary.useVerb(c.verb);
-                if(c.verb == CAVE_VERB_IS) vocabulary.useClass(c.value);
+                // the parent of a class (EXTENDS) is a class too
+                if(CaveId::isClassVerb(c.verb)) vocabulary.useClass(c.value);
             }
         }
     };
@@ -784,7 +787,8 @@ void Semantics::assignIdentities(Outline* outline)
     invalidate();
 }
 
-set<Outline*> Semantics::commit(const SemanticTarget& owner, const vector<CaveClaim>& claims)
+set<Outline*> Semantics::commit(
+    const SemanticTarget& owner, const vector<CaveClaim>& claims, const map<string,string>& newClassParents)
 {
     set<Outline*> changed{};
     if(!owner.isValid()) {
@@ -828,6 +832,10 @@ set<Outline*> Semantics::commit(const SemanticTarget& owner, const vector<CaveCl
                     : CaveClaim::relationship(use->verb, use->value);
                 definition.push_back(CaveClaim::attribute(SemanticVocabulary::KEY_EXAMPLE, CaveWriter::toLine(subject, example)));
             }
+            auto parent = newClassParents.find(term.name);
+            if(term.kind == TermKind::CLASS && parent != newClassParents.end()) {
+                definition.push_back(CaveClaim::relationship(VERB_EXTENDS, CaveId::classId(parent->second)));
+            }
             if(!o) o = createOntology();
             Note* n = defineTerm(o, term, definition);
             vocabulary.define(n->getSemantics(), n);
@@ -843,10 +851,10 @@ set<Outline*> Semantics::commit(const SemanticTarget& owner, const vector<CaveCl
             if(c.isAttribute()) {
                 if(!vocabulary.isKnownAttribute(c.key)) define({TermKind::ATTRIBUTE, c.key}, &c);
                 // anchor names a class like IS does
-                if(c.key == KEY_CHILDREN_ARE && !c.negated) defineClass(c.value, nullptr);
+                if((c.key == KEY_CHILDREN_ARE || c.key == SemanticVocabulary::KEY_EXTENDS) && !c.negated) defineClass(c.value, nullptr);
             } else {
                 if(!vocabulary.isKnownVerb(c.verb)) define({TermKind::VERB, c.verb}, &c);
-                if(c.verb == CAVE_VERB_IS) defineClass(c.value, &c);
+                if(CaveId::isClassVerb(c.verb)) defineClass(c.value, &c);
             }
         }
     }
@@ -1508,6 +1516,60 @@ SemanticUses Semantics::getUses()
         }
     }
     return uses;
+}
+
+vector<string> Semantics::getParentClasses(const string& clazz)
+{
+    refreshFacts(FactsLevel::CUSTOM);
+    vector<string> parents{};
+    auto subject = factsBySubject.find(CaveId::classId(clazz));
+    if(subject != factsBySubject.end()) {
+        for(size_t f:subject->second) {
+            string parent = CaveId::className(facts[f].value);
+            if(facts[f].verb == VERB_EXTENDS && find(parents.begin(), parents.end(), parent) == parents.end()) {
+                parents.push_back(parent);
+            }
+        }
+    }
+    return parents;
+}
+
+vector<ClassNode> Semantics::getClassTree()
+{
+    refresh();
+    // parent > children, both are sorted by name
+    map<string,vector<string>> children{};
+    vector<string> names{}, roots{};
+    for(const auto& c:vocabulary.getClasses()) {
+        if(!SemanticVocabulary::isSystemName(c.first)) names.push_back(c.first);
+    }
+    for(const string& name:names) {
+        vector<string> parents = getParentClasses(name);
+        bool root{true};
+        for(const string& p:parents) {
+            if(binary_search(names.begin(), names.end(), p)) {
+                children[p].push_back(name);
+                root = false;
+            }
+        }
+        if(root) roots.push_back(name);
+    }
+
+    vector<ClassNode> tree{};
+    set<string> added{};
+    vector<string> path{};
+    function<void(const string&)> add = [&](const string& name) {
+        // cycle
+        if(find(path.begin(), path.end(), name) != path.end()) return;
+        tree.push_back(ClassNode{name, path.size()});
+        added.insert(name);
+        path.push_back(name);
+        for(const string& c:children[name]) add(c);
+        path.pop_back();
+    };
+    for(const string& r:roots) add(r);
+    for(const string& name:names) if(!added.count(name)) add(name);
+    return tree;
 }
 
 vector<string> Semantics::getClassClosure(const string& clazz)

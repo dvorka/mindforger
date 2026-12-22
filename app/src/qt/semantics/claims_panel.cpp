@@ -26,6 +26,8 @@
 #include "../dialogs/find_outline_by_name_dialog.h"
 #include "../dialogs/find_note_by_name_dialog.h"
 #include "claim_item_delegate.h"
+#include "pick_class_dialog.h"
+#include "semantic_completer.h"
 
 namespace m8r {
 
@@ -66,8 +68,6 @@ ClaimsPanel::ClaimsPanel(Kind kind, bool editable, QWidget* parent)
       semantics{nullptr},
       target{},
       quickAddLine{nullptr},
-      quickAddCompleter{nullptr},
-      quickAddModel{nullptr},
       addButton{nullptr},
       customGroup{nullptr},
       incomingGroup{nullptr},
@@ -77,6 +77,7 @@ ClaimsPanel::ClaimsPanel(Kind kind, bool editable, QWidget* parent)
       downButton{nullptr},
       pickNotebookButton{nullptr},
       pickNoteButton{nullptr},
+      pickClassButton{nullptr},
       templateButton{nullptr},
       problemLabel{nullptr},
       advancedCheck{nullptr},
@@ -99,11 +100,11 @@ ClaimsPanel::ClaimsPanel(Kind kind, bool editable, QWidget* parent)
             : tr("Type a relationship in CAVE syntax and hit Enter, e.g. 'DEPRECATES ml/mse'.\n"
                  "Unknown relationships are added to the Ontology on save."));
         quickAddLine->setToolTip(quickAddLine->toolTip() + "\n" + tr("Paste more lines of CAVE to add more claims at once."));
-        quickAddModel = new QStringListModel{this};
-        quickAddCompleter = new QCompleter{quickAddModel, this};
-        quickAddCompleter->setCaseSensitivity(Qt::CaseInsensitive);
-        quickAddCompleter->setFilterMode(Qt::MatchContains);
-        quickAddLine->setCompleter(quickAddCompleter);
+        quickAddLine->setToolTip(quickAddLine->toolTip() + "\n" + tr(
+            "Proposals are shown as you type - choose one by arrows and Enter, or take the first one by Tab."));
+        new SemanticCompleter{
+            quickAddLine, [this]() { return this->semantics; },
+            isAttributes() ? SemanticCompletion::Syntax::ATTRIBUTE : SemanticCompletion::Syntax::RELATIONSHIP};
         addButton = new QPushButton{tr("&Add"), this};
 
         QHBoxLayout* quickAddLayout = new QHBoxLayout{};
@@ -113,7 +114,7 @@ ClaimsPanel::ClaimsPanel(Kind kind, bool editable, QWidget* parent)
 
         quickAddLine->installEventFilter(this);
         QObject::connect(quickAddLine, SIGNAL(returnPressed()), this, SLOT(slotQuickAdd()));
-        QObject::connect(quickAddLine, SIGNAL(textEdited(QString)), this, SLOT(slotQuickAddEdited(QString)));
+        QObject::connect(quickAddLine, &QLineEdit::textChanged, this, [this]() { updatePickers(); });
         QObject::connect(addButton, SIGNAL(clicked()), this, SLOT(slotQuickAdd()));
     }
 
@@ -167,13 +168,19 @@ ClaimsPanel::ClaimsPanel(Kind kind, bool editable, QWidget* parent)
         buttons->addWidget(downButton);
         if(!isAttributes()) {
             pickNotebookButton = new QPushButton{tr("Pick Notebook..."), this};
-            pickNotebookButton->setToolTip(tr("Choose a Notebook to be the object of the selected (or new) relationship"));
             pickNoteButton = new QPushButton{tr("Pick Note..."), this};
-            pickNoteButton->setToolTip(tr("Choose a Note to be the object of the selected (or new) relationship"));
             buttons->addWidget(pickNotebookButton);
+            pickClassButton = new QPushButton{tr("Pick Class..."), this};
+            pickClassButton->setToolTip(tr(
+                "Choose a class from the taxonomy to be the object of the selected (or new) relationship,\n"
+                "or name a new class and its parent"));
             buttons->addWidget(pickNoteButton);
+            buttons->addWidget(pickClassButton);
+            QObject::connect(pickClassButton, SIGNAL(clicked()), this, SLOT(slotPickClass()));
             QObject::connect(pickNotebookButton, SIGNAL(clicked()), this, SLOT(slotPickNotebook()));
             QObject::connect(pickNoteButton, SIGNAL(clicked()), this, SLOT(slotPickNote()));
+            QObject::connect(
+                tree->selectionModel(), &QItemSelectionModel::currentChanged, this, [this]() { updatePickers(); });
         } else {
             templateButton = new QPushButton{tr("Make &Template..."), this};
             templateButton->setToolTip(tr(
@@ -286,6 +293,21 @@ void ClaimsPanel::addRows(QStandardItem* group, const vector<SemanticRow>& rows,
     }
 }
 
+QString ClaimsPanel::getNewTermNotice(const TermId& term) const
+{
+    auto parent = newClassParents.find(term.name);
+    QString notice = tr("new %1").arg(TermLook::kindName(term.kind))
+        + (term.kind == TermKind::CLASS && parent != newClassParents.end()
+            ? " " + tr("extending %1").arg(QString::fromStdString(parent->second))
+            : QString{})
+        + (semantics->canDefine()
+        ? ", " + tr("it will be added to the Ontology on save")
+        : QString{});
+    const QString similar = QString::fromStdString(semantics->findSimilar(term));
+    // the question is first as the end of the text is elided in a narrow table
+    return similar.isEmpty() ? notice : tr("did you mean %1?").arg(similar) + " " + notice;
+}
+
 void ClaimsPanel::decorateRow(int row)
 {
     if(!semantics || !customGroup || row < 0 || row >= customGroup->rowCount()) {
@@ -300,11 +322,14 @@ void ClaimsPanel::decorateRow(int row)
     string name = term->text().toStdString();
 
     bool known;
+    QStringList notices{};
     if(isAttributes()) {
         known = vocabulary.isKnownAttribute(CaveId::normalizeKey(name));
+        if(!known) notices << getNewTermNotice(TermId{TermKind::ATTRIBUTE, CaveId::normalizeKey(name)});
     } else {
         name = CaveId::normalizeVerb(name);
         known = vocabulary.isKnownVerb(name);
+        if(!known) notices << getNewTermNotice(TermId{TermKind::VERB, name});
         string object = value->data(ROLE_ID).toString().toStdString();
         // show the class ID which is going to be saved, not what was typed
         string id = CaveId::objectId(name, object);
@@ -321,10 +346,12 @@ void ClaimsPanel::decorateRow(int row)
         QString toolTip = TermLook::thingTooltip(*semantics, object);
         if(CaveId::isClassId(object) && !vocabulary.isKnownClass(object)) {
             toolTip += "<br/>" + tr("New class") + " - " + onSave;
+            notices << getNewTermNotice(TermId{TermKind::CLASS, CaveId::className(object)});
         }
         if(!misfit.isEmpty()) toolTip += "<br/>" + misfit.toHtmlEscaped();
         value->setToolTip(toolTip);
     }
+    value->setData(editable && !isMissing(row) ? notices.join("; ") : QString{}, ROLE_NOTICE);
     QFont font = term->font();
     font.setItalic(!known);
     term->setFont(font);
@@ -376,6 +403,7 @@ void ClaimsPanel::clear()
     model->removeRows(0, model->rowCount());
     customGroup = incomingGroup = systemGroup = nullptr;
     target = SemanticTarget{};
+    newClassParents.clear();
     dirty = false;
     loading = false;
 }
@@ -422,7 +450,7 @@ void ClaimsPanel::setTarget(Semantics* semantics, const SemanticTarget& target)
     updateGroupTitles();
     if(quickAddLine) {
         quickAddLine->clear();
-        slotQuickAddEdited(QString{});
+        updatePickers();
     }
     if(templateButton) {
         templateButton->setVisible(semantics->canDefine());
@@ -531,11 +559,6 @@ void ClaimsPanel::focusQuickAdd()
 int ClaimsPanel::addCave(QString text)
 {
     text = text.trimmed();
-    // completion "id — name" > id
-    int separator = text.indexOf(ENTITY_SEPARATOR);
-    if(separator > 0) {
-        text = text.left(separator);
-    }
     // whole claim (Copy as CAVE, .cave file): subject VERB ... > VERB ..., HAS key: value > key: value
     string first = text.section(' ', 0, 0).toStdString();
     string second = text.section(' ', 1, 1).toStdString();
@@ -578,7 +601,6 @@ void ClaimsPanel::slotQuickAdd()
     QString message{};
     if(added) {
         quickAddLine->clear();
-        slotQuickAddEdited(QString{});
         if(added == 2) message = isAttributes() ? tr("Added to Relationships") : tr("Added to Attributes");
     } else {
         message = isAttributes()
@@ -606,24 +628,6 @@ void ClaimsPanel::pasteCave(const QString& text)
     QString message = tr("%1 claim(s) pasted").arg(added);
     if(skipped) message += " " + tr("(%1 line(s) skipped)").arg(skipped);
     QToolTip::showText(quickAddLine->mapToGlobal(QPoint(0, quickAddLine->height())), message, quickAddLine);
-}
-
-void ClaimsPanel::slotQuickAddEdited(const QString& text)
-{
-    QStringList completions{};
-    if(isAttributes()) {
-        for(const QString& key:getTermCompletions()) completions << key + ": ";
-    } else {
-        // VERB > verbs, VERB object > entities
-        int space = text.indexOf(' ');
-        if(space < 0) {
-            for(const QString& verb:getTermCompletions()) completions << verb + " ";
-        } else {
-            QString verb = text.left(space+1);
-            for(const QString& entity:getEntityCompletions(verb.trimmed())) completions << verb + entity;
-        }
-    }
-    quickAddModel->setStringList(completions);
 }
 
 int ClaimsPanel::currentCustomRow() const
@@ -800,6 +804,7 @@ void ClaimsPanel::slotItemChanged(QStandardItem* item)
     loading = true;
     for(int r=0; r<customGroup->rowCount(); r++) decorateRow(r);
     loading = false;
+    updatePickers();
     markDirty();
 }
 
@@ -860,6 +865,27 @@ bool ClaimsPanel::eventFilter(QObject* watched, QEvent* event)
  * Pickers
  */
 
+void ClaimsPanel::updatePickers()
+{
+    if(!pickNoteButton) {
+        return;
+    }
+    const int row = currentCustomRow();
+    const QString verb = row >= 0
+        ? customGroup->child(row, COL_TERM)->text()
+        : quickAddLine->text().section(' ', 0, 0);
+    const bool clazz = CaveId::isClassVerb(CaveId::normalizeVerb(verb.toStdString()));
+    const QString needsClass = tr("%1 needs a class - use Pick Class...").arg(verb.toUpper());
+    pickNotebookButton->setEnabled(!clazz);
+    pickNotebookButton->setToolTip(clazz
+        ? needsClass
+        : tr("Choose a Notebook to be the object of the selected (or new) relationship"));
+    pickNoteButton->setEnabled(!clazz);
+    pickNoteButton->setToolTip(clazz
+        ? needsClass
+        : tr("Choose a Note to be the object of the selected (or new) relationship"));
+}
+
 void ClaimsPanel::setObjectOfCurrentRow(const string& id)
 {
     int row = currentCustomRow();
@@ -905,6 +931,38 @@ void ClaimsPanel::slotPickNote()
     }
     findNoteDialog->clearScope();
     findNoteDialog->show(notes);
+}
+
+void ClaimsPanel::slotPickClass()
+{
+    if(!semantics) return;
+    // start w/ the class which is there already
+    const int row = currentCustomRow();
+    const QString object = row >= 0
+        ? customGroup->child(row, COL_VALUE)->data(ROLE_ID).toString()
+        : quickAddLine->text().section(' ', 1).trimmed();
+    const QString verb = row >= 0
+        ? customGroup->child(row, COL_TERM)->text()
+        : quickAddLine->text().section(' ', 0, 0);
+    const bool clazz = CaveId::isClassId(object.toStdString())
+        || CaveId::isClassVerb(CaveId::normalizeVerb(verb.toStdString()));
+    PickClassDialog dialog{*semantics, clazz ? CaveId::className(object.toStdString()) : string{}, this};
+    if(dialog.exec() != QDialog::Accepted || dialog.getClass().empty()) {
+        return;
+    }
+    const string parent = dialog.getParentOfNew();
+    newClassParents.erase(dialog.getClass());
+    if(!parent.empty()) newClassParents[dialog.getClass()] = parent;
+    // what a class is used for w/o a relationship
+    if(row < 0 && verb.isEmpty()) quickAddLine->setText(QString{CAVE_VERB_IS} + " ");
+    setObjectOfCurrentRow(CaveId::classId(dialog.getClass()));
+    // the parent might be the only change
+    if(row >= 0) {
+        loading = true;
+        decorateRow(row);
+        loading = false;
+        markDirty();
+    }
 }
 
 void ClaimsPanel::slotPickNotebookChosen()
@@ -1047,25 +1105,6 @@ void ClaimsPanel::reviewSuggestion(int row, bool accepted)
     loading = false;
     decorateRow(row);
     markDirty();
-}
-
-QStringList ClaimsPanel::getEntityCompletions(const QString& verb) const
-{
-    QStringList fitting{}, others{};
-    if(semantics) {
-        string name = CaveId::normalizeVerb(verb.toStdString());
-        const VerbTerm* v = semantics->getVocabulary().getVerb(name);
-        for(const SemanticEntity& e:semantics->getEntities()) {
-            // IS and EXTENDS relate to classes only
-            if(CaveId::isClassVerb(name) && !CaveId::isClassId(e.id)) continue;
-            QString id = QString::fromStdString(e.id);
-            QString entity = e.name == e.id ? id : id + ENTITY_SEPARATOR + QString::fromStdString(e.name);
-            bool fits = v && !v->objectClass.empty() && contains(semantics->getClassesOf(e.id), CaveId::classId(v->objectClass));
-            (fits ? fitting : others) << entity;
-        }
-    }
-    // instances of the object-class are offered only (if there are any)
-    return fitting.isEmpty() ? others : fitting;
 }
 
 const AttributeTerm* ClaimsPanel::getAttributeTerm(const QModelIndex& index) const

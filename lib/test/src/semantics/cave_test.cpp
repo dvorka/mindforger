@@ -26,6 +26,7 @@
 #include "../../../src/mind/mind.h"
 #include "../../../src/mind/ai/llm/openai_wingman.h"
 #include "../../../src/mind/semantics/cave_id.h"
+#include "../../../src/mind/semantics/semantic_completion.h"
 #include "../../../src/mind/semantics/semantic_query.h"
 #include "../../../src/mind/semantics/semantic_rules.h"
 #include "../../../src/mind/semantics/semantic_suggester.h"
@@ -788,8 +789,30 @@ TEST(CaveTestCase, QueryAndTemplates)
     EXPECT_NE("", SemanticQuery::run(semantics, "?x").error);
     EXPECT_NE("", SemanticQuery::run(semantics, "?p > 10, ?x HAS price: ?p").error);
     EXPECT_NE("", SemanticQuery::run(semantics, "?x ?verb ?y").error);
+    // a query over the time limit is stopped: an error, never incomplete rows
+    for(const char* query:{"?x IS metric", "?x USES+ ?y"}) {
+        SemanticQueryResult stopped = SemanticQuery::run(semantics, query, 0);
+        EXPECT_NE(string::npos, stopped.error.find("takes too long")) << query;
+        EXPECT_TRUE(stopped.rows.empty()) << query;
+    }
     // verbs are normalized
     EXPECT_EQ(rows("?x USED-BY ?y"), rows("?x used-by ?y"));
+    // keywords are case insensitive
+    EXPECT_EQ((Rows{{"ml/rmse"}}), rows("?x has price < 20"));
+    EXPECT_EQ((Rows{{"ml/mae"}}), rows("?x is regression-metric, not ?x has direction"));
+
+    // query which finds the uses of a term
+    EXPECT_EQ(2u, rows(SemanticQuery::usesOf(TermKind::ATTRIBUTE, "price")).size());
+    EXPECT_EQ(2u, rows(SemanticQuery::usesOf(TermKind::CLASS, "regression-metric")).size());
+    EXPECT_EQ(rows("?x USES ?y"), rows(SemanticQuery::usesOf(TermKind::VERB, "USES")));
+
+    // explanation of an empty result
+    const SemanticVocabulary& vocabulary = semantics.getVocabulary();
+    EXPECT_EQ("", SemanticQuery::unknownTerm(vocabulary, "?x has price: ?p, ?p > 10, \"R square\" IS ?c"));
+    EXPECT_NE(string::npos, SemanticQuery::unknownTerm(vocabulary, "?x HAS prize").find("attribute 'prize'"));
+    EXPECT_NE(string::npos, SemanticQuery::unknownTerm(vocabulary, "?x IS metrik").find("class 'metrik'"));
+    EXPECT_NE(string::npos, SemanticQuery::unknownTerm(vocabulary, "?x price 10").find("is an attribute"));
+    EXPECT_NE(string::npos, SemanticQuery::unknownTerm(vocabulary, "?x EATS ?y").find("relationship 'EATS'"));
 
     // suggestions are derived from the repository
     vector<pair<string,string>> suggestions = SemanticQuery::suggestions(semantics);
@@ -1045,6 +1068,10 @@ TEST(CaveTestCase, LinkFactsAndMemoryRootLinks)
     // URL encoded path (Markdown) is decoded
     EXPECT_EQ((Rows{{"ml.roc.png"}, {"ml screenshot.png"}}), SemanticQuery::run(semantics, "ml/links HAS mf/attachment: ?a").rows);
     EXPECT_EQ((Rows{{"missing.png"}, {"gone.md"}, {"#no-such-note"}}), SemanticQuery::run(semantics, "ml/links HAS mf/broken-link: ?b").rows);
+    EXPECT_EQ((Rows{{"ml/links"}}), SemanticQuery::run(semantics, "?x has mf/broken-link").rows);
+    bool suggested{false};
+    for(const auto& s:SemanticQuery::suggestions(semantics)) suggested |= s.second == "?x HAS mf/broken-link: ?link";
+    EXPECT_TRUE(suggested);
     EXPECT_EQ((Rows{{"ai"}}), SemanticQuery::run(semantics, "deep LINKS-TO ?x").rows);
 }
 
@@ -2104,4 +2131,176 @@ TEST(CaveTestCase, QuestionsToQueries)
 
     answer.answerMarkdown = "I cannot answer.";
     EXPECT_TRUE(SemanticSuggester::questionAnswers(semantics, answer).empty());
+}
+
+TEST(CaveTestCase, CompletionContext)
+{
+    // GIVEN texts before the cursor
+    using Expected = SemanticCompletion::Expected;
+    using Syntax = SemanticCompletion::Syntax;
+    struct Case { const char* text; Syntax syntax; Expected expected; size_t begin; const char* word; const char* term; };
+    const vector<Case> cases{
+        // query
+        {"", Syntax::QUERY, Expected::THING, 0, "", ""},
+        {"?x", Syntax::QUERY, Expected::NOTHING, 0, "", ""},
+        {"?x ", Syntax::QUERY, Expected::RELATIONSHIP, 3, "", ""},
+        {"?x ha", Syntax::QUERY, Expected::RELATIONSHIP, 3, "ha", ""},
+        {"?x is eval", Syntax::QUERY, Expected::CLASS, 6, "eval", "IS"},
+        {"?x IS ", Syntax::QUERY, Expected::CLASS, 6, "", "IS"},
+        {"?x IS ?c", Syntax::QUERY, Expected::NOTHING, 0, "", ""},
+        {"NOT ?x HAS pr", Syntax::QUERY, Expected::ATTRIBUTE, 11, "pr", ""},
+        {"?x HAS direction: lo", Syntax::QUERY, Expected::VALUE, 18, "lo", "direction"},
+        {"?x HAS direction:", Syntax::QUERY, Expected::VALUE, 17, "", "direction"},
+        {"?x HAS direction = lo", Syntax::QUERY, Expected::VALUE, 19, "lo", "direction"},
+        {"?x HAS direction: ?d", Syntax::QUERY, Expected::NOTHING, 18, "?d", "direction"},
+        {"?x IS metric, ?x USES+ rms", Syntax::QUERY, Expected::THING, 23, "rms", "USES"},
+        {"?x USES \"R sq", Syntax::QUERY, Expected::THING, 8, "R sq", "USES"},
+        {"?p > 1", Syntax::QUERY, Expected::NOTHING, 0, "", ""},
+        // claims
+        {"us", Syntax::RELATIONSHIP, Expected::RELATIONSHIP, 0, "us", ""},
+        {"IS eval", Syntax::RELATIONSHIP, Expected::CLASS, 3, "eval", "IS"},
+        {"USES machine le", Syntax::RELATIONSHIP, Expected::THING, 5, "machine le", "USES"},
+        {"USES ml/mae #ta", Syntax::RELATIONSHIP, Expected::NOTHING, 0, "", ""},
+        {"dir", Syntax::ATTRIBUTE, Expected::ATTRIBUTE, 0, "dir", ""},
+        {"direction: lower", Syntax::ATTRIBUTE, Expected::VALUE, 11, "lower", "direction"}};
+    for(const Case& c:cases) {
+        // WHEN
+        SemanticCompletion::Context context = SemanticCompletion::at(c.text, c.syntax);
+        // THEN the position says what is expected
+        EXPECT_EQ(c.expected, context.expected) << c.text;
+        if(c.expected == Expected::NOTHING) continue;
+        EXPECT_EQ(c.begin, context.begin) << c.text;
+        EXPECT_EQ(c.word, context.word) << c.text;
+        EXPECT_EQ(c.term, context.term) << c.text;
+    }
+    EXPECT_EQ(Expected::CLASS, SemanticCompletion::at("eval", Syntax::OBJECT, "EXTENDS").expected);
+    EXPECT_EQ(Expected::THING, SemanticCompletion::at("eval", Syntax::OBJECT, "USES").expected);
+}
+
+TEST(CaveTestCase, CompletionProposals)
+{
+    // GIVEN a repository w/ a Note named as a class
+    createRepository();
+    stringToFile(ML_CAVE,
+        "ml IS mf/notebook\n"
+        "ml/rmse IS mf/note\nml/rmse HAS mf/name: RMSE\nml/rmse IS rmse-metric\n"
+        "ml/mae IS mf/note\nml/mae HAS mf/name: MAE\nml/mae IS evaluation-metric\n"
+        "evaluation-metric EXTENDS metric\n");
+    unique_ptr<Mind> mind = learnRepository();
+    Semantics& semantics = mind->remind().getSemantics();
+    using Syntax = SemanticCompletion::Syntax;
+    auto propose = [&](const string& text, Syntax syntax) {
+        SemanticCompletion::Context context = SemanticCompletion::at(text, syntax);
+        vector<string> texts{};
+        for(const auto& p:SemanticCompletion::match(SemanticCompletion::candidates(semantics, context, syntax), context)) {
+            texts.push_back(p.text);
+        }
+        return texts;
+    };
+    auto has = [](const vector<string>& v, const string& s) { return find(v.begin(), v.end(), s) != v.end(); };
+
+    // WHEN / THEN IS offers classes only, by any word of the name
+    EXPECT_EQ((vector<string>{"cls/evaluation-metric"}), propose("IS eval", Syntax::RELATIONSHIP));
+    EXPECT_EQ((vector<string>{"cls/evaluation-metric"}), propose("?x is Evaluation m", Syntax::QUERY));
+    EXPECT_EQ((vector<string>{"cls/rmse-metric"}), propose("IS rmse", Syntax::RELATIONSHIP));
+    vector<string> metrics = propose("IS metric", Syntax::RELATIONSHIP);
+    // the parent class is used by EXTENDS only
+    EXPECT_EQ((vector<string>{"cls/metric", "cls/evaluation-metric", "cls/rmse-metric"}), metrics);
+    // other relationships offer Notes
+    vector<string> things = propose("USES rmse", Syntax::RELATIONSHIP);
+    ASSERT_FALSE(things.empty());
+    EXPECT_TRUE(has(things, "ml/rmse"));
+    // terms of the user are before the generated ones
+    EXPECT_EQ("cls/evaluation-metric", propose("?x IS ", Syntax::QUERY)[0]);
+    // too many things to be offered w/o a word
+    EXPECT_TRUE(propose("USES ", Syntax::RELATIONSHIP).empty());
+    // HAS and generated terms can be queried, but not claimed
+    EXPECT_EQ("HAS", propose("?x ha", Syntax::QUERY)[0]);
+    EXPECT_FALSE(has(propose("ha", Syntax::RELATIONSHIP), "HAS"));
+    EXPECT_EQ((vector<string>{"mf/broken-link"}), propose("?x HAS broken", Syntax::QUERY));
+    EXPECT_TRUE(propose("broken", Syntax::ATTRIBUTE).empty());
+    // values
+    EXPECT_EQ((vector<string>{"headers", "list-items"}), propose("extract: ", Syntax::ATTRIBUTE));
+    EXPECT_EQ((vector<string>{"list-items"}), propose("?x HAS extract: li", Syntax::QUERY));
+
+    // a used, but undefined class might be a typo itself
+    EXPECT_EQ("", semantics.findSimilar(TermId{TermKind::CLASS, "evaluaton-metric"}));
+    // WHEN a taxonomy is saved THEN both the class and its parent are defined
+    Note* mae = outlineByKey(*mind, ML_MD)->getNoteByName("MAE");
+    for(Outline* o:semantics.commit(SemanticTarget::of(mae), {
+        CaveClaim::relationship("IS", "evaluation-metric"), CaveClaim::relationship("EXTENDS", "quality-measure")}))
+    {
+        mind->remind().remember(o);
+    }
+    EXPECT_TRUE(semantics.getVocabulary().isKnownClass("quality-measure"));
+    EXPECT_EQ("evaluation-metric", semantics.findSimilar(TermId{TermKind::CLASS, "evaluaton-metric"}));
+}
+
+TEST(CaveTestCase, CompletionUppercase)
+{
+    // GIVEN
+    SemanticVocabulary vocabulary{};
+    vocabulary.reset();
+    using Syntax = SemanticCompletion::Syntax;
+    auto uppercase = [&](const string& text) {
+        return SemanticCompletion::uppercaseKeywords(vocabulary, text, Syntax::QUERY);
+    };
+
+    // WHEN / THEN finished keywords and known relationships are uppercase
+    EXPECT_EQ("?x HAS price", uppercase("?x has price"));
+    EXPECT_EQ("?x IS a, NOT ?x USES+ ml", uppercase("?x is a, not ?x uses+ ml"));
+    EXPECT_EQ("?x HAS ", uppercase("?x has "));
+    // AND nothing else is changed: unfinished words, names, values, quotes and unknown words
+    for(const char* text:{"?x has", "not", "?x HAS has: is", "\"a, b has c\"", "?x eats ml", "?x price 10", "?x HAS uses"}) {
+        EXPECT_EQ(text, uppercase(text));
+    }
+    EXPECT_EQ("USES ml/uses", SemanticCompletion::uppercaseKeywords(vocabulary, "uses ml/uses", Syntax::RELATIONSHIP));
+    EXPECT_EQ("uses it: x", SemanticCompletion::uppercaseKeywords(vocabulary, "uses it: x", Syntax::ATTRIBUTE));
+}
+
+TEST(CaveTestCase, ClassTree)
+{
+    // GIVEN a taxonomy w/ two parents of a class and a cycle
+    createRepository();
+    stringToFile(ML_CAVE,
+        "ml IS mf/notebook\n"
+        "ml/rmse IS mf/note\nml/rmse HAS mf/name: RMSE\nml/rmse IS evaluation-metric\n"
+        "evaluation-metric EXTENDS measure\n"
+        "loss-function EXTENDS measure\n"
+        "loss-function EXTENDS function\n"
+        "ying EXTENDS yang\n"
+        "yang EXTENDS ying\n");
+    unique_ptr<Mind> mind = learnRepository();
+    Semantics& semantics = mind->remind().getSemantics();
+    auto treeOf = [&semantics]() {
+        string s{};
+        for(const ClassNode& n:semantics.getClassTree()) s += string(n.depth, '-') + n.name + "\n";
+        return s;
+    };
+
+    // WHEN / THEN
+    EXPECT_EQ((vector<string>{"function", "measure"}), [&]() {
+        vector<string> parents = semantics.getParentClasses("cls/loss-function");
+        sort(parents.begin(), parents.end());
+        return parents;
+    }());
+    EXPECT_EQ(
+        "function\n-loss-function\nmeasure\n-evaluation-metric\n-loss-function\nyang\n-ying\n",
+        treeOf());
+
+    // WHEN a new class w/ a parent is saved, and a parent of a class which exists is given too
+    Note* mae = outlineByKey(*mind, ML_MD)->getNoteByName("MAE");
+    for(Outline* o:semantics.commit(
+            SemanticTarget::of(mae),
+            {CaveClaim::relationship("IS", "business-metric")},
+            {{"business-metric", "measure"}, {"evaluation-metric", "function"}}))
+    {
+        mind->remind().remember(o);
+    }
+
+    // THEN the parent is in the definition of the new class, other classes are not changed
+    EXPECT_EQ((vector<string>{"measure"}), semantics.getParentClasses("business-metric"));
+    EXPECT_EQ((vector<string>{"measure"}), semantics.getParentClasses("evaluation-metric"));
+    ASSERT_NE(nullptr, semantics.getVocabulary().getClass("business-metric")->definition);
+    EXPECT_EQ(2u, SemanticQuery::run(semantics, "?x IS measure").rows.size());
 }

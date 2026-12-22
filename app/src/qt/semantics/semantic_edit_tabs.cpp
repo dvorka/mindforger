@@ -96,7 +96,8 @@ void SemanticEditTabs::commit()
     vector<CaveClaim> relationships = relationshipsPanel->getClaims();
     claims.insert(claims.end(), relationships.begin(), relationships.end());
 
-    rememberOutlines(mind->remind().getSemantics().commit(target, claims));
+    rememberOutlines(mind->remind().getSemantics().commit(
+        target, claims, relationshipsPanel->getNewClassParents()));
 
     // reload normalized claims (IDs, uppercase verbs, ...)
     int current = currentIndex();

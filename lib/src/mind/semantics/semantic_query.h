@@ -65,16 +65,30 @@ class SemanticQuery
 {
 public:
     static constexpr size_t MAX_ROWS = 10000;
+    // queries run in the UI thread - a too general one must not freeze it
+    static constexpr int MAX_MILLISECONDS = 5000;
 
     SemanticQuery() = delete;
 
-    static SemanticQueryResult run(Semantics& semantics, const std::string& query);
+    /**
+     * @brief Run the query, a query over the time limit ends w/ an error and no rows.
+     */
+    static SemanticQueryResult run(
+        Semantics& semantics, const std::string& query, int maxMilliseconds = MAX_MILLISECONDS);
 
     /**
      * @brief Queries derived from the vocabulary used in the repository: (description, query).
      */
     static std::vector<std::pair<std::string,std::string>> suggestions(Semantics& semantics);
 
+    /**
+     * @brief Query which finds the uses of the term.
+     */
+    static std::string usesOf(TermKind kind, const std::string& name);
+    /**
+     * @brief Why the (valid) query finds nothing: the first term which is not in the Ontology, empty if all are.
+     */
+    static std::string unknownTerm(const SemanticVocabulary& vocabulary, const std::string& query);
     /**
      * @brief Compare attribute values: numbers (w/ units), ISO dates, text.
      */

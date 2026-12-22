@@ -63,37 +63,6 @@ bool contains(const vector<string>& v, const string& s)
     return find(v.begin(), v.end(), s) != v.end();
 }
 
-// a term which is not in the vocabulary (Wingman made it up) - empty if all terms are known
-string unknownTerm(const SemanticVocabulary& vocabulary, const string& query)
-{
-    stringstream premises{query};
-    string premise{};
-    while(getline(premises, premise, ',')) {
-        stringstream words{premise};
-        vector<string> t{};
-        for(string w; words >> w;) t.push_back(w);
-        if(!t.empty() && t[0] == "NOT") t.erase(t.begin());
-        if(t.size() < 3) continue;
-        string verb = t[1];
-        if(!verb.empty() && (verb.back() == '+' || verb.back() == '*')) verb.pop_back();
-        if(verb == CAVE_VERB_HAS) {
-            string key = t[2].substr(0, t[2].find_first_of(":<>=!~"));
-            if(!key.empty() && !vocabulary.getAttribute(key)) return "unknown attribute '" + key + "' - use one from the list";
-        } else if(verb == CAVE_VERB_IS) {
-            if(!vocabulary.getClass(t[2])) return "unknown class '" + t[2] + "' - use one from the list";
-        } else if(verb[0] != '?' && verb.find_first_of("<>=!~") == string::npos) {
-            // relationships are UPPERCASE - an attribute in this place is a typical mistake
-            if(vocabulary.getAttribute(verb)) {
-                return "'" + verb + "' is an attribute - use ?x HAS " + verb + ": <value>";
-            }
-            if(!vocabulary.getVerb(CaveId::normalizeVerb(verb))) {
-                return "unknown relationship '" + verb + "' - use one from the list, no WHERE or AND";
-            }
-        }
-    }
-    return string{};
-}
-
 } // anonymous namespace
 
 string SemanticSuggester::source(const string& model)
@@ -519,7 +488,7 @@ vector<SemanticAnswer> SemanticSuggester::questionAnswers(Semantics& semantics, 
         a.query = regex_replace(q["query"].get<string>(), regex{"<([A-Za-z0-9_/\\-]+)>"}, "$1");
         if(q.contains("why") && q["why"].is_string()) a.why = q["why"].get<string>();
         a.result = SemanticQuery::run(semantics, a.query);
-        if(a.result.error.empty()) a.result.error = unknownTerm(semantics.getVocabulary(), a.query);
+        if(a.result.error.empty()) a.result.error = SemanticQuery::unknownTerm(semantics.getVocabulary(), a.query);
         if(!a.result.error.empty()) a.result.rows.clear();
         answers.push_back(a);
     }

@@ -20,6 +20,7 @@
 
 #include <map>
 
+#include "semantic_completer.h"
 #include "term_look.h"
 
 namespace m8r {
@@ -76,10 +77,34 @@ SemanticQueryDialog::SemanticQueryDialog(QWidget* parent)
     QHBoxLayout* askRow = new QHBoxLayout{};
     askRow->addWidget(askLine);
     askRow->addWidget(askButton);
+
+    progressWidget = new QWidget{askTab};
+    progressLabel = new QLabel{progressWidget};
+    progressDetailLabel = new QLabel{progressWidget};
+    // it is not known how long it takes > animated bar and elapsed time instead of invented percents
+    QProgressBar* progressBar = new QProgressBar{progressWidget};
+    progressBar->setRange(0, 0);
+    progressBar->setTextVisible(false);
+    progressBar->setMaximumHeight(8);
+    stopButton = new QPushButton{tr("&Stop"), progressWidget};
+    stopButton->setToolTip(tr("Stop asking - the question stays in the input line"));
+    stopButton->setAutoDefault(false);
+    QGridLayout* progressLayout = new QGridLayout{progressWidget};
+    progressLayout->setContentsMargins(0, 0, 0, 0);
+    progressLayout->setColumnStretch(0, 1);
+    progressLayout->addWidget(progressLabel, 0, 0);
+    progressLayout->addWidget(progressDetailLabel, 0, 1);
+    progressLayout->addWidget(progressBar, 1, 0, 1, 2);
+    progressLayout->addWidget(stopButton, 0, 2, 2, 1);
+    progressWidget->hide();
+    progressTimer = new QTimer{this};
+    progressTimer->setInterval(1000);
+
     QVBoxLayout* askLayout = new QVBoxLayout{askTab};
     askLayout->addWidget(askHelp);
     askLayout->addWidget(transcript);
     askLayout->addWidget(TermLook::legend(askTab));
+    askLayout->addWidget(progressWidget);
     askLayout->addLayout(askRow);
 
     // Query: CAVE-Q
@@ -93,7 +118,11 @@ SemanticQueryDialog::SemanticQueryDialog(QWidget* parent)
     queryCombo->setCompleter(nullptr);
     queryCombo->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Fixed);
     queryCombo->lineEdit()->setPlaceholderText(tr("?x IS cls/laptop, ?x HAS price < 1000    (open the list for suggestions)"));
-    queryCombo->setToolTip(tr("Type a query and hit Enter, or open the list to choose a suggested query"));
+    queryCombo->setToolTip(tr(
+        "Type a query and hit Enter, or open the list to choose a suggested query.\n"
+        "Proposals are shown as you type - choose one by arrows and Enter, or take the first one by Tab."));
+    new SemanticCompleter{
+        queryCombo->lineEdit(), [this]() { return semantics; }, SemanticCompletion::Syntax::QUERY};
     runButton = new QPushButton{tr("&Run"), this};
     runButton->setDefault(true);
 
@@ -115,7 +144,7 @@ SemanticQueryDialog::SemanticQueryDialog(QWidget* parent)
         tr("<b>?p &gt;= 10 CZK</b> &nbsp;filter &nbsp;<b>~</b> contains"),
         tr("<b>NOT ?x HAS price</b> &nbsp;negation"),
         tr("<b>,</b> &nbsp;and"),
-        tr("generated: <b>tag IN LINKS-TO mf/missing</b> ...")};
+        tr("generated: <b>tag IN LINKS-TO mf/broken-link</b> ...")};
     QString cheatSheet{"<table cellspacing='0' cellpadding='1'>"};
     for(int i=0; i<help.size(); i++) {
         if(i%3 == 0) cheatSheet += "<tr>";
@@ -175,6 +204,17 @@ SemanticQueryDialog::SemanticQueryDialog(QWidget* parent)
 
     QObject::connect(askLine, SIGNAL(returnPressed()), this, SLOT(slotAsk()));
     QObject::connect(askButton, SIGNAL(clicked()), this, SLOT(slotAsk()));
+    QObject::connect(progressTimer, &QTimer::timeout, this, [this]() { refreshProgressDetail(); });
+    QObject::connect(stopButton, &QPushButton::clicked, this, [this]() {
+        stopButton->setEnabled(false);
+        progressDetail = tr("stopping...");
+        refreshProgressDetail();
+        emit signalStop();
+    });
+    QObject::connect(tabs, &QTabWidget::currentChanged, this, [this]() {
+        // the answer was seen
+        if(tabs->currentWidget() == askTab && askButton->isEnabled()) tabs->setTabText(0, tr("As&k"));
+    });
     QObject::connect(transcript, SIGNAL(anchorClicked(QUrl)), this, SLOT(slotOpenAnswer(QUrl)));
 
     QObject::connect(queryCombo->lineEdit(), SIGNAL(returnPressed()), this, SLOT(slotRun()));
@@ -226,9 +266,50 @@ void SemanticQueryDialog::slotAsk()
     emit signalAsk(question);
 }
 
+QString SemanticQueryDialog::questionHtml(const QString& question)
+{
+    return "<p style='margin-left: 0px;'><b>" + tr("You:") + "</b> " + question.toHtmlEscaped() + "</p>";
+}
+
+void SemanticQueryDialog::setTranscript(const QString& html)
+{
+    transcript->setHtml(html);
+    transcript->verticalScrollBar()->setValue(transcript->verticalScrollBar()->maximum());
+}
+
+void SemanticQueryDialog::showProgress(const QString& question, AskStep step, const QString& detail)
+{
+    if(!progressTimer->isActive()) {
+        setTranscript(transcriptHtml + questionHtml(question));
+        tabs->setTabText(0, tr("As&k (running)"));
+        progressWidget->show();
+        progressTimer->start();
+    }
+    const QStringList steps{tr("1. Read your terms"), tr("2. Ask Wingman"), tr("3. Run queries")};
+    QStringList items{};
+    for(int i=0; i<steps.size(); i++) {
+        items << (i == static_cast<int>(step) ? "<b>" + steps[i] + "</b>" : steps[i]);
+    }
+    progressLabel->setText(items.join(" &nbsp;›&nbsp; "));
+    progressDetail = detail;
+    stopButton->setEnabled(step == AskStep::ASK_WINGMAN);
+    stepTime.start();
+    refreshProgressDetail();
+}
+
+void SemanticQueryDialog::refreshProgressDetail()
+{
+    progressDetailLabel->setText(tr("%1 %2 s").arg(progressDetail).arg(stepTime.elapsed()/1000));
+}
+
 void SemanticQueryDialog::showAnswers(const QString& question, const vector<SemanticAnswer>& answers, const QString& error)
 {
-    QString html = "<p style='margin-left: 0px;'><b>" + tr("You:") + "</b> " + question.toHtmlEscaped() + "</p>";
+    progressTimer->stop();
+    progressWidget->hide();
+    // tell that the answer is there if it can't be seen now
+    tabs->setTabText(0, tabs->currentWidget() == askTab ? tr("As&k") : tr("As&k (answered)"));
+
+    QString html = questionHtml(question);
     if(!error.isEmpty()) {
         html += "<p style='margin-left: 0px;'><b>Wingman:</b> <font color='#c62828'>" + error.toHtmlEscaped() + "</font></p>";
     } else {
@@ -258,12 +339,12 @@ void SemanticQueryDialog::showAnswers(const QString& question, const vector<Sema
         html += "&nbsp;&nbsp;<a href='query:" + QString::number(answeredQueries.size()-1) + "'>" + tr("Open in Query") + " ▸</a></p>";
     }
     transcriptHtml += html;
-    transcript->setHtml(transcriptHtml);
-    transcript->verticalScrollBar()->setValue(transcript->verticalScrollBar()->maximum());
+    setTranscript(transcriptHtml);
     askButton->setEnabled(true);
     askLine->setEnabled(true);
-    askLine->clear();
-    askLine->setFocus();
+    // the question can be asked again after a failure or stop
+    if(error.isEmpty()) askLine->clear();
+    if(tabs->currentWidget() == askTab) askLine->setFocus();
 }
 
 void SemanticQueryDialog::slotOpenAnswer(const QUrl& link)
@@ -352,6 +433,10 @@ void SemanticQueryDialog::slotRun()
     if(!semantics || query.isEmpty()) {
         return;
     }
+    // a pasted query looks the same as a typed one
+    query = QString::fromStdString(SemanticCompletion::uppercaseKeywords(
+        semantics->getVocabulary(), query.toStdString(), SemanticCompletion::Syntax::QUERY));
+    if(query != queryCombo->currentText()) queryCombo->setEditText(query);
 
     QElapsedTimer timer{};
     timer.start();
@@ -434,8 +519,11 @@ void SemanticQueryDialog::slotRun()
         if(table->columnWidth(c) > max) table->setColumnWidth(c, max);
     }
 
+    QString unknown = result.rows.empty()
+        ? QString::fromStdString(SemanticQuery::unknownTerm(semantics->getVocabulary(), query.toStdString()))
+        : QString{};
     QString status = result.rows.empty()
-        ? tr("Nothing found")
+        ? tr("Nothing found") + (unknown.isEmpty() ? QString{} : ": " + unknown.toHtmlEscaped())
         : tr("%1 result(s) in %2 ms - double click (or Enter) opens the Notebook or Note")
               .arg(result.rows.size()).arg(timer.elapsed());
     if(result.truncated) status += " " + tr("(truncated)");

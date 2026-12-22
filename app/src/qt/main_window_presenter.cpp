@@ -185,11 +185,16 @@ MainWindowPresenter::MainWindowPresenter(MainWindowView& view)
     QObject::connect(ontologyDialog, SIGNAL(signalCreate()), this, SLOT(slotOntologyCreate()));
     QObject::connect(ontologyDialog, SIGNAL(signalRestore()), this, SLOT(slotOntologyRestore()));
     QObject::connect(ontologyDialog, SIGNAL(signalChoose()), this, SLOT(slotOntologyChoose()));
+    QObject::connect(ontologyDialog, &OntologyDialog::signalQuery, this, &MainWindowPresenter::doActionSemanticQuery);
     QObject::connect(ontologyDialog, &OntologyDialog::signalDefine, this, &MainWindowPresenter::slotOntologyDefine);
     QObject::connect(ontologyDialog, &OntologyDialog::signalRepair, this, &MainWindowPresenter::slotOntologyRepair);
     QObject::connect(ontologyDialog, &OntologyDialog::signalResolve, this, &MainWindowPresenter::slotOntologyResolve);
     QObject::connect(ontologyDialog, &OntologyDialog::signalReview, this, &MainWindowPresenter::slotOntologyReview);
     QObject::connect(semanticQueryDialog, &SemanticQueryDialog::signalAsk, this, &MainWindowPresenter::slotAskSemantics);
+    QObject::connect(semanticQueryDialog, &SemanticQueryDialog::signalStop, this, &MainWindowPresenter::slotStopWingman);
+    QObject::connect(wingmanDialog, &WingmanDialog::signalStopWingman, this, &MainWindowPresenter::slotStopWingman);
+    // MindForger can't exit before the request ends
+    QObject::connect(qApp, &QGuiApplication::lastWindowClosed, this, &MainWindowPresenter::slotStopWingman);
     QObject::connect(
         findNoteByTagDialog, SIGNAL(switchDialogs(bool)), this, SLOT(doSwitchFindByTagDialog(bool)));
     QObject::connect(
@@ -861,6 +866,7 @@ void MainWindowPresenter::doActionMindRelearn(QString path)
         mdConfigRepresentation->save(config);
         // learn and show - views must forget Notebook trees of the previous
         // workspace BEFORE the Mind deletes them
+        slotStopWingman();
         orloj->forgetNotebookTrees();
         mind->learn();
         showInitialView();
@@ -874,6 +880,7 @@ void MainWindowPresenter::doActionMindRelearn(QString path)
 
 void MainWindowPresenter::doActionExit()
 {
+    slotStopWingman();
     QApplication::quit();
 }
 
@@ -1306,27 +1313,6 @@ void MainWindowPresenter::slotOntologyReview(const vector<SemanticSuggestion>& s
 namespace {
 
 /**
- * @brief Run a (structured) Wingman request in a worker thread, keep the UI responsive meanwhile.
- */
-bool runWingmanRequest(Mind* mind, StatusBarPresenter* statusBar, CommandWingmanChat& command, const QString& progress)
-{
-    statusBar->showInfo(progress);
-    QApplication::setOverrideCursor(Qt::BusyCursor);
-    QFuture<CommandWingmanChat> future = QtConcurrent::run(mind, &Mind::wingmanChat, command);
-    while(!future.isFinished()) {
-        QApplication::processEvents();
-        QThread::msleep(50);
-    }
-    QApplication::restoreOverrideCursor();
-    command = future.result();
-    if(command.status != WingmanStatusCode::WINGMAN_STATUS_CODE_OK) {
-        statusBar->showError(QObject::tr("Wingman failed: %1").arg(QString::fromStdString(command.errorMessage)));
-        return false;
-    }
-    return true;
-}
-
-/**
  * @brief Privacy first: semantic suggestions send Note text - a cloud provider must be confirmed (once per session).
  */
 bool confirmCloudProvider(QWidget* parent, const LlmProviderConfig* provider)
@@ -1349,7 +1335,45 @@ bool confirmCloudProvider(QWidget* parent, const LlmProviderConfig* provider)
 
 } // anonymous namespace
 
-bool MainWindowPresenter::suggestMissingValues(Note* note, const QString& progress, set<Outline*>& changed)
+bool MainWindowPresenter::runWingmanRequest(CommandWingmanChat& command)
+{
+    command.stop = stopWingman = make_shared<atomic<bool>>(false);
+    wingmanRequest = QtConcurrent::run(mind, &Mind::wingmanChat, command);
+    while(!wingmanRequest.isFinished()) {
+        QApplication::processEvents();
+        QThread::msleep(50);
+    }
+    command = wingmanRequest.result();
+    stopWingman.reset();
+    if(command.isStopped()) {
+        command.status = WingmanStatusCode::WINGMAN_STATUS_CODE_ERROR;
+        command.errorMessage = tr("stopped").toStdString();
+        statusBar->showInfo(tr("Wingman was stopped"));
+        return false;
+    }
+    if(command.status != WingmanStatusCode::WINGMAN_STATUS_CODE_OK) {
+        statusBar->showError(tr("Wingman failed: %1").arg(QString::fromStdString(command.errorMessage)));
+        return false;
+    }
+    return true;
+}
+
+void MainWindowPresenter::slotStopWingman()
+{
+    if(stopWingman) *stopWingman = true;
+}
+
+void MainWindowPresenter::showWingmanProgress(QProgressDialog& progress, const QString& title)
+{
+    progress.setWindowTitle(title);
+    // modal: nothing can be edited or deleted while Wingman works w/ it
+    progress.setWindowModality(Qt::ApplicationModal);
+    progress.setMinimumDuration(0);
+    QObject::connect(&progress, &QProgressDialog::canceled, this, &MainWindowPresenter::slotStopWingman);
+    progress.show();
+}
+
+bool MainWindowPresenter::suggestMissingValues(Note* note, set<Outline*>& changed)
 {
     Semantics& semantics = mind->remind().getSemantics();
     SemanticTarget target = SemanticTarget::of(note);
@@ -1357,7 +1381,7 @@ bool MainWindowPresenter::suggestMissingValues(Note* note, const QString& progre
     if(command.prompt.empty()) {
         return true;
     }
-    if(!runWingmanRequest(mind, statusBar, command, progress)) {
+    if(!runWingmanRequest(command)) {
         return false;
     }
     if(orloj->isFacetActiveOutlineOrNoteEdit()) {
@@ -1387,7 +1411,13 @@ void MainWindowPresenter::doActionSuggestMissingValues()
         return;
     }
     set<Outline*> changed{};
-    bool ok = suggestMissingValues(note, tr("Wingman is suggesting missing values of '%1'...").arg(QString::fromStdString(note->getName())), changed);
+    // it is not known how long one request takes: 0/0 is an animated bar
+    QProgressDialog progress{
+        tr("Wingman is suggesting missing values of '%1'...").arg(QString::fromStdString(note->getName())),
+        tr("Stop"), 0, 0, &view};
+    showWingmanProgress(progress, tr("Suggest Missing Values"));
+    bool ok = suggestMissingValues(note, changed);
+    progress.hide();
     for(Outline* o:changed) mind->remind().remember(o);
     if(changed.empty()) {
         if(ok) statusBar->showInfo(tr("Wingman did not suggest any value"));
@@ -1417,26 +1447,22 @@ void MainWindowPresenter::doActionSuggestMissingValuesOfNotebook()
         statusBar->showInfo(tr("Nothing to suggest - no Note of the Notebook misses a value with a list of allowed values"));
         return;
     }
-    // window modal: no editor can be opened (and overwrite the suggestions) while Wingman runs
     QProgressDialog progress{tr("Wingman is suggesting missing values..."), tr("Stop"), 0, static_cast<int>(incomplete.size()), &view};
-    progress.setWindowTitle(tr("Suggest Missing Values"));
-    progress.setWindowModality(Qt::WindowModal);
-    progress.setMinimumDuration(0);
+    showWingmanProgress(progress, tr("Suggest Missing Values"));
     set<Outline*> changed{};
-    for(size_t i=0; i<incomplete.size() && !progress.wasCanceled(); i++) {
+    bool ok{true};
+    for(size_t i=0; ok && i<incomplete.size() && !progress.wasCanceled(); i++) {
         QString name = QString::fromStdString(incomplete[i]->getName());
         progress.setValue(static_cast<int>(i));
         progress.setLabelText(tr("Wingman is suggesting missing values of Note %1/%2:\n%3").arg(i+1).arg(incomplete.size()).arg(name));
-        if(!suggestMissingValues(incomplete[i], tr("Wingman is suggesting missing values of '%1'...").arg(name), changed)) {
-            break;
-        }
+        ok = suggestMissingValues(incomplete[i], changed);
     }
     progress.setValue(static_cast<int>(incomplete.size()));
     // suggestions made before a stop or a failure are kept
     for(Outline* o:changed) mind->remind().remember(o);
     if(!changed.empty() && !orloj->isFacetActiveOutlineOrNoteEdit()) {
         ontologyDialog->show(&semantics, OntologyDialog::SUGGESTIONS);
-    } else if(changed.empty()) {
+    } else if(changed.empty() && ok && !progress.wasCanceled()) {
         statusBar->showInfo(tr("Wingman did not suggest any value"));
     }
 }
@@ -1447,26 +1473,48 @@ void MainWindowPresenter::slotAskSemantics(const QString& question)
         semanticQueryDialog->showAnswers(question, {}, tr("Wingman is not available - configure it in the preferences"));
         return;
     }
+    using Step = SemanticQueryDialog::AskStep;
+    const LlmProviderConfig* provider = config.getActiveLlmProvider();
+    const QString model = provider && !provider->llmModel.empty()
+        ? QString::fromStdString(provider->llmModel)
+        : tr("Wingman");
+    auto showStep = [this, &question](Step step, const QString& detail) {
+        semanticQueryDialog->showProgress(question, step, detail);
+        // the next step might block the UI for a while
+        QApplication::processEvents(QEventLoop::ExcludeUserInputEvents);
+    };
+
     Semantics& semantics = mind->remind().getSemantics();
     string q = question.toStdString();
+    showStep(Step::READ_TERMS, QString{});
     CommandWingmanChat command = SemanticSuggester::questionRequest(semantics, q);
     vector<SemanticAnswer> answers{};
+    QString error{};
     // one retry: queries which MindForger cannot run go back to Wingman w/ their errors
     for(int attempt=0; attempt<2; attempt++) {
-        if(!runWingmanRequest(mind, statusBar, command, tr("Wingman is turning the question into queries..."))) {
-            semanticQueryDialog->showAnswers(
-                question, answers, tr("Wingman failed: %1").arg(QString::fromStdString(command.errorMessage)));
-            return;
+        showStep(Step::ASK_WINGMAN, attempt
+            ? tr("%1 is fixing its queries...").arg(model)
+            : tr("%1 is writing queries...").arg(model));
+        if(!runWingmanRequest(command)) {
+            error = command.isStopped()
+                ? tr("Stopped - you can change the question and ask again")
+                : tr("Wingman failed: %1").arg(QString::fromStdString(command.errorMessage));
+            break;
         }
+        showStep(Step::RUN_QUERIES, QString{});
         answers = SemanticSuggester::questionAnswers(semantics, command);
         vector<SemanticAnswer> failed{};
         for(const SemanticAnswer& a:answers) if(!a.result.error.empty()) failed.push_back(a);
         if(failed.empty() || attempt) break;
         command = SemanticSuggester::questionRequest(semantics, q, failed);
     }
-    statusBar->showInfo(answers.size() == 1 ? tr("Wingman wrote 1 query") : tr("Wingman wrote %1 queries").arg(answers.size()));
-    semanticQueryDialog->showAnswers(
-        question, answers, answers.empty() ? tr("Wingman did not write any query - try to rephrase the question") : QString{});
+    if(error.isEmpty()) {
+        if(answers.empty()) error = tr("Wingman did not write any query - try to rephrase the question");
+        statusBar->showInfo(semanticQueryDialog->isVisible()
+            ? answers.size() == 1 ? tr("Wingman wrote 1 query") : tr("Wingman wrote %1 queries").arg(answers.size())
+            : tr("Wingman answered your question - open %1 to see it").arg(semanticQueryDialog->windowTitle()));
+    }
+    semanticQueryDialog->showAnswers(question, answers, error);
 }
 
 void MainWindowPresenter::doActionClassifyListItems()
@@ -1491,23 +1539,28 @@ void MainWindowPresenter::doActionClassifyListItems()
     string model = provider ? provider->llmModel : string{};
     set<Outline*> changed{};
     size_t batches = (items.size() + SemanticSuggester::ITEMS_PER_REQUEST - 1) / SemanticSuggester::ITEMS_PER_REQUEST;
-    for(size_t b=0; b<batches; b++) {
+    QProgressDialog progress{
+        tr("Wingman is classifying list items..."), tr("Stop"), 0, static_cast<int>(batches), &view};
+    showWingmanProgress(progress, tr("Classify List Items"));
+    bool ok{true};
+    for(size_t b=0; b<batches && !progress.wasCanceled(); b++) {
+        progress.setValue(static_cast<int>(b));
+        progress.setLabelText(tr("Wingman is classifying list items %1/%2...").arg(b+1).arg(batches));
         vector<SemanticItem> batch(
             items.begin() + static_cast<long>(b*SemanticSuggester::ITEMS_PER_REQUEST),
             items.begin() + static_cast<long>(min(items.size(), (b+1)*SemanticSuggester::ITEMS_PER_REQUEST)));
         CommandWingmanChat command = SemanticSuggester::classifyRequest(semantics, batch, categories);
-        if(!runWingmanRequest(mind, statusBar, command,
-               tr("Wingman is classifying list items %1/%2...").arg(b+1).arg(batches))
-           || orloj->isFacetActiveOutlineOrNoteEdit())
-        {
+        ok = runWingmanRequest(command);
+        if(!ok || orloj->isFacetActiveOutlineOrNoteEdit()) {
             break;
         }
         for(Outline* o:SemanticSuggester::applyClassification(semantics, batch, command, model)) changed.insert(o);
     }
+    progress.setValue(static_cast<int>(batches));
     for(Outline* o:changed) mind->remind().remember(o);
     if(!changed.empty() && !orloj->isFacetActiveOutlineOrNoteEdit()) {
         ontologyDialog->show(&semantics, OntologyDialog::SUGGESTIONS);
-    } else {
+    } else if(changed.empty() && ok && !progress.wasCanceled()) {
         statusBar->showInfo(tr("Wingman did not suggest any category"));
     }
 }
@@ -2542,6 +2595,10 @@ void MainWindowPresenter::doActionOutlineNew()
 
 bool MainWindowPresenter::checkWingmanAvailability()
 {
+    if(stopWingman) {
+        statusBar->showError(tr("Wingman is busy - wait for the running request or stop it"));
+        return false;
+    }
     if(!config.isWingman()) {
         QMessageBox msgBox{
             QMessageBox::Critical,
@@ -2676,8 +2733,6 @@ void MainWindowPresenter::handleActionWingman(bool showDialog)
 
 void MainWindowPresenter::slotRunWingmanFromDialog(bool showDialog)
 {
-    bool runAsynchronously = true;
-
     // pull prompt from the dialog & prepare prompt from the dialog
     string prompt = this->wingmanDialog->getPrompt();
 
@@ -2712,63 +2767,13 @@ void MainWindowPresenter::slotRunWingmanFromDialog(bool showDialog)
     };
     // measure time
     auto start = std::chrono::high_resolution_clock::now();
-    if(runAsynchronously) {
-        const int progressStep = 100; // 100ms
-        const int progressLimit = progressStep*10*30; // 30s
-        int progress = 0;
-
-        // hint maximum: progressLimit to show progress steps, 0 to show animated
-        this->wingmanDialog->resetProgress(0);
-        this->wingmanDialog->setProgressVisible(true);
-
-        QFuture<CommandWingmanChat> future = QtConcurrent::run(
-            this->mind,
-            &Mind::wingmanChat,
-            commandWingmanChat);
-
-        // wait for the future to finish
-        QFutureWatcher<void> futureWatcher{};
-        futureWatcher.setFuture(future);
-        // blocking wait: futureWatcher.waitForFinished();
-
-        // hint: the purpose of progress is not to cancel the run in case of time out,
-        // but just to visualize a progress...
-        while(!futureWatcher.isFinished() && progress < progressLimit) {
-            MF_DEBUG(
-                progress << "/" << progressLimit <<
-                " Wingman is running inferences..." << endl
-            );
-            QApplication::processEvents();
-            QThread::msleep(progressStep); // portable sleep
-            progress += progressStep;
-            this->wingmanDialog->setProgressValue(progress);
-        }
-        this->wingmanDialog->setProgressValue(progressLimit);
-
-        commandWingmanChat = future.result();
-
-        // HIDE progress dialog
-        this->wingmanDialog->setProgressVisible(false);
-
-        // check the result
-        if (future.isFinished()) {
-            statusBar->showInfo(QString(tr("Wingman received an answer from the LLM provider")));
-        } else {
-            statusBar->showError(QString(tr("Wingman failed to receive an answer from the LLM provider")));
-
-            // PUSH answer to the chat dialog
-            this->wingmanDialog->appendAnswerToChat(
-                "Wingman failed to get answer from the LLM provider.<br/><br/>"+commandWingmanChat.answerMarkdown,
-                "",
-                this->wingmanDialog->getContextType(),
-                true
-            );
-
-            return;
-        }
-    } else {
-        mind->wingmanChat(commandWingmanChat);
+    // it is not known how long it takes: maximum 0 is an animated bar
+    this->wingmanDialog->resetProgress(0);
+    this->wingmanDialog->setProgressVisible(true);
+    if(runWingmanRequest(commandWingmanChat)) {
+        statusBar->showInfo(QString(tr("Wingman received an answer from the LLM provider")));
     }
+    this->wingmanDialog->setProgressVisible(false);
     auto end = std::chrono::high_resolution_clock::now();
     auto duration = std::chrono::duration_cast<std::chrono::seconds>(end - start);
     // wingmanProgressDialog->hide();
@@ -4109,6 +4114,9 @@ void MainWindowPresenter::handleMindPreferences()
     mdConfigRepresentation->save(config);
 
     // re-initialize Wingman
+    // Wingman is replaced - the running request must not use the deleted one
+    slotStopWingman();
+    wingmanRequest.waitForFinished();
     mind->initWingman();
     statusBar->showIndicators();
 

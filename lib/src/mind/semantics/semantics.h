@@ -94,6 +94,15 @@ struct SemanticEntity
 };
 
 /**
+ * @brief Class in the taxonomy - the parent is the closest previous class w/ a smaller depth.
+ */
+struct ClassNode
+{
+    std::string name;
+    size_t depth;
+};
+
+/**
  * @brief Claim of the whole repository (custom or generated) used by queries.
  */
 struct SemanticFact
@@ -368,6 +377,10 @@ public:
     std::vector<SemanticRow> getCustomRows(const SemanticTarget& target, bool attributes);
     std::vector<SemanticRow> getSystemRows(const SemanticTarget& target, bool attributes);
     std::vector<SemanticRow> getIncomingRows(const SemanticTarget& target);
+    /**
+     * @brief Known term whose name differs by a typo only, empty if there is none.
+     */
+    std::string findSimilar(const TermId& term) const;
     std::vector<SemanticEntity> getEntities();
     /**
      * @brief Claims derived by anchors of the N's ancestors (children-are, children-claim, EXCLUDES).
@@ -401,6 +414,16 @@ public:
      * @brief All custom and generated claims of the repository (subject is CAVE ID).
      */
     const std::vector<SemanticFact>& getFacts();
+    /**
+     * @brief Names of direct super classes (EXTENDS relationships and extends attributes).
+     */
+    std::vector<std::string> getParentClasses(const std::string& clazz);
+    /**
+     * @brief Taxonomy of classes (w/o generated ones) from roots to leaves, siblings by name.
+     *
+     * A class w/ more parents is below each of them, classes extending each other start as a root.
+     */
+    std::vector<ClassNode> getClassTree();
     /**
      * @brief IDs of the class (name or ID) and all its super classes (EXTENDS+), cycle safe.
      */
@@ -498,9 +521,13 @@ public:
      * Normalizes claims, gives identity to O/Ns which are objects of relationships
      * and defines unknown relationships (verbs), attribute keys and classes in the Ontology O.
      *
+     * @param newClassParents class > its parent, used only for classes which are defined by this commit.
      * @return Os (other than the owner's O) which must be remembered.
      */
-    std::set<Outline*> commit(const SemanticTarget& owner, const std::vector<CaveClaim>& claims);
+    std::set<Outline*> commit(
+        const SemanticTarget& owner,
+        const std::vector<CaveClaim>& claims,
+        const std::map<std::string,std::string>& newClassParents = {});
 
 private:
     void refresh();
@@ -556,7 +583,6 @@ private:
      * @brief The first custom claim which uses the term - facts must be refreshed.
      */
     std::string findExample(const TermId& term) const;
-    std::string findSimilar(const TermId& term) const;
 };
 
 }

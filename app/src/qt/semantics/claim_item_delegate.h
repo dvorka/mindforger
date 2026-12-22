@@ -60,7 +60,6 @@ protected:
 
 private:
     QComboBox* createCombo(QWidget* parent, const QStringList& items, bool editableText) const;
-    QLineEdit* createLineEdit(QWidget* parent, const QStringList& completions) const;
     bool isObject(const QModelIndex& index) const;
 };
 

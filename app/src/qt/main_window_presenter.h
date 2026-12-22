@@ -145,6 +145,9 @@ private:
     FindOutlineByTagDialog* findOutlineByTagDialog;
     FindNoteByTagDialog* findNoteByTagDialog;
     SemanticQueryDialog* semanticQueryDialog;
+    // the running Wingman request, set stop to true to abort it (null if nothing runs)
+    QFuture<CommandWingmanChat> wingmanRequest;
+    std::shared_ptr<std::atomic<bool>> stopWingman;
     OntologyDialog* ontologyDialog;
     RefactorNoteToOutlineDialog* refactorNoteToOutlineDialog;
     ConfigurationDialog* configDialog;
@@ -248,6 +251,10 @@ public slots:
     void doActionSuggestMissingValues();
     void doActionSuggestMissingValuesOfNotebook();
     void slotAskSemantics(const QString& question);
+    /**
+     * @brief Abort the running Wingman request (if any) - it ends within a second or so.
+     */
+    void slotStopWingman();
     void doActionClassifyListItems();
     void doActionClassifyChildren();
     /**
@@ -461,7 +468,16 @@ private:
      *
      * @return false if Wingman failed or an editor was opened (stop), true otherwise.
      */
-    bool suggestMissingValues(Note* note, const QString& progress, std::set<Outline*>& changed);
+    bool suggestMissingValues(Note* note, std::set<Outline*>& changed);
+    /**
+     * @brief Run the Wingman request in a worker thread, the UI is responsive and the request can be stopped.
+     * @return false if Wingman failed or was stopped (it is in the status bar and in the command).
+     */
+    bool runWingmanRequest(CommandWingmanChat& command);
+    /**
+     * @brief Show the modal progress dialog whose button stops the running Wingman request.
+     */
+    void showWingmanProgress(QProgressDialog& progress, const QString& title);
     void injectMarkdownText(const QString& text, bool newline=false, int offset=0);
     void injectDiagramBlock(const QString& diagramText);
     void copyLinkOrImageToRepository(const std::string& srcPath, QString& path);

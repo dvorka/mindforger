@@ -75,6 +75,7 @@ signals:
     void signalResolve(const ReferenceFinding& finding, ReferenceDecision decision, const SemanticTarget& target);
     void signalReview(const std::vector<SemanticSuggestion>& suggestions, bool accepted);
     void signalNavigate(Outline* outline, Note* note);
+    void signalQuery(const QString& query);
 
 private:
     void addTab(OntologyTab* tab);

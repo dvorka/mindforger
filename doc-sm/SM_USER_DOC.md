@@ -70,7 +70,10 @@ never written to files, so they cannot go stale. Only your decisions are stored,
   text out.
 * **Where claims are entered:** edit a Notebook or Note. The **Attributes** tab takes `attribute: value` (`price: 10000 CZK`); the
   **Relationships** tab takes `RELATIONSHIP target` (`USES ml/mse`). Type into the quick-add line and press Enter, then click
-  *Remember*. *Pick Note...* finds the target for you. The words used here are defined in the [glossary](SM_GLOSSARY.md).
+  *Remember*. *Pick Note...* and *Pick Class...* find the target for you - the latter shows
+  all classes as a tree and lets you add a new class below its parent. Any part of a name is enough: `IS eval` offers the class
+  `cls/evaluation-metric`, `USES rmse` the Note. Choose by arrows and Enter, or take the first one by Tab. A new class,
+  relationship or attribute is announced in its row, so that you notice a typo before saving. The words used here are defined in the [glossary](SM_GLOSSARY.md).
 
 ### What the icons mean
 
@@ -261,6 +264,8 @@ suggestions to be right with a 2B model, so do review them.
 | To... | Do |
 | --- | --- |
 | ask in your words | *Recall > Recall by Semantics* → **Ask**: "Which metrics should I minimize for regression?" - Wingman writes the query, MindForger runs it; *Open in Query* shows the whole table |
+| find what uses a term | *View > Ontology > Terms*, select it (for example `mf/broken-link`), *Find Uses* - or right click it |
+| find broken links | `?x HAS mf/broken-link: ?link` - it is among the suggested queries |
 | answer a question exactly | the **Query** tab (it suggests queries, and a double click opens the Note) |
 | count things | *Group by...* a column, for example metrics per task |
 | see what uses a task | open *Regression problems* → Relationships → **Incoming**: 14 metrics and losses (`EMPLOYS`) |
@@ -268,6 +273,9 @@ suggestions to be right with a 2B model, so do review them.
 | find things with the same value | double click an attribute, or right click → *Find Similar* |
 | see backlinks | Incoming → `LINKED-FROM` |
 | put a result in a Note | *Copy as Markdown* in the query dialog |
+
+Ask shows what is running and for how long. You can switch tabs or close the dialog meanwhile: the answer will wait in the
+Ask tab and the status bar tells when it is ready. *Stop* aborts the request and keeps your question.
 
 In a query you can type a quoted alias instead of the ID: `"R square" HAS direction: ?d` finds the Note `R^2 | R2 | R square`.
 

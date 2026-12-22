@@ -635,6 +635,9 @@ vision of later versions are consolidated in the [backlog](README.md#backlog-ope
 | D37 | 2026-12-22 | v1.7: an ID which is used by any claim is never given to a new Notebook or Note silently | §21.2 |
 | D38 | 2026-12-22 | v1.7: one dialog w/ tabs (*Ontology*) instead of more dialogs and menu items | §22, author's call |
 | D39 | 2026-12-22 | v1.7: *Ontology* is in the *View* menu below *Knowledge Graph Navigator* (`G`, Ctrl+Shift+G; *Tags* have Ctrl+Shift+T), *Notebook > Make Ontology* is below *Make Home*; supersedes the *Mind* menu of D26 | §22, author's call |
+| D40 | 2026-12-22 | Every Wingman request can be stopped; Ask keeps running when its dialog is closed, everything else is modal; no timeout of requests as a slow local LLM is not a failure | §18.6, author's request |
+| D41 | 2026-12-22 | *Find Uses* in *Ontology > Terms* opens the query of the term; an empty result names the unknown term | §22, author's request |
+| D42 | 2026-12-22 | Completion is given by the position in a claim or query only, nothing is written until the user picks it; upper case is made only for finished `HAS`, `NOT` and known relationships; new terms are announced in the row | §23, author's request |
 
 ---
 
@@ -1029,6 +1032,28 @@ lib: `SemanticSuggester::questionRequest/questionAnswers`, `SemanticAnswer`, `Se
 app: `SemanticQueryDialog` (tabs, transcript, `signalAsk`, `showAnswers`), `MainWindowPresenter::slotAskSemantics`
 (Wingman availability, cloud confirmation, worker thread, retry).
 
+### 18.6 Progress, stop, and what happens when the user goes away
+
+The Ask tab shows the question at once, the running step (*1. Read your terms › 2. Ask Wingman › 3. Run queries*), the
+model, elapsed seconds and *Stop*. The bar is animated: nobody knows how long the LLM will take, so there are no percents.
+
+| While Ask is running, the user... | What happens |
+| --- | --- |
+| switches to Query | the request goes on, the tab title says *Ask (running)*, then *Ask (answered)* until it is opened |
+| closes the dialog | the request goes on, the status bar tells that the answer is ready, it is in the Ask tab |
+| presses *Stop* | the HTTP request is aborted (within a second or so), the question stays in the line |
+| opens another workspace, saves Preferences, exits | the request is stopped |
+| starts another Wingman action | refused w/ "Wingman is busy" - one request at a time |
+
+*Suggest Missing Values* and *Classify List Items* have a modal progress dialog w/ *Stop* (nothing they work w/ can be
+changed meanwhile); suggestions made before the stop are kept. Wingman Chat has *Stop*, closing it stops the request.
+
+Things which run in the UI thread are limited: a query (`SemanticQuery::MAX_MILLISECONDS`, an error instead of
+incomplete rows) and the listing of models in Preferences (`Wingman::LIST_MODELS_TIMEOUT_SECONDS`).
+
+Code: `CommandWingmanChat::stop` (flag checked by the cURL progress callback, or a timer of the Qt network request),
+`MainWindowPresenter::runWingmanRequest/slotStopWingman`.
+
 ---
 
 ## 19. v1.5: Integrity of references
@@ -1203,12 +1228,14 @@ app: `OntologyReferencesTab` (asks), `MainWindowPresenter::slotOntologyResolve` 
 
 | Tab | What it is for | Buttons |
 | --- | --- | --- |
-| Terms | all relationships 🔗, attributes 🔶 and classes 🏷 - filter by text and kind | Define / Customize / Open Definition |
+| Terms | all relationships 🔗, attributes 🔶 and classes 🏷 - filter by text and kind | Find Uses, Define / Customize / Open Definition |
 | Ontology Notebook | which Notebook is the ontology, what is missing in it (§20) | Repair, Open, Change... / Create, Restore, Choose... |
 | References | what waits for a decision (§21) | Apply, Open |
 | Suggestions | review of Wingman suggestions (§16) | Accept, Reject |
 
 * Tabs share `OntologyTab`: one line of help, table, details of the selected row. A tab title has the number of things to do.
+* *Terms > Find Uses* (button and context menu) opens *Recall by Semantics* w/ the query of the selected term, e.g.
+  `?x HAS mf/broken-link: ?value`.
 * *View > Ontology* (Ctrl+Shift+G) opens the dialog; like other views, it is not available while a Notebook or Note is edited.
 * *Notebook > Make Ontology* makes the viewed Notebook the ontology and asks first if there is another one. Unlike
   *Make Home* it is not a toggle: w/o any Ontology Notebook the next new term would create an empty one.
@@ -1216,3 +1243,32 @@ app: `OntologyReferencesTab` (asks), `MainWindowPresenter::slotOntologyResolve` 
 * **Width**: one column takes the space which is left, other columns are limited and elided; the full text is in the
   details. Label and name share one column (`used for · USED-FOR`), the kind is an icon explained by the filter buttons,
   its tooltip and the details. The path of the Ontology Notebook is a tooltip, only its file name is shown.
+
+---
+
+## 23. v1.8: Completion
+
+| Position | Offered |
+| --- | --- |
+| `?x ...` | `HAS`, `IS` and relationships; generated ones too, but only in queries |
+| `HAS ...`, quick-add of an attribute | attributes |
+| `HAS direction: ...` | values of an enum, true/false, classes or things (by the datatype) |
+| `IS ...`, `EXTENDS ...` | **classes only** - a Note is never offered there |
+| `USES ...` and other relationships | Notebooks, Notes and entities; instances of the `object-class` first, and right after the space |
+
+* Any part of the name, label or ID is enough, case and hyphens do not matter: `IS eval`, `USES rmse`. Order: the
+  beginning of the name, the beginning of a word, the inside of a word; then what fits, then the most used.
+* Down + Enter or a click picks a proposal, Tab picks the first one, Enter alone keeps what was typed.
+* **Upper case**: `has` > `HAS` when the word is finished by a space (or the query is run). Names, values, quoted texts
+  and unknown words are never changed.
+* **New terms** are announced in the row: *did you mean evaluation-metric? new class, it will be added to
+  the Ontology on save*. Only defined terms are suggested, because an undefined one might be a typo as well.
+* *Pick Notebook...* and *Pick Note...* are disabled for `IS` and `EXTENDS`.
+* **Pick Class...** shows the taxonomy as a tree (a class w/ more parents is below each of them) w/ descriptions and
+  uses. A name which does not exist can be used as a new class (*Use New Class*) w/ its parent (*Extends*). The dialog
+  changes nothing: the row says *new class extending measure, it will be added to the Ontology on save* and
+  `EXTENDS` becomes a claim of the new definition. The parent of an existing class is changed in its Note only.
+
+lib: `SemanticCompletion` (context, candidates, ranking, upper case), `Semantics::findSimilar`,
+`Semantics::getClassTree/getParentClasses`, `commit(..., newClassParents)`;
+app: `PickClassDialog`, `SemanticCompleter` (one popup for the Query line, quick-add lines and cells), `ClaimsPanel::getNewTermNotice`.

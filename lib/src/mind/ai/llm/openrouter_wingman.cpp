@@ -114,6 +114,7 @@ void OpenRouterWingman::listModelsHttpGet()
     QNetworkReply* reply = networkManager.get(request);
     QEventLoop loop;
     QObject::connect(reply, &QNetworkReply::finished, &loop, &QEventLoop::quit);
+    QTimer::singleShot(LIST_MODELS_TIMEOUT_SECONDS*1000, reply, &QNetworkReply::abort);
     loop.exec();
 
     auto error = reply->error();
@@ -129,6 +130,8 @@ void OpenRouterWingman::listModelsHttpGet()
 #else
     // CURL implementation
     curl_easy_setopt(curl, CURLOPT_HTTPGET, 1);
+    curl_easy_setopt(curl, CURLOPT_TIMEOUT, static_cast<long>(LIST_MODELS_TIMEOUT_SECONDS));
+    curl_easy_setopt(curl, CURLOPT_NOSIGNAL, 1L);
     curl_easy_setopt(curl, CURLOPT_URL, url.c_str());
     curl_easy_setopt(curl, CURLOPT_WRITEFUNCTION, openrouterCurlWriteCallback);
     curl_easy_setopt(curl, CURLOPT_WRITEDATA, &responseString);
@@ -221,7 +224,13 @@ void OpenRouterWingman::curlGet(CommandWingmanChat& command) {
         );
         QEventLoop loop;
         QObject::connect(reply, &QNetworkReply::finished, &loop, &QEventLoop::quit);
+        QTimer stopTimer;
+        QObject::connect(&stopTimer, &QTimer::timeout, reply, [&command, reply]() {
+            if(command.isStopped()) reply->abort();
+        });
+        stopTimer.start(250);
         loop.exec();
+        stopTimer.stop();
 
         command.status = m8r::WingmanStatusCode::WINGMAN_STATUS_CODE_OK;
 
@@ -269,6 +278,7 @@ void OpenRouterWingman::curlGet(CommandWingmanChat& command) {
         curl_easy_setopt(
             curl, CURLOPT_WRITEDATA,
             &command.httpResponse);
+        makeStoppable(curl, command);
 
         struct curl_slist* headers = NULL;
         headers = curl_slist_append(

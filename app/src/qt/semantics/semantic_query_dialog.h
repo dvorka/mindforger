@@ -51,6 +51,11 @@ public:
     static constexpr int ROLE_QUERY = Qt::UserRole + 2;
     static constexpr int MAX_ATTRIBUTE_COLUMNS = 8;
 
+    /**
+     * @brief What is being done w/ the question.
+     */
+    enum class AskStep { READ_TERMS, ASK_WINGMAN, RUN_QUERIES };
+
 private:
     Semantics* semantics;
 
@@ -61,6 +66,14 @@ private:
     QTextBrowser* transcript;
     QLineEdit* askLine;
     QPushButton* askButton;
+    // steps of the running question, time and Stop
+    QWidget* progressWidget;
+    QLabel* progressLabel;
+    QLabel* progressDetailLabel;
+    QPushButton* stopButton;
+    QTimer* progressTimer;
+    QElapsedTimer stepTime;
+    QString progressDetail;
     // queries of the answers in the transcript - its links point here
     std::vector<std::string> answeredQueries;
     // the whole transcript (append() would inherit the indentation of the previous block)
@@ -95,6 +108,10 @@ public:
     void show(Semantics* semantics, const QString& query=QString{});
 
     /**
+     * @brief Show the question and the step which is running - until showAnswers() is called.
+     */
+    void showProgress(const QString& question, AskStep step, const QString& detail);
+    /**
      * @brief Answers of the question in the Ask tab: the queries (run by MindForger) or why there are none.
      */
     void showAnswers(const QString& question, const std::vector<SemanticAnswer>& answers, const QString& error);
@@ -103,6 +120,7 @@ signals:
     void signalNavigate(Outline* outline, Note* note);
     // Wingman is asked by the presenter (configuration, privacy confirmation, worker thread)
     void signalAsk(const QString& question);
+    void signalStop();
 
 private slots:
     void slotAsk();
@@ -114,6 +132,9 @@ private slots:
     void slotGroupBy();
 
 private:
+    void refreshProgressDetail();
+    static QString questionHtml(const QString& question);
+    void setTranscript(const QString& html);
     void refreshSuggestions();
     /**
      * @brief Starter: suggested queries in the results table.

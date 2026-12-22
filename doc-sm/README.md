@@ -54,7 +54,7 @@ The single list of what is not done. The documents above keep the context; IDs p
 | P-4 | **G3** - `ALIAS` closure in queries | `alias:` attributes work |
 | P-5 | **Gold mode + calibration** (I2, §8 of SM_ONTO_MODELING) | the condition for confidence and auto-accept (D17) |
 | P-6 | *Suggest* button in the Attributes tab | today: Note / Notebook > Wingman LLM > Suggest Missing Values |
-| P-7 | **W4 / W5** - Wingman tool calling, capability detection, cancel of a running request | the Notebook-level run can be stopped between Notes |
+| P-7 | **W4 / W5** - Wingman tool calling, capability detection | every request can be stopped - SM_DESIGN.md §18.6 |
 | P-8 | **P1 ontology bootstrap, P4 structure extraction, P6 phrased answers** (counts by MindForger); Ask w/ tool calling (W4) instead of one request + retry; GPU measurements | P5 (Ask) is done - SM_DESIGN.md §18 |
 | P-9 | **NER** (I4) - only on a measured gap; first a gazetteer from names and aliases (`MENTIONS person/x #suggested`) | |
 | P-10 | Export full CAVE (generated claims) and the load-time projection of the Ontology to standard CAVE (`VERB IS verb`, `REVERSE`) | CAVE CLI / MCP interop; D5, §5.1, §6 |

@@ -61,8 +61,8 @@ public:
     static constexpr int ROLE_ID = Qt::UserRole + 4;
     // class which expects the row (template row) @ COL_TERM
     static constexpr int ROLE_EXPECTED = Qt::UserRole + 5;
-
-    static constexpr const char* ENTITY_SEPARATOR = " — ";
+    // what is new and will be added to the Ontology - shown next to the value @ COL_VALUE
+    static constexpr int ROLE_NOTICE = Qt::UserRole + 6;
 
 private:
     Kind kind;
@@ -71,8 +71,6 @@ private:
     SemanticTarget target;
 
     QLineEdit* quickAddLine;
-    QCompleter* quickAddCompleter;
-    QStringListModel* quickAddModel;
     QPushButton* addButton;
     QTreeView* tree;
     QStandardItemModel* model;
@@ -84,6 +82,7 @@ private:
     QPushButton* downButton;
     QPushButton* pickNotebookButton;
     QPushButton* pickNoteButton;
+    QPushButton* pickClassButton;
     QPushButton* templateButton;
     // warning: new terms can't be defined
     QLabel* problemLabel;
@@ -91,6 +90,9 @@ private:
 
     FindOutlineByNameDialog* findOutlineDialog;
     FindNoteByNameDialog* findNoteDialog;
+
+    // parents of new classes chosen by the user (class > parent) - they are defined on save
+    std::map<std::string,std::string> newClassParents;
 
     bool dirty;
     bool loading;
@@ -118,6 +120,7 @@ public:
      * @brief Custom claims as edited by the user.
      */
     std::vector<CaveClaim> getClaims() const;
+    const std::map<std::string,std::string>& getNewClassParents() const { return newClassParents; }
     /**
      * @brief Custom claims w/o template rows which were not filled in.
      */
@@ -179,10 +182,6 @@ public:
     const SemanticTerm* getTerm(const QString& name) const;
     QIcon getTermIcon(const QString& name) const;
     QString getTermTooltip(const QString& name) const;
-    /**
-     * @brief Entities to complete the object of the verb - instances of its object-class first (if any).
-     */
-    QStringList getEntityCompletions(const QString& verb) const;
     const AttributeTerm* getAttributeTerm(const QModelIndex& index) const;
     QString getObjectDisplay(const QString& id) const;
     void decorateRow(int row);
@@ -203,12 +202,12 @@ signals:
 
 private slots:
     void slotQuickAdd();
-    void slotQuickAddEdited(const QString& text);
     void slotRemove();
     void slotUp();
     void slotDown();
     void slotPickNotebook();
     void slotPickNote();
+    void slotPickClass();
     void slotPickNotebookChosen();
     void slotPickNoteChosen();
     void slotAdvancedColumns(bool show);
@@ -221,6 +220,14 @@ private:
     QList<QStandardItem*> createRow(const CaveClaim& claim, const SemanticTarget& t, bool editableRow, bool dimmed) const;
     void addRows(QStandardItem* group, const std::vector<SemanticRow>& rows, bool editableRow, bool dimmed);
     int currentCustomRow() const;
+    /**
+     * @brief Notebooks and Notes can't be picked for IS and EXTENDS - these relate to classes.
+     */
+    void updatePickers();
+    /**
+     * @brief Notice that the term is new, and the known one which might have been meant.
+     */
+    QString getNewTermNotice(const TermId& term) const;
     bool isMissing(int row) const;
     CaveClaim claimAt(const QModelIndex& index) const;
     void moveCustomRow(int delta);

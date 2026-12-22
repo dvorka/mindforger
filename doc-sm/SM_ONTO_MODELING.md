@@ -561,7 +561,7 @@ answer validation (invalid / unknown values dropped, compact classification sche
 | G11 | many foreign frames in one O | no longer applies - items are derived |
 | W1 / W2 | system prompt, structured output | **done** (Ollama, OpenAI, OpenRouter) |
 | W3 | batch embeddings | dropped (no use case, §5.3) |
-| W4 / W5 | tool calling, capability detection, cancel | open (I3) |
+| W4 / W5 | tool calling, capability detection | open (I3), cancel is done |
 
 ---
 

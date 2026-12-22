@@ -275,6 +275,8 @@ HEADERS += \
     ./src/qt/semantics/claims_panel.h \
     ./src/qt/semantics/claim_item_delegate.h \
     ./src/qt/semantics/semantic_edit_tabs.h \
+    ./src/qt/semantics/pick_class_dialog.h \
+    ./src/qt/semantics/semantic_completer.h \
     ./src/qt/semantics/semantic_query_dialog.h \
     ./src/qt/semantics/ontology_dialog.h \
     ./src/qt/semantics/ontology_tab.h \
@@ -419,6 +421,8 @@ SOURCES += \
     ./src/qt/semantics/claims_panel.cpp \
     ./src/qt/semantics/claim_item_delegate.cpp \
     ./src/qt/semantics/semantic_edit_tabs.cpp \
+    ./src/qt/semantics/pick_class_dialog.cpp \
+    ./src/qt/semantics/semantic_completer.cpp \
     ./src/qt/semantics/semantic_query_dialog.cpp \
     ./src/qt/semantics/ontology_dialog.cpp \
     ./src/qt/semantics/ontology_tab.cpp \
