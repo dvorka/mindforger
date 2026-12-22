@@ -74,8 +74,8 @@ public:
     virtual std::vector<std::string>& listModels() override;
 
     /**
-     * @brief Get the already-cached LLM model names without triggering
-     * another live listModels() fetch (the constructor already fetches once).
+     * @brief Get the LLM model names cached by the last listModels() call
+     * w/o contacting the API (empty if listModels() was not called).
      */
     const std::vector<std::string>& getModels() const { return llmModels; }
 

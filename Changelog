@@ -8,6 +8,10 @@
     * Feature: home Notebook shelf - Shelf/Make Home marks the opened shelf as home
       and View/Home Shelf (Ctrl+Shift+D) opens it from anywhere - home shelf has
       the mindforger-home badge in the list of shelves.
+    * Enhancement: Notebook outline and shelf trees hide Done, Rs and Ws columns
+      sooner when the window is narrow (e.g. half-width window on 4K screen).
+    * Enhancement: faster startup w/ configured Wingman - LLM provider models are
+      no longer fetched (twice) from the network at startup, but on the first use.
     * Fix: main toolbar Preferences button tooltip said "Adapt".
     * Cleanup: removed the Semantic Search stub (it computed text embeddings of all
       Notes and dropped them) and its configuration setting; Mind menu has Adapt,
