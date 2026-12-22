@@ -26,7 +26,7 @@
 MINDFORGER_VERSION := $(shell sed -n 's/.*MINDFORGER_VERSION_STRING "\(.*\)"/\1/p' ../lib/src/app_info.h)
 MINDFORGER_VERSION_MAJOR_MINOR := $(word 1,$(subst ., ,$(MINDFORGER_VERSION))).$(word 2,$(subst ., ,$(MINDFORGER_VERSION)))
 MINDFORGER_PREVIOUS_MINOR_VERSION := $(shell echo $(MINDFORGER_VERSION) | awk -F. '{minor=$$2-1; if (minor<0) minor=0; print $$1"."minor".0"}')
-MINDFORGER_RELEASE_BASE_DIR := /home/dvorka/p/mindforger/release
+MINDFORGER_RELEASE_BASE_DIR := $(HOME)/p/mindforger/release
 MINDFORGER_RELEASE_DIR := $(MINDFORGER_RELEASE_BASE_DIR)/$(MINDFORGER_VERSION)-maker
 
 MF_MAKER_WORKING_DIR := $(MINDFORGER_RELEASE_BASE_DIR)/maker-at-work
@@ -206,39 +206,41 @@ build-ci: clean-app ## build CI MindForger application binary
 
 run: ../app/mindforger ## run production MindForger
 	# cd ../app && pwd && ./mindforger
-	cd ../app && pwd && ./mindforger /home/dvorka/mf-devel/library-trainer
-	# cd ../app && pwd && ./mindforger /home/dvorka/mf-devel/computer-hw.md
-	# cd ../app && pwd && ./mindforger /home/dvorka/mf-devel/bug-copy-image
+	cd ../app && pwd && ./mindforger $(HOME)/mf-devel/library-trainer
+	# cd ../app && pwd && ./mindforger $(HOME)/mf-devel/computer-hw.md
+	# cd ../app && pwd && ./mindforger $(HOME)/mf-devel/bug-copy-image
 
 
 run-rc: build-rc ## run MindForger RC build
-	cd ../app && pwd && ./mindforger /home/dvorka/mf-devel/library-trainer
+	cd ../app && pwd && ./mindforger $(HOME)/mf-devel/library-trainer
 
 
 run-ci: build-ci ## run MindForger CI build
-	cd ../app && pwd && ./mindforger /home/dvorka/mf-devel/library-trainer
+	cd ../app && pwd && ./mindforger $(HOME)/mf-devel/library-trainer
 
 
 run-dev: build-dev ## run MindForger development build
 ifeq ($(UNAME), Darwin)
 	cd ../app/mindforger.app/Contents/MacOS && ./mindforger /Users/dvorka/mf-devel/mf-copy
 else
-	cd ../app && pwd && ./mindforger /home/dvorka/mf-devel/library-trainer
-	# cd ../app && pwd && ./mindforger /home/dvorka/mf-devel/computer-hw.md
-	# cd ../app && pwd && ./mindforger /home/dvorka/mf-devel/bug-copy-image
+	cd ../app && pwd && ./mindforger $(HOME)/mf-devel/library-trainer
+	# cd ../app && pwd && ./mindforger $(HOME)/mf-devel/computer-hw.md
+	# cd ../app && pwd && ./mindforger $(HOME)/mf-devel/bug-copy-image
 endif
 
+run-sm:
+	$(HOME)/bin/mind-sm $(HOME)/mf-semantic-memory
 
 run-gdb: clean build-dev ## run MindForger using gdb
 ifeq ($(UNAME), Darwin)
 	cd ../app/mindforger.app/Contents/MacOS && ./mindforger /Users/dvorka/mf-devel/mf-copy
 else
-	cd ../app && pwd && gdb --args ./mindforger /home/dvorka/mf-devel/library-trainer
+	cd ../app && pwd && gdb --args ./mindforger $(HOME)/mf-devel/library-trainer
 endif
 
 
 run-production: build-rc ## run MindForger on the production knowledge base
-	cd ../app && pwd && ./mindforger /home/dvorka/mf
+	cd ../app && pwd && ./mindforger $(HOME)/mf
 
 
 #
@@ -308,9 +310,13 @@ devenv-debian: ## dev env for build/debian/debian-make-deb.sh, which is pinned t
 
 
 install-dev-local: ../deps/cmark-gfm/build ../Makefile ../lib/tests/Makefile clean build-rc ## install MindForger RC build to ~/bin as 'mind' executable
-	cp -vf ../app/mindforger ~/bin
-	mv -vf ~/bin/mindforger ~/bin/mind
+	cp -vf ../app/mindforger ~/bin/mind
 	~/bin/mind --version
+
+
+install-sm-local: ../deps/cmark-gfm/build ../Makefile ../lib/tests/Makefile clean build-rc ## install MindForger RC build to ~/bin as 'mind' executable
+	cp -vf ../app/mindforger ~/bin/mind-sm
+	~/bin/mind-sm --version
 
 
 #
