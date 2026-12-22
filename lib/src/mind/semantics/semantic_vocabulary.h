@@ -35,7 +35,7 @@ class Note;
 enum class TermOrigin {
     // CAVE standard vocabulary shipped w/ MindForger
     BUILTIN,
-    // MindForger vocabulary used by generated (system) claims - user cannot write it
+    // MindForger vocabulary used by generated claims - user cannot write it
     SYSTEM,
     // defined by a N in the Ontology (IS mf/verb, IS mf/attribute, IS mf/class)
     DEFINED,
@@ -98,7 +98,7 @@ struct ClassTerm : SemanticTerm {
 /**
  * @brief Vocabulary of the semantic memory: verbs, attribute keys and classes.
  *
- * Builtin and system terms are complemented by terms defined in Ontology
+ * Builtin and generated terms are complemented by terms defined in Ontology
  * Ns and by terms used in claims - see doc-sm/SM_DESIGN.md §5.
  */
 class SemanticVocabulary
@@ -141,7 +141,7 @@ public:
     static constexpr const char* DATATYPE_COLOR = "color";
     static constexpr const char* DATATYPE_EMOJI = "emoji";
     static constexpr const char* DATATYPE_CLASS = "class";
-    // system (generated) vocabulary
+    // generated vocabulary
     static constexpr const char* SYSTEM_PREFIX = "mf/";
     static constexpr const char* SYSTEM_TYPE_PREFIX = "mf-type/";
     static constexpr const char* SYSTEM_COLOR = "#757575";
@@ -167,7 +167,7 @@ public:
     explicit SemanticVocabulary();
 
     /**
-     * @brief Forget defined and used terms - keep builtin and system terms only.
+     * @brief Forget defined and used terms - keep builtin and generated terms only.
      */
     void reset();
 
@@ -194,7 +194,7 @@ public:
     std::string getReverse(const std::string& verb) const;
 
     /**
-     * @brief Known term = builtin, system or defined (not only used).
+     * @brief Known term = builtin, generated or defined (not only used).
      */
     bool isKnownVerb(const std::string& name) const;
     bool isKnownAttribute(const std::string& key) const;

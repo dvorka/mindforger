@@ -36,7 +36,7 @@ The single list of what is not done. The documents above keep the context; IDs p
 | # | Question | Recommendation |
 | --- | --- | --- |
 | I43 / O3 | Persist query history and named saved queries (competency questions) in the repository? | yes - they are the regression tests of a semantic memory |
-| I44 | Templates of system types (`mf-type/action EXPECTS mf/deadline`)? | cheap, wait for a use case |
+| I44 | Templates of generated types (`mf-type/action EXPECTS mf/deadline`)? | cheap, wait for a use case |
 | I51 / O1 | Custom checkbox states (`[w]` planned) and status names (given/idea) for list items? | only when a second Notebook needs it: `status-<char>: <value>` on the O |
 | O2 | Re-attach human claims when a list item label is edited (the item ID changes)? | wait for real cases - the claims stay as a foreign frame, never lost |
 | I57 | Ontology overview inside the Ontology Notebook view instead of the *Mind > Ontology...* dialog? | keep the dialog unless reading the Notebook is the common path |
@@ -55,9 +55,9 @@ The single list of what is not done. The documents above keep the context; IDs p
 | P-7 | **W4 / W5** - Wingman tool calling, capability detection, cancel of a running request | the Notebook-level run can be stopped between Notes |
 | P-8 | **P1 ontology bootstrap, P4 structure extraction, P6 phrased answers** (counts by MindForger); Ask w/ tool calling (W4) instead of one request + retry; GPU measurements | P5 (Ask) is done - SM_DESIGN.md §18 |
 | P-9 | **NER** (I4) - only on a measured gap; first a gazetteer from names and aliases (`MENTIONS person/x #suggested`) | |
-| P-10 | Export full CAVE (system claims) and the load-time projection of the Ontology to standard CAVE (`VERB IS verb`, `REVERSE`) | CAVE CLI / MCP interop; D5, §5.1, §6 |
+| P-10 | Export full CAVE (generated claims) and the load-time projection of the Ontology to standard CAVE (`VERB IS verb`, `REVERSE`) | CAVE CLI / MCP interop; D5, §5.1, §6 |
 | P-11 | Production backend: append-only `.cave`, retraction `@ 0%`, compaction, persistent incremental index | §3.3, I30; research axiom "append, compact after 100 writes" |
-| P-12 | `ON-SHELF` system relationship (I28), verb hierarchy `EXTENDS` (I27) | deferred until a use case needs them |
+| P-12 | `ON-SHELF` generated relationship (I28), verb hierarchy `EXTENDS` (I27) | deferred until a use case needs them |
 | P-13 | l10n catalogs for the new strings (I29) | `make l10n` at release time |
 | P-14 | Quick-add: accept a bare `#rrggbb` as a color value (today `color: #2e7d32` fails to parse - `#` starts a tag) | quoting or the palette editor work |
 | P-15 | **Recall by Embeddings** - similar Notes by text embeddings w/ a separate embedding model setting (the old Semantic Search stub was removed: it computed embeddings and dropped them); measured GPU numbers in SM_LOCAL_MODELS.md | reminder in *Recall* menu of `MF_WIP` builds; `embeddinggemma` / `qwen3-embedding:0.6b` |

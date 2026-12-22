@@ -37,10 +37,10 @@ class FindNoteByNameDialog;
  *
  * Tree w/ groups:
  *
- * - Custom   ... user's claims (editable in edit mode) + rows expected by the class
- *                (EXPECTS template) which become claims once filled in
- * - Incoming ... relationships of other O/Ns pointing here (read-only)
- * - System   ... claims generated from O/N (read-only, collapsed)
+ * - Custom    ... user's claims (editable in edit mode) + rows expected by the class
+ *                 (EXPECTS template) which become claims once filled in
+ * - Incoming  ... relationships of other O/Ns pointing here (read-only)
+ * - Generated ... claims computed from O/N (read-only)
  *
  * See doc-sm/SM_DESIGN.md §7 and §8.
  */
@@ -121,10 +121,25 @@ public:
      */
     int getCustomCount() const { return customGroup ? customGroup->rowCount() - getMissingCount() : 0; }
     int getMissingCount() const;
-    int getVisibleCount() const {
-        return (customGroup ? customGroup->rowCount() : 0) + (incomingGroup ? incomingGroup->rowCount() : 0);
+    int getIncomingCount() const { return incomingGroup ? incomingGroup->rowCount() : 0; }
+    int getSystemCount() const { return systemGroup ? systemGroup->rowCount() : 0; }
+    /**
+     * @brief Is there anything but generated claims (which every O/N has)?
+     */
+    bool hasUserRows() const {
+        return (customGroup && customGroup->rowCount()) || getIncomingCount();
     }
     bool isDirty() const { return dirty; }
+
+    /**
+     * @brief Tab label w/ counts by origin: Attributes (custom/generated),
+     *        Relationships (custom/generated/incoming).
+     */
+    QString getTabLabel() const;
+    /**
+     * @brief Explanation of the counts in the tab label.
+     */
+    QString getTabToolTip() const;
 
     void focusQuickAdd();
     void addClaim(const CaveClaim& claim);
@@ -200,7 +215,7 @@ private slots:
     void slotContextMenu(const QPoint& pos);
 
 private:
-    QStandardItem* addGroup(const QString& title, bool expanded);
+    QStandardItem* addGroup(const QString& title);
     QList<QStandardItem*> createRow(const CaveClaim& claim, const SemanticTarget& t, bool editableRow, bool dimmed) const;
     void addRows(QStandardItem* group, const std::vector<SemanticRow>& rows, bool editableRow, bool dimmed);
     int currentCustomRow() const;

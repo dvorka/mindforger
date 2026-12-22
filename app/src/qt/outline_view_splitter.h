@@ -40,6 +40,7 @@ namespace m8r {
  * |   AALeaderboardView or (read-only) ClaimsPanel|
  * -------------------------------------------------
  *
+ * Associations tab is present only if Mind is thinking.
  */
 class OutlineViewSplitter : public QSplitter
 {
@@ -73,9 +74,25 @@ public:
     void setBottomPanelVisible(bool visible) { bottomTabs->setVisible(visible); }
 
     /**
+     * @brief Show/hide associations tab - there are no associations unless Mind thinks.
+     */
+    void refreshAssociationsTab();
+
+    /**
+     * @brief Drop associations on Mind sleep, hide the bottom panel if nothing is left.
+     */
+    void onMindSleep();
+
+    /**
      * @brief Show (read-only) attributes and relationships of O/N.
      */
     void refreshSemantics(Semantics& semantics, const SemanticTarget& target);
+
+private:
+    bool hasUserClaims() const {
+        return attributesView->hasUserRows() || relationshipsView->hasUserRows();
+    }
+    void refreshClaimsTabs();
 };
 
 }

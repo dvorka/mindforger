@@ -39,8 +39,6 @@ SemanticEditTabs::SemanticEditTabs(QWidget* descriptionEditor, QWidget* parent)
     addTab(attributesPanel, tr("Attributes"));
     addTab(relationshipsPanel, tr("Relationships"));
     setTabToolTip(TAB_DESCRIPTION, tr("Markdown description (Ctrl+PgUp / Ctrl+PgDown to switch tabs)"));
-    setTabToolTip(TAB_ATTRIBUTES, tr("Attributes like 'price: 10000 CZK'"));
-    setTabToolTip(TAB_RELATIONSHIPS, tr("Relationships like 'DEPRECATES ml/mse'"));
 
     QShortcut* previous = new QShortcut{QKeySequence(Qt::CTRL + Qt::Key_PageUp), this};
     previous->setContext(Qt::WidgetWithChildrenShortcut);
@@ -233,18 +231,14 @@ void SemanticEditTabs::slotMakeTemplate()
 
 void SemanticEditTabs::slotRefreshLabels()
 {
-    auto label = [](const QString& name, const ClaimsPanel* panel) {
-        QString s = name;
-        if(panel->getMissingCount()) {
-            s += " " + tr("(%1, %2 missing)").arg(panel->getCustomCount()).arg(panel->getMissingCount());
-        } else if(panel->getCustomCount()) {
-            s += QString(" (%1)").arg(panel->getCustomCount());
-        }
-        if(panel->isDirty()) s += " ●";
-        return s;
-    };
-    setTabText(TAB_ATTRIBUTES, label(tr("Attributes"), attributesPanel));
-    setTabText(TAB_RELATIONSHIPS, label(tr("Relationships"), relationshipsPanel));
+    setTabText(TAB_ATTRIBUTES, attributesPanel->getTabLabel());
+    setTabText(TAB_RELATIONSHIPS, relationshipsPanel->getTabLabel());
+    setTabToolTip(
+        TAB_ATTRIBUTES,
+        attributesPanel->getTabToolTip() + "\n" + tr("e.g. 'price: 10000 CZK'"));
+    setTabToolTip(
+        TAB_RELATIONSHIPS,
+        relationshipsPanel->getTabToolTip() + "\n" + tr("e.g. 'DEPRECATES ml/mse'"));
 }
 
 void SemanticEditTabs::slotPreviousTab()

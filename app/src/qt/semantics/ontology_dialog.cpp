@@ -33,10 +33,30 @@ constexpr int ROLE_ROW = Qt::UserRole + 1;
 QString originOf(TermOrigin origin)
 {
     switch(origin) {
-    case TermOrigin::BUILTIN: return QObject::tr("builtin");
-    case TermOrigin::SYSTEM: return QObject::tr("system");
-    case TermOrigin::DEFINED: return QObject::tr("Ontology");
-    default: return QObject::tr("used, not defined");
+    case TermOrigin::BUILTIN: return QObject::tr("standard");
+    case TermOrigin::SYSTEM: return QObject::tr("generated");
+    case TermOrigin::DEFINED: return QObject::tr("defined by you");
+    default: return QObject::tr("undefined");
+    }
+}
+
+QString originToolTip(TermOrigin origin)
+{
+    switch(origin) {
+    case TermOrigin::BUILTIN:
+        return QObject::tr(
+            "Shipped with MindForger for your claims - "
+            "define it in the Ontology to change it");
+    case TermOrigin::SYSTEM:
+        return QObject::tr(
+            "Shipped with MindForger for claims which it generates "
+            "from your Notebooks and Notes");
+    case TermOrigin::DEFINED:
+        return QObject::tr("Defined by a Note - double click opens it");
+    default:
+        return QObject::tr(
+            "Used in a claim, but no Note defines it - "
+            "it has no description, check it for typos");
     }
 }
 
@@ -163,6 +183,7 @@ void OntologyDialog::slotShow()
             new QStandardItem{originOf(r.term->origin)}};
         row[COL_TERM]->setData(static_cast<int>(i), ROLE_ROW);
         for(QStandardItem* item:row) item->setToolTip(r.tooltip);
+        row.last()->setToolTip(originToolTip(r.term->origin));
         model->appendRow(row);
     }
     table->sortByColumn(COL_TERM, Qt::AscendingOrder);
@@ -176,14 +197,19 @@ void OntologyDialog::slotActivated(const QModelIndex& index)
 {
     QModelIndex source = proxy->mapToSource(index);
     int i = source.sibling(source.row(), COL_TERM).data(ROLE_ROW).toInt();
-    const Note* definition = i >= 0 && i < static_cast<int>(rows.size()) ? rows[static_cast<size_t>(i)].term->definition : nullptr;
-    if(definition) {
-        Note* note = const_cast<Note*>(definition);
+    if(i < 0 || i >= static_cast<int>(rows.size())) {
+        return;
+    }
+    const SemanticTerm* term = rows[static_cast<size_t>(i)].term;
+    if(term->definition) {
+        Note* note = const_cast<Note*>(term->definition);
         hide();
         emit signalNavigate(note->getOutline(), note);
     } else {
-        statusLabel->setText(tr("'%1' has no definition Note - builtin and system terms are shipped with MindForger")
-            .arg(source.sibling(source.row(), COL_NAME).data().toString()));
+        QString message = term->origin == TermOrigin::USED
+            ? tr("'%1' has no definition Note yet - it is only used in claims")
+            : tr("'%1' has no definition Note - it is shipped with MindForger");
+        statusLabel->setText(message.arg(QString::fromStdString(term->name)));
     }
 }
 

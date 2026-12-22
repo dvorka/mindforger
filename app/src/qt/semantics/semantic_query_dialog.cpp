@@ -114,7 +114,7 @@ SemanticQueryDialog::SemanticQueryDialog(QWidget* parent)
         tr("<b>?p &gt;= 10 CZK</b> &nbsp;filter &nbsp;<b>~</b> contains"),
         tr("<b>NOT ?x HAS price</b> &nbsp;negation"),
         tr("<b>,</b> &nbsp;and"),
-        tr("system: <b>tag IN LINKS-TO mf/missing</b> ...")};
+        tr("generated: <b>tag IN LINKS-TO mf/missing</b> ...")};
     QString cheatSheet{"<table cellspacing='0' cellpadding='1'>"};
     for(int i=0; i<help.size(); i++) {
         if(i%3 == 0) cheatSheet += "<tr>";

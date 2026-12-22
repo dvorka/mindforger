@@ -25,7 +25,7 @@
 2. Edit them in the O/N **editor**, in new **Attributes** and **Relationships** tabs next to the
    **Description** tab.
 3. See them **read-only** in **view** mode, with navigation to the target O/N.
-4. Show **system** relationships and attributes, generated from what MindForger already knows
+4. Show **generated** relationships and attributes, computed from what MindForger already knows
    (parent/child, tags, type, links, timestamps, ...), alongside the user's **custom** ones.
 5. **Open world**: the user can type any verb, attribute key or class. Unknown ones are offered
    for creation, the way tags work today.
@@ -71,7 +71,7 @@ memory/ai/ml.cave    <- semantic frames of the O and all of its Ns
 
 * One sidecar file per O. It holds the O frame and the frames of all of its Ns.
 * A sidecar is created only when the O or one of its Ns has a **custom** claim
-  (system claims are not persisted), so repositories without semantics stay unchanged.
+  (generated claims are not persisted), so repositories without semantics stay unchanged.
 * This works for all repository types (MindForger repo, Markdown repo, single file).
 * The file is Git friendly: deterministic ordering and a stable layout, so diffs stay small.
 
@@ -239,16 +239,16 @@ Planned (backlog P-10): a load-time projection to standard CAVE, so the CAVE CLI
 
 ### 5.2 Built-in vocabulary (shipped, not deletable, can be styled)
 
-As built (`SemanticVocabulary::reset()`; builtin and system terms ship descriptions - §17):
+As built (`SemanticVocabulary::reset()`; builtin and generated terms ship descriptions - §17):
 
 * **CAVE standard verbs**: `IS`, `HAS`, `EXTENDS`, `ALIAS`, `LIKE`, `NEEDS`, `USES`,
   `YIELDS`, `ENABLES`, `BLOCKS`, `CONTAINS`, `PRECEDES`, `CAUSE`, `FIX`, `BECOMES`,
   `EXCEEDS`, `VS`, together with their standard inverses (`USED-BY`, `PART-OF`, ...).
 * **Common verbs** (v1.1, v1.2): `REPLACES`, `DEPRECATES`, `OWNS`, `MENTIONS`, `EXCLUDES` (anchors), `EXPECTS` (templates).
-* **MindForger system verbs** (used only by system claims; the user cannot write them):
+* **MindForger generated verbs** (used only by generated claims; the user cannot write them):
   `IN` / `HAS-NOTE`, `CHILD-OF` / `PARENT-OF`, `NEXT` / `PREVIOUS`, `LINKS-TO` / `LINKED-FROM`,
   `HAS-INSTANCE`. Tags are attributes (`HAS tag: x`, D6), MindForger types are classes (`IS mf-type/action`).
-* **MindForger system attribute keys** (`mf/*`): `mf/name`, `mf/id`, `mf/path`,
+* **MindForger generated attribute keys** (`mf/*`): `mf/name`, `mf/id`, `mf/path`,
   `mf/created`, `mf/modified`, `mf/read`, `mf/reads`, `mf/revision`, `mf/progress`,
   `mf/deadline`, `mf/importance`, `mf/urgency`, `mf/description-length`, `mf/missing` (§15.3),
   `mf/domain`, `mf/attachment`, `mf/broken-link` (§16).
@@ -272,13 +272,13 @@ be typed.
 
 ---
 
-## 6. System (generated) claims
+## 6. Generated claims
 
 These are computed on the fly from the model. They are never persisted in v1 (they would
 duplicate `.md` and create diff noise). A later "Export full CAVE" can write them out for
 CAVE CLI interop.
 
-| Source in model | N system claims | O system claims |
+| Source in model | N generated claims | O generated claims |
 | --- | --- | --- |
 | class | `IS mf/note` | `IS mf/notebook` |
 | type (`NoteType` / `OutlineType`) | `IS mf-type/action` | `IS mf-type/grow` |
@@ -317,15 +317,16 @@ so the name panel stays on top and the tabs sit close to the buttons:
 │ │ $$ RMSE = \sqrt{\frac{1}{n}\sum (y_i - \hat{y}_i)^2} $$                      │ │
 │ │                                                                              │ │
 │ └──────────────────────────────────────────────────────────────────────────────┘ │
-│  ╭─────────────╮╭────────────────╮╭───────────────────╮                          │
-│  │ Description ││ Attributes (3) ││ Relationships (2) │                          │
-│  ╰─────────────╯╰────────────────╯╰───────────────────╯                          │
+│  ╭─────────────╮╭───────────────────╮╭───────────────────────╮                   │
+│  │ Description ││ Attributes (3/11) ││ Relationships (2/3/4) │                   │
+│  ╰─────────────╯╰───────────────────╯╰───────────────────────╯                   │
 │                                   [ Properties ] [ Remember ] [ Remember & Leave ] [ Cancel ] │
 └──────────────────────────────────────────────────────────────────────────────────┘
 ```
 
-* The tab labels show **counts of custom claims**, so the user sees there is something
-  there without switching tabs.
+* The tab labels show **counts by origin** - `Attributes (custom/generated)` and
+  `Relationships (custom/generated/incoming)`, the same as in the view mode - so the user sees
+  there is something there without switching tabs.
 * The same `QTabWidget` is added to `OutlineHeaderEditView`.
 * Shortcuts (proposal; the existing bindings must be checked for conflicts):
   `Ctrl+Shift+1/2/3` switch tabs, and `Ctrl+PgUp/PgDn` cycles them (the native `QTabWidget`
@@ -346,15 +347,15 @@ so the name panel stays on top and the tabs sit close to the buttons:
 │ │   price           │ 10000 CZK                    │              │ new bike  │ │
 │ │   owned-since     │ 2026-12-20            [📅]   │              │           │ │
 │ │   ✱ warranty      │ 24 mo                        │ @src:invoice │           │ │  <- ✱ new key (italics)
-│ │ ▸ System (11)                                                    🔒          │ │  <- collapsed, greyed
+│ │ ▾ Generated (11)                                                 🔒          │ │  <- unfolded, greyed
 │ └─────────────────────────────────────────────────────────────────────────────┘ │
 │ [ − Remove ]  [ ↑ ]  [ ↓ ]                         ☐ Show advanced columns      │
 ╰──────────────────────────────────────────────────────────────────────────────────╯
 ```
 
 **Widget: `QTreeView` + custom `QAbstractItemModel` with 2 groups.** A tree is used rather
-than a plain table so that *Custom* and *System* can live in one view, and *System* can be
-collapsed (the default). A plain table with a filter toggle hides the system data too well;
+than a plain table so that *Custom* and *Generated* can live in one view, and *Generated* can be
+collapsed (it is unfolded by default). A plain table with a filter toggle hides the generated data too well;
 two separate tables waste vertical space.
 
 * **Quick-add line** (`QLineEdit` + `QCompleter` over the known keys): typing
@@ -377,7 +378,7 @@ two separate tables waste vertical space.
   warning icon on its duplicates.
 * Keys: `Del` removes the row, `Alt+↑/↓` moves it, `Enter`/`F2` edits it, and `Ctrl+Enter`
   in the quick-add line adds the row (the same as the tags panel).
-* **System** rows are read-only and greyed, with a 🔒 icon on the group. Right-click →
+* **Generated** rows are read-only and greyed, with a 🔒 icon on the group. Right-click →
   "Copy as CAVE".
 
 ### 7.3 Relationships tab
@@ -394,7 +395,7 @@ two separate tables waste vertical space.
 │ │  ■ ✱ IS-CHEAPER… │ 👤 person/alice              (entity)      │ @ 80%       │ │
 │ │ ▸ Incoming (1)                                                       🔒      │ │
 │ │  ■ USED-BY       │ 📓 Regression Toolkit        regression    │             │ │
-│ │ ▸ System (6)                                                         🔒      │ │
+│ │ ▸ Generated (6)                                                      🔒      │ │
 │ │  ■ IN            │ 📓 Machine Learning          ml            │             │ │
 │ │  ■ CHILD-OF      │ 📝 Scorers                   ml/scorers    │             │ │
 │ │  ■ LINKS-TO      │ 📝 MAE: Mean Absolute Error  ml/mae        │             │ │
@@ -405,12 +406,12 @@ two separate tables waste vertical space.
 ```
 
 **Widget: the same `QTreeView` pattern, with 3 groups:** *Custom* (editable),
-*Incoming* (read-only, shown through the inverse verb) and *System* (read-only, collapsed).
+*Incoming* (read-only, shown through the inverse verb) and *Generated* (read-only).
 
 * **Verb delegate**: an editable `QComboBox` whose items carry a color swatch (`■`) from the
   ontology and are grouped (MindForger / CAVE standard / user). It uses a `QCompleter`.
   Typed text is uppercased live. An unknown verb gets ✱ and is created on save (§5.3).
-  System verbs are not offered.
+  Generated verbs are not offered.
 * **Object delegate**: a `QLineEdit` with a `QCompleter` over **all O/N CAVE IDs and display
   names** ("MSE: Mean Squared Error — ml/mse"). The match is fuzzy and runs on both the
   name and the ID. Free text that matches nothing is accepted as a **free entity**
@@ -420,14 +421,14 @@ two separate tables waste vertical space.
   * The display: icon + display name + dimmed CAVE ID. A dangling ID (target deleted) is
     shown in red with a ⚠ tooltip.
 * Quick-add line: `VERB object [@ctx] [#tag] [@ N%] [; comment]`.
-* Double-click on the object of a **read-only** row (Incoming/System), or Ctrl+click on any
+* Double-click on the object of a **read-only** row (Incoming/Generated), or Ctrl+click on any
   row, **navigates** to the target O/N.
 
 ### 7.4 Why these Qt widgets
 
 | Need | Widget | Why |
 | --- | --- | --- |
-| list of claims with groups | `QTreeView` + `QAbstractItemModel` | collapsible Custom/System/Incoming groups, inline editing, sorting, keyboard navigation, scales to hundreds of rows |
+| list of claims with groups | `QTreeView` + `QAbstractItemModel` | collapsible Custom/Generated/Incoming groups, inline editing, sorting, keyboard navigation, scales to hundreds of rows |
 | open-world choice of verb/key | editable `QComboBox` + `QCompleter` | offers the known items and accepts new ones; the same mental model as tags |
 | object reference | `QLineEdit` + fuzzy `QCompleter` + picker dialogs | thousands of Ns are too many for a combo; the existing find dialogs are already familiar |
 | typed values | per-datatype delegates (`QDateEdit`, `QCheckBox`, ...) | fewer typos, validated input |
@@ -461,17 +462,19 @@ two separate tables waste vertical space.
 │ │ ■ DEPRECATES   MSE             ││                                             │
 │ │ ■ USED-BY      Regression Tk   ││                                             │
 │ │ ■ IN           Machine Learn…  ││                                             │
-│ │ ☐ show system                  ││                                             │
+│ │ ☐ show generated               ││                                             │
 │ └────────────────────────────────┘│                                             │
 └───────────────────────────────────┴─────────────────────────────────────────────┘
 ```
 
 * The bottom pane becomes a `QTabWidget`. *Associations* is the existing
   `AssocLeaderboardView`; *Attributes* and *Relationships* are read-only variants of the
-  editor views (the same models, with editing disabled and system rows in an unfolded
-  *System* group after *Incoming* - I22; the editor keeps it folded).
+  editor views (the same models, with editing disabled and generated rows in an unfolded
+  *Generated* group after *Incoming* - I22; the same in the editor).
 * The pane is shown when **any** tab has content, or when associations are enabled.
-  The tab badges show the counts.
+  *Associations* is hidden unless Mind is thinking (it would be always blank).
+  The tab badges show the counts by origin: `Attributes (custom/generated)`, e.g. `(2/11)`, and
+  `Relationships (custom/generated/incoming)`, e.g. `(2/3/4)`; tooltips explain the numbers.
 * Double-click on a relationship navigates to the target O/N.
 * The optional C: a single line with the first K custom attributes under the tags in the
   HTML, enabled by a configuration option (default **off** in v1).
@@ -488,9 +491,9 @@ two separate tables waste vertical space.
 ```
 lib/src/model/semantic_frame.h                          CaveClaim + SemanticFrame (owned by Note and Outline)
 lib/src/mind/semantics/cave_id.h/.cpp                   slug, Crockford Base32, verb/key/entity normalization
-lib/src/mind/semantics/semantic_vocabulary.h/.cpp       verbs, attribute keys, classes: builtin, system, defined, used
+lib/src/mind/semantics/semantic_vocabulary.h/.cpp       verbs, attribute keys, classes: builtin, generated, defined, used
 lib/src/mind/semantics/semantics.h/.cpp                 FACADE: IDs (assigned + provisional), resolve, dangling,
-                                                        custom/system/incoming rows, entities, identity assignment,
+                                                        custom/generated/incoming rows, entities, identity assignment,
                                                         commit (normalize + identity + open world definitions),
                                                         fact base, class taxonomy, expectations (templates), backlinks
 lib/src/mind/semantics/semantic_query.h/.cpp            CAVE-Q subset over the fact base + suggested queries, groupCounts
@@ -517,7 +520,7 @@ lib/src/representations/cave/cave_outline_representation.h/.cpp
 ### 9.2 Application
 
 ```
-app/src/qt/semantics/claims_panel.h/.cpp         quick-add + tree (Custom/Incoming/System) + buttons + pickers,
+app/src/qt/semantics/claims_panel.h/.cpp         quick-add + tree (Custom/Incoming/Generated) + buttons + pickers,
                                                  edit and read-only view variants (one class, DRY)
 app/src/qt/semantics/claim_item_delegate.h/.cpp  verb/key combo, datatype editors, object completer, confidence spin
 app/src/qt/semantics/semantic_edit_tabs.h/.cpp   Description | Attributes | Relationships tabs, labels, commit,
@@ -539,7 +542,7 @@ Changed: `note_edit_view`, `outline_header_edit_view` (tabs); `note_edit_present
 
 `lib/test/src/semantics/cave_test.cpp` (25 tests): IDs, parser (single line, blocks, continuations, comments,
 opaque content, quick-add), writer (quoting, round trip), Markdown `id:`, commit/persistence/reload/rename,
-fallback mapping + foreign frames, system + incoming claims + dangling, clone/refactor/forget,
+fallback mapping + foreign frames, generated + incoming claims + dangling, clone/refactor/forget,
 sidecar path, HTML fact line; v1.1 query, compare, templates; v1.2 rules, suggestions, anchors, link facts,
 list items, suggester; v1.3 Ontology look and documentation, definition fact line. The app is verified by an
 offscreen Qt harness (screenshots of the panels and dialogs) - not committed.
@@ -555,7 +558,7 @@ Copy as CAVE + multi-line paste (I33); "later" items are in the [backlog](README
 | **1. Model & .cave R/W** | `semantics/` lib: claim, frame, document, parser, writer, IDs, `SimpleSemanticStore`; unit tests | round-trip tests green; `.cave` loads and saves with its O |
 | **2. Edit tabs (custom)** | the Description/Attributes/Relationships tabs in the N and O editors; quick-add, delegates, save/cancel | custom attributes and relationships of O/N are edited and persisted |
 | **3. Vocabulary & open world** | builtin vocabulary, the ontology Notebook, auto-creation of unknown verbs/keys/classes, colors, inverses | a new verb typed in the editor appears in Ontology/Verbs with a color |
-| **4. System & incoming claims** | the generator, read-only groups, inverse display | system/incoming rows are shown correctly for O and N |
+| **4. Generated & incoming claims** | the generator, read-only groups, inverse display | generated/incoming rows are shown correctly for O and N |
 | **5. View mode** | the bottom-pane tabs, navigation, optional HTML fact line | attributes/relationships visible and navigable in view mode |
 | **6. Lifecycle & robustness** | N move/refactor/delete, O forget/clone, orphan frames, dangling references, CAVE ID rename | no semantic data lost or orphaned in the standard O/N operations |
 | 7. (optional) CAVE source mode | raw CAVE editing of a frame with highlighting | round trip without loss |
@@ -575,7 +578,7 @@ vision of later versions are consolidated in the [backlog](README.md#backlog-ope
 | append-only store, retraction `@ 0%` | v1 rewrites the whole `.cave` on save | simplified BE; Git keeps the history; production BE may return to append-only |
 | no verb hierarchy | `EXTENDS` on the verb definition Ns (`subproperty-of`) - designed, unused so far (I27) | research §"verb taxonomy"; for future inference |
 | verb metadata is ordinary claims | ontology **Notebook** Ns hold the verb/key/class definitions | dogfooding: definitions are browsable, documented knowledge |
-| system facts would be claims | system claims are generated, not stored | avoids duplicating `.md` and diff noise |
+| generated facts would be claims | generated claims are computed, not stored | avoids duplicating `.md` and diff noise |
 | at most 3 ID segments | kept; ID = `o/n`, 2 segments | — |
 | claims are written by people or tools | rule output (anchors, header grammar, list items, links) is derived, never stored | v1.2, D14: never stale |
 | verbs and keys are plain names | the Ontology adds labels, colors, icons, descriptions (display only) | v1.3, D22, D23 |
@@ -591,12 +594,12 @@ vision of later versions are consolidated in the [backlog](README.md#backlog-ope
 | D2 | 2026-12-21 | Short CAVE IDs: `ml`, `ml/rmse`, Crockford suffix only on collision | §4.1 |
 | D3 | 2026-12-21 | View mode: Associations · Attributes · Relationships tabs in the bottom-left pane (+ optional HTML fact line, off by default) | §8 |
 | D4 | 2026-12-21 | One "Ontology" Notebook with Verbs / Classes / Attributes sections | §5.1 |
-| D5 | 2026-12-21 | System claims are never persisted in v1 (export on demand is later) | default = recommendation |
-| D6 | 2026-12-21 | Tags stay in `.md`; shown as system `HAS tag:` claims | default = recommendation |
+| D5 | 2026-12-21 | Generated claims are never persisted in v1 (export on demand is later) | default = recommendation |
+| D6 | 2026-12-21 | Tags stay in `.md`; shown as generated `HAS tag:` claims | default = recommendation |
 | D7 | 2026-12-21 | Editor tabs at the bottom (`South`), close to the buttons | default = mockup |
 | D8 | 2026-12-21 | The parent-child combo (Composition/Aggregation/Is-a) stays as is in v1 | out of scope, revisit later |
 | D9 | 2026-12-21 | N `id:` is written only to Ns that have a custom semantic frame | minimal `.md` churn |
-| D10 | 2026-12-21 | v1.1: CAVE-Q subset over custom + system facts, non-modal dialog w/ results table | §15.2 |
+| D10 | 2026-12-21 | v1.1: CAVE-Q subset over custom + generated facts, non-modal dialog w/ results table | §15.2 |
 | D11 | 2026-12-21 | v1.1: templates = CAVE `EXPECTS` on class definitions, shown as fill-in rows | §15.3 |
 | D12 | 2026-12-21 | v1.1: health = generated `mf/missing` attribute (a query, no extra UI) | §15.3 |
 | D13 | 2026-12-21 | v1.1: backlinks and class instances are incoming rows | §15.4 |
@@ -636,7 +639,7 @@ Legend: `[x]` done, `[ ]` to do. Keep this up to date so the work can resume aft
 
 ### Phase 2: Edit tabs (app)
 
-- [x] claims model (`QStandardItemModel` in `ClaimsPanel`, Custom/Incoming/System groups, RW/RO)
+- [x] claims model (`QStandardItemModel` in `ClaimsPanel`, Custom/Incoming/Generated groups, RW/RO)
 - [x] attributes panel (quick-add, tree, buttons, delegates)
 - [x] relationships panel (quick-add w/ verb+entity completion, tree, buttons, pickers, delegates)
 - [x] Tabs in `NoteEditView` + `OutlineHeaderEditView` (South, counts, dirty marker, Ctrl+PgUp/PgDn)
@@ -644,21 +647,21 @@ Legend: `[x]` done, `[ ]` to do. Keep this up to date so the work can resume aft
 
 ### Phase 3: Vocabulary & open world
 
-- [x] `SemanticVocabulary` builtin verbs (CAVE std + inverses, MF system), attribute keys
+- [x] `SemanticVocabulary` builtin verbs (CAVE std + inverses, MF generated), attribute keys
 - [x] Ontology Notebook load (verbs/classes/attributes from its frames)
 - [x] Auto-create unknown verbs/keys/classes in the Ontology Notebook on save
 - [x] Verb colors, inverse, datatype-driven value editors
 
-### Phase 4: System & incoming claims
+### Phase 4: Generated & incoming claims
 
-- [x] system claims generator (`Semantics::getSystemRows`: class, type, structure, tags, links, metadata)
+- [x] generator of generated claims (`Semantics::getSystemRows`: class, type, structure, tags, links, metadata)
 - [x] Incoming claims via inverse verb
-- [x] Read-only System/Incoming groups in panels
+- [x] Read-only Generated/Incoming groups in panels
 
 ### Phase 5: View mode
 
 - [x] Associations · Attributes · Relationships tabs in `OutlineViewSplitter`
-- [x] Refresh on O/N view, counts in tabs, system group (collapsed)
+- [x] Refresh on O/N view, counts in tabs, generated group (unfolded)
 - [x] Navigation on double-click / Enter
 - [x] Optional HTML fact line (config, default off)
 
@@ -680,7 +683,7 @@ Legend: `[x]` done, `[ ]` to do. Keep this up to date so the work can resume aft
 
 ### Phase 8: v1.1 - query, templates, backlinks (§15)
 
-- [x] fact base: custom facts (cheap, taxonomy + templates) and system facts (lazy, queries only)
+- [x] fact base: custom facts (cheap, taxonomy + templates) and generated facts (lazy, queries only)
 - [x] CAVE-Q subset: `IS` w/ sub classes, reverse verbs, `+`/`*` hops, `HAS` value/compare, filters, `NOT`, joins
 - [x] value comparison: numbers w/ units (no conversion), ISO dates w/ precision, text, `~` contains
 - [x] Semantic Query dialog (now *Recall by Semantics*, D26): suggestions from the repository, results table w/ attribute columns, copy as Markdown
@@ -747,7 +750,7 @@ be asked, they guide what to write, and they connect Notes which were connected 
 | "Which Notes are incomplete?" | `?x HAS mf/missing: ?what` (suggested first when anything is missing) |
 | "What are the instances of this class?" | open the class in the Ontology > Relationships > Incoming |
 | "Who links to this Note?" | Incoming > `LINKED-FROM` (backlinks) |
-| "Notes w/o description", "modified this week" | suggested queries over system facts |
+| "Notes w/o description", "modified this week" | suggested queries over generated facts |
 | "Put the result into a Note" | Copy as Markdown |
 | "Move claims around / take them from an LLM" | Copy as CAVE, then paste more lines of CAVE into the quick-add line |
 
@@ -770,7 +773,7 @@ NOT ?x HAS price                  ; negation as failure
 * A verb defined `transitive: true` in the Ontology follows its chains without `+` (v1.3, §17); constants may be
   names or aliases of things (v1.2); suggestions are facts only w/ *Include suggested*.
 
-* Facts = custom claims + **system claims** (`IN`, `CHILD-OF`, `LINKS-TO`, `tag`, `mf/modified`, ...) +
+* Facts = custom claims + **generated claims** (`IN`, `CHILD-OF`, `LINKS-TO`, `tag`, `mf/modified`, ...) +
   `mf/missing`. So queries mix what the user wrote with what MindForger knows.
 * Values: numbers w/ units compare numerically, units must match (no conversion, CAVE book §5.2);
   ISO dates compare w/ the precision of the operand (`2026-12` matches the whole month); otherwise text.
@@ -792,12 +795,12 @@ ontology/laptop EXPECTS OWNED-BY   ; UPPERCASE = relationship
 * Expectations are inherited through `EXTENDS` (sub class gets all super class expectations).
 * Editor: once a Note says `IS laptop` (even before it is saved), the Attributes/Relationships tabs show
   **fill-in rows** (dimmed key, hint with values/unit/datatype). Typing the value makes it a claim, empty
-  rows are not saved. The tab label tells `Attributes (1, 2 missing)`.
+  rows are not saved. The tab label tells `Attributes (1/11, 2 missing)`.
 * Make Template (Attributes tab): turns the attributes (and chosen relationships) of the edited Note into
   `EXPECTS` claims of its class definition in the Ontology - templates are defined by example.
-* View: missing values are shown as `missing` rows; `mf/missing` is a system attribute, so the health
+* View: missing values are shown as `missing` rows; `mf/missing` is a generated attribute, so the health
   check is the query `?x HAS mf/missing: ?what`.
-* An expectation is satisfied by a custom claim, a system claim (`EXPECTS tag`) or a reverse claim of
+* An expectation is satisfied by a custom claim, a generated claim (`EXPECTS tag`) or a reverse claim of
   another thing (`EXPECTS OWNED-BY` by `person/x OWNS this`).
 
 ### 15.4 Backlinks and instances
@@ -808,7 +811,7 @@ ontology/laptop EXPECTS OWNED-BY   ; UPPERCASE = relationship
 ### 15.5 Backend (good enough)
 
 * Two-level fact base: **custom facts** (user claims + class definition projections; cheap) serve the
-  taxonomy, templates and health of the viewed thing; **system facts** of all O/Ns are built lazily
+  taxonomy, templates and health of the viewed thing; **generated facts** of all O/Ns are built lazily
   only when a query runs. Measured on a repository w/ 640 Notebooks / 24,535 Notes:
   index 140 ms, view refresh after save ~200 ms (then 0 ms), all facts (319k) ~600 ms on the first
   query after a save, then queries in 5-120 ms (v1.1; v1.2 numbers in §16.3).
@@ -824,7 +827,7 @@ are in [SM_ONTO_MODELING.md](SM_ONTO_MODELING.md) (case studies anonymized); thi
 ### 16.1 Principles
 
 * **Persist decisions, not outputs** (D14): the user writes rules once - an anchor on a parent Note, keywords on a
-  class, an opt-in on a Notebook - and MindForger derives the facts on the fly, like system facts. They are never
+  class, an opt-in on a Notebook - and MindForger derives the facts on the fly, like generated facts. They are never
   stale and never churn the `.cave`.
 * **Machine claims are suggestions** (D15): `ml/mae HAS direction: lower-is-better @src:qwen3.5-2b #suggested` is not
   a fact until accepted; Reject writes `HAS NOT ...`, which blocks the same suggestion from any model.
@@ -844,7 +847,7 @@ are in [SM_ONTO_MODELING.md](SM_ONTO_MODELING.md) (case studies anonymized); thi
 | `EXCLUDES <note>` / `EXCLUDED-BY` | Note | the named descendant is not anchored |
 | `keywords: "a, b"` | class definition | dictionary for categorizing list items |
 | `alias`, `expansion`, `abbreviation`, `name`, `status` | any | header grammar, list items, entity resolution |
-| `mf/domain`, `mf/attachment`, `mf/broken-link` | system | link classifier |
+| `mf/domain`, `mf/attachment`, `mf/broken-link` | generated | link classifier |
 
 ### 16.3 Code
 
@@ -900,7 +903,7 @@ the semantics. The look is shown wherever the term appears; files, claims and qu
 * The **first paragraph** is the description: tooltips, completers, the Ontology overview and Wingman prompts.
 * `- value: description` lines describe enum values (tooltips of values, Wingman picks them right more often).
 * HTML comments are hints for the author: a generated definition starts with one (invisible in the view).
-* Builtin and system terms ship descriptions, a definition w/o description keeps the builtin one.
+* Builtin and generated terms ship descriptions, a definition w/o description keeps the builtin one.
 
 ### 17.3 UI
 

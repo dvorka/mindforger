@@ -82,7 +82,7 @@ void ClaimItemDelegate::initStyleOption(QStyleOptionViewItem* option, const QMod
 {
     QStyledItemDelegate::initStyleOption(option, index);
     if(!index.parent().isValid()) {
-        // group row (Custom, Incoming, System)
+        // group row (Custom, Incoming, Generated)
         return;
     }
     // the look of terms and values from the Ontology - the model keeps what is written in claims

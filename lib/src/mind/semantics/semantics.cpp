@@ -1109,7 +1109,7 @@ void Semantics::refreshFacts(FactsLevel level)
     }
 
     if(level == FactsLevel::ALL) {
-        // expensive: system claims of all O/Ns - needed by queries only
+        // expensive: generated claims of all O/Ns - needed by queries only
         for(const SemanticTarget& t:things) {
             string id = getId(t);
             for(bool attributes:{true, false}) {

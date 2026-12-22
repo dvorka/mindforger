@@ -15,7 +15,7 @@ Open questions are also listed, with recommendations, in the [backlog](README.md
 * ✅ **I2 — the "SemanticStore" seam is `CaveRepresentation`** (`load(Outline*)` /
   `save(Outline*)`), owned by `Memory`, next to the Markdown representation. The production
   backend replaces this class. The FE talks only to the `Semantics` facade.
-* ✅ **I3 — `Semantics` facade** (owned by `Memory`): vocabulary, ID index, system claims,
+* ✅ **I3 — `Semantics` facade** (owned by `Memory`): vocabulary, ID index, generated claims,
   incoming claims, identity assignment, open-world definition of unknown terms.
 * ✅ **I4 — the vocabulary is a standalone light registry** (`SemanticVocabulary`), **not** an
   extension of `Ontology::RelationshipType`. `RelationshipType` holds a `const Color&` into the
@@ -71,7 +71,7 @@ Open questions are also listed, with recommendations, in the [backlog](README.md
   view modes (DRY). The differences are parameterized by kind.
 * ✅ **I18 — incoming claims** cover custom claims of other Things **and backlinks** (`LINKED-FROM`,
   v1.1). The links of all descriptions are scanned once per index rebuild (part of the ~140 ms on
-  24k Notes) and reused by `LINKS-TO` system claims.
+  24k Notes) and reused by `LINKS-TO` generated claims.
 * ✅ **I19 — the incoming verb display:** the declared inverse (`DEPRECATED-BY`) if known,
   otherwise `← VERB`.
 
@@ -82,9 +82,9 @@ Open questions are also listed, with recommendations, in the [backlog](README.md
 * ✅ **I21 — claim order on save.** The writer groups each frame as `IS` claims, the `HAS` block,
   then the other relationships. A hand-written order that interleaves them is normalized
   (content is preserved).
-* ✅ **I22 — "show system" checkbox → *System* group** in both edit and view modes. One mechanism instead
-  of two (DRY). The view tabs show it **unfolded** (the author's call, 2026-12-22: the order Custom > Incoming >
-  System is enough), the editor keeps it folded so the edited rows stay in sight.
+* ✅ **I22 — "show generated" checkbox → *Generated* group** in both edit and view modes. One mechanism instead
+  of two (DRY). Both modes show it **unfolded** (the author's call, 2026-12-22: the order Custom > Incoming >
+  Generated is enough).
 * ✅ **I23 — navigation only in view mode** (double-click / Enter on a row with an O/N target).
   In the editor, navigating away would lose unsaved edits.
 * ✅ **I24 — object display.** Icon + O/N name. The CAVE ID is in the tooltip and in the
@@ -98,7 +98,7 @@ Open questions are also listed, with recommendations, in the [backlog](README.md
 * ✅ **I27 — verb hierarchy** (`EXTENDS` on verb definitions, §5.1) stays unused (YAGNI): no query or
   view needs it yet. The **class** hierarchy is used (v1.1): `X EXTENDS Y` claims and the `extends:`
   attribute of class definitions drive `?x IS class` and inherited templates.
-* ✅ **I28 — `ON-SHELF` system relationship** (§6) is deferred: shelves (`NotebookTree`) are not
+* ✅ **I28 — `ON-SHELF` generated relationship** (§6) is deferred: shelves (`NotebookTree`) are not
   reachable from `Semantics` and no use case needs them yet.
 * ✅ **I29 — l10n.** All new strings use `tr()`; the catalogs are updated by `make l10n` at release
   time (as for any other feature) - not on the feature branch to keep the diff reviewable.
@@ -122,7 +122,7 @@ Open questions are also listed, with recommendations, in the [backlog](README.md
 ## v1.1: query, templates, backlinks
 
 * ✅ **I35 — fact base levels.** Custom facts (cheap) for the taxonomy, templates and health of the viewed
-  thing; system facts of all O/Ns only when a query runs. Otherwise every view refresh after a save would
+  thing; generated facts of all O/Ns only when a query runs. Otherwise every view refresh after a save would
   cost ~600 ms on a 24k Notes repository.
 * ✅ **I36 — query results are a table** w/ one column per variable plus up to 8 attribute columns of the
   first variable bound to O/Ns (most frequent first) - a "database view" of a class for free.
@@ -142,13 +142,13 @@ Open questions are also listed, with recommendations, in the [backlog](README.md
   examples in the research use them, and reverses make incoming rows readable (`REPLACED-BY`, not `← REPLACES`).
 * ❓ **I43 — query history** is kept for the session only. Persist it (and named saved queries) in the
   repository configuration?
-* ❓ **I44 — templates of system types** (`mf-type/action EXPECTS mf/deadline`) would work for MindForger Note
+* ❓ **I44 — templates of generated types** (`mf-type/action EXPECTS mf/deadline`) would work for MindForger Note
   types too - wanted?
 
 ## v1.2: extraction rules, suggestions, review
 
 * ✅ **I45 — rule output is derived, not persisted** (replaces the proposed engine series + reconciler): list items,
-  anchors, header grammar and link facts are computed like system facts and cached per index refresh.
+  anchors, header grammar and link facts are computed like generated facts and cached per index refresh.
 * ✅ **I46 — list item IDs** = `<item-class>/<slug(label)>`, Crockford hash suffix on a collision. Editing a label
   changes the ID; human claims on the old ID stay as a foreign frame (never lost).
 * ✅ **I47 — `EXCLUDES`** excludes the named N only (grouping Notes have classified children); pointer Ns are not

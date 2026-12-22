@@ -228,8 +228,10 @@ else
 	# cd ../app && pwd && ./mindforger $(HOME)/mf-devel/bug-copy-image
 endif
 
+
 run-sm:
 	$(HOME)/bin/mind-sm $(HOME)/mf-semantic-memory
+
 
 run-gdb: clean build-dev ## run MindForger using gdb
 ifeq ($(UNAME), Darwin)

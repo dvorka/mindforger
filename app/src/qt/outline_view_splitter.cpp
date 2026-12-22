@@ -47,19 +47,46 @@ OutlineViewSplitter::~OutlineViewSplitter()
 {
 }
 
+void OutlineViewSplitter::refreshAssociationsTab()
+{
+    bool thinking
+        = Configuration::getInstance().getMindState() == Configuration::MindState::THINKING;
+    int index = bottomTabs->indexOf(assocLeaderboardView);
+    // QTabWidget::setTabVisible() is not available in Qt < 5.15
+    if(thinking && index < 0) {
+        bottomTabs->insertTab(0, assocLeaderboardView, tr("Associations"));
+    } else if(!thinking && index >= 0) {
+        bottomTabs->removeTab(index);
+    }
+}
+
+void OutlineViewSplitter::onMindSleep()
+{
+    refreshAssociationsTab();
+    if(!hasUserClaims()) {
+        setBottomPanelVisible(false);
+    }
+}
+
+void OutlineViewSplitter::refreshClaimsTabs()
+{
+    for(ClaimsPanel* panel:{attributesView, relationshipsView}) {
+        int index = bottomTabs->indexOf(panel);
+        bottomTabs->setTabText(index, panel->getTabLabel());
+        bottomTabs->setTabToolTip(index, panel->getTabToolTip());
+    }
+}
+
 void OutlineViewSplitter::refreshSemantics(Semantics& semantics, const SemanticTarget& target)
 {
     attributesView->setTarget(&semantics, target);
     relationshipsView->setTarget(&semantics, target);
 
-    auto label = [](const QString& name, const ClaimsPanel* panel) {
-        return panel->getVisibleCount() ? QString("%1 (%2)").arg(name).arg(panel->getVisibleCount()) : name;
-    };
-    bottomTabs->setTabText(1, label(tr("Attributes"), attributesView));
-    bottomTabs->setTabText(2, label(tr("Relationships"), relationshipsView));
+    refreshAssociationsTab();
+    refreshClaimsTabs();
 
-    if(attributesView->getVisibleCount() || relationshipsView->getVisibleCount()) {
-        bottomTabs->setVisible(true);
+    if(hasUserClaims()) {
+        setBottomPanelVisible(true);
     }
 }
 

@@ -318,7 +318,7 @@ TEST(CaveTestCase, MarkdownNoteId)
 }
 
 /*
- * Semantics: persistence, identity, system/incoming claims, open world
+ * Semantics: persistence, identity, generated/incoming claims, open world
  */
 
 TEST(CaveTestCase, CommitPersistsClaimsAndIdentity)
@@ -349,7 +349,7 @@ TEST(CaveTestCase, CommitPersistsClaimsAndIdentity)
     for(Outline* o:others) mind->remind().remember(o);
     mind->remind().remember(ml);
 
-    // THEN claims are normalized, system keys rejected
+    // THEN claims are normalized, generated keys rejected
     ASSERT_EQ(3u, rmse->getSemantics().claims.size());
     EXPECT_EQ("owned-since", rmse->getSemantics().claims[0].key);
     EXPECT_EQ("IS-CHEAPER-THAN", rmse->getSemantics().claims[1].verb);
@@ -447,7 +447,7 @@ TEST(CaveTestCase, SystemAndIncomingClaims)
     semantics.commit(SemanticTarget::of(rmse), {CaveClaim::relationship("USES", "ml/mae")});
     mind->remind().remember(ml);
 
-    // system relationships of RMSE
+    // generated relationships of RMSE
     vector<SemanticRow> rels = semantics.getSystemRows(SemanticTarget::of(rmse), false);
     auto has = [&rels](const string& verb, const Note* n) {
         for(const SemanticRow& r:rels) if(r.claim.verb==verb && r.target.note==n) return true;
@@ -640,7 +640,7 @@ TEST(CaveTestCase, QueryAndTemplates)
     EXPECT_EQ((Rows{{"ml/mae"}}), rows("?x IS regression-metric, NOT ?x HAS direction"));
     // join across premises
     EXPECT_EQ((Rows{{"ml/rmse", "ml/mae", "30 CZK"}}), rows("?x USES ?y, ?y HAS price: ?p"));
-    // system facts: structure, links, health
+    // generated facts: structure, links, health
     EXPECT_EQ((Rows{{"ml/rmse"}}), rows("?x LINKS-TO ml/mae"));
     EXPECT_EQ((Rows{{"ml/scorers"}}), rows("ml/rmse CHILD-OF ?parent"));
     EXPECT_EQ((Rows{{"ml/mae", "direction"}, {"ml/mae", "symbol"}}), rows("?x HAS mf/missing: ?what"));

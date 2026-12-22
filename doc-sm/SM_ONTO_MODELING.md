@@ -21,23 +21,23 @@ Names, birthdays and other personal data in the case studies are anonymized (e.g
 ## 0. TL;DR - the methodology on one page
 
 ```
-           runs on       what                                                   stored                status
- L0 System any machine   structure, tags, dates, links, domains, attachments,   nothing (derived)     built
-                         broken links
- L1 Rules  any machine   header grammar, anchors (children-are), list items,    nothing (derived) -   built
-                         keyword dictionaries                                    only the human's
-                                                                                 rules are stored
- L3 LLM    CPU: slow     values of closed-set attributes, item categories        #suggested claims     built (Ollama,
-           GPU: fast     (constrained to enums), later: bootstrap, structure,    @src:<model>          OpenAI, OpenRouter)
-                         NL query agent
- H  Human  -             model, anchors, keywords, aliases, review               claims (human)        built
+              runs on       what                                                   stored                status
+ L0 Generated any machine   structure, tags, dates, links, domains, attachments,   nothing (derived)     built
+                            broken links
+ L1 Rules     any machine   header grammar, anchors (children-are), list items,    nothing (derived) -   built
+                            keyword dictionaries                                    only the human's
+                                                                                    rules are stored
+ L3 LLM       CPU: slow     values of closed-set attributes, item categories        #suggested claims     built (Ollama,
+              GPU: fast     (constrained to enums), later: bootstrap, structure,    @src:<model>          OpenAI, OpenRouter)
+                            NL query agent
+ H  Human     -             model, anchors, keywords, aliases, review               claims (human)        built
 ```
 
 1. **Start from questions, not from a taxonomy.** 5-10 *competency questions* (CQs) decide classes, verbs and
    attributes; nothing else is modeled (YAGNI). Saved, they are the spec and the regression test.
 2. **Rules first - they are the product on every machine.** The user's own conventions (checkboxes, `ABBR: Expansion`,
    the Notebook structure) written down once as rules gave 47 % of the gift categories and all of the ML classes.
-3. **Persist decisions, not outputs.** Everything a rule derives is computed on the fly like system facts, so it is
+3. **Persist decisions, not outputs.** Everything a rule derives is computed on the fly like generated facts, so it is
    never stale and costs no `.cave` churn. The `.cave` holds what only the human knows: anchors, keywords, aliases,
    rejections, accepted suggestions.
 4. **Machine claims are suggestions** (`#suggested`, CAVE convention) - not facts until accepted; queries, templates
@@ -81,7 +81,7 @@ Keep CQs as saved queries next to the domain's Ontology Notes (query history per
 | a value you filter or sort by | an **attribute** | `status: done`, `direction: lower-is-better` |
 | a kind you want inheritance / templates / instance lists for | a **class** (`IS`) | `gift`, `theatre EXTENDS experience` |
 | a link between two things | a **relationship** (verb) | `GIFT-FOR person/marketa`, `USED-FOR ml/regression-problems` |
-| an informal label | a **tag** (already a system fact, `HAS tag: ...`) | `#important` |
+| an informal label | a **tag** (already a generated fact, `HAS tag: ...`) | `#important` |
 
 Rules of thumb:
 
@@ -89,7 +89,7 @@ Rules of thumb:
   use an attribute for a flat value. Don't do both for the same dimension.
 * **Don't promote list items to Notes.** 365 gifts as Notes would destroy the Notebook; as derived entities they
   cost nothing and are fully queryable.
-* **Don't re-model what is free**: structure (`IN`, `CHILD-OF`), tags, dates, links, domains are system facts.
+* **Don't re-model what is free**: structure (`IN`, `CHILD-OF`), tags, dates, links, domains are generated facts.
 * **Name a structure instead of tagging its members**: one anchor (`children-are`) on a parent N classifies all
   its descendants - now and in the future.
 
@@ -305,7 +305,7 @@ No AI, no new dependency, deterministic, derived on the fly.
 | --- | --- | --- | --- |
 | **link classifier** | always | `mf/domain` (per web link), `mf/attachment` (existing local file), `mf/broken-link` (missing file, `.md` or `#anchor`) | same scan as `LINKS-TO`; memory-root relative links (`ai/ai.md` from `ai/`) resolved as a fallback (G6); paths percent-decoded |
 | **header grammar** | O: `extract: headers` | `abbreviation`, `expansion`, `alias`; `X >>>` / `X ^^^` -> `ALIAS <canonical N>` | acronym validator: uppercase letters of the abbreviation are a subsequence of word initials; canonical N by abbreviation, alias or name in the O, then by exact name in the repository |
-| **anchors** | parent N: `children-are`, `children-claim`, `EXCLUDES` | `IS <class>` (nearest anchor wins), claims (accumulate), shown as *System* rows w/ comment `anchor: <parent>` | `children-claim` uses the quick-add syntax (`VERB object` or `key: value`); `EXCLUDES` affects the named N only; pointer Ns (`X >>>`, w/ header grammar) are skipped; the N's own negation beats the anchor; anchored classes drive templates (`mf/missing`) |
+| **anchors** | parent N: `children-are`, `children-claim`, `EXCLUDES` | `IS <class>` (nearest anchor wins), claims (accumulate), shown as *Generated* rows w/ comment `anchor: <parent>` | `children-claim` uses the quick-add syntax (`VERB object` or `key: value`); `EXCLUDES` affects the named N only; pointer Ns (`X >>>`, w/ header grammar) are skipped; the N's own negation beats the anchor; anchored classes drive templates (`mf/missing`) |
 | **list items** | O: `extract: list-items`, `item-class: <class>` | entity `<class>/<slug>`: `IS <class>`, `name`, `status: todo\|done`, `mf/domain`, category, anchor claims of the owning N; the N `MENTIONS` it | `- [ ]` / `- [x]` (`*`, `+` too), code blocks skipped, continuation-line URLs, sub items inherit the parent's category; human claims on an item live in a foreign frame and negations beat rules |
 | **keyword dictionary** | class definition: `keywords: "a, b"` | category `IS <class>` of list items | `prefix:` first, then whole words, then multi-word keywords; lowercase |
 | **aliases in queries** | `alias:` attributes | constants resolve to the canonical entity | G3 |
@@ -537,7 +537,7 @@ answer validation (invalid / unknown values dropped, compact classification sche
 | --- | --- | --- |
 | index (IDs, vocabulary, incoming, link scan incl. link classifier, rule indexes) | 140 ms | **240 ms** (link classifier scans 805k description lines: ~60 ms) |
 | all facts on the first query after a save | ~600 ms (319k) | **~0.8 s** (345k: + domains, attachments, broken links, anchors, 365 list items) |
-| view of a Note (system rows) | - | 0.1-2.6 ms (derived items and header grammar cached per index refresh) |
+| view of a Note (generated rows) | - | 0.1-2.6 ms (derived items and header grammar cached per index refresh) |
 | queries | 5-120 ms | 6-68 ms |
 
 ---

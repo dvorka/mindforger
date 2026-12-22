@@ -40,7 +40,7 @@ struct SemanticQueryResult
 };
 
 /**
- * @brief CAVE-Q subset over custom and system claims of the repository.
+ * @brief CAVE-Q subset over custom and generated claims of the repository.
  *
  * Premises separated by comma are joined (AND):
  *

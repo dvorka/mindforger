@@ -55,7 +55,7 @@ struct SemanticTarget
 };
 
 /**
- * @brief Claim prepared for presentation: custom, system (generated) or incoming.
+ * @brief Claim prepared for presentation: custom, generated or incoming.
  */
 struct SemanticRow
 {
@@ -75,7 +75,7 @@ struct SemanticEntity
 };
 
 /**
- * @brief Claim of the whole repository (custom or system) used by queries.
+ * @brief Claim of the whole repository (custom or generated) used by queries.
  */
 struct SemanticFact
 {
@@ -139,7 +139,7 @@ struct SemanticExpectation
 /**
  * @brief Semantic memory facade used by the frontend.
  *
- * Provides CAVE IDs, vocabulary, system and incoming claims, identity
+ * Provides CAVE IDs, vocabulary, generated and incoming claims, identity
  * assignment and open world definition of unknown terms. The index is
  * rebuilt lazily after invalidate() - see doc-sm/SM_DESIGN.md §9.
  */
@@ -195,7 +195,7 @@ private:
     std::vector<std::string> foreignSubjects;
     // O/N > O/Ns linked from its description
     std::map<const void*,std::vector<SemanticTarget>> links;
-    // O/N > system attributes derived from its description (web domains, attachments, broken links)
+    // O/N > generated attributes derived from its description (web domains, attachments, broken links)
     std::map<const void*,std::vector<CaveClaim>> linkClaims;
     // Os w/ anchor claims - other Os skip the (linear) ancestor walk
     std::set<const Outline*> anchoredOutlines;
@@ -207,7 +207,7 @@ private:
     std::map<const Outline*,std::vector<SemanticItem>> itemsCache;
     std::map<const Note*,std::vector<CaveClaim>> headerCache;
 
-    // repository wide fact base - built lazily: custom claims (cheap), then system claims (queries)
+    // repository wide fact base - built lazily: custom claims (cheap), then generated claims (queries)
     enum class FactsLevel { NONE, CUSTOM, ALL };
     FactsLevel factsLevel;
     std::vector<SemanticFact> facts;
@@ -283,7 +283,7 @@ public:
     const std::map<std::string,std::string>& getKeywords() { refresh(); return keywordClasses; }
 
     /**
-     * @brief All custom and system claims of the repository (subject is CAVE ID).
+     * @brief All custom and generated claims of the repository (subject is CAVE ID).
      */
     const std::vector<SemanticFact>& getFacts();
     /**
@@ -299,7 +299,7 @@ public:
      */
     std::vector<std::string> getClassesOf(const std::string& id);
     /**
-     * @brief Uses of terms by all facts (custom, derived and system).
+     * @brief Uses of terms by all facts (custom, derived and generated).
      */
     SemanticUses getUses();
     /**

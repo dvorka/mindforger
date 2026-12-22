@@ -537,7 +537,7 @@ vector<pair<string,string>> SemanticQuery::suggestions(Semantics& semantics)
         result.emplace_back(get<1>(r), get<2>(r));
     }
 
-    // useful in any repository (system facts)
+    // useful in any repository (generated facts)
     char weekAgo[11];
     time_t t = time(nullptr) - 7*24*60*60;
     strftime(weekAgo, sizeof(weekAgo), "%Y-%m-%d", localtime(&t));

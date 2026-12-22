@@ -198,7 +198,7 @@ ClaimsPanel::ClaimsPanel(Kind kind, bool editable, QWidget* parent)
  * Loading
  */
 
-QStandardItem* ClaimsPanel::addGroup(const QString& title, bool expanded)
+QStandardItem* ClaimsPanel::addGroup(const QString& title)
 {
     QStandardItem* group = new QStandardItem{title};
     group->setFlags(Qt::ItemIsEnabled);
@@ -213,7 +213,6 @@ QStandardItem* ClaimsPanel::addGroup(const QString& title, bool expanded)
     }
     model->appendRow(row);
     tree->setFirstColumnSpanned(group->row(), QModelIndex{}, true);
-    tree->setExpanded(group->index(), expanded);
     return group;
 }
 
@@ -350,7 +349,7 @@ void ClaimsPanel::updateGroupTitles()
         customGroup->setText(title);
     }
     if(incomingGroup) incomingGroup->setText(tr("Incoming (%1)").arg(incomingGroup->rowCount()));
-    if(systemGroup) systemGroup->setText(tr("System (%1)").arg(systemGroup->rowCount()));
+    if(systemGroup) systemGroup->setText(tr("Generated (%1)").arg(systemGroup->rowCount()));
 }
 
 void ClaimsPanel::clear()
@@ -385,20 +384,19 @@ void ClaimsPanel::setTarget(Semantics* semantics, const SemanticTarget& target)
     }
 
     if(editable || !custom.empty() || !missing.empty()) {
-        customGroup = addGroup(tr("Custom"), true);
+        customGroup = addGroup(tr("Custom"));
         addRows(customGroup, custom, editable, false);
         tree->setExpanded(customGroup->index(), true);
     }
     if(!incoming.empty()) {
-        incomingGroup = addGroup(tr("Incoming"), true);
+        incomingGroup = addGroup(tr("Incoming"));
         addRows(incomingGroup, incoming, false, true);
         tree->setExpanded(incomingGroup->index(), true);
     }
     if(!system.empty()) {
-        // view: unfolded (it follows custom and incoming rows), editor: folded to keep the edited rows in sight
-        systemGroup = addGroup(tr("System"), !editable);
+        systemGroup = addGroup(tr("Generated"));
         addRows(systemGroup, system, false, true);
-        tree->setExpanded(systemGroup->index(), !editable);
+        tree->setExpanded(systemGroup->index(), true);
     }
     for(int r=0; customGroup && r<customGroup->rowCount(); r++) {
         decorateRow(r);
@@ -610,6 +608,33 @@ bool ClaimsPanel::isMissing(int row) const
     }
     QStandardItem* value = customGroup->child(row, COL_VALUE);
     return (isAttributes() ? value->text() : value->data(ROLE_ID).toString()).trimmed().isEmpty();
+}
+
+QString ClaimsPanel::getTabLabel() const
+{
+    QString label = isAttributes() ? tr("Attributes") : tr("Relationships");
+    int custom = getCustomCount();
+    int system = getSystemCount();
+    int incoming = getIncomingCount();
+    // the view tells what is missing in the group title only - its tabs are narrow
+    int missing = editable ? getMissingCount() : 0;
+    if(custom + system + incoming + missing) {
+        QString counts = QString("%1/%2").arg(custom).arg(system);
+        if(!isAttributes()) counts += QString("/%1").arg(incoming);
+        if(missing) counts += ", " + tr("%1 missing").arg(missing);
+        label += " (" + counts + ")";
+    }
+    if(dirty) label += " ●";
+    return label;
+}
+
+QString ClaimsPanel::getTabToolTip() const
+{
+    return isAttributes()
+        ? tr("Attributes: %1 custom / %2 generated")
+            .arg(getCustomCount()).arg(getSystemCount())
+        : tr("Relationships: %1 custom / %2 generated / %3 incoming")
+            .arg(getCustomCount()).arg(getSystemCount()).arg(getIncomingCount());
 }
 
 int ClaimsPanel::getMissingCount() const

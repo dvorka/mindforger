@@ -6,7 +6,7 @@
       Recall by Semantics and Find on Web.
     * Feature: semantic memory inspired by CAVE - Notebook and Note editors have
       Description, Attributes (price: 10000 CZK) and Relationships (DEPRECATES ml/mse)
-      tabs, attributes and relationships (custom, incoming and generated system ones)
+      tabs, attributes and relationships (custom, incoming and generated ones)
       are shown next to associations in the view mode and are stored in the .cave
       file next to the Notebook's Markdown file (ml.md > ml.cave). Unknown verbs,
       attributes and classes are defined in the Ontology Notebook automatically.

@@ -333,7 +333,7 @@ CommandWingmanChat SemanticSuggester::questionRequest(
     const SemanticVocabulary& vocabulary = semantics.getVocabulary();
     SemanticUses uses = semantics.getUses();
 
-    // the most used terms of each kind (system terms are described in the syntax)
+    // the most used terms of each kind (generated terms are described in the syntax)
     auto section = [&](const auto& terms, const map<string,size_t>& counts, auto details) {
         vector<pair<size_t,string>> ranked{};
         for(const auto& t:terms) {
@@ -486,7 +486,7 @@ CommandWingmanChat SemanticSuggester::questionRequest(
         "NOT ?x HAS <attribute>           things w/o the attribute\n"
         "?x HAS mf/name ~ <word>          Notebooks and Notes whose name contains the word\n"
         "Targets are IDs (from the list below) or quoted names of Notebooks and Notes.\n"
-        "System facts: ?x IN <notebook>, ?x CHILD-OF <note>, ?x LINKS-TO <note>, ?x HAS tag: <tag>, "
+        "Generated facts: ?x IN <notebook>, ?x CHILD-OF <note>, ?x LINKS-TO <note>, ?x HAS tag: <tag>, "
         "?x HAS mf/missing: ?what, ?x HAS mf/domain: <web domain>, ?x HAS mf/modified >= 2026-12-01\n"
         "Write only this syntax: no WHERE, AND, OR, SELECT, comments or placeholders.\n"
         + (classes.empty() ? string{} : "\nClasses:\n" + classes)

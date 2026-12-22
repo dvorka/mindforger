@@ -55,10 +55,10 @@ decisions](#open-naming-decisions).
 | **Negation** | negative property assertion; for classes `owl:complementOf` | negation, `NOT` | `NOT` | a claim that something is false - also what *Reject* stores | `IS NOT objective-metric` |
 | **Custom** claim | asserted statement | claim | persisted claim | written by the user (or accepted), stored in the sidecar, editable | |
 | **Incoming** claim | statement w/ the thing as object | reverse reading | reverse view | a claim of another thing whose target is this thing, shown w/ the reverse relationship | `LINKED-FROM`, `employs` |
-| **System** claim | - | - | generated claim | computed from what MindForger knows (structure, tags, metadata), never stored | `IN ml`, `mf/created` |
+| **Generated** claim | - | - | generated claim | computed from what MindForger knows (structure, tags, metadata), never stored | `IN ml`, `mf/created` |
 | **Derived** claim | ≈ inferred (entailed) statement | ≈ derived claim (`cave derive`, stored) | rule output | computed by extraction rules (anchors, header grammar, links, list items), never stored (D14) | `IS loss-function` |
 | **Suggestion** | - | `#suggested` claim (convention) | `#suggested` claim | proposed by Wingman, not a fact until accepted; rejected ones are never suggested again | `direction: lower-is-better` |
-| **Fact** | ≈ statement of the graph, asserted or inferred | ≈ current belief | `SemanticFact` | what queries see: custom, system and derived claims (suggestions only on request) | |
+| **Fact** | ≈ statement of the graph, asserted or inferred | ≈ current belief | `SemanticFact` | what queries see: custom, generated and derived claims (suggestions only on request) | |
 
 ### Ontology
 
@@ -81,7 +81,7 @@ decisions](#open-naming-decisions).
 | **Template** ⚖ | SHACL shape; not an OWL restriction | shape, expectation, `EXPECTS` | `EXPECTS` | what instances of a class should have: fill-in rows and `mf/missing` | `objective-function EXPECTS direction` |
 | **Datatype** | datatype, `rdfs:Datatype`, `xsd:*`; enum ≈ `owl:oneOf` | - | `datatype` | kind of attribute value: text, number, money, date, enum, color, emoji, class, ... | `enum` |
 | **Open world** ⚖ | **not** the open-world assumption | use a vocabulary before you formalize it | - | any relationship, attribute or class can be typed; unknown ones are defined in the Ontology on save | |
-| **Builtin / system term** | ≈ reserved vocabulary (`rdf:`, `owl:`) | ≈ standard verb | `TermOrigin` | shipped with MindForger (documented, not editable) / used by system claims only | `USES` / `mf/created` |
+| **Standard / generated term** | ≈ reserved vocabulary (`rdf:`, `owl:`) | ≈ standard verb | `TermOrigin` (`BUILTIN` / `SYSTEM`) | shipped with MindForger for your claims (can be redefined in the Ontology) / for the claims MindForger generates | `USES` / `mf/created` |
 
 ### Queries
 

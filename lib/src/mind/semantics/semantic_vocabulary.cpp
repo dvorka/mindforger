@@ -188,7 +188,7 @@ void SemanticVocabulary::reset()
     addVerb("MENTIONS", "MENTIONED-BY", B, "the text mentions the object");
     addVerb("EXCLUDES", "EXCLUDED-BY", B, "anchor: the named descendant is not classified by children-are and children-claim");
     addVerb("EXPECTS", "", B, "class template: instances of the class should have the attribute or relationship");
-    // MindForger system verbs
+    // MindForger generated verbs
     const TermOrigin S = TermOrigin::SYSTEM;
     addVerb("IN", "HAS-NOTE", S, "the Note is in the Notebook");
     addVerb("CHILD-OF", "PARENT-OF", S, "the Note is a child of the Note");
@@ -196,7 +196,7 @@ void SemanticVocabulary::reset()
     addVerb("LINKS-TO", "LINKED-FROM", S, "the text links to the Notebook or Note");
     addVerb("HAS-INSTANCE", "", S, "the class has the instance");
 
-    // MindForger system attributes
+    // MindForger generated attributes
     addAttribute("mf/created", DATATYPE_DATETIME, S, false, "when the Notebook or Note was created");
     addAttribute("mf/modified", DATATYPE_DATETIME, S, false, "when the Notebook or Note was written last time");
     addAttribute("mf/read", DATATYPE_DATETIME, S, false, "when the Notebook or Note was read last time");
@@ -258,7 +258,7 @@ void SemanticVocabulary::reset()
     addAttribute(KEY_EXAMPLE, DATATYPE_TEXT, B, false, "example claim e.g. ml/rmse USED-FOR ml/regression-problems");
     addEnumAttribute(KEY_DATATYPE, datatypes(), false, "kind of the value - it decides the editor of the value");
 
-    // MindForger system classes
+    // MindForger generated classes
     for(const char* c:{CAVE_CLASS_NOTEBOOK, CAVE_CLASS_NOTE, CLASS_VERB, CLASS_ATTRIBUTE, CLASS_CLASS}) {
         ClassTerm& t = classes[c];
         t.name = c;

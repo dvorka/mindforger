@@ -703,7 +703,7 @@ void MainWindowPresenter::doActionMindSleep()
         statusBar->showError(tr("Cannot start sleeping - please wait until dreaming finishes and then try again"));
     }
 
-    orloj->getView()->getOutlineView()->setBottomPanelVisible(false);
+    orloj->getView()->getOutlineView()->onMindSleep();
 }
 
 void MainWindowPresenter::doActionMindToggleThink()
