@@ -519,7 +519,8 @@ public:
      * @brief Set custom claims of O/N.
      *
      * Normalizes claims, gives identity to O/Ns which are objects of relationships
-     * and defines unknown relationships (verbs), attribute keys and classes in the Ontology O.
+     * and defines new relationships (verbs), attribute keys and classes in the Ontology O. Terms which are
+     * used already, but not defined, are left to the user (Ontology check).
      *
      * @param newClassParents class > its parent, used only for classes which are defined by this commit.
      * @return Os (other than the owner's O) which must be remembered.

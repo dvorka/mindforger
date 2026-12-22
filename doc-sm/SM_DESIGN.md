@@ -638,6 +638,7 @@ vision of later versions are consolidated in the [backlog](README.md#backlog-ope
 | D40 | 2026-12-22 | Every Wingman request can be stopped; Ask keeps running when its dialog is closed, everything else is modal; no timeout of requests as a slow local LLM is not a failure | §18.6, author's request |
 | D41 | 2026-12-22 | *Find Uses* in *Ontology > Terms* opens the query of the term; an empty result names the unknown term | §22, author's request |
 | D42 | 2026-12-22 | Completion is given by the position in a claim or query only, nothing is written until the user picks it; upper case is made only for finished `HAS`, `NOT` and known relationships; new terms are announced in the row | §23, author's request |
+| D43 | 2026-12-22 | Save defines only terms which nobody has used yet; a term which is used, but not defined, is never defined silently, as its definition might only be missing | §23, author's request |
 
 ---
 
@@ -1263,6 +1264,13 @@ app: `OntologyReferencesTab` (asks), `MainWindowPresenter::slotOntologyResolve` 
   and unknown words are never changed.
 * **New terms** are announced in the row: *did you mean evaluation-metric? new class, it will be added to
   the Ontology on save*. Only defined terms are suggested, because an undefined one might be a typo as well.
+* **Used, but not defined** terms are not new: the definition might be in a Notebook which is not here now, and an empty
+  one in the Ontology would win over it later. Save leaves them alone (D43), the row says *class is used, but not
+  defined*, and the user defines them in *Ontology* (*Define*, or *Check & Repair*).
+* **Duplicates**: a claim w/ the same relationship (attribute), object (value), negation and contexts is not added again -
+  its row is selected and the typed text is kept. `@src:` is only the provenance, so a claim which is suggested already is
+  to be accepted or rejected. A row which is edited to be the same is marked in the row. Save drops
+  only identical claims; if the source, tags, confidence or a comment differ, both are kept and the user decides.
 * *Pick Notebook...* and *Pick Note...* are disabled for `IS` and `EXTENDS`.
 * **Pick Class...** shows the taxonomy as a tree (a class w/ more parents is below each of them) w/ descriptions and
   uses. A name which does not exist can be used as a new class (*Use New Class*) w/ its parent (*Extends*). The dialog

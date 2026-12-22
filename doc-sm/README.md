@@ -26,6 +26,7 @@ but no design is compromised for small CPU models.
 | [SM_LOCAL_MODELS.md](SM_LOCAL_MODELS.md) | which local models to use on a CPU-only and a GPU machine - measured and estimated | you **set up Wingman** |
 | [SM_RESEARCH.md](SM_RESEARCH.md) | the original research Notebook: goals, examples, CAVE notes, vision | you want the **vision** |
 | [SM_ONTO_MODELING.md](SM_ONTO_MODELING.md) | modeling methodology, case studies (anonymized), CPU-only measurements, automation tiers | you **model** a Notebook or automate extraction |
+| [SM_MODELING_INDATA_VS_ONTOLOGY.md](SM_MODELING_INDATA_VS_ONTOLOGY.md) | where to define classes: in the Notes, or in the Ontology - pros, cons, open questions | you **decide** the modeling strategy |
 | [cave/](cave/) | the CAVE book (PDF + text for grep) - local reference copy, see I31 | you need CAVE syntax |
 
 ## Backlog: open questions, pending work, vision

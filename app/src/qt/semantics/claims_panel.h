@@ -50,6 +50,7 @@ class ClaimsPanel : public QWidget
 
 public:
     enum class Kind { ATTRIBUTES, RELATIONSHIPS };
+    enum class AddResult { NOT_PARSED, ADDED, ADDED_TO_OTHER, PRESENT, PRESENT_IN_OTHER };
     enum Column { COL_TERM, COL_VALUE, COL_CONTEXT, COL_TAGS, COL_CONFIDENCE, COL_COMMENT, COL_COUNT };
 
     // CaveClaim (w/ the fields not shown in the table) @ COL_TERM
@@ -147,13 +148,16 @@ public:
     QString getTabToolTip() const;
 
     void focusQuickAdd();
-    void addClaim(const CaveClaim& added);
+    /**
+     * @brief Add the claim, or select the row which says the same already.
+     *
+     * @return false if the claim is there already.
+     */
+    bool addClaim(const CaveClaim& added);
     /**
      * @brief Add claim written in CAVE: key: value, VERB object or a whole claim (its subject is ignored).
-     *
-     * @return 0 if not parsed, 1 if added here, 2 if handed over to the other panel.
      */
-    int addCave(QString text);
+    AddResult addCave(QString text);
     /**
      * @brief Add claims from more lines of CAVE.
      */
@@ -198,7 +202,7 @@ signals:
     /**
      * @brief Quick-add line got a claim for the other panel (relationship in attributes or vice versa).
      */
-    void signalOtherKindClaim(const CaveClaim& claim);
+    void signalOtherKindClaim(const CaveClaim& claim, bool& added);
 
 private slots:
     void slotQuickAdd();
@@ -221,13 +225,23 @@ private:
     void addRows(QStandardItem* group, const std::vector<SemanticRow>& rows, bool editableRow, bool dimmed);
     int currentCustomRow() const;
     /**
+     * @brief Custom claim as edited by the user.
+     */
+    CaveClaim customClaim(int row) const;
+    /**
+     * @brief The first custom row before the end which says the same, -1 if there is none.
+     */
+    int findDuplicate(const CaveClaim& claim, int end) const;
+    void decorateRows();
+    /**
      * @brief Notebooks and Notes can't be picked for IS and EXTENDS - these relate to classes.
      */
     void updatePickers();
     /**
-     * @brief Notice that the term is new, and the known one which might have been meant.
+     * @brief Notice that the term is new or used w/o a definition, and the known one which might have been meant.
      */
-    QString getNewTermNotice(const TermId& term) const;
+    QString getUndefinedTermNotice(const TermId& term) const;
+    QString getUndefinedTermTooltip(const TermId& term) const;
     bool isMissing(int row) const;
     CaveClaim claimAt(const QModelIndex& index) const;
     void moveCustomRow(int delta);

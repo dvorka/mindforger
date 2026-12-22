@@ -20,6 +20,7 @@
 #define M8R_SEMANTIC_FRAME_H
 
 #include <algorithm>
+#include <set>
 #include <string>
 #include <vector>
 
@@ -119,6 +120,20 @@ struct CaveClaim
      */
     bool isSameStatement(const CaveClaim& o) const {
         return verb==o.verb && key==o.key && value==o.value;
+    }
+    /**
+     * @brief Contexts w/o the provenance (@src:) - who says it does not make another fact.
+     */
+    std::set<std::string> getScope() const {
+        std::set<std::string> scope{};
+        for(const std::string& c:contexts) if(c.compare(0, 4, "src:") != 0) scope.insert(c);
+        return scope;
+    }
+    /**
+     * @brief The same fact in the same contexts - to have both of them makes no sense.
+     */
+    bool isDuplicateOf(const CaveClaim& o) const {
+        return isSameStatement(o) && negated==o.negated && getScope()==o.getScope();
     }
 
     bool operator==(const CaveClaim& o) const {

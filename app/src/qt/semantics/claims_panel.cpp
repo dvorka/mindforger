@@ -59,6 +59,20 @@ vector<string> split(const QString& text, QChar prefix)
     return result;
 }
 
+/**
+ * @brief Claim as it is going to be saved.
+ */
+CaveClaim normalized(CaveClaim c)
+{
+    if(c.isAttribute()) {
+        c.key = CaveId::normalizeKey(c.key);
+    } else {
+        c.verb = CaveId::normalizeVerb(c.verb);
+        c.value = CaveId::objectId(c.verb, CaveId::normalizeEntity(c.value));
+    }
+    return c;
+}
+
 } // anonymous namespace
 
 ClaimsPanel::ClaimsPanel(Kind kind, bool editable, QWidget* parent)
@@ -293,19 +307,35 @@ void ClaimsPanel::addRows(QStandardItem* group, const vector<SemanticRow>& rows,
     }
 }
 
-QString ClaimsPanel::getNewTermNotice(const TermId& term) const
+QString ClaimsPanel::getUndefinedTermNotice(const TermId& term) const
 {
+    const QString similar = QString::fromStdString(semantics->findSimilar(term));
+    // the question is first as the end of the text is elided in a narrow table
+    const QString question = similar.isEmpty() ? QString{} : tr("did you mean %1?").arg(similar) + " ";
+    if(semantics->getVocabulary().getTerm(term)) {
+        return question + tr("%1 is used, but not defined").arg(TermLook::kindName(term.kind));
+    }
     auto parent = newClassParents.find(term.name);
-    QString notice = tr("new %1").arg(TermLook::kindName(term.kind))
+    return question + tr("new %1").arg(TermLook::kindName(term.kind))
         + (term.kind == TermKind::CLASS && parent != newClassParents.end()
             ? " " + tr("extending %1").arg(QString::fromStdString(parent->second))
             : QString{})
         + (semantics->canDefine()
         ? ", " + tr("it will be added to the Ontology on save")
         : QString{});
-    const QString similar = QString::fromStdString(semantics->findSimilar(term));
-    // the question is first as the end of the text is elided in a narrow table
-    return similar.isEmpty() ? notice : tr("did you mean %1?").arg(similar) + " " + notice;
+}
+
+QString ClaimsPanel::getUndefinedTermTooltip(const TermId& term) const
+{
+    if(semantics->getVocabulary().getTerm(term)) {
+        return tr("Used, but not defined - its definition might be in a Notebook which is not here, "
+                  "so it is not created on save. Define it in the Ontology if it is really missing.");
+    }
+    return (term.kind == TermKind::CLASS ? tr("New class")
+        : term.kind == TermKind::ATTRIBUTE ? tr("New attribute") : tr("New relationship")) + " - "
+        + (semantics->canDefine()
+            ? tr("it will be added to the Ontology on save")
+            : tr("it will stay undefined: %1").arg(TermLook::ontologyProblem(*semantics)));
 }
 
 void ClaimsPanel::decorateRow(int row)
@@ -314,9 +344,6 @@ void ClaimsPanel::decorateRow(int row)
         return;
     }
     const SemanticVocabulary& vocabulary = semantics->getVocabulary();
-    QString onSave = semantics->canDefine()
-        ? tr("it will be added to the Ontology on save")
-        : tr("it will stay undefined: %1").arg(TermLook::ontologyProblem(*semantics));
     QStandardItem* term = customGroup->child(row, COL_TERM);
     QStandardItem* value = customGroup->child(row, COL_VALUE);
     string name = term->text().toStdString();
@@ -325,11 +352,11 @@ void ClaimsPanel::decorateRow(int row)
     QStringList notices{};
     if(isAttributes()) {
         known = vocabulary.isKnownAttribute(CaveId::normalizeKey(name));
-        if(!known) notices << getNewTermNotice(TermId{TermKind::ATTRIBUTE, CaveId::normalizeKey(name)});
+        if(!known) notices << getUndefinedTermNotice(TermId{TermKind::ATTRIBUTE, CaveId::normalizeKey(name)});
     } else {
         name = CaveId::normalizeVerb(name);
         known = vocabulary.isKnownVerb(name);
-        if(!known) notices << getNewTermNotice(TermId{TermKind::VERB, name});
+        if(!known) notices << getUndefinedTermNotice(TermId{TermKind::VERB, name});
         string object = value->data(ROLE_ID).toString().toStdString();
         // show the class ID which is going to be saved, not what was typed
         string id = CaveId::objectId(name, object);
@@ -345,11 +372,20 @@ void ClaimsPanel::decorateRow(int row)
         value->setIcon(misfit.isEmpty() ? QIcon{} : style()->standardIcon(QStyle::SP_MessageBoxWarning));
         QString toolTip = TermLook::thingTooltip(*semantics, object);
         if(CaveId::isClassId(object) && !vocabulary.isKnownClass(object)) {
-            toolTip += "<br/>" + tr("New class") + " - " + onSave;
-            notices << getNewTermNotice(TermId{TermKind::CLASS, CaveId::className(object)});
+            const TermId clazz{TermKind::CLASS, CaveId::className(object)};
+            toolTip += "<br/>" + getUndefinedTermTooltip(clazz);
+            notices << getUndefinedTermNotice(clazz);
         }
         if(!misfit.isEmpty()) toolTip += "<br/>" + misfit.toHtmlEscaped();
         value->setToolTip(toolTip);
+    }
+    if(!isMissing(row)) {
+        const int same = findDuplicate(customClaim(row), row);
+        if(same >= 0) {
+            notices.prepend(customClaim(row) == customClaim(same)
+                ? tr("it is there twice - only one will be saved")
+                : tr("it is there twice w/ another source, tags, confidence or comment - remove one"));
+        }
     }
     value->setData(editable && !isMissing(row) ? notices.join("; ") : QString{}, ROLE_NOTICE);
     QFont font = term->font();
@@ -368,9 +404,9 @@ void ClaimsPanel::decorateRow(int row)
     term->setForeground(palette().color(QPalette::Text));
     term->setToolTip(known
         ? getTermTooltip(QString::fromStdString(name))
-        : isAttributes()
-            ? tr("New attribute") + " - " + onSave
-            : tr("New relationship") + " - " + onSave);
+        : getUndefinedTermTooltip(isAttributes()
+            ? TermId{TermKind::ATTRIBUTE, CaveId::normalizeKey(name)}
+            : TermId{TermKind::VERB, name}));
 
     if(isAttributes()) {
         // attribute w/ single value (multiple: false in the Ontology) must not repeat
@@ -384,6 +420,11 @@ void ClaimsPanel::decorateRow(int row)
             term->setToolTip(tr("Attribute '%1' should have a single value").arg(term->text()));
         }
     }
+}
+
+void ClaimsPanel::decorateRows()
+{
+    for(int r=0; customGroup && r<customGroup->rowCount(); r++) decorateRow(r);
 }
 
 void ClaimsPanel::updateGroupTitles()
@@ -444,9 +485,7 @@ void ClaimsPanel::setTarget(Semantics* semantics, const SemanticTarget& target)
         addRows(systemGroup, system, false, true);
         tree->setExpanded(systemGroup->index(), true);
     }
-    for(int r=0; customGroup && r<customGroup->rowCount(); r++) {
-        decorateRow(r);
-    }
+    decorateRows();
     updateGroupTitles();
     if(quickAddLine) {
         quickAddLine->clear();
@@ -475,33 +514,44 @@ void ClaimsPanel::setTarget(Semantics* semantics, const SemanticTarget& target)
     setExpectations(missing);
 }
 
+CaveClaim ClaimsPanel::customClaim(int row) const
+{
+    CaveClaim c = customGroup->child(row, COL_TERM)->data(ROLE_CLAIM).value<CaveClaim>();
+    string term = customGroup->child(row, COL_TERM)->text().trimmed().toStdString();
+    if(isAttributes()) {
+        c.verb = CAVE_VERB_HAS;
+        c.key = term;
+        c.value = customGroup->child(row, COL_VALUE)->text().trimmed().toStdString();
+    } else {
+        c.verb = term;
+        c.key.clear();
+        c.value = customGroup->child(row, COL_VALUE)->data(ROLE_ID).toString().trimmed().toStdString();
+    }
+    c.contexts = split(customGroup->child(row, COL_CONTEXT)->text(), '@');
+    c.tags = split(customGroup->child(row, COL_TAGS)->text(), '#');
+    bool ok{false};
+    int confidence = customGroup->child(row, COL_CONFIDENCE)->text().toInt(&ok);
+    c.confidence = ok ? qBound(0, confidence, 100) : CAVE_CONFIDENCE_UNSPECIFIED;
+    c.comment = customGroup->child(row, COL_COMMENT)->text().trimmed().toStdString();
+    return c;
+}
+
 vector<CaveClaim> ClaimsPanel::getClaims() const
 {
     vector<CaveClaim> claims{};
     for(int r=0; customGroup && r<customGroup->rowCount(); r++) {
-        if(isMissing(r)) {
-            continue;
-        }
-        CaveClaim c = customGroup->child(r, COL_TERM)->data(ROLE_CLAIM).value<CaveClaim>();
-        string term = customGroup->child(r, COL_TERM)->text().trimmed().toStdString();
-        if(isAttributes()) {
-            c.verb = CAVE_VERB_HAS;
-            c.key = term;
-            c.value = customGroup->child(r, COL_VALUE)->text().trimmed().toStdString();
-        } else {
-            c.verb = term;
-            c.key.clear();
-            c.value = customGroup->child(r, COL_VALUE)->data(ROLE_ID).toString().trimmed().toStdString();
-        }
-        c.contexts = split(customGroup->child(r, COL_CONTEXT)->text(), '@');
-        c.tags = split(customGroup->child(r, COL_TAGS)->text(), '#');
-        bool ok{false};
-        int confidence = customGroup->child(r, COL_CONFIDENCE)->text().toInt(&ok);
-        c.confidence = ok ? qBound(0, confidence, 100) : CAVE_CONFIDENCE_UNSPECIFIED;
-        c.comment = customGroup->child(r, COL_COMMENT)->text().trimmed().toStdString();
-        claims.push_back(c);
+        if(!isMissing(r)) claims.push_back(customClaim(r));
     }
     return claims;
+}
+
+int ClaimsPanel::findDuplicate(const CaveClaim& claim, int end) const
+{
+    const CaveClaim c = normalized(claim);
+    for(int r=0; r<end; r++) {
+        if(!isMissing(r) && c.isDuplicateOf(normalized(customClaim(r)))) return r;
+    }
+    return -1;
 }
 
 /*
@@ -515,10 +565,16 @@ void ClaimsPanel::markDirty()
     emit signalChanged();
 }
 
-void ClaimsPanel::addClaim(const CaveClaim& added)
+bool ClaimsPanel::addClaim(const CaveClaim& added)
 {
     if(!customGroup) {
-        return;
+        return false;
+    }
+    const int present = findDuplicate(added, customGroup->rowCount());
+    if(present >= 0) {
+        tree->setExpanded(customGroup->index(), true);
+        tree->setCurrentIndex(customGroup->child(present, COL_VALUE)->index());
+        return false;
     }
     CaveClaim claim = added;
     claim.value = CaveId::objectId(claim.verb, claim.value);
@@ -546,6 +602,7 @@ void ClaimsPanel::addClaim(const CaveClaim& added)
     tree->setExpanded(customGroup->index(), true);
     tree->setCurrentIndex(items[COL_VALUE]->index());
     markDirty();
+    return true;
 }
 
 void ClaimsPanel::focusQuickAdd()
@@ -556,7 +613,7 @@ void ClaimsPanel::focusQuickAdd()
     }
 }
 
-int ClaimsPanel::addCave(QString text)
+ClaimsPanel::AddResult ClaimsPanel::addCave(QString text)
 {
     text = text.trimmed();
     // whole claim (Copy as CAVE, .cave file): subject VERB ... > VERB ..., HAS key: value > key: value
@@ -581,14 +638,14 @@ int ClaimsPanel::addCave(QString text)
         : CaveParser::parseAttribute(text.toStdString(), claim);
     // identity claims (IS mf/note, mf/name: ...) are generated
     if(!parsed || SemanticVocabulary::isSystemName(relationship ? claim.value : claim.key)) {
-        return 0;
+        return AddResult::NOT_PARSED;
     }
     if(relationship != isAttributes()) {
-        addClaim(claim);
-        return 1;
+        return addClaim(claim) ? AddResult::ADDED : AddResult::PRESENT;
     }
-    emit signalOtherKindClaim(claim);
-    return 2;
+    bool added{false};
+    emit signalOtherKindClaim(claim, added);
+    return added ? AddResult::ADDED_TO_OTHER : AddResult::PRESENT_IN_OTHER;
 }
 
 void ClaimsPanel::slotQuickAdd()
@@ -597,12 +654,27 @@ void ClaimsPanel::slotQuickAdd()
     if(text.isEmpty()) {
         return;
     }
-    int added = addCave(text);
     QString message{};
-    if(added) {
+    switch(addCave(text)) {
+    case AddResult::ADDED:
         quickAddLine->clear();
-        if(added == 2) message = isAttributes() ? tr("Added to Relationships") : tr("Added to Attributes");
-    } else {
+        break;
+    case AddResult::ADDED_TO_OTHER:
+        quickAddLine->clear();
+        message = isAttributes() ? tr("Added to Relationships") : tr("Added to Attributes");
+        break;
+    case AddResult::PRESENT:
+        // the text is kept: it might have a comment or tags which the row does not have
+        message = claimAt(tree->currentIndex()).isSuggested()
+            ? tr("Not added - it is suggested already: right click the selected row to accept or reject it")
+            : tr("Not added - it is there already (the selected row)");
+        break;
+    case AddResult::PRESENT_IN_OTHER:
+        message = isAttributes()
+            ? tr("Not added - it is in Relationships already")
+            : tr("Not added - it is in Attributes already");
+        break;
+    case AddResult::NOT_PARSED:
         message = isAttributes()
             ? tr("Unable to parse attribute - use e.g. price: 10000 CZK")
             : tr("Unable to parse relationship - use e.g. USES ml/mse");
@@ -614,7 +686,7 @@ void ClaimsPanel::slotQuickAdd()
 
 void ClaimsPanel::pasteCave(const QString& text)
 {
-    int added{0}, skipped{0};
+    int added{0}, present{0}, skipped{0};
     for(const QString& raw:text.split('\n')) {
         QString line = raw.trimmed();
         // comments and prefix block headers (subject HAS) - the indented lines below are claims
@@ -623,9 +695,13 @@ void ClaimsPanel::pasteCave(const QString& text)
         {
             continue;
         }
-        addCave(line) ? added++ : skipped++;
+        const AddResult result = addCave(line);
+        if(result == AddResult::NOT_PARSED) skipped++;
+        else if(result == AddResult::PRESENT || result == AddResult::PRESENT_IN_OTHER) present++;
+        else added++;
     }
     QString message = tr("%1 claim(s) pasted").arg(added);
+    if(present) message += " " + tr("(%1 not added, they are there already)").arg(present);
     if(skipped) message += " " + tr("(%1 line(s) skipped)").arg(skipped);
     QToolTip::showText(quickAddLine->mapToGlobal(QPoint(0, quickAddLine->height())), message, quickAddLine);
 }
@@ -766,7 +842,7 @@ void ClaimsPanel::slotRemove()
     if(row >= 0) {
         customGroup->removeRow(row);
         loading = true;
-        for(int r=0; r<customGroup->rowCount(); r++) decorateRow(r);
+        decorateRows();
         loading = false;
         markDirty();
     }
@@ -779,6 +855,9 @@ void ClaimsPanel::moveCustomRow(int delta)
     if(row >= 0 && to >= 0 && to < customGroup->rowCount()) {
         QList<QStandardItem*> items = customGroup->takeRow(row);
         customGroup->insertRow(to, items);
+        loading = true;
+        decorateRows();
+        loading = false;
         tree->setCurrentIndex(customGroup->child(to, COL_TERM)->index());
         markDirty();
     }
@@ -802,7 +881,7 @@ void ClaimsPanel::slotItemChanged(QStandardItem* item)
         return;
     }
     loading = true;
-    for(int r=0; r<customGroup->rowCount(); r++) decorateRow(r);
+    decorateRows();
     loading = false;
     updatePickers();
     markDirty();
@@ -959,7 +1038,7 @@ void ClaimsPanel::slotPickClass()
     // the parent might be the only change
     if(row >= 0) {
         loading = true;
-        decorateRow(row);
+        decorateRows();
         loading = false;
         markDirty();
     }
@@ -1103,7 +1182,7 @@ void ClaimsPanel::reviewSuggestion(int row, bool accepted)
         item->setForeground(palette().color(QPalette::Text));
     }
     loading = false;
-    decorateRow(row);
+    decorateRows();
     markDirty();
 }
 

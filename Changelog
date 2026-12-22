@@ -10,7 +10,7 @@
       Description, Attributes (price: 10000 CZK) and Relationships (DEPRECATES ml/mse)
       tabs, attributes and relationships (custom, incoming and generated ones)
       are shown next to associations in the view mode and are stored in the .cave
-      file next to the Notebook's Markdown file (ml.md > ml.cave). Unknown verbs,
+      file next to the Notebook's Markdown file (ml.md > ml.cave). New verbs,
       attributes and classes are defined in the Ontology Notebook automatically.
       Classes have explicit IDs (cls/laptop), so that they are never mistaken for
       Notebooks, and every related thing is shown with its kind, name and ID - icons
@@ -50,6 +50,8 @@
       Attributes and Relationships tabs - IS and EXTENDS offer classes only. HAS, NOT and
       known relationships are written in upper case, new terms are announced in the row
       (did you mean...) and Pick Note can't be used where a class is needed.
+    * Enhancement: the same attribute or relationship can't be added more than once - its
+      row is selected instead, and a row edited to be the same as another one is marked.
     * Feature: Pick Class in the Relationships tab shows classes as a tree w/ their
       descriptions and uses, a new class can be given its parent.
     * Fix: parent of a class (EXTENDS) is defined in the Ontology on save as well.

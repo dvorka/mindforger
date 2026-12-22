@@ -580,7 +580,10 @@ TEST(CaveTestCase, ClassIsNotNotebook)
     for(Outline* o:changed) mind->remind().remember(o);
     mind->remind().remember(ml);
 
-    // THEN the class is defined, although there is such a Notebook
+    // THEN the class can be defined, although there is such a Notebook
+    Note* definition = semantics.define(TermId{TermKind::CLASS, "ai"});
+    ASSERT_NE(nullptr, definition);
+    mind->remind().remember(definition->getOutline());
     ASSERT_NE(nullptr, semantics.getVocabulary().getClass("cls/ai"));
     EXPECT_TRUE(semantics.getVocabulary().isKnownClass("ai"));
 
@@ -2225,7 +2228,8 @@ TEST(CaveTestCase, CompletionProposals)
 
     // a used, but undefined class might be a typo itself
     EXPECT_EQ("", semantics.findSimilar(TermId{TermKind::CLASS, "evaluaton-metric"}));
-    // WHEN a taxonomy is saved THEN both the class and its parent are defined
+    // WHEN the class is defined by the user, and its new parent on save THEN both are known
+    mind->remind().remember(semantics.define(TermId{TermKind::CLASS, "evaluation-metric"})->getOutline());
     Note* mae = outlineByKey(*mind, ML_MD)->getNoteByName("MAE");
     for(Outline* o:semantics.commit(SemanticTarget::of(mae), {
         CaveClaim::relationship("IS", "evaluation-metric"), CaveClaim::relationship("EXTENDS", "quality-measure")}))
@@ -2303,4 +2307,81 @@ TEST(CaveTestCase, ClassTree)
     EXPECT_EQ((vector<string>{"measure"}), semantics.getParentClasses("evaluation-metric"));
     ASSERT_NE(nullptr, semantics.getVocabulary().getClass("business-metric")->definition);
     EXPECT_EQ(2u, SemanticQuery::run(semantics, "?x IS measure").rows.size());
+}
+
+TEST(CaveTestCase, DuplicateClaims)
+{
+    // GIVEN
+    createRepository();
+    unique_ptr<Mind> mind = learnRepository();
+    Semantics& semantics = mind->remind().getSemantics();
+    Note* mae = outlineByKey(*mind, ML_MD)->getNoteByName("MAE");
+    CaveClaim uses = CaveClaim::relationship("USES", "ai/agents");
+    CaveClaim commented = uses;
+    commented.comment = "why";
+    CaveClaim atWork = uses;
+    atWork.contexts = {"work"};
+    CaveClaim negated = uses;
+    negated.negated = true;
+
+    // WHEN / THEN tags, comments and the source do not make another fact, contexts and negation do
+    EXPECT_TRUE(uses.isDuplicateOf(commented));
+    CaveClaim suggested = uses;
+    suggested.contexts = {"src:qwen"};
+    suggested.tags = {CAVE_TAG_SUGGESTED};
+    EXPECT_TRUE(uses.isDuplicateOf(suggested));
+    EXPECT_FALSE(uses.isDuplicateOf(atWork));
+    EXPECT_FALSE(uses.isDuplicateOf(negated));
+
+    // WHEN claims are saved
+    semantics.commit(SemanticTarget::of(mae), {
+        uses,
+        CaveClaim::attribute("price", "10 CZK"),
+        CaveClaim::relationship("uses", "ai/agents"),
+        CaveClaim::attribute("Price", "10 CZK"),
+        commented,
+        atWork});
+
+    // THEN identical ones are saved once, and nothing what differs is lost
+    EXPECT_EQ(
+        (vector<CaveClaim>{uses, CaveClaim::attribute("price", "10 CZK"), commented, atWork}),
+        mae->getSemantics().claims);
+}
+
+TEST(CaveTestCase, MissingDefinitionIsNotReplaced)
+{
+    // GIVEN terms which are used, but whose definitions are not in the repository
+    createRepository();
+    stringToFile(ML_CAVE,
+        "ml IS mf/notebook\n"
+        "ml/rmse IS mf/note\n"
+        "ml/rmse HAS\n  mf/name: RMSE\n  quality: good\n"
+        "ml/rmse IS evaluation-metric\n"
+        "ml/rmse MEASURES ml/mae\n");
+    unique_ptr<Mind> mind = learnRepository();
+    Semantics& semantics = mind->remind().getSemantics();
+    Note* mae = outlineByKey(*mind, ML_MD)->getNoteByName("MAE");
+
+    // WHEN they are used again together w/ a new class
+    set<Outline*> changed = semantics.commit(SemanticTarget::of(mae), {
+        CaveClaim::relationship("IS", "evaluation-metric"),
+        CaveClaim::relationship("IS", "brand-new"),
+        CaveClaim::relationship("MEASURES", "ml/rmse"),
+        CaveClaim::attribute("quality", "bad")});
+    for(Outline* o:changed) mind->remind().remember(o);
+
+    // THEN only the new class is defined, the others wait for the user
+    const SemanticVocabulary& vocabulary = semantics.getVocabulary();
+    semantics.getFacts();
+    EXPECT_EQ(TermOrigin::DEFINED, vocabulary.getClass("brand-new")->origin);
+    EXPECT_EQ(TermOrigin::USED, vocabulary.getClass("evaluation-metric")->origin);
+    EXPECT_EQ(TermOrigin::USED, vocabulary.getVerb("MEASURES")->origin);
+    EXPECT_EQ(TermOrigin::USED, vocabulary.getAttribute("quality")->origin);
+
+    // THEN the Ontology check offers their definitions
+    set<string> undefined{};
+    for(const OntologyFinding& f:semantics.checkOntology()) {
+        if(f.problem == OntologyFinding::Problem::UNDEFINED) undefined.insert(f.term.name);
+    }
+    EXPECT_EQ((set<string>{"MEASURES", "evaluation-metric", "quality"}), undefined);
 }

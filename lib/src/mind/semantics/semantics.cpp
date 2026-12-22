@@ -812,14 +812,16 @@ set<Outline*> Semantics::commit(
         }
         // objects must be addressable by a stable ID
         visitReferences(c, [this, &changed](string& id) { id = secureReference(id, changed); });
-        normalized.push_back(c);
+        // identical claims say nothing new, claims w/ other qualifiers or comments are up to the user
+        if(find(normalized.begin(), normalized.end(), c) == normalized.end()) normalized.push_back(c);
     }
     owner.getFrame().claims = normalized;
     if(!normalized.empty()) {
         ensureIdentity(owner);
     }
 
-    // open world: define unknown terms in the Ontology
+    // open world: define new terms in the Ontology. A term which is used already, but not defined, is not
+    // new: its definition might be in an O which is not here now, and it must not be replaced by an empty one
     if(canDefine()) {
         string subject = getId(owner);
         Outline* o = getOntology();
@@ -843,17 +845,17 @@ set<Outline*> Semantics::commit(
         };
         auto defineClass = [&](const string& id, const CaveClaim* use) {
             string name = CaveId::className(id);
-            if(!name.empty() && !SemanticVocabulary::isSystemName(name) && !vocabulary.isKnownClass(name)) {
+            if(!name.empty() && !SemanticVocabulary::isSystemName(name) && !vocabulary.getClass(name)) {
                 define({TermKind::CLASS, name}, use);
             }
         };
         for(const CaveClaim& c:normalized) {
             if(c.isAttribute()) {
-                if(!vocabulary.isKnownAttribute(c.key)) define({TermKind::ATTRIBUTE, c.key}, &c);
+                if(!vocabulary.getAttribute(c.key)) define({TermKind::ATTRIBUTE, c.key}, &c);
                 // anchor names a class like IS does
                 if((c.key == KEY_CHILDREN_ARE || c.key == SemanticVocabulary::KEY_EXTENDS) && !c.negated) defineClass(c.value, nullptr);
             } else {
-                if(!vocabulary.isKnownVerb(c.verb)) define({TermKind::VERB, c.verb}, &c);
+                if(!vocabulary.getVerb(c.verb)) define({TermKind::VERB, c.verb}, &c);
                 if(CaveId::isClassVerb(c.verb)) defineClass(c.value, &c);
             }
         }

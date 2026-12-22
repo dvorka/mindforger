@@ -58,8 +58,12 @@ SemanticEditTabs::SemanticEditTabs(QWidget* descriptionEditor, QWidget* parent)
     QObject::connect(attributesPanel, SIGNAL(signalChanged()), this, SLOT(slotRefreshLabels()));
     QObject::connect(relationshipsPanel, SIGNAL(signalChanged()), this, SLOT(slotRefreshExpectations()));
     QObject::connect(attributesPanel, SIGNAL(signalMakeTemplate()), this, SLOT(slotMakeTemplate()));
-    QObject::connect(attributesPanel, &ClaimsPanel::signalOtherKindClaim, relationshipsPanel, &ClaimsPanel::addClaim);
-    QObject::connect(relationshipsPanel, &ClaimsPanel::signalOtherKindClaim, attributesPanel, &ClaimsPanel::addClaim);
+    QObject::connect(attributesPanel, &ClaimsPanel::signalOtherKindClaim, this, [this](const CaveClaim& c, bool& added) {
+        added = relationshipsPanel->addClaim(c);
+    });
+    QObject::connect(relationshipsPanel, &ClaimsPanel::signalOtherKindClaim, this, [this](const CaveClaim& c, bool& added) {
+        added = attributesPanel->addClaim(c);
+    });
     QObject::connect(attributesPanel, SIGNAL(signalQuery(QString)), this, SIGNAL(signalQuery(QString)));
     QObject::connect(relationshipsPanel, SIGNAL(signalQuery(QString)), this, SIGNAL(signalQuery(QString)));
 }
