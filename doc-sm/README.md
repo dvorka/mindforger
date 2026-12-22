@@ -17,7 +17,7 @@ but no design is compromised for small CPU models.
 
 | Document | What | Read it when |
 | --- | --- | --- |
-| [SM_GLOSSARY.md](SM_GLOSSARY.md) | the terms and the naming rules - UI words vs. CAVE / code names | you **write** UI text or docs |
+| [SM_GLOSSARY.md](SM_GLOSSARY.md) | the terms and the naming rules - MindForger vs. RDF / OWL vs. CAVE side by side, open naming decisions | you **write** UI text or docs |
 | [SM_USER_DOC.md](SM_USER_DOC.md) | step-by-step guide on the ML Notebook (+ [diagram](SM_USER_DOC.png), source [SM_USER_DOC.dia](SM_USER_DOC.dia)) | you want to **use** it |
 | [SM_DESIGN.md](SM_DESIGN.md) | design, decision log (D0-D24), implementation checklist, per-version sections §15-§17 | you want to **change** it |
 | [SM_QUESTIONS.md](SM_QUESTIONS.md) | decisions taken during implementation (I1-I57) | you wonder **why** it is built this way |
