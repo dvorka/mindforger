@@ -95,7 +95,7 @@ away. Anywhere else `laptop` is the Notebook (or a free entity) and `cls/laptop`
 
 ### Manage the Ontology
 
-*View > Ontology* (Ctrl+Shift+T) is the place to start. It has four tabs, a number in the title says how many things wait for you:
+*View > Ontology* (Ctrl+Shift+G) is the place to start. It has four tabs, a number in the title says how many things wait for you:
 
 * **Terms** - all relationships 🔗, attributes 🔶 and classes 🏷. Select one to read all about it.
 * **Ontology Notebook** - which Notebook is your ontology and what is missing or wrong in it.

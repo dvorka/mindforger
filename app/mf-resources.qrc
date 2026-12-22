@@ -61,7 +61,6 @@
         <file alias="home.svg">resources/menu-icons/light_go-home.svg</file>
         <file alias="tag.svg">resources/menu-icons/light_tag.svg</file>
         <file alias="bug.svg">resources/menu-icons/light_tools-report-bug.svg</file>
-        <file alias="wingman-green.svg">resources/menu-icons/light_wingman-green.svg</file>
         <file alias="wingman-gray.svg">resources/menu-icons/light_wingman-gray.svg</file>
         <file alias="fullscreen.svg">resources/menu-icons/light_view-fullscreen.svg</file>
         <file alias="preview.svg">resources/menu-icons/light_view-preview.svg</file>
@@ -81,7 +80,7 @@
         <file alias="clear.svg">resources/menu-icons/light_edit-clear.svg</file>
         <file alias="help.svg">resources/menu-icons/light_system-help.svg</file>
         <file alias="ontology.svg">resources/menu-icons/light_ontology.svg</file>
-        <file alias="grid.svg">resources/menu-icons/light_view-grid.svg</file>
+        <file alias="graph.svg">resources/menu-icons/light_graph.svg</file>
         <file alias="list-text.svg">resources/menu-icons/light_view-list-text.svg</file>
         <file alias="dashboard.svg">resources/menu-icons/light_view-list-details.svg</file>
         <file alias="down.svg">resources/menu-icons/light_arrow-down.svg</file>

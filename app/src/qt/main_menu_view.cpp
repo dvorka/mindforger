@@ -110,7 +110,7 @@ MainMenuView::MainMenuView(MainWindowView& mainWindowView)
     actionMindAutolink->setVisible(false);
 #endif
 
-    actionMindWingman = new QAction(QIcon(":/menu-icons/wingman-green.svg"), tr("&Wingman LLM"), mainWindow);
+    actionMindWingman = new QAction(QIcon(":/menu-icons/wingman-gray.svg"), tr("&Wingman LLM"), mainWindow);
     actionMindWingman->setShortcut(QKeySequence(Qt::CTRL+Qt::Key_Slash));
     actionMindWingman->setStatusTip(tr("Open Wingman dialog..."));
 
@@ -207,11 +207,11 @@ MainMenuView::MainMenuView(MainWindowView& mainWindowView)
     menuMind->addAction(actionMindThink);
     menuMind->addAction(actionMindAutolink);
     menuMind->addAction(actionMindWingman);
+    menuMind->addAction(actionMindScope);
     menuMind->addSeparator();
     menuMind->addMenu(submenuMindLibrary);
     menuMind->addSeparator();
     menuMind->addAction(actionMindPreferences);
-    menuMind->addAction(actionMindScope);
     menuMind->addSeparator();
     menuMind->addMenu(submenuMindExport);
     menuMind->addSeparator();
@@ -324,15 +324,15 @@ MainMenuView::MainMenuView(MainWindowView& mainWindowView)
 #endif
 
     actionViewTags = new QAction(QIcon(":/menu-icons/tag.svg"), tr("&Tags"), mainWindow);
-    actionViewTags->setShortcut(QKeySequence(Qt::CTRL+Qt::SHIFT+Qt::Key_G));
+    actionViewTags->setShortcut(QKeySequence(Qt::CTRL+Qt::SHIFT+Qt::Key_T));
     actionViewTags->setStatusTip(tr("Open Tag cloud..."));
 
-    actionViewNavigator = new QAction(QIcon(":/menu-icons/grid.svg"), tr("Knowledge Graph &Navigator"), mainWindow);
+    actionViewNavigator = new QAction(QIcon(":/menu-icons/graph.svg"), tr("Knowledge Graph &Navigator"), mainWindow);
     actionViewNavigator->setShortcut(QKeySequence(Qt::CTRL+Qt::SHIFT+Qt::Key_K));
     actionViewNavigator->setStatusTip(tr("Open knowledge graph Navigator..."));
 
     actionViewOntology = new QAction(QIcon(":/menu-icons/ontology.svg"), tr("Ontolo&gy"), mainWindow);
-    actionViewOntology->setShortcut(QKeySequence(Qt::CTRL+Qt::SHIFT+Qt::Key_T));
+    actionViewOntology->setShortcut(QKeySequence(Qt::CTRL+Qt::SHIFT+Qt::Key_G));
     actionViewOntology->setStatusTip(
         tr("Terms of the semantic memory, references to check and suggestions to review..."));
 
@@ -649,7 +649,7 @@ MainMenuView::MainMenuView(MainWindowView& mainWindowView)
     actionOutlineTWikiImport->setStatusTip(tr("Import Notebook from an external TWiki file and restart MindForger"));
     submenuOutlineImport->addAction(actionOutlineTWikiImport);
 
-    submenuOutlineWingman = menuOutline->addMenu(QIcon(":/menu-icons/wingman-green.svg"), tr("&Wingman LLM"));
+    submenuOutlineWingman = menuOutline->addMenu(QIcon(":/menu-icons/wingman-gray.svg"), tr("&Wingman LLM"));
     actionOutlineWingmanSummarize = new QAction(tr("&Summarize"), mainWindow);
     actionOutlineWingmanSummarize->setStatusTip(tr("Ask Wingman to summarize text of the Notebook..."));
     submenuOutlineWingman->addAction(actionOutlineWingmanSummarize);
@@ -799,7 +799,7 @@ MainMenuView::MainMenuView(MainWindowView& mainWindowView)
     actionNoteImport->setStatusTip(tr("Import Note from an external file in a supported format"));
     actionNoteImport->setEnabled(false);
 
-    submenuNoteWingman = menuNote->addMenu(QIcon(":/menu-icons/wingman-green.svg"), tr("&Wingman LLM"));
+    submenuNoteWingman = menuNote->addMenu(QIcon(":/menu-icons/wingman-gray.svg"), tr("&Wingman LLM"));
     actionNoteWingmanSummarize = new QAction(tr("&Summarize"), mainWindow);
     actionNoteWingmanSummarize->setStatusTip(tr("Ask Wingman to summarize text of the Note..."));
     submenuNoteWingman->addAction(actionNoteWingmanSummarize);
@@ -905,7 +905,7 @@ MainMenuView::MainMenuView(MainWindowView& mainWindowView)
     actionEditSpellCheck = new QAction(QIcon(":/menu-icons/paste.svg"), tr("&Spell Check"), mainWindow);
     actionEditSpellCheck->setStatusTip(tr("Spell check Notebook or Note description"));
 
-    submenuEditWingman = menuEdit->addMenu(QIcon(":/menu-icons/wingman-green.svg"), tr("&Wingman LLM"));
+    submenuEditWingman = menuEdit->addMenu(QIcon(":/menu-icons/wingman-gray.svg"), tr("&Wingman LLM"));
     actionEditWingmanFixGrammar = new QAction(tr("&Fix Grammar"), mainWindow);
     actionEditWingmanFixGrammar->setStatusTip(tr("Ask Wingman to fix grammar errors in the selected text / word under the cursor..."));
     submenuEditWingman->addAction(actionEditWingmanFixGrammar);

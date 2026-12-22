@@ -1,9 +1,11 @@
 202?-??-??  Martin Dvorak  <martin.dvorak@mindforger.com>
     * Released v3.0.0 - CAVE inspired semantic memory.
     * Cleanup: removed the Semantic Search stub (it computed text embeddings of all
-      Notes and dropped them) and its configuration setting; Mind menu has Adapt
-      and Scope together, Recall menu ends with
-      Recall by Semantics and Find on Web.
+      Notes and dropped them) and its configuration setting; Mind menu has Scope
+      below Wingman, Recall menu ends with Recall by Semantics and Find on Web.
+    * Enhancement: View/Tags has a new shortcut Ctrl+Shift+T, Ctrl+Shift+G opens
+      View/Ontology; Knowledge Graph Navigator has a new menu icon and
+      Wingman LLM menu icons are gray as all others.
     * Feature: semantic memory inspired by CAVE - Notebook and Note editors have
       Description, Attributes (price: 10000 CZK) and Relationships (DEPRECATES ml/mse)
       tabs, attributes and relationships (custom, incoming and generated ones)
@@ -49,7 +51,7 @@
       View/Ontology shows all terms with descriptions and uses - terms without
       description and unused terms tell what to polish. The UI uses one vocabulary:
       relationships (CAVE verbs), attributes, classes.
-    * Feature: Ontology management in View/Ontology (Ctrl+Shift+T) - exactly one Ontology
+    * Feature: Ontology management in View/Ontology (Ctrl+Shift+G) - exactly one Ontology
       Notebook with any name, it is known by its mindforger-ontology tag (by default
       mindforger-ontology.md). It can be opened, created, changed (also by Notebook/Make
       Ontology), or restored from limbo when it is deleted. The repair finds missing sections, undefined terms,

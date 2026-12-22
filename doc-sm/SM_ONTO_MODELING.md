@@ -485,7 +485,7 @@ opened during the run - an editor's save would otherwise overwrite the decisions
 | Note > Wingman LLM | *Suggest Missing Values* |
 | Notebook > Wingman LLM | *Suggest Missing Values* (every incomplete N, progress + Stop, then Review) · *Classify List Items* |
 | Recall | *Recall by Semantics* (Ctrl+Shift+Q, w/ *Include suggested* + *Group by*) |
-| View | *Ontology* (Ctrl+Shift+T) w/ tabs Terms, Ontology Notebook, References, Suggestions (v1.7) |
+| View | *Ontology* (Ctrl+Shift+G) w/ tabs Terms, Ontology Notebook, References, Suggestions (v1.7) |
 | Notebook | *Make Ontology* (v1.7) |
 | Notebook / Note Attributes tab | `extract`, `item-class`, `children-are`, `children-claim`, `keywords` are builtin keys (completer, documented) |
 

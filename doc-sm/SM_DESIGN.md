@@ -634,7 +634,7 @@ vision of later versions are consolidated in the [backlog](README.md#backlog-ope
 | D36 | 2026-12-22 | v1.7: claims are attached only if it is **certain** which Notebook or Note they belong to, everything else is kept unchanged and waits for the decision of the user | §21, author's call |
 | D37 | 2026-12-22 | v1.7: an ID which is used by any claim is never given to a new Notebook or Note silently | §21.2 |
 | D38 | 2026-12-22 | v1.7: one dialog w/ tabs (*Ontology*) instead of more dialogs and menu items | §22, author's call |
-| D39 | 2026-12-22 | v1.7: *Ontology* is in the *View* menu below *Knowledge Graph Navigator* (`G`, Ctrl+Shift+T), *Notebook > Make Ontology* is below *Make Home*; supersedes the *Mind* menu of D26 | §22, author's call |
+| D39 | 2026-12-22 | v1.7: *Ontology* is in the *View* menu below *Knowledge Graph Navigator* (`G`, Ctrl+Shift+G; *Tags* have Ctrl+Shift+T), *Notebook > Make Ontology* is below *Make Home*; supersedes the *Mind* menu of D26 | §22, author's call |
 
 ---
 
@@ -1209,7 +1209,7 @@ app: `OntologyReferencesTab` (asks), `MainWindowPresenter::slotOntologyResolve` 
 | Suggestions | review of Wingman suggestions (§16) | Accept, Reject |
 
 * Tabs share `OntologyTab`: one line of help, table, details of the selected row. A tab title has the number of things to do.
-* *View > Ontology* (Ctrl+Shift+T) opens the dialog; like other views, it is not available while a Notebook or Note is edited.
+* *View > Ontology* (Ctrl+Shift+G) opens the dialog; like other views, it is not available while a Notebook or Note is edited.
 * *Notebook > Make Ontology* makes the viewed Notebook the ontology and asks first if there is another one. Unlike
   *Make Home* it is not a toggle: w/o any Ontology Notebook the next new term would create an empty one.
 * **One button row** at the bottom: buttons of the current tab and *Close*.
