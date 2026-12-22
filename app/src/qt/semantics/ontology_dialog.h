@@ -38,7 +38,7 @@ class OntologyDialog : public QDialog
     Q_OBJECT
 
 private:
-    enum Show { ALL, VERBS, ATTRIBUTES, CLASSES, UNDOCUMENTED, UNUSED };
+    enum Show { ALL, RELATIONSHIPS, ATTRIBUTES, CLASSES, UNDOCUMENTED, UNUSED };
 
     struct Row {
         Show kind;

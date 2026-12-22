@@ -24,6 +24,7 @@
 #include "../../../src/gear/file_utils.h"
 #include "../../../src/install/installer.h"
 #include "../../../src/mind/mind.h"
+#include "../../../src/mind/ai/llm/openai_wingman.h"
 #include "../../../src/mind/semantics/cave_id.h"
 #include "../../../src/mind/semantics/semantic_query.h"
 #include "../../../src/mind/semantics/semantic_rules.h"
@@ -471,7 +472,7 @@ TEST(CaveTestCase, SystemAndIncomingClaims)
     // (+ backlink LINKED-FROM as the RMSE description links MAE)
     vector<SemanticRow> incoming = semantics.getIncomingRows(SemanticTarget::of(mae));
     ASSERT_EQ(2u, incoming.size());
-    EXPECT_EQ(Semantics::VERB_LINKED_FROM, incoming[1].claim.verb);
+    EXPECT_EQ(string{Semantics::VERB_LINKED_FROM}, incoming[1].claim.verb);
     EXPECT_EQ("USED-BY", incoming[0].claim.verb);
     EXPECT_EQ("ml/rmse", incoming[0].claim.value);
     EXPECT_EQ(rmse, incoming[0].target.note);
@@ -1204,4 +1205,126 @@ TEST(CaveTestCase, HtmlFactLineOfDefinition)
     HtmlOutlineRepresentation::factsToHtml(frame, html);
     EXPECT_NE(string::npos, html.find("k9"));
     EXPECT_NE(string::npos, html.find("background-color: #00695c"));
+}
+
+TEST(CaveTestCase, OntologySectionsAndLegacyVerbs)
+{
+    // GIVEN a repository w/o Ontology
+    createRepository();
+    unique_ptr<Mind> mind = learnRepository();
+    Semantics& semantics = mind->remind().getSemantics();
+    Note* rmse = outlineByKey(*mind, ML_MD)->getNoteByName("RMSE");
+    for(Outline* o:semantics.commit(SemanticTarget::of(rmse), {CaveClaim::relationship("PART-OF-SET", "ml/scorers")})) {
+        mind->remind().remember(o);
+    }
+    // THEN relationships (CAVE verbs) are defined in the Relationships section
+    Outline* ontologyOutline = outlineByKey(*mind, REPOSITORY_DIR + "/memory/ontology.md");
+    ASSERT_NE(nullptr, ontologyOutline);
+    EXPECT_NE(nullptr, ontologyOutline->getNoteByName(Semantics::SECTION_RELATIONSHIPS));
+    EXPECT_EQ(nullptr, ontologyOutline->getNoteByName(Semantics::SECTION_RELATIONSHIPS_LEGACY));
+
+    // GIVEN an Ontology w/ the legacy Verbs section
+    createRepository();
+    stringToFile(REPOSITORY_DIR + "/memory/ontology.md",
+        "# Ontology <!-- Metadata: type: Outline; created: 2026-12-20 06:43:00; reads: 1; read: 2026-12-20 06:43:00; revision: 1; modified: 2026-12-20 06:43:00; importance: 0/5; urgency: 0/5; -->"
+        "\n\n# Verbs <!-- Metadata: type: Note; created: 2026-12-20 06:43:00; reads: 1; read: 2026-12-20 06:43:00; revision: 1; modified: 2026-12-20 06:43:00; -->"
+        "\n\n# Classes <!-- Metadata: type: Note; created: 2026-12-20 06:43:00; reads: 1; read: 2026-12-20 06:43:00; revision: 1; modified: 2026-12-20 06:43:00; -->"
+        "\n");
+    mind = learnRepository();
+    Semantics& legacy = mind->remind().getSemantics();
+    rmse = outlineByKey(*mind, ML_MD)->getNoteByName("RMSE");
+    for(Outline* o:legacy.commit(SemanticTarget::of(rmse), {CaveClaim::relationship("PART-OF-SET", "ml/scorers")})) {
+        mind->remind().remember(o);
+    }
+    // THEN a new relationship goes to the Verbs section - no second section
+    ontologyOutline = outlineByKey(*mind, REPOSITORY_DIR + "/memory/ontology.md");
+    ASSERT_NE(nullptr, ontologyOutline);
+    EXPECT_EQ(nullptr, ontologyOutline->getNoteByName(Semantics::SECTION_RELATIONSHIPS));
+    const vector<Note*>& notes = ontologyOutline->getNotes();
+    auto verb = find_if(notes.begin(), notes.end(), [](Note* n) { return n->getName() == "PART-OF-SET"; });
+    ASSERT_NE(notes.end(), verb);
+    ASSERT_NE(notes.begin(), verb);
+    EXPECT_EQ(string{Semantics::SECTION_RELATIONSHIPS_LEGACY}, (*(verb-1))->getName());
+}
+
+/*
+ * Questions: natural language > queries (Recall by Semantics > Ask)
+ */
+
+TEST(CaveTestCase, QuestionsToQueries)
+{
+    createRepository();
+    unique_ptr<Mind> mind = learnRepository();
+    Semantics& semantics = mind->remind().getSemantics();
+    Note* rmse = outlineByKey(*mind, ML_MD)->getNoteByName("RMSE");
+    for(Outline* o:semantics.commit(SemanticTarget::of(rmse), {
+            CaveClaim::relationship("IS", "objective-metric"),
+            CaveClaim::relationship("USES", "ml/mae")}))
+    {
+        mind->remind().remember(o);
+    }
+    mind->remind().remember(rmse->getOutline());
+
+    using Rows = vector<vector<string>>;
+    // names are facts: things by (a part of) their name
+    EXPECT_EQ((Rows{{"ml/rmse"}}), SemanticQuery::run(semantics, "?x HAS mf/name ~ rms").rows);
+
+    // constants may be exact names of Notebooks and Notes
+    EXPECT_EQ("ml/rmse", semantics.canonical("rmse"));
+    EXPECT_EQ("unknown thing", semantics.canonical("unknown thing"));
+    EXPECT_EQ((Rows{{"ml/rmse"}}), SemanticQuery::run(semantics, "?x USES \"MAE\"").rows);
+
+    // the request: Ontology, targets (the IDs Wingman can't know), examples - no Note text
+    CommandWingmanChat request = SemanticSuggester::questionRequest(semantics, "Which metrics do I know?");
+    EXPECT_NE(string::npos, request.prompt.find("- objective-metric"));
+    EXPECT_NE(string::npos, request.prompt.find("- ml/mae: MAE"));
+    EXPECT_NE(string::npos, request.prompt.find("Question: Which metrics do I know?"));
+    EXPECT_NO_THROW(nlohmann::json::parse(request.formatSchema));
+
+    // the answer: queries run by MindForger, a broken one says why
+    CommandWingmanChat answer = request;
+    answer.answerMarkdown =
+        "{\"queries\": [{\"query\": \"?x IS objective-metric\", \"why\": \"metrics\"}, {\"query\": \"?x FOO\", \"why\": \"bad\"}]}";
+    vector<SemanticAnswer> answers = SemanticSuggester::questionAnswers(semantics, answer);
+    ASSERT_EQ(2u, answers.size());
+    EXPECT_EQ("metrics", answers[0].why);
+    EXPECT_EQ((Rows{{"ml/rmse"}}), answers[0].result.rows);
+    EXPECT_FALSE(answers[1].result.error.empty());
+
+    // cloud (OpenAI, OpenRouter): structured output w/o temperature - reasoning models reject anything but the default
+    nlohmann::json cloud = nlohmann::json::parse(OpenAiWingman::chatRequest("gpt-6-luna", request));
+    EXPECT_TRUE(cloud.contains("response_format"));
+    EXPECT_FALSE(cloud.contains("temperature"));
+
+    // retry: failed queries go back w/ their errors
+    CommandWingmanChat retry = SemanticSuggester::questionRequest(semantics, "Which metrics do I know?", {answers[1]});
+    EXPECT_NE(string::npos, retry.prompt.find("- ?x FOO  ERROR: "));
+
+    // placeholder brackets are unwrapped, comparisons stay
+    answer.answerMarkdown = "{\"queries\": [{\"query\": \"?x IS <objective-metric>, ?x HAS mf/reads < 1000\", \"why\": \"\"}]}";
+    answers = SemanticSuggester::questionAnswers(semantics, answer);
+    ASSERT_EQ(1u, answers.size());
+    EXPECT_EQ("?x IS objective-metric, ?x HAS mf/reads < 1000", answers[0].query);
+    EXPECT_EQ((Rows{{"ml/rmse"}}), answers[0].result.rows);
+
+    // a made up term is an error too - the retry says which one
+    answer.answerMarkdown =
+        "{\"queries\": [{\"query\": \"?x HAS attribute: ?v\", \"why\": \"\"}, {\"query\": \"?x IS rmse WHERE ?x USES ml/mae\", \"why\": \"\"}]}";
+    answers = SemanticSuggester::questionAnswers(semantics, answer);
+    ASSERT_EQ(2u, answers.size());
+    EXPECT_NE(string::npos, answers[0].result.error.find("unknown attribute 'attribute'"));
+    EXPECT_FALSE(answers[1].result.error.empty());
+    // an attribute used as a relationship says how to write it
+    answer.answerMarkdown = "{\"queries\": [{\"query\": \"?x mf/reads 1\", \"why\": \"\"}]}";
+    answers = SemanticSuggester::questionAnswers(semantics, answer);
+    ASSERT_EQ(1u, answers.size());
+    EXPECT_NE(string::npos, answers[0].result.error.find("is an attribute - use ?x HAS mf/reads: <value>"));
+    // Notebooks w/ semantic memory and an example restricting a question to one of them
+    EXPECT_NE(string::npos, request.prompt.find("- ml: Machine Learning"));
+    EXPECT_NE(string::npos, request.prompt.find("A: ?x IN ml, ?x HAS mf/domain: arxiv.org"));
+    // examples are questions > queries w/ the user's own terms
+    EXPECT_NE(string::npos, request.prompt.find("A: ?x IS objective-metric"));
+
+    answer.answerMarkdown = "I cannot answer.";
+    EXPECT_TRUE(SemanticSuggester::questionAnswers(semantics, answer).empty());
 }

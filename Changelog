@@ -9,13 +9,17 @@
       and View/Home Shelf (Ctrl+Shift+D) opens it from anywhere - home shelf has
       the mindforger-home badge in the list of shelves.
     * Fix: main toolbar Preferences button tooltip said "Adapt".
+    * Cleanup: removed the Semantic Search stub (it computed text embeddings of all
+      Notes and dropped them) and its configuration setting; Mind menu has Adapt,
+      Ontology, Review Suggestions and Scope together, Recall menu ends with
+      Recall by Semantics and Find on Web.
     * Feature: semantic memory inspired by CAVE - Notebook and Note editors have
       Description, Attributes (price: 10000 CZK) and Relationships (DEPRECATES ml/mse)
       tabs, attributes and relationships (custom, incoming and generated system ones)
       are shown next to associations in the view mode and are stored in the .cave
       file next to the Notebook's Markdown file (ml.md > ml.cave). Unknown verbs,
       attributes and classes are defined in the Ontology Notebook automatically.
-    * Feature: Recall/Semantic Query (Ctrl+Shift+Q) finds Notebooks and Notes by
+    * Feature: Recall/Recall by Semantics (Ctrl+Shift+Q) finds Notebooks and Notes by
       attributes and relationships (?x IS laptop, ?x HAS ram >= 32 GB, ?x REPLACES+ ?old)
       and shows them as a table with their attributes - suggested queries are derived
       from the repository, double click on an attribute or entity finds similar things.
@@ -35,17 +39,22 @@
     * Feature: Wingman suggestions - Note and Notebook/Wingman LLM/Suggest Missing Values
       and Notebook/Wingman LLM/Classify List Items ask a local (Ollama) or cloud LLM
       for values from the Ontology; suggestions are not facts until accepted in
-      Recall/Review Suggestions or in the claims panel, rejected ones are never
+      Mind/Review Suggestions or in the claims panel, rejected ones are never
       suggested again. Cloud providers are confirmed before Note text is sent.
-    * Feature: Semantic Query has Include suggested and Group by, aliases can be used
+    * Feature: Recall/Recall by Semantics (Find by Semantics) has Ask and Query tabs - Ask
+      turns a question in natural language into queries using the Wingman LLM, MindForger
+      runs them; exact names of Notebooks and Notes can be used in queries and
+      ?x HAS mf/name ~ word finds them by name.
+    * Feature: Recall/Recall by Semantics has Include suggested and Group by, aliases can be used
       instead of IDs.
     * Feature: Ontology as documentation - every verb, attribute and class has a label,
       color, icon and example, its Note text is its description (shown as tooltips,
       used by Wingman), enum values are described by '- value: description' lines,
       verbs have reverse-label, subject-class, object-class, transitive and symmetric.
       The look is shown in the claims panel, editors, queries and reviews.
-      Recall/Ontology... shows all terms with descriptions and uses - terms without
-      description and unused terms tell what to polish.
+      Mind/Ontology... shows all terms with descriptions and uses - terms without
+      description and unused terms tell what to polish. The UI uses one vocabulary:
+      relationships (CAVE verbs), attributes, classes.
 
 2026-10-28  Martin Dvorak  <martin.dvorak@mindforger.com>
 

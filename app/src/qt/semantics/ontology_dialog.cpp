@@ -49,9 +49,9 @@ OntologyDialog::OntologyDialog(QWidget* parent)
 
     showCombo = new QComboBox{this};
     showCombo->addItems({
-        tr("All terms"), tr("Verbs"), tr("Attributes"), tr("Classes"), tr("Without description"), tr("Unused")});
+        tr("All terms"), tr("Relationships"), tr("Attributes"), tr("Classes"), tr("Without description"), tr("Unused")});
     QLabel* help = new QLabel{
-        tr("Verbs, attributes and classes of the semantic memory. Double click opens the definition Note - "
+        tr("Relationships, attributes and classes of the semantic memory. Double click opens the definition Note - "
            "its text is the description, its attributes the label, color, icon, ..."), this};
     help->setWordWrap(true);
     QHBoxLayout* top = new QHBoxLayout{};
@@ -121,7 +121,7 @@ void OntologyDialog::show(Semantics* semantics)
         // the reverse side is shown w/ its verb
         if(v.second.reverseOf.empty()) {
             size_t n = count(uses.verbs, v.first) + (v.second.isSymmetric() ? 0 : count(uses.verbs, v.second.reverse));
-            rows.push_back(Row{VERBS, &v.second, TermLook::tooltip(&v.second, v.first), n});
+            rows.push_back(Row{RELATIONSHIPS, &v.second, TermLook::tooltip(&v.second, v.first), n});
         }
     }
     for(const auto& a:vocabulary.getAttributes()) {
@@ -157,7 +157,7 @@ void OntologyDialog::slotShow()
         QList<QStandardItem*> row{
             new QStandardItem{TermLook::colorIcon(r.term->color), TermLook::displayName(r.term, r.term->name)},
             new QStandardItem{QString::fromStdString(r.term->name)},
-            new QStandardItem{r.kind == VERBS ? tr("verb") : r.kind == ATTRIBUTES ? tr("attribute") : tr("class")},
+            new QStandardItem{r.kind == RELATIONSHIPS ? tr("relationship") : r.kind == ATTRIBUTES ? tr("attribute") : tr("class")},
             new QStandardItem{QString::fromStdString(r.term->description)},
             uses,
             new QStandardItem{originOf(r.term->origin)}};

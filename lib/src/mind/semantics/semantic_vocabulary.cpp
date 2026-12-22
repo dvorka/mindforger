@@ -232,20 +232,20 @@ void SemanticVocabulary::reset()
     addAttribute("done", DATATYPE_BOOL, B, false, "is it done");
     // extraction rules: anchors (parent N), O opt-in, list items, dictionaries (class definitions)
     addAttribute("children-are", DATATYPE_CLASS, B, true, "anchor: descendants of this Note are instances of the class");
-    addAttribute("children-claim", DATATYPE_TEXT, B, true, "anchor: claim added to all descendants - 'VERB object' or 'key: value'");
+    addAttribute("children-claim", DATATYPE_TEXT, B, true, "anchor: claim added to all descendants - a relationship like 'USES ml/x' or an attribute like 'key: value'");
     addAttribute("item-class", DATATYPE_CLASS, B, false, "class of the checkbox list items of the Notebook");
     addAttribute("keywords", DATATYPE_TEXT, B, false, "comma separated words which put list items into this class");
     addEnumAttribute("extract", {"headers", "list-items"}, true,
         "Notebook opt-in: headers ('ABBR: Expansion | alias', 'X >>>') and checkbox list-items become semantic memory");
     addEnumAttribute("status", {SemanticRules::STATUS_TODO, SemanticRules::STATUS_DONE}, false, "state of a list item");
     // attributes of definition frames (Ontology)
-    addAttribute(KEY_VERB, DATATYPE_TEXT, B, false, "the verb defined by this Note");
-    addAttribute(KEY_REVERSE, DATATYPE_TEXT, B, false, "reverse verb used from the object's perspective e.g. USES > USED-BY");
-    addAttribute(KEY_REVERSE_LABEL, DATATYPE_TEXT, B, false, "display name of the reverse verb e.g. used by");
-    addAttribute(KEY_SUBJECT_CLASS, DATATYPE_CLASS, B, false, "class of things which can be the subject of the verb");
-    addAttribute(KEY_OBJECT_CLASS, DATATYPE_CLASS, B, false, "class of things which can be the object of the verb");
-    addAttribute(KEY_TRANSITIVE, DATATYPE_BOOL, B, false, "true: a query follows chains of the verb (A PART-OF B PART-OF C > A PART-OF C)");
-    addAttribute(KEY_SYMMETRIC, DATATYPE_BOOL, B, false, "true: the verb is its own reverse (A LIKE B > B LIKE A)");
+    addAttribute(KEY_VERB, DATATYPE_TEXT, B, false, "the relationship (CAVE verb) defined by this Note");
+    addAttribute(KEY_REVERSE, DATATYPE_TEXT, B, false, "reverse relationship used from the object's perspective e.g. USES > USED-BY");
+    addAttribute(KEY_REVERSE_LABEL, DATATYPE_TEXT, B, false, "display name of the reverse relationship e.g. used by");
+    addAttribute(KEY_SUBJECT_CLASS, DATATYPE_CLASS, B, false, "class of things which can be the subject of the relationship");
+    addAttribute(KEY_OBJECT_CLASS, DATATYPE_CLASS, B, false, "class of things which can be the object (target) of the relationship");
+    addAttribute(KEY_TRANSITIVE, DATATYPE_BOOL, B, false, "true: a query follows chains of the relationship (A PART-OF B PART-OF C > A PART-OF C)");
+    addAttribute(KEY_SYMMETRIC, DATATYPE_BOOL, B, false, "true: the relationship is its own reverse (A LIKE B > B LIKE A)");
     addAttribute(KEY_KEY, DATATYPE_TEXT, B, false, "the attribute key defined by this Note");
     addAttribute(KEY_UNIT, DATATYPE_TEXT, B, false, "default unit of the value e.g. CZK");
     addAttribute(KEY_VALUES, DATATYPE_TEXT, B, false, "comma separated values of an enum - describe them as '- value: description' lines in the text");

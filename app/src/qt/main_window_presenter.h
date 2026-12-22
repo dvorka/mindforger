@@ -215,7 +215,6 @@ public slots:
     void doActionMindSleep();
     void doActionMindToggleThink();
     void doActionMindToggleAutolink();
-    void doActionMindToggleSemanticSearch();
     void doActionMindLearnRepository();
     void doActionMindLearnFile();
     void doActionMindRelearn(QString path);
@@ -244,6 +243,7 @@ public slots:
     void doActionOntology();
     void doActionSuggestMissingValues();
     void doActionSuggestMissingValuesOfNotebook();
+    void slotAskSemantics(const QString& question);
     void doActionClassifyListItems();
     void doActionClassifyChildren();
     void slotSuggestionsReviewed(std::set<Outline*> outlines);

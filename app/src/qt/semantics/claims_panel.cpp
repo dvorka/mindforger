@@ -92,12 +92,12 @@ ClaimsPanel::ClaimsPanel(Kind kind, bool editable, QWidget* parent)
         quickAddLine = new QLineEdit{this};
         quickAddLine->setClearButtonEnabled(true);
         quickAddLine->setPlaceholderText(isAttributes()
-            ? tr("key: value  [@context]  [#tag]  [@ 90%]  [; comment]")
-            : tr("VERB object  [@context]  [#tag]  [@ 90%]  [; comment]"));
+            ? tr("price: 10000 CZK  [@context]  [#tag]  [@ 90%]  [; comment]")
+            : tr("USES ml/mse  [@context]  [#tag]  [@ 90%]  [; comment]"));
         quickAddLine->setToolTip(isAttributes()
             ? tr("Type an attribute in CAVE syntax and hit Enter, e.g. 'price: 10000 CZK'")
             : tr("Type a relationship in CAVE syntax and hit Enter, e.g. 'DEPRECATES ml/mse'.\n"
-                 "Unknown verbs are added to the Ontology on save."));
+                 "Unknown relationships are added to the Ontology on save."));
         quickAddLine->setToolTip(quickAddLine->toolTip() + "\n" + tr("Paste more lines of CAVE to add more claims at once."));
         quickAddModel = new QStringListModel{this};
         quickAddCompleter = new QCompleter{quickAddModel, this};
@@ -119,8 +119,8 @@ ClaimsPanel::ClaimsPanel(Kind kind, bool editable, QWidget* parent)
 
     model = new QStandardItemModel{this};
     model->setHorizontalHeaderLabels({
-        isAttributes() ? tr("Key") : tr("Verb"),
-        isAttributes() ? tr("Value") : tr("Object"),
+        isAttributes() ? tr("Attribute") : tr("Relationship"),
+        isAttributes() ? tr("Value") : tr("To"),
         tr("Context"),
         tr("Tags"),
         tr("Confidence"),
@@ -326,7 +326,7 @@ void ClaimsPanel::decorateRow(int row)
         ? getTermTooltip(QString::fromStdString(name))
         : isAttributes()
             ? tr("New attribute - it will be added to the Ontology on save")
-            : tr("New verb - it will be added to the Ontology on save"));
+            : tr("New relationship - it will be added to the Ontology on save"));
 
     if(isAttributes()) {
         // attribute w/ single value (multiple: false in the Ontology) must not repeat
@@ -395,9 +395,10 @@ void ClaimsPanel::setTarget(Semantics* semantics, const SemanticTarget& target)
         tree->setExpanded(incomingGroup->index(), true);
     }
     if(!system.empty()) {
-        systemGroup = addGroup(tr("System"), false);
+        // view: unfolded (it follows custom and incoming rows), editor: folded to keep the edited rows in sight
+        systemGroup = addGroup(tr("System"), !editable);
         addRows(systemGroup, system, false, true);
-        tree->setExpanded(systemGroup->index(), false);
+        tree->setExpanded(systemGroup->index(), !editable);
     }
     for(int r=0; customGroup && r<customGroup->rowCount(); r++) {
         decorateRow(r);
@@ -547,8 +548,8 @@ void ClaimsPanel::slotQuickAdd()
         if(added == 2) message = isAttributes() ? tr("Added to Relationships") : tr("Added to Attributes");
     } else {
         message = isAttributes()
-            ? tr("Unable to parse attribute - use: key: value")
-            : tr("Unable to parse relationship - use: VERB object");
+            ? tr("Unable to parse attribute - use e.g. price: 10000 CZK")
+            : tr("Unable to parse relationship - use e.g. USES ml/mse");
     }
     if(!message.isEmpty()) {
         QToolTip::showText(quickAddLine->mapToGlobal(QPoint(0, quickAddLine->height())), message, quickAddLine);

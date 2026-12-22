@@ -37,7 +37,7 @@ MainMenuPresenter::MainMenuPresenter(MainWindowPresenter* mwp)
         view->actionMindWingman, SIGNAL(triggered()),
         mwp, SLOT(handleActionWingman()));
     QObject::connect(
-        view->actionMindTool, SIGNAL(triggered()),
+        view->actionFindOnWeb, SIGNAL(triggered()),
         mwp, SLOT(doActionRunToolDialogAnywhere()));
     QObject::connect(
         view->actionMindThink, SIGNAL(triggered()),
@@ -45,11 +45,6 @@ MainMenuPresenter::MainMenuPresenter(MainWindowPresenter* mwp)
     QObject::connect(
         view->actionMindAutolink, SIGNAL(triggered()),
         mwp, SLOT(doActionMindToggleAutolink()));
-#ifdef MF_WIP
-    QObject::connect(
-        view->actionMindSemanticSearch, SIGNAL(triggered()),
-        mwp, SLOT(doActionMindToggleSemanticSearch()));
-#endif
     QObject::connect(
         view->actionMindLearnDirectory, SIGNAL(triggered()),
         mwp, SLOT(doActionMindLearnRepository()));
@@ -93,8 +88,8 @@ MainMenuPresenter::MainMenuPresenter(MainWindowPresenter* mwp)
     QObject::connect(view->actionFindNoteByName, SIGNAL(triggered()), mwp, SLOT(doActionFindNoteByName()));
     QObject::connect(view->actionFindNoteByMetadata, SIGNAL(triggered()), mwp, SLOT(doActionFindNoteByMetadata()));
     QObject::connect(view->actionFindSemantic, SIGNAL(triggered()), mwp, SLOT(doActionSemanticQuery()));
-    QObject::connect(view->actionFindReviewSuggestions, SIGNAL(triggered()), mwp, SLOT(doActionReviewSuggestions()));
-    QObject::connect(view->actionFindOntology, SIGNAL(triggered()), mwp, SLOT(doActionOntology()));
+    QObject::connect(view->actionMindReviewSuggestions, SIGNAL(triggered()), mwp, SLOT(doActionReviewSuggestions()));
+    QObject::connect(view->actionMindOntology, SIGNAL(triggered()), mwp, SLOT(doActionOntology()));
     QObject::connect(view->actionOutlineWingmanSuggestValues, SIGNAL(triggered()), mwp, SLOT(doActionSuggestMissingValuesOfNotebook()));
     QObject::connect(view->actionOutlineWingmanClassifyItems, SIGNAL(triggered()), mwp, SLOT(doActionClassifyListItems()));
     QObject::connect(view->actionNoteWingmanSuggestValues, SIGNAL(triggered()), mwp, SLOT(doActionSuggestMissingValues()));

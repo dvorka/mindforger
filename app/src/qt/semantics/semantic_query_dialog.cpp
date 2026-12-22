@@ -57,8 +57,32 @@ SemanticQueryDialog::SemanticQueryDialog(QWidget* parent)
     : QDialog(parent),
       semantics{nullptr}
 {
-    setWindowTitle(tr("Semantic Query"));
+    setWindowTitle(tr("Recall by Semantics"));
 
+    // Ask: a question in natural language > queries written by Wingman, run by MindForger
+    askTab = new QWidget{this};
+    QLabel* askHelp = new QLabel{
+        tr("Ask about your Notebooks and Notes - Wingman turns the question into queries and MindForger runs them. "
+           "The question, the Ontology and names of frequently linked Notes are sent to the configured Wingman, "
+           "the text of your Notes is not."), askTab};
+    askHelp->setWordWrap(true);
+    askHelp->setEnabled(false);
+    transcript = new QTextBrowser{askTab};
+    transcript->setOpenLinks(false);
+    askLine = new QLineEdit{askTab};
+    askLine->setClearButtonEnabled(true);
+    askLine->setPlaceholderText(tr("e.g. Which metrics should I minimize for regression?"));
+    askButton = new QPushButton{tr("&Ask"), askTab};
+    QHBoxLayout* askRow = new QHBoxLayout{};
+    askRow->addWidget(askLine);
+    askRow->addWidget(askButton);
+    QVBoxLayout* askLayout = new QVBoxLayout{askTab};
+    askLayout->addWidget(askHelp);
+    askLayout->addWidget(transcript);
+    askLayout->addLayout(askRow);
+
+    // Query: CAVE-Q
+    queryTab = new QWidget{this};
     queryCombo = new QComboBox{this};
     queryCombo->setEditable(true);
     queryCombo->setInsertPolicy(QComboBox::NoInsert);
@@ -85,7 +109,7 @@ SemanticQueryDialog::SemanticQueryDialog(QWidget* parent)
         tr("<b>?x IS book</b> &nbsp;instances, sub classes too"),
         tr("<b>?x USES+ ml</b> &nbsp;one or more hops"),
         tr("<b>?x HAS price &lt; 1000</b> &nbsp;compare"),
-        tr("<b>?x USES ml</b> &nbsp;relationship, reverse verbs too"),
+        tr("<b>?x USES ml</b> &nbsp;relationship, reverse relationships too"),
         tr("<b>?x HAS price: ?p</b> &nbsp;value"),
         tr("<b>?p &gt;= 10 CZK</b> &nbsp;filter &nbsp;<b>~</b> contains"),
         tr("<b>NOT ?x HAS price</b> &nbsp;negation"),
@@ -129,14 +153,27 @@ SemanticQueryDialog::SemanticQueryDialog(QWidget* parent)
     buttonsLayout->addWidget(includeSuggestedCheck);
     buttonsLayout->addWidget(groupButton);
     buttonsLayout->addWidget(copyButton);
-    buttonsLayout->addWidget(closeButton);
 
+    QVBoxLayout* queryTabLayout = new QVBoxLayout{queryTab};
+    queryTabLayout->addLayout(queryLayout);
+    queryTabLayout->addWidget(helpLabel);
+    queryTabLayout->addWidget(table);
+    queryTabLayout->addLayout(buttonsLayout);
+
+    tabs = new QTabWidget{this};
+    tabs->addTab(askTab, tr("As&k"));
+    tabs->addTab(queryTab, tr("&Query"));
+    QHBoxLayout* closeLayout = new QHBoxLayout{};
+    closeLayout->addStretch();
+    closeLayout->addWidget(closeButton);
     QVBoxLayout* layout = new QVBoxLayout{this};
-    layout->addLayout(queryLayout);
-    layout->addWidget(helpLabel);
-    layout->addWidget(table);
-    layout->addLayout(buttonsLayout);
+    layout->addWidget(tabs);
+    layout->addLayout(closeLayout);
     setLayout(layout);
+
+    QObject::connect(askLine, SIGNAL(returnPressed()), this, SLOT(slotAsk()));
+    QObject::connect(askButton, SIGNAL(clicked()), this, SLOT(slotAsk()));
+    QObject::connect(transcript, SIGNAL(anchorClicked(QUrl)), this, SLOT(slotOpenAnswer(QUrl)));
 
     QObject::connect(queryCombo->lineEdit(), SIGNAL(returnPressed()), this, SLOT(slotRun()));
     QObject::connect(queryCombo, SIGNAL(activated(int)), this, SLOT(slotSuggestionChosen(int)));
@@ -158,6 +195,8 @@ void SemanticQueryDialog::show(Semantics* semantics, const QString& query)
     refreshSuggestions();
     QApplication::restoreOverrideCursor();
     if(!query.isEmpty()) {
+        // click-to-query (Find Similar, double click on an attribute) is a query
+        tabs->setCurrentWidget(queryTab);
         queryCombo->setEditText(query);
         slotRun();
     } else if(!model->rowCount() || model->item(0)->data(ROLE_QUERY).isValid()) {
@@ -166,8 +205,70 @@ void SemanticQueryDialog::show(Semantics* semantics, const QString& query)
     QDialog::show();
     raise();
     activateWindow();
-    queryCombo->setFocus();
-    queryCombo->lineEdit()->selectAll();
+    if(tabs->currentWidget() == askTab) {
+        askLine->setFocus();
+    } else {
+        queryCombo->setFocus();
+        queryCombo->lineEdit()->selectAll();
+    }
+}
+
+void SemanticQueryDialog::slotAsk()
+{
+    QString question = askLine->text().trimmed();
+    if(question.isEmpty() || !askButton->isEnabled()) {
+        return;
+    }
+    askButton->setEnabled(false);
+    askLine->setEnabled(false);
+    emit signalAsk(question);
+}
+
+void SemanticQueryDialog::showAnswers(const QString& question, const vector<SemanticAnswer>& answers, const QString& error)
+{
+    QString html = "<p style='margin-left: 0px;'><b>" + tr("You:") + "</b> " + question.toHtmlEscaped() + "</p>";
+    if(!error.isEmpty()) {
+        html += "<p style='margin-left: 0px;'><b>Wingman:</b> <font color='#c62828'>" + error.toHtmlEscaped() + "</font></p>";
+    } else {
+        html += "<p style='margin-left: 0px;'><b>Wingman:</b> "
+            + (answers.size() == 1 ? tr("1 query") : tr("%1 queries").arg(answers.size())) + "</p>";
+    }
+    for(const SemanticAnswer& a:answers) {
+        QString query = QString::fromStdString(a.query).toHtmlEscaped();
+        html += "<p style='margin-left: 16px;'><code>" + query + "</code>";
+        if(!a.why.empty()) html += "<br/><small>" + QString::fromStdString(a.why).toHtmlEscaped() + "</small>";
+        if(!a.result.error.empty()) {
+            html += "<br/><font color='#c62828'>" + QString::fromStdString(a.result.error).toHtmlEscaped() + "</font>";
+        } else {
+            // MindForger computed the rows - a preview of the first column, the table is in the Query tab
+            QStringList preview{};
+            for(size_t r=0; r<a.result.rows.size() && r<5; r++) {
+                if(!a.result.rows[r].empty()) preview << TermLook::thing(*semantics, a.result.rows[r][0]).toHtmlEscaped();
+            }
+            html += "<br/><i>" + (a.result.rows.size() == 1 ? tr("1 row") : tr("%1 rows").arg(a.result.rows.size())) + "</i>"
+                + (preview.isEmpty() ? QString{} : ": " + preview.join(" · ") + (a.result.rows.size() > 5 ? " …" : ""));
+        }
+        answeredQueries.push_back(a.query);
+        html += "&nbsp;&nbsp;<a href='query:" + QString::number(answeredQueries.size()-1) + "'>" + tr("Open in Query") + " ▸</a></p>";
+    }
+    transcriptHtml += html;
+    transcript->setHtml(transcriptHtml);
+    transcript->verticalScrollBar()->setValue(transcript->verticalScrollBar()->maximum());
+    askButton->setEnabled(true);
+    askLine->setEnabled(true);
+    askLine->clear();
+    askLine->setFocus();
+}
+
+void SemanticQueryDialog::slotOpenAnswer(const QUrl& link)
+{
+    bool ok{false};
+    size_t i = static_cast<size_t>(link.toString().section(':', 1).toInt(&ok));
+    if(ok && i < answeredQueries.size()) {
+        tabs->setCurrentWidget(queryTab);
+        queryCombo->setEditText(QString::fromStdString(answeredQueries[i]));
+        slotRun();
+    }
 }
 
 void SemanticQueryDialog::refreshSuggestions()

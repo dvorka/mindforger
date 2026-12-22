@@ -210,7 +210,8 @@ string OpenAiWingman::chatRequest(const string& llmModel, const CommandWingmanCh
             {"type", "json_schema"},
             {"json_schema", {{"name", "answer"}, {"strict", false}, {"schema", nlohmann::json::parse(command.formatSchema)}}}
         };
-        requestJSon["temperature"] = 0;
+        // no temperature: reasoning models (e.g. gpt-5 and newer) reject anything but the default - the schema
+        // constrains the answer and MindForger validates it
     }
     return requestJSon.dump(4);
 }

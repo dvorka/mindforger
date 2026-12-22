@@ -373,6 +373,8 @@ vector<SemanticRow> Semantics::systemRows(const SemanticTarget& target, bool att
     if(target.isNote()) {
         Note* n = target.note;
         if(attributes) {
+            // the name is a fact too: ?x HAS mf/name ~ solar finds things by name in any repository
+            attr(CAVE_KEY_NAME, n->getName());
             attr("mf/created", datetimeToString(n->getCreated()));
             attr("mf/modified", datetimeToString(n->getModified()));
             attr("mf/read", datetimeToString(n->getRead()));
@@ -406,6 +408,7 @@ vector<SemanticRow> Semantics::systemRows(const SemanticTarget& target, bool att
     } else {
         Outline* o = target.outline;
         if(attributes) {
+            attr(CAVE_KEY_NAME, o->getName());
             attr("mf/created", datetimeToString(o->getCreated()));
             attr("mf/modified", datetimeToString(o->getModified()));
             attr("mf/read", datetimeToString(o->getRead()));
@@ -661,7 +664,7 @@ set<Outline*> Semantics::commit(const SemanticTarget& owner, const vector<CaveCl
                 if(c.key == KEY_CHILDREN_ARE && !c.negated) defineClass(c.value, nullptr);
             } else {
                 if(!vocabulary.isKnownVerb(c.verb)) {
-                    define(SECTION_VERBS, c.verb, {
+                    define(SECTION_RELATIONSHIPS, c.verb, {
                         CaveClaim::relationship(CAVE_VERB_IS, SemanticVocabulary::CLASS_VERB),
                         CaveClaim::attribute(SemanticVocabulary::KEY_VERB, c.verb),
                         CaveClaim::attribute(SemanticVocabulary::KEY_COLOR, SemanticVocabulary::defaultColor(c.verb))}, &c);
@@ -702,10 +705,11 @@ Outline* Semantics::findOrCreateOntology()
     o->setName(ONTOLOGY_NAME);
     o->completeProperties(datetimeNow());
     o->addDescriptionLine(new string{
-        "Definitions of verbs, classes and attributes used by the MindForger semantic memory."
-        " Edit a definition to change its color, reverse verb, datatype, ..."});
+        "Definitions of relationships, classes and attributes used by the MindForger semantic memory."
+        " Describe a term in the text of its Note, set its label, color, icon, reverse relationship, datatype, ..."
+        " in the Attributes tab."});
     o->addTag(ontology.findOrCreateTag("system"));
-    for(const char* section:{SECTION_VERBS, SECTION_CLASSES, SECTION_ATTRIBUTES}) {
+    for(const char* section:{SECTION_RELATIONSHIPS, SECTION_CLASSES, SECTION_ATTRIBUTES}) {
         o->addNote(newNote(o, section, 0), static_cast<int>(o->getNotesCount()));
     }
     pendingOntology = o;
@@ -716,7 +720,12 @@ Note* Semantics::defineTerm(Outline* o, const string& section, const string& nam
 {
     const vector<Note*>& notes = o->getNotes();
     size_t pos{0};
-    while(pos < notes.size() && !(notes[pos]->getDepth() == 0 && notes[pos]->getName() == section)) pos++;
+    auto isSection = [&section](const Note* n) {
+        return n->getDepth() == 0
+            && (n->getName() == section
+                || (section == SECTION_RELATIONSHIPS && n->getName() == SECTION_RELATIONSHIPS_LEGACY));
+    };
+    while(pos < notes.size() && !isSection(notes[pos])) pos++;
     if(pos == notes.size()) {
         o->addNote(newNote(o, section, 0), static_cast<int>(notes.size()));
     }
@@ -725,7 +734,7 @@ Note* Semantics::defineTerm(Outline* o, const string& section, const string& nam
     while(pos < notes.size() && notes[pos]->getDepth() > 0) pos++;
 
     // the text documents the term: hint for the author (invisible in the view) - see SemanticRules::termDocumentation()
-    string look = section == SECTION_VERBS
+    string look = section == SECTION_RELATIONSHIPS
         ? "label, color, icon, reverse, reverse-label, subject-class, object-class, transitive or symmetric"
         : section == SECTION_ATTRIBUTES
             ? "label, color, icon, datatype, values, unit or multiple - describe enum values as '- value: description' lines"
@@ -999,7 +1008,17 @@ string Semantics::canonical(const string& name)
             if(v == l) return f.subject;
         }
     }
-    return name;
+    // exact name of a Notebook or Note - only if it is unambiguous
+    string id{};
+    for(const auto& t:targets) {
+        string n = t.second.getName();
+        transform(n.begin(), n.end(), n.begin(), ::tolower);
+        if(n == l) {
+            if(!id.empty()) return name;
+            id = t.first;
+        }
+    }
+    return id.empty() ? name : id;
 }
 
 /*

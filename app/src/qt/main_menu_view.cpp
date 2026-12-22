@@ -110,23 +110,20 @@ MainMenuView::MainMenuView(MainWindowView& mainWindowView)
     actionMindAutolink->setVisible(false);
 #endif
 
-#ifdef MF_WIP
-    // if Wingman is not configured and/or capable, then dialog with error message is shown (unable to detect it here)
-    actionMindSemanticSearch = new QAction(QIcon(":/menu-icons/find.svg"), tr("&Semantic Search"), mainWindow);
-    actionMindSemanticSearch->setCheckable(true);
-    actionMindSemanticSearch->setStatusTip(tr("Use Wingman LLM to search for similar Notes (associations) using text embeddings..."));
-    // no shortcut: Ctrl+Shift+M is used by Find Note by Metadata
-#endif
-
     actionMindWingman = new QAction(QIcon(":/menu-icons/wingman-green.svg"), tr("&Wingman LLM"), mainWindow);
     actionMindWingman->setShortcut(QKeySequence(Qt::CTRL+Qt::Key_Slash));
     actionMindWingman->setStatusTip(tr("Open Wingman dialog..."));
 
-    actionMindTool = new QAction(QIcon(":/menu-icons/find.svg"), tr("&Find on Web"), mainWindow);
-    actionMindTool->setShortcut(QKeySequence(Qt::ALT+Qt::Key_1));
-    actionMindTool->setStatusTip(tr("Find Notebook or Note name; selected text or text under cursor on the web..."));
+    actionFindOnWeb = new QAction(QIcon(":/menu-icons/find.svg"), tr("Find on &Web"), mainWindow);
+    actionFindOnWeb->setShortcut(QKeySequence(Qt::ALT+Qt::Key_1));
+    actionFindOnWeb->setStatusTip(tr("Find Notebook or Note name; selected text or text under cursor on the web..."));
 
     // scope ... don't show any N/O older than 1Y/3M/...
+    actionMindReviewSuggestions = new QAction(tr("Re&view Suggestions..."), mainWindow);
+    actionMindReviewSuggestions->setStatusTip(tr("Accept or reject attributes and classes suggested by Wingman"));
+    actionMindOntology = new QAction(tr("&Ontology..."), mainWindow);
+    actionMindOntology->setStatusTip(tr("Relationships, attributes and classes of the semantic memory w/ their descriptions and uses"));
+
     actionMindScope = new QAction(QIcon(":/menu-icons/filter.svg"), tr("S&cope"), mainWindow);
     actionMindScope->setStatusTip(tr("Don't show Notebooks and Notes older than..."));
 
@@ -214,16 +211,14 @@ MainMenuView::MainMenuView(MainWindowView& mainWindowView)
     menuMind->addSeparator();
     menuMind->addAction(actionMindThink);
     menuMind->addAction(actionMindAutolink);
-#ifdef MF_WIP
-    menuMind->addAction(actionMindSemanticSearch);
-#endif
     menuMind->addAction(actionMindWingman);
-    menuMind->addAction(actionMindTool);
-    menuMind->addAction(actionMindScope);
     menuMind->addSeparator();
     menuMind->addMenu(submenuMindLibrary);
     menuMind->addSeparator();
     menuMind->addAction(actionMindPreferences);
+    menuMind->addAction(actionMindOntology);
+    menuMind->addAction(actionMindReviewSuggestions);
+    menuMind->addAction(actionMindScope);
     menuMind->addSeparator();
     menuMind->addMenu(submenuMindExport);
     menuMind->addSeparator();
@@ -268,14 +263,16 @@ MainMenuView::MainMenuView(MainWindowView& mainWindowView)
     actionFindNoteByMetadata->setShortcut(QKeySequence(Qt::CTRL+Qt::SHIFT+Qt::Key_M));
     actionFindNoteByMetadata->setStatusTip(tr("Find Note by metadata - sort Notes by size, reads, writes, created or modified"));
 
+#ifdef MF_WIP
+    // reminder of a planned feature (backlog P-15): Notes similar to the current one by text embeddings
+    actionFindByEmbeddings = new QAction(QIcon(":/menu-icons/find.svg"), tr("Recall by Embedd&ings"), mainWindow);
+    actionFindByEmbeddings->setStatusTip(tr("Find Notes similar to the current one using text embeddings (not implemented yet)"));
+    actionFindByEmbeddings->setEnabled(false);
+#endif
     actionFindSemantic = new QAction(
-        QIcon(":/menu-icons/find.svg"), tr("Semantic &Query"), mainWindow);
+        QIcon(":/menu-icons/find.svg"), tr("Recall by S&emantics"), mainWindow);
     actionFindSemantic->setShortcut(QKeySequence(Qt::CTRL+Qt::SHIFT+Qt::Key_Q));
     actionFindSemantic->setStatusTip(tr("Find Notebooks and Notes by attributes and relationships e.g. ?x IS book, ?x HAS price < 1000"));
-    actionFindReviewSuggestions = new QAction(tr("&Review Suggestions..."), mainWindow);
-    actionFindReviewSuggestions->setStatusTip(tr("Accept or reject attributes and classes suggested by Wingman"));
-    actionFindOntology = new QAction(tr("&Ontology..."), mainWindow);
-    actionFindOntology->setStatusTip(tr("Verbs, attributes and classes of the semantic memory w/ their descriptions and uses"));
 
 #ifdef MF_WIP
     actionFindDocByName = new QAction(
@@ -286,6 +283,11 @@ MainMenuView::MainMenuView(MainWindowView& mainWindowView)
 
     menuFind = qMenuBar->addMenu(tr("&Recall"));
     menuFind->addAction(actionFindFts);
+#ifdef MF_WIP
+    menuFind->addAction(actionFindByEmbeddings);
+#endif
+    menuFind->addAction(actionFindSemantic);
+    menuFind->addSeparator();
     menuFind->addAction(actionFindOutlineByName);
     menuFind->addAction(actionFindNoteByName);
     menuFind->addAction(actionFindOutlineByTag);
@@ -294,10 +296,7 @@ MainMenuView::MainMenuView(MainWindowView& mainWindowView)
     menuFind->addAction(actionFindDocByName);
 #endif
     menuFind->addAction(actionFindNoteByMetadata);
-    menuFind->addSeparator();
-    menuFind->addAction(actionFindSemantic);
-    menuFind->addAction(actionFindReviewSuggestions);
-    menuFind->addAction(actionFindOntology);
+    menuFind->addAction(actionFindOnWeb);
 
     // menu: view
 

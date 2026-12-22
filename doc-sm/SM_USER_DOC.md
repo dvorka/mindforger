@@ -8,7 +8,7 @@ the tree. The same steps work for any larger Notebook.
 
 **End state:**
 
-| You ask | Query (Recall > Semantic Query, `Ctrl+Shift+Q`) | Rows |
+| You ask | Query (Recall > Recall by Semantics, `Ctrl+Shift+Q`) | Rows |
 | --- | --- | --- |
 | Which metrics do I use for regression? | `?m IS objective-metric, ?m USED-FOR ml/regression-problems` | 7 |
 | Which metrics and losses should I minimize? | `?m IS objective-function, ?m HAS direction: lower-is-better` | 1 → more as you fill in |
@@ -51,7 +51,7 @@ The same flow as text (source of the picture: `SM_USER_DOC.dia`, edit it in Dia)
   (6) Fill the gaps:  by hand (fill-in rows)
      │                or Notebook > Wingman > Suggest Missing Values ─► #suggested ─► Review: Accept / Reject
      ▼
-  (7) Ask & navigate: Semantic Query, Group by, Incoming, Find Similar
+  (7) Ask & navigate: Recall by Semantics, Group by, Incoming, Find Similar
      │
      └──► (8) Keep it healthy: new Notes under anchors are classified for free;
               re-run the mf/missing and broken-link queries now and then
@@ -68,8 +68,9 @@ never written to files, so they cannot go stale. Only your decisions are stored,
 * **Wingman (optional, only step 6):** in *Mind > Adapt > Wingman*, choose an `ollama` provider with a local model, for example
   `qwen3.5:2b` (CPU only, about 15 s per Note). Cloud providers work too, and MindForger asks once per session before sending any
   text out.
-* **Where claims are entered:** edit a Notebook or Note. The **Attributes** tab takes `key: value`; the **Relationships** tab takes
-  `VERB object`. Type into the quick-add line and press Enter, then click *Remember*. *Pick Note...* finds the object for you.
+* **Where claims are entered:** edit a Notebook or Note. The **Attributes** tab takes `attribute: value` (`price: 10000 CZK`); the
+  **Relationships** tab takes `RELATIONSHIP target` (`USES ml/mse`). Type into the quick-add line and press Enter, then click
+  *Remember*. *Pick Note...* finds the target for you. The words used here are defined in the [glossary](SM_GLOSSARY.md).
 
 ---
 
@@ -124,7 +125,7 @@ Rules worth knowing:
 * `children-claim` values **accumulate** down the tree.
 * Pointer Notes (`Recall >>>`) are skipped, because they are aliases, not instances.
 
-**Check:** *Recall > Semantic Query* → `?x IS objective-metric`.
+**Check:** *Recall > Recall by Semantics* → `?x IS objective-metric`.
 
 ## Step 3: Fix the wrong ones (about 5 minutes)
 
@@ -158,11 +159,14 @@ accuracy, from 40 % to 80 %.
 
 | Ontology Note | Attributes | You see |
 | --- | --- | --- |
-| Verbs / USED-FOR | `label: used for`, `reverse-label: employs`, `color: #2e7d32`, `object-class: ml-task` | "employs" in *Regression problems*, objects which are ML tasks offered first |
+| Relationships / USED-FOR | `label: used for`, `reverse-label: employs`, `color: "#2e7d32"`, `object-class: ml-task` | "employs" in *Regression problems*, targets which are ML tasks offered first |
 | Classes / loss-function | `label: loss function`, `icon: 📉` | 📉 next to every loss in relationships, queries and reviews |
 | Attributes / direction | `label: better when` | "better when: lower-is-better" |
 
-*Recall > Ontology...* lists all terms with their descriptions and uses. *Show: Without description* tells you what to describe
+A new relationship already has a `color` row - edit its value (the palette opens) rather than adding a second one. In the
+quick-add line quote colors: `color: "#2e7d32"` (`#` starts a CAVE tag).
+
+*Mind > Ontology...* lists all terms with their descriptions and uses. *Show: Without description* tells you what to describe
 next, *Unused* what to delete.
 
 Shortcut: fill one real Note completely, then use *Make Template* in its Attributes tab to turn its attributes into the `EXPECTS`
@@ -184,7 +188,7 @@ The ML Notebook shows 31 incomplete Notes: 30 lack `direction` and 1 lacks `USED
   Note use *Note > Wingman LLM > Suggest Missing Values*. Running it again asks only for Notes without a pending suggestion. Values
   are stored as **suggestions**: dimmed and italic, `#suggested`. They are **not facts**: queries ignore them unless *Include suggested*
   is ticked.
-* **Review:** *Recall > Review Suggestions...* lists every suggestion in the repository. Sort by *Claim*, select a group, then
+* **Review:** *Mind > Review Suggestions...* lists every suggestion in the repository. Sort by *Claim*, select a group, then
   **A**ccept or **R**eject. Accepted suggestions become plain facts. A rejected suggestion is stored as a negation and is never
   suggested again.
 
@@ -195,7 +199,8 @@ suggestions to be right with a 2B model, so do review them.
 
 | To... | Do |
 | --- | --- |
-| answer a question | *Recall > Semantic Query* (it suggests queries, and a double click opens the Note) |
+| ask in your words | *Recall > Recall by Semantics* → **Ask**: "Which metrics should I minimize for regression?" - Wingman writes the query, MindForger runs it; *Open in Query* shows the whole table |
+| answer a question exactly | the **Query** tab (it suggests queries, and a double click opens the Note) |
 | count things | *Group by...* a column, for example metrics per task |
 | see what uses a task | open *Regression problems* → Relationships → **Incoming**: 14 metrics and losses (`EMPLOYS`) |
 | list all instances of a class | open the class in the Ontology → Incoming (`HAS-INSTANCE`): 32 for *objective-function* |
@@ -220,15 +225,15 @@ In a query you can type a quoted alias instead of the ID: `"R square" HAS direct
 | `extract: headers` | Notebook | read `ABBR: Expansion \| alias` and `X >>>` |
 | `extract: list-items` + `item-class: gift` | Notebook | checkbox list items become things (for to-do and gift lists) |
 | `children-are: class` | Note | descendants are instances of the class |
-| `children-claim: VERB object` or `key: value` | Note | claim added to all descendants |
+| `children-claim: USES ml/x` or `attribute: value` | Note | claim added to all descendants |
 | `EXCLUDES <note>` | anchor Note | this one is not an instance |
-| `IS NOT class` / `HAS NOT key: value` | any | negation (also what Reject stores) |
+| `IS NOT class` / `HAS NOT attribute: value` | any | negation (also what Reject stores) |
 | `EXTENDS class` | Ontology class | hierarchy; `?x IS parent` finds the children too |
-| `EXPECTS key` / `EXPECTS VERB` | Ontology class | template; powers *fill in…* rows and `mf/missing` |
+| `EXPECTS attribute` / `EXPECTS RELATIONSHIP` | Ontology class | template; powers *fill in…* rows and `mf/missing` |
 | `keywords: a, b, c` | Ontology class | category by keyword for list items |
 | `label`, `color`, `icon` | Ontology term | how the term (and instances of a class) look |
-| `reverse-label`, `subject-class`, `object-class` | Ontology verb | display name of the reverse verb; what the verb connects |
-| `transitive: true` / `symmetric: true` | Ontology verb | queries follow chains / the verb is its own reverse |
+| `reverse-label`, `subject-class`, `object-class` | Ontology relationship | display name of the reverse relationship; what it connects |
+| `transitive: true` / `symmetric: true` | Ontology relationship | queries follow chains / the relationship is its own reverse |
 | first paragraph, `- value: text` | Ontology Note text | description of the term and of its enum values |
 
 ## Known limits

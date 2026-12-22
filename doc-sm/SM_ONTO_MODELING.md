@@ -1,6 +1,6 @@
 # MindForger Semantic Memory @ CAVE: Ontology Modeling, Extraction & Review
 
-Status: **v0.3 - I1 implemented, CPU tier measured** (2026-12-21) · Companion of `SM_DESIGN.md` (what the
+Status: **v0.4 - I1 implemented, CPU tier measured, Ontology as documentation** (2026-12-22) · Companion of `SM_DESIGN.md` (what the
 semantic memory *is*) and `SM_RESEARCH.md` (why). This document is about *how a user gets correct semantic data*
 into an existing or new repository: modeling practice, automation on **CPU-only and GPU machines**, human review,
 UX and architecture. It is the spec of the feature *and* the record of what was built and measured on branch
@@ -49,7 +49,7 @@ Names, birthdays and other personal data in the case studies are anonymized (e.g
    Embeddings did not classify at all (≤ 28 %). Details in §5.
 6. **Privacy first.** Local Ollama is the default; a cloud provider is optional and confirmed before Note text leaves
    the machine.
-7. **Aggregation is MindForger's**: *Group by* in Semantic Query (and `groupCounts` for agents) - LLMs miscount.
+7. **Aggregation is MindForger's**: *Group by* in *Recall by Semantics* (and `groupCounts` for agents) - LLMs miscount.
 
 ---
 
@@ -111,7 +111,7 @@ Rules of thumb:
   queries - and the only kind of attribute Wingman suggests (§7).
 * **Describe every class and attribute in one line in its Ontology Note.** *The description is the prompt*:
   measured on 30 ML Notes, the same 2B model was right in **40 %** of cases without the description of `direction`
-  and in **80 %** with one generic sentence (§5.3). It is also what the human reads (tooltips, Recall > Ontology...).
+  and in **80 %** with one generic sentence (§5.3). It is also what the human reads (tooltips, Mind > Ontology...).
   Describe enum values as `- value: description` lines - Wingman gets them too.
 * **Give the terms a look** (`label`, `color`, `icon`, `reverse-label`): a class icon marks its instances everywhere;
   `object-class` of a verb makes completion offer fitting objects first (SM_DESIGN.md §17).
@@ -470,7 +470,7 @@ and Claude's labels (gifts) as stand-ins.
 sort by the claim column to decide a group, multi-select, *Accept* (A), *Reject* (R), *Accept All*, double click
 opens the Note. **Claims panel**: suggestions are dimmed italic rows with the tooltip "not a fact until accepted";
 in the editor the context menu offers *Accept Suggestion* / *Reject Suggestion* (rejected rows are struck out).
-**Semantic Query**: *Include suggested* checkbox, *Group by...* (counts per value of a column).
+***Recall by Semantics***: *Include suggested* checkbox, *Group by...* (counts per value of a column).
 Safety: Review is modal and refused while an editor is open, and Wingman results are discarded if an editor was
 opened during the run - an editor's save would otherwise overwrite the decisions with its stale copy.
 
@@ -483,7 +483,8 @@ opened during the run - an editor's save would otherwise overwrite the decisions
 | Note | *Classify Children As...* (anchor: pick or type a class) |
 | Note > Wingman LLM | *Suggest Missing Values* |
 | Notebook > Wingman LLM | *Suggest Missing Values* (every incomplete N, progress + Stop, then Review) · *Classify List Items* |
-| Recall | *Semantic Query* (Ctrl+Shift+Q, now w/ *Include suggested* + *Group by*) · *Review Suggestions...* |
+| Recall | *Recall by Semantics* (Ctrl+Shift+Q, w/ *Include suggested* + *Group by*) |
+| Mind | *Review Suggestions...* · *Ontology...* (v1.3) - next to *Adapt* and *Scope* |
 | Notebook / Note Attributes tab | `extract`, `item-class`, `children-are`, `children-claim`, `keywords` are builtin keys (completer, documented) |
 
 Dialogs and messages say what is missing (no categories -> "give classes keywords", no list items -> "the Notebook
@@ -518,6 +519,7 @@ app/src/qt/semantics/review_suggestions_dialog.*   Review Suggestions
 app/src/qt/semantics/claims_panel.*                 suggestion rows, Accept/Reject in the editor
 app/src/qt/semantics/semantic_query_dialog.*        Include suggested, Group by
 app/src/qt/main_window_presenter.*, main_menu_*     actions, worker-thread Wingman runs, cloud confirmation
+app/src/qt/semantics/ontology_dialog.*, term_look.*  v1.3: Ontology overview, the look of terms (SM_DESIGN.md §17)
 ```
 
 ### 11.3 Tests
@@ -527,7 +529,7 @@ suggestion lifecycle (not a fact, accept, reject blocks any source, persisted fo
 EXCLUDES, pointers skipped, own negation, templates, not persisted), link classifier (domains, attachments, percent-decoding,
 broken links, memory-root links), list items w/ aliases, rejections and `groupCounts`, suggester requests and
 answer validation (invalid / unknown values dropped, compact classification schema, few-shot). The whole lib suite
-(217 tests) passes.
+(217 tests) passes. v1.3 added the Ontology tests (25 CAVE tests, 219 in the suite).
 
 ### 11.4 Performance (measured C++, 640 Notebooks / 24.5k Notes, idle machine)
 
@@ -544,7 +546,7 @@ answer validation (invalid / unknown values dropped, compact classification sche
 
 | # | Gap | Status |
 | --- | --- | --- |
-| G0 | a new verb gets no reverse | open - ask for the reverse in the editor |
+| G0 | a new verb gets no reverse | open - ask for the reverse in the editor (generated definitions hint at `reverse`, v1.3) |
 | G1 | `06-21` parses as a number | documented: use `--MM-DD` |
 | G2 | templates / `mf/missing` for free entities | open |
 | G3 | aliases in queries | **done** (`alias:` attributes); `ALIAS` closure open |
@@ -566,7 +568,7 @@ answer validation (invalid / unknown values dropped, compact classification sche
 | It. | Scope | Status |
 | --- | --- | --- |
 | **I1 - T0** | suggestion lifecycle, link classifier, header grammar, anchors, list items, dictionaries, aliases, group counts, Review dialog, Classify Children As | **done** |
-| **I2 - T1** | Wingman structured output; Suggest Missing Values; Classify List Items; CPU measurements | **done**; open: gold mode + calibration (§8), *Suggest* button in the Attributes tab, background queue for whole Notebooks |
+| **I2 - T1** | Wingman structured output; Suggest Missing Values (Note and whole Notebook); Classify List Items; CPU measurements | **done**; open: gold mode + calibration (§8), *Suggest* button in the Attributes tab |
 | I3 - T2/TC | P1 bootstrap, P4 structure, P5 agent (W4 tools), measurements on a GPU | planned |
 | I4 | NER | only on a measured gap |
 
@@ -577,7 +579,7 @@ answer validation (invalid / unknown values dropped, compact classification sche
 * Demo data on `~/mf-dev-2026` migrated to the v0.3 conventions by `scratchpad/onto2/migrate.py`: `ai/ML.cave`
   (anchors, exclusions, `extract: headers`), `family/INCOMMING-gifts.cave` (opt-in, person anchors, people),
   `ontology.cave` (keywords on 15 classes), `ontology.md` (description of `direction`). `ai/ML.cave` also holds the
-  37 `direction` suggestions of the second end-to-end run (qwen3.5:2b) - open *Recall > Review Suggestions* to try
+  37 `direction` suggestions of the second end-to-end run (qwen3.5:2b) - open *Mind > Review Suggestions* to try
   the review. Backups of the v0.1 files: `scratchpad/onto2/backup/`.
 * Benchmarks (Python): `scratchpad/bench/` - `knn.py`, `zeroshot.py`, `llm_cls.py`, `ml_dir.py`, `score_e2e.py`,
   logs and outputs; English translations of the 100 sampled labels: `en_labels.txt`.
@@ -614,7 +616,7 @@ answer validation (invalid / unknown values dropped, compact classification sche
 | Q3 | cloud allowed? | **yes, optional** - confirmation dialog once per session (MD17) |
 | Q4 | re-extraction on save? | **moot** - rule output is derived on the fly (MD14): always current, nothing to save |
 
-Open (author):
+Open (author) - also tracked, with the pending work and the vision, in the backlog of `README.md`:
 
 | # | Question | Recommendation |
 | --- | --- | --- |
@@ -625,6 +627,11 @@ Open (author):
 ---
 
 ## Appendix A: changes
+
+**v0.4 (2026-12-22)**: "semantic memory" naming; Ontology as documentation (labels, colors, icons, descriptions in
+the definition N text, enum value descriptions in Wingman prompts, `Mind > Ontology...`, SM_DESIGN.md §17);
+anchors are first-class (instances, incoming rows, editor templates); Notebook-level *Suggest Missing Values*; open
+items consolidated in the backlog of `README.md`.
 
 **v0.3 (implementation + CPU measurements)**: built I1 and the T1 part of I2 (§11); measured embeddings, LLM
 classification and attribute completion on a CPU (§5.3) - dropped the kNN/embeddings plan and decision models,

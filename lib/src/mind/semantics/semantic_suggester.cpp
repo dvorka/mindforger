@@ -18,7 +18,11 @@
 */
 #include "semantic_suggester.h"
 
+#include "cave_id.h"
+
 #include <algorithm>
+#include <regex>
+#include <sstream>
 
 #include "../../representations/json/nlohmann/json.hpp"
 
@@ -57,6 +61,37 @@ string utf8Prefix(const string& s, size_t n)
 bool contains(const vector<string>& v, const string& s)
 {
     return find(v.begin(), v.end(), s) != v.end();
+}
+
+// a term which is not in the vocabulary (Wingman made it up) - empty if all terms are known
+string unknownTerm(const SemanticVocabulary& vocabulary, const string& query)
+{
+    stringstream premises{query};
+    string premise{};
+    while(getline(premises, premise, ',')) {
+        stringstream words{premise};
+        vector<string> t{};
+        for(string w; words >> w;) t.push_back(w);
+        if(!t.empty() && t[0] == "NOT") t.erase(t.begin());
+        if(t.size() < 3) continue;
+        string verb = t[1];
+        if(!verb.empty() && (verb.back() == '+' || verb.back() == '*')) verb.pop_back();
+        if(verb == CAVE_VERB_HAS) {
+            string key = t[2].substr(0, t[2].find_first_of(":<>=!~"));
+            if(!key.empty() && !vocabulary.getAttribute(key)) return "unknown attribute '" + key + "' - use one from the list";
+        } else if(verb == CAVE_VERB_IS) {
+            if(!vocabulary.getClass(t[2])) return "unknown class '" + t[2] + "' - use one from the list";
+        } else if(verb[0] != '?' && verb.find_first_of("<>=!~") == string::npos) {
+            // relationships are UPPERCASE - an attribute in this place is a typical mistake
+            if(vocabulary.getAttribute(verb)) {
+                return "'" + verb + "' is an attribute - use ?x HAS " + verb + ": <value>";
+            }
+            if(!vocabulary.getVerb(CaveId::normalizeVerb(verb))) {
+                return "unknown relationship '" + verb + "' - use one from the list, no WHERE or AND";
+            }
+        }
+    }
+    return string{};
 }
 
 } // anonymous namespace
@@ -286,4 +321,207 @@ set<Outline*> SemanticSuggester::applyClassification(
     return changed;
 }
 
+/*
+ * Questions
+ */
+
+CommandWingmanChat SemanticSuggester::questionRequest(
+    Semantics& semantics, const string& question, const vector<SemanticAnswer>& failed)
+{
+    CommandWingmanChat command{};
+    command.status = WingmanStatusCode::WINGMAN_STATUS_CODE_OK;
+    const SemanticVocabulary& vocabulary = semantics.getVocabulary();
+    SemanticUses uses = semantics.getUses();
+
+    // the most used terms of each kind (system terms are described in the syntax)
+    auto section = [&](const auto& terms, const map<string,size_t>& counts, auto details) {
+        vector<pair<size_t,string>> ranked{};
+        for(const auto& t:terms) {
+            auto c = counts.find(t.first);
+            size_t n = c == counts.end() ? 0 : c->second;
+            if(t.second.origin == TermOrigin::SYSTEM || (n == 0 && t.second.origin != TermOrigin::DEFINED)) continue;
+            string line = "- " + t.first;
+            if(!t.second.label.empty()) line += " (" + t.second.label + ")";
+            string hint = termHint(&t.second);
+            if(!hint.empty()) line += ": " + hint;
+            ranked.emplace_back(n, line + details(t.second) + "\n");
+        }
+        stable_sort(ranked.begin(), ranked.end(), [](const auto& a, const auto& b) { return a.first > b.first; });
+        string text{};
+        for(size_t i=0; i<ranked.size() && i<QUESTION_TERMS; i++) text += ranked[i].second;
+        return text;
+    };
+    string classes = section(vocabulary.getClasses(), uses.classes, [](const ClassTerm& c) {
+        return c.extends.empty() ? string{} : " - extends " + c.extends;
+    });
+    map<string,VerbTerm> primary{};
+    // IS is in the syntax already
+    for(const auto& v:vocabulary.getVerbs()) if(v.second.reverseOf.empty() && v.first != CAVE_VERB_IS) primary.insert(v);
+    string relationships = section(primary, uses.verbs, [](const VerbTerm& v) {
+        return v.reverse.empty() || v.isSymmetric() ? string{} : " - reverse " + v.reverse;
+    });
+    string attributes = section(vocabulary.getAttributes(), uses.attributes, [](const AttributeTerm& a) {
+        string values{};
+        for(const string& v:a.values) values += (values.empty() ? " - values: " : ", ") + v;
+        return values;
+    });
+
+    // Notebooks w/ semantic memory (their Notes are classified): the IDs Wingman can't know
+    set<string> classified{};
+    for(const SemanticFact& f:semantics.getFacts()) {
+        if(f.verb == CAVE_VERB_IS && !SemanticVocabulary::isSystemName(f.value)) classified.insert(f.subject);
+    }
+    map<string,size_t> notebookCounts{};
+    for(const SemanticFact& f:semantics.getFacts()) {
+        if(f.verb == "IN" && classified.count(f.subject)) notebookCounts[f.value]++;
+    }
+    vector<pair<size_t,string>> rankedNotebooks{};
+    for(const auto& n:notebookCounts) rankedNotebooks.emplace_back(n.second, n.first);
+    stable_sort(rankedNotebooks.begin(), rankedNotebooks.end(), [](const auto& a, const auto& b) { return a.first > b.first; });
+    string notebooks{};
+    for(size_t i=0; i<rankedNotebooks.size() && i<QUESTION_NOTEBOOKS; i++) {
+        notebooks += "- " + rankedNotebooks[i].second + ": " + semantics.resolve(rankedNotebooks[i].second).getName() + "\n";
+    }
+
+    // frequent targets of relationships: the IDs Wingman can't know
+    map<string,size_t> targetCounts{};
+    for(const SemanticFact& f:semantics.getFacts()) {
+        const VerbTerm* v = f.key.empty() ? vocabulary.getVerb(f.verb) : nullptr;
+        if(v && v->origin != TermOrigin::SYSTEM && f.verb != CAVE_VERB_IS) targetCounts[f.value]++;
+    }
+    vector<pair<size_t,string>> rankedTargets{};
+    for(const auto& t:targetCounts) {
+        SemanticTarget target = semantics.resolve(t.first);
+        if(target.isValid()) rankedTargets.emplace_back(t.second, "- " + t.first + ": " + target.getName() + "\n");
+    }
+    stable_sort(rankedTargets.begin(), rankedTargets.end(), [](const auto& a, const auto& b) { return a.first > b.first; });
+    string targets{};
+    for(size_t i=0; i<rankedTargets.size() && i<QUESTION_TARGETS; i++) targets += rankedTargets[i].second;
+
+    // examples: questions > queries w/ the most used terms of the user (small models copy examples, not grammars)
+    map<pair<string,string>,size_t> relationshipPairs{}, valuePairs{};
+    for(const SemanticFact& f:semantics.getFacts()) {
+        if(f.key.empty()) {
+            const VerbTerm* v = vocabulary.getVerb(f.verb);
+            if(v && v->origin != TermOrigin::SYSTEM && f.verb != CAVE_VERB_IS && semantics.resolve(f.value).isValid()) {
+                relationshipPairs[{f.verb, f.value}]++;
+            }
+        } else {
+            const AttributeTerm* a = vocabulary.getAttribute(f.key);
+            if(a && a->datatype == SemanticVocabulary::DATATYPE_ENUM && a->origin != TermOrigin::SYSTEM) valuePairs[{f.key, f.value}]++;
+        }
+    }
+    auto top = [](const map<pair<string,string>,size_t>& m) {
+        auto best = max_element(m.begin(), m.end(), [](const auto& a, const auto& b) { return a.second < b.second; });
+        return best == m.end() ? pair<string,string>{} : best->first;
+    };
+    auto display = [&vocabulary](const string& name) {
+        const SemanticTerm* t = vocabulary.getTerm(name);
+        return t && !t->label.empty() ? t->label : name;
+    };
+    string examples{};
+    string topClass{};
+    size_t topClassUses{0};
+    for(const auto& c:uses.classes) {
+        const ClassTerm* t = vocabulary.getClass(c.first);
+        if(t && t->origin != TermOrigin::SYSTEM && c.second > topClassUses) { topClass = c.first; topClassUses = c.second; }
+    }
+    pair<string,string> relationship = top(relationshipPairs), value = top(valuePairs);
+    if(!topClass.empty()) {
+        examples += "Q: Which " + display(topClass) + " do I have?\nA: ?x IS " + topClass + "\n";
+    }
+    if(!relationship.first.empty()) {
+        string target = semantics.resolve(relationship.second).getName();
+        examples += "Q: What is " + display(relationship.first) + " " + target + "?\nA: ?x " + relationship.first + " " + relationship.second + "\n";
+        if(!topClass.empty()) {
+            examples += "Q: Which " + display(topClass) + " are " + display(relationship.first) + " " + target + "?\nA: ?x IS " + topClass
+                + ", ?x " + relationship.first + " " + relationship.second + "\n";
+        }
+    }
+    if(!value.first.empty()) {
+        examples += "Q: Which things have " + display(value.first) + " " + value.second + "?\nA: ?x HAS " + value.first + ": " + value.second + "\n";
+    }
+    examples +=
+        "Q: What is Kubernetes?\nA: ?x HAS mf/name ~ kubernetes\n"
+        "Q: Which Notes are incomplete?\nA: ?x HAS mf/missing: ?what\n"
+        "Q: Which Notes link to arxiv.org?\nA: ?x HAS mf/domain: arxiv.org\n";
+    if(!rankedNotebooks.empty()) {
+        const string& notebook = rankedNotebooks[0].second;
+        examples += "Q: Which Notes of the " + semantics.resolve(notebook).getName() + " Notebook link to arxiv.org?\nA: ?x IN "
+            + notebook + ", ?x HAS mf/domain: arxiv.org\n";
+    }
+
+    string retry{};
+    for(const SemanticAnswer& a:failed) {
+        retry += "- " + a.query + "  ERROR: " + a.result.error + "\n";
+    }
+
+    json schema = {
+        {"type", "object"},
+        {"properties", {{"queries", {
+            {"type", "array"},
+            {"maxItems", size_t{QUESTION_QUERIES}},
+            {"items", {
+                {"type", "object"},
+                {"properties", {{"query", {{"type", "string"}}}, {"why", {{"type", "string"}}}}},
+                {"required", {"query", "why"}},
+                {"additionalProperties", false}}}}}}},
+        {"required", {"queries"}},
+        {"additionalProperties", false}};
+
+    command.system =
+        "You turn questions about a personal knowledge base (MindForger Notebooks and Notes) into queries. "
+        "Use only the query syntax, classes, relationships and attributes given below. "
+        "Answer with 1 query, at most " + to_string(QUESTION_QUERIES) + " if the question has more parts. "
+        "Never answer the question yourself - MindForger runs the queries.";
+    command.prompt =
+        "Query syntax - premises joined by \",\" (and), ?x ?y are variables, <...> are placeholders to replace w/ names "
+        "from the lists below:\n"
+        "?x IS <class>                    things of the class (and its sub classes)\n"
+        "?x <RELATIONSHIP> <target>       things in the relationship w/ the target\n"
+        "?x <RELATIONSHIP>+ <target>      ... over one or more hops\n"
+        "?x HAS <attribute>: <value>      things w/ the value\n"
+        "?x HAS <attribute>: ?v           things w/ the attribute, its value in ?v\n"
+        "?x HAS <attribute> < 10          compare: = != < <= > >= ~ (contains)\n"
+        "NOT ?x HAS <attribute>           things w/o the attribute\n"
+        "?x HAS mf/name ~ <word>          Notebooks and Notes whose name contains the word\n"
+        "Targets are IDs (from the list below) or quoted names of Notebooks and Notes.\n"
+        "System facts: ?x IN <notebook>, ?x CHILD-OF <note>, ?x LINKS-TO <note>, ?x HAS tag: <tag>, "
+        "?x HAS mf/missing: ?what, ?x HAS mf/domain: <web domain>, ?x HAS mf/modified >= 2026-12-01\n"
+        "Write only this syntax: no WHERE, AND, OR, SELECT, comments or placeholders.\n"
+        + (classes.empty() ? string{} : "\nClasses:\n" + classes)
+        + (relationships.empty() ? string{} : "\nRelationships:\n" + relationships)
+        + (attributes.empty() ? string{} : "\nAttributes:\n" + attributes)
+        + (notebooks.empty() ? string{} : "\nNotebooks w/ semantic memory (ID: name):\n" + notebooks)
+        + (targets.empty() ? string{} : "\nFrequent targets of relationships (ID: name):\n" + targets)
+        + "\nExamples:\n" + examples
+        + (retry.empty() ? string{} : "\nYour previous queries failed - fix them:\n" + retry)
+        + "\nQuestion: " + question + "\n";
+    command.formatSchema = schema.dump();
+    return command;
 }
+
+vector<SemanticAnswer> SemanticSuggester::questionAnswers(Semantics& semantics, const CommandWingmanChat& answered)
+{
+    vector<SemanticAnswer> answers{};
+    json answer = parseAnswer(answered.answerMarkdown);
+    if(!answer.is_object() || !answer.contains("queries") || !answer["queries"].is_array()) {
+        return answers;
+    }
+    for(const json& q:answer["queries"]) {
+        if(answers.size() >= QUESTION_QUERIES) break;
+        if(!q.is_object() || !q.contains("query") || !q["query"].is_string()) continue;
+        SemanticAnswer a{};
+        // small models keep the brackets of placeholders: <language-model> > language-model
+        a.query = regex_replace(q["query"].get<string>(), regex{"<([A-Za-z0-9_/\\-]+)>"}, "$1");
+        if(q.contains("why") && q["why"].is_string()) a.why = q["why"].get<string>();
+        a.result = SemanticQuery::run(semantics, a.query);
+        if(a.result.error.empty()) a.result.error = unknownTerm(semantics.getVocabulary(), a.query);
+        if(!a.result.error.empty()) a.result.rows.clear();
+        answers.push_back(a);
+    }
+    return answers;
+}
+
+}
+

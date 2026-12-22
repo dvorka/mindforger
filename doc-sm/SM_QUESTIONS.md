@@ -4,6 +4,7 @@ Decisions taken **during implementation**, without asking, to keep the work movi
 Each one can be revisited. The approved design is in [SM_DESIGN.md](SM_DESIGN.md).
 
 Legend: ❓ = open question for the author, ✅ = decision taken (can be revisited).
+Open questions are also listed, with recommendations, in the [backlog](README.md#open-questions-for-the-author).
 
 ## Architecture
 
@@ -81,8 +82,9 @@ Legend: ❓ = open question for the author, ✅ = decision taken (can be revisit
 * ✅ **I21 — claim order on save.** The writer groups each frame as `IS` claims, the `HAS` block,
   then the other relationships. A hand-written order that interleaves them is normalized
   (content is preserved).
-* ✅ **I22 — "show system" checkbox → collapsed *System* group** in both edit and view modes.
-  One mechanism instead of two (DRY).
+* ✅ **I22 — "show system" checkbox → *System* group** in both edit and view modes. One mechanism instead
+  of two (DRY). The view tabs show it **unfolded** (the author's call, 2026-12-22: the order Custom > Incoming >
+  System is enough), the editor keeps it folded so the edited rows stay in sight.
 * ✅ **I23 — navigation only in view mode** (double-click / Enter on a row with an O/N target).
   In the editor, navigating away would lose unsaved edits.
 * ✅ **I24 — object display.** Icon + O/N name. The CAVE ID is in the tooltip and in the
@@ -102,8 +104,8 @@ Legend: ❓ = open question for the author, ✅ = decision taken (can be revisit
   time (as for any other feature) - not on the feature branch to keep the diff reviewable.
 * ✅ **I30 — performance.** Measured on 640 Notebooks / 24,535 Notes: index rebuild 140 ms after a
   save, view refresh ~200 ms once after a save (custom facts only), all 319k facts ~600 ms on the first
-  query after a save, queries 5-120 ms. Good enough for v1; the production backend indexes
-  incrementally.
+  query after a save, queries 5-120 ms (v1.1; v1.2 numbers in SM_DESIGN.md §16.3). Good enough for v1; the
+  production backend indexes incrementally (backlog P-11).
 * ✅ **I31 — the CAVE book** stays **local** (not committed): the PDF states no license and `doc` is a
   submodule. Link it from the docs instead: https://mirekrusin.com/cave/cave-book.pdf
 * ✅ **I32 — Markdown repositories** (no MF metadata) have no N `id:`. Their mapping relies on
@@ -168,4 +170,18 @@ Legend: ❓ = open question for the author, ✅ = decision taken (can be revisit
   text is ignored, nothing has to be regenerated (deleting the Ontology would lose templates, hierarchy and values).
 * ✅ **I56 — `subject-class`/`object-class` never block**: open world - a misfit is a warning, completion offers
   fitting objects first.
-* ❓ **I57 — Ontology overview inside the Ontology Notebook view** (instead of the Recall > Ontology... dialog) - wanted?
+* ❓ **I57 — Ontology overview inside the Ontology Notebook view** (instead of the Mind > Ontology... dialog) - wanted?
+* ✅ **I58 — one UI vocabulary** (D25, [glossary](SM_GLOSSARY.md)): *Relationships* tab w/ *Relationship · To*
+  columns, *Attributes* tab w/ *Attribute · Value*, the Ontology dialog says *relationship*, the Ontology section is
+  *Relationships*. An existing *Verbs* section keeps receiving new definitions (no second section, no migration).
+  CAVE syntax, `.cave` files and the code keep *verb*.
+* ✅ **I59 — standard hardware is an RTX 4070 12 GB** (D27): the CPU-only laptop is the weakest case; prototypes run
+  there, designs are not cut down for small CPU models.
+* ✅ **I60 — Ask: Wingman writes, MindForger answers** (D28): one structured request (queries + why), validation by
+  the parser and the vocabulary, one retry w/ the errors - no tool calling yet (W4, backlog P-8).
+* ✅ **I61 — Ask examples are generated from the user's data** (the most used class, relationship + target, enum value,
+  Notebook): w/ a grammar only, `qwen3.5:2b` answered 1 of 5 questions, w/ the examples 5 of 5.
+* ✅ **I62 — "nerd" vs. normal UI wording**: source strings use the nerd vocabulary (Mind, Recall, Remember),
+  `mindforger_en.ts` translates them for the normal one (Knowledge, Find, Save). Every new string w/ a nerd word needs
+  a translation there - *Recall by Semantics* is *Find by Semantics*.
+

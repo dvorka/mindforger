@@ -148,7 +148,9 @@ class Semantics
 public:
     static constexpr const char* ONTOLOGY_FILE_NAME = "ontology.md";
     static constexpr const char* ONTOLOGY_NAME = "Ontology";
-    static constexpr const char* SECTION_VERBS = "Verbs";
+    // sections of the Ontology O - relationships are CAVE verbs ("Verbs" is the legacy name of the section)
+    static constexpr const char* SECTION_RELATIONSHIPS = "Relationships";
+    static constexpr const char* SECTION_RELATIONSHIPS_LEGACY = "Verbs";
     static constexpr const char* SECTION_CLASSES = "Classes";
     static constexpr const char* SECTION_ATTRIBUTES = "Attributes";
     static constexpr const char* INCOMING_PREFIX = "← ";
@@ -271,7 +273,8 @@ public:
      */
     Outline* suggest(const std::string& subject, const CaveClaim& claim, Outline* owner);
     /**
-     * @brief Canonical entity for a name or alias (alias: attribute), the name itself if none.
+     * @brief Canonical entity for an alias (alias: attribute) or the exact name of an O/N (if unambiguous),
+     * the name itself if none.
      */
     std::string canonical(const std::string& name);
     /**
@@ -327,7 +330,7 @@ public:
      * @brief Set custom claims of O/N.
      *
      * Normalizes claims, gives identity to O/Ns which are objects of relationships
-     * and defines unknown verbs, attribute keys and classes in the Ontology O.
+     * and defines unknown relationships (verbs), attribute keys and classes in the Ontology O.
      *
      * @return Os (other than the owner's O) which must be remembered.
      */

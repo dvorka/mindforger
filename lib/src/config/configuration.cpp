@@ -56,7 +56,6 @@ Configuration::Configuration()
       autolinking{DEFAULT_AUTOLINKING},
       autolinkingColonSplit{},
       autolinkingCaseInsensitive{},
-      semanticSearch{DEFAULT_SEMANTIC_SEARCH},
       md2HtmlOptions{},
       htmlRenderingWebEngineBackend{true},
       distributorSleepInterval{DEFAULT_DISTRIBUTOR_SLEEP_INTERVAL},
@@ -157,7 +156,6 @@ void Configuration::clear()
     autolinking = DEFAULT_AUTOLINKING;
     autolinkingColonSplit = DEFAULT_AUTOLINKING_COLON_SPLIT;
     autolinkingCaseInsensitive = DEFAULT_AUTOLINKING_CASE_INSENSITIVE;
-    semanticSearch = DEFAULT_SEMANTIC_SEARCH;
     llmProviders.clear();
     activeLlmProviderId.clear();
     timeScopeAsString.assign(DEFAULT_TIME_SCOPE);

@@ -79,10 +79,9 @@ public:
     QAction* actionMindThink;
     QAction* actionMindAutolink;
 #ifdef MF_WIP
-    QAction* actionMindSemanticSearch;
 #endif
     QAction* actionMindWingman;
-    QAction* actionMindTool;
+    QAction* actionFindOnWeb;
     QAction* actionMindScope;
     QAction* actionMindForget;
     QAction* actionMindSnapshot;
@@ -103,8 +102,10 @@ public:
     QAction* actionFindNoteByName;
     QAction* actionFindNoteByMetadata;
     QAction* actionFindSemantic;
-    QAction* actionFindReviewSuggestions;
-    QAction* actionFindOntology;
+    QAction* actionMindReviewSuggestions;
+    // created only in MF_WIP builds - the member is always declared so the class layout never depends on MF_WIP
+    QAction* actionFindByEmbeddings{nullptr};
+    QAction* actionMindOntology;
     QAction* actionFindOutlineByTag;
     QAction* actionFindNoteByTag;
 #ifdef MF_WIP

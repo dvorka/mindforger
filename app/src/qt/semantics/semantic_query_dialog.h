@@ -21,15 +21,19 @@
 
 #include <QtWidgets>
 
+#include <vector>
+
 #include "../../lib/src/mind/semantics/semantic_query.h"
+#include "../../lib/src/mind/semantics/semantic_suggester.h"
 
 #include "../model_meta_definitions.h"
 
 namespace m8r {
 
 /**
- * @brief Semantic query: CAVE-Q over attributes and relationships.
+ * @brief Recall by Semantics: Ask (a question in natural language) and Query (CAVE-Q) tabs.
  *
+ * Ask: Wingman turns the question into queries, MindForger runs them - an answer opens in the Query tab.
  * Non-modal: results stay while the user opens the found Notebooks and Notes.
  * Results are a table - one column per ?variable, plus columns w/ attributes
  * of the found things (a "database" view of a class).
@@ -49,6 +53,18 @@ public:
 
 private:
     Semantics* semantics;
+
+    QTabWidget* tabs;
+    QWidget* askTab;
+    QWidget* queryTab;
+
+    QTextBrowser* transcript;
+    QLineEdit* askLine;
+    QPushButton* askButton;
+    // queries of the answers in the transcript - its links point here
+    std::vector<std::string> answeredQueries;
+    // the whole transcript (append() would inherit the indentation of the previous block)
+    QString transcriptHtml;
 
     QComboBox* queryCombo;
     QPushButton* runButton;
@@ -78,10 +94,19 @@ public:
      */
     void show(Semantics* semantics, const QString& query=QString{});
 
+    /**
+     * @brief Answers of the question in the Ask tab: the queries (run by MindForger) or why there are none.
+     */
+    void showAnswers(const QString& question, const std::vector<SemanticAnswer>& answers, const QString& error);
+
 signals:
     void signalNavigate(Outline* outline, Note* note);
+    // Wingman is asked by the presenter (configuration, privacy confirmation, worker thread)
+    void signalAsk(const QString& question);
 
 private slots:
+    void slotAsk();
+    void slotOpenAnswer(const QUrl& link);
     void slotRun();
     void slotSuggestionChosen(int index);
     void slotActivated(const QModelIndex& index);

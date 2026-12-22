@@ -183,6 +183,7 @@ MainWindowPresenter::MainWindowPresenter(MainWindowView& view)
         reviewSuggestionsDialog, SIGNAL(signalNavigate(Outline*,Note*)), this, SLOT(showFoundThing(Outline*,Note*)));
     QObject::connect(
         ontologyDialog, SIGNAL(signalNavigate(Outline*,Note*)), this, SLOT(showFoundThing(Outline*,Note*)));
+    QObject::connect(semanticQueryDialog, &SemanticQueryDialog::signalAsk, this, &MainWindowPresenter::slotAskSemantics);
     QObject::connect(
         reviewSuggestionsDialog, &ReviewSuggestionsDialog::signalReviewed, this, &MainWindowPresenter::slotSuggestionsReviewed);
     QObject::connect(
@@ -737,40 +738,6 @@ void MainWindowPresenter::doActionMindToggleAutolink()
     }
 }
 
-void MainWindowPresenter::doActionMindToggleSemanticSearch()
-{
-    // TODO: to be implemented in analogous way as autolinking
-    if(config.isSemanticSearch()) {
-        config.setSemanticSearch(false);
-        statusBar->showInfo(tr("Semantic search disabled"));
-    } else {
-        // check whether possible - only ollama's Wingman implements embeddings()
-        // (OpenAI/OpenRouter throw), so semantic search requires it to be active
-        LlmProviderConfig* activeLlmProvider = config.getActiveLlmProvider();
-        if(activeLlmProvider && activeLlmProvider->providerType == WingmanLlmProviders::WINGMAN_PROVIDER_OLLAMA) {
-            config.setSemanticSearch(true);
-            statusBar->showInfo(tr("Semantic search activated"));
-        } else {
-            config.setSemanticSearch(false);
-            statusBar->showError(tr("Semantic search cannot be activated - missing dependencies"));
-            QMessageBox::critical(
-                &view,
-                tr("Semantic Search"),
-                tr("Semantic search cannot be activated - ollama Wingman must be configured.")
-            );
-            return;
-        }
-    }
-    mdConfigRepresentation->save(config);
-
-    // activate semantic search
-    if(config.isSemanticSearch()) {
-        statusBar->showInfo(tr("Refresh semantic search index ~ text embeddings of all (modified) Notes..."));
-        mind->refreshEmbeddings();
-    }
-}
-
-
 void MainWindowPresenter::doActionNameDescFocusSwap()
 {
     if(orloj->isFacetActive(OrlojPresenterFacets::FACET_EDIT_OUTLINE_HEADER)) {
@@ -1269,7 +1236,7 @@ void MainWindowPresenter::doActionSuggestMissingValues()
     if(orloj->isFacetActive(OrlojPresenterFacets::FACET_VIEW_NOTE)) {
         orloj->getNoteView()->refresh(note);
     }
-    statusBar->showInfo(tr("Wingman suggested values - review them in the Attributes tab or in Recall > Review Suggestions"));
+    statusBar->showInfo(tr("Wingman suggested values - review them in the Attributes tab or in Mind > Review Suggestions"));
 }
 
 void MainWindowPresenter::doActionSuggestMissingValuesOfNotebook()
@@ -1313,6 +1280,34 @@ void MainWindowPresenter::doActionSuggestMissingValuesOfNotebook()
     } else if(changed.empty()) {
         statusBar->showInfo(tr("Wingman did not suggest any value"));
     }
+}
+
+void MainWindowPresenter::slotAskSemantics(const QString& question)
+{
+    if(!checkWingmanAvailability() || !confirmCloudProvider(&view, config.getActiveLlmProvider())) {
+        semanticQueryDialog->showAnswers(question, {}, tr("Wingman is not available - configure it in the preferences"));
+        return;
+    }
+    Semantics& semantics = mind->remind().getSemantics();
+    string q = question.toStdString();
+    CommandWingmanChat command = SemanticSuggester::questionRequest(semantics, q);
+    vector<SemanticAnswer> answers{};
+    // one retry: queries which MindForger cannot run go back to Wingman w/ their errors
+    for(int attempt=0; attempt<2; attempt++) {
+        if(!runWingmanRequest(mind, statusBar, command, tr("Wingman is turning the question into queries..."))) {
+            semanticQueryDialog->showAnswers(
+                question, answers, tr("Wingman failed: %1").arg(QString::fromStdString(command.errorMessage)));
+            return;
+        }
+        answers = SemanticSuggester::questionAnswers(semantics, command);
+        vector<SemanticAnswer> failed{};
+        for(const SemanticAnswer& a:answers) if(!a.result.error.empty()) failed.push_back(a);
+        if(failed.empty() || attempt) break;
+        command = SemanticSuggester::questionRequest(semantics, q, failed);
+    }
+    statusBar->showInfo(answers.size() == 1 ? tr("Wingman wrote 1 query") : tr("Wingman wrote %1 queries").arg(answers.size()));
+    semanticQueryDialog->showAnswers(
+        question, answers, answers.empty() ? tr("Wingman did not write any query - try to rephrase the question") : QString{});
 }
 
 void MainWindowPresenter::doActionClassifyListItems()

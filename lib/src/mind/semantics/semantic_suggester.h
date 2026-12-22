@@ -24,9 +24,22 @@
 #include <vector>
 
 #include "semantics.h"
+#include "semantic_query.h"
 #include "../ai/llm/wingman.h"
 
 namespace m8r {
+
+/**
+ * @brief Query answering a question in natural language: written by Wingman, run by MindForger.
+ */
+struct SemanticAnswer
+{
+    std::string query;
+    // why the query answers the question (Wingman's words)
+    std::string why;
+    // the query as MindForger evaluated it - the error says why it failed
+    SemanticQueryResult result;
+};
 
 /**
  * @brief Machine suggestions (L2/L3) by a Wingman LLM: prompt + JSON schema in, validated #suggested claims out.
@@ -82,6 +95,28 @@ public:
 
     static std::set<Outline*> applyClassification(
         Semantics& semantics, const std::vector<SemanticItem>& items, const CommandWingmanChat& answered, const std::string& model);
+
+    /*
+     * Questions (Recall by Semantics > Ask): natural language > CAVE-Q queries
+     */
+
+    static constexpr size_t QUESTION_QUERIES = 3;
+    static constexpr size_t QUESTION_TERMS = 60;
+    static constexpr size_t QUESTION_TARGETS = 40;
+    static constexpr size_t QUESTION_NOTEBOOKS = 20;
+
+    /**
+     * @brief Request turning the question into queries. The context is the Ontology (used terms w/ labels and
+     * descriptions), frequent targets of relationships and example queries - no Note text. Queries which failed
+     * before are sent back w/ their errors, so Wingman can fix them.
+     */
+    static CommandWingmanChat questionRequest(
+        Semantics& semantics, const std::string& question, const std::vector<SemanticAnswer>& failed = {});
+
+    /**
+     * @brief The queries of the answer, each run by MindForger - Wingman never computes results or counts.
+     */
+    static std::vector<SemanticAnswer> questionAnswers(Semantics& semantics, const CommandWingmanChat& answered);
 
 private:
     static std::string source(const std::string& model);

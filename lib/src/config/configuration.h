@@ -335,7 +335,6 @@ public:
     static constexpr const bool DEFAULT_AUTOLINKING_CASE_INSENSITIVE = true;
     static constexpr const bool DEFAULT_SAVE_READS_METADATA = true;
 
-    static constexpr const bool DEFAULT_SEMANTIC_SEARCH = false;
 
     static constexpr const bool UI_DEFAULT_NERD_TARGET_AUDIENCE = true;
     static const std::string DEFAULT_STARTUP_VIEW_NAME;
@@ -410,7 +409,6 @@ private:
     bool autolinkingColonSplit;
     bool autolinkingCaseInsensitive;
 
-    bool semanticSearch;
 
     // Wingman: collection of configured LLM providers
     std::vector<LlmProviderConfig> llmProviders;
@@ -578,8 +576,6 @@ public:
     void setAutolinkingColonSplit(bool autolinkingColonSplit) { this->autolinkingColonSplit=autolinkingColonSplit; }
     bool isAutolinkingCaseInsensitive() const { return autolinkingCaseInsensitive; }
     void setAutolinkingCaseInsensitive(bool autolinkingCaseInsensitive) { this->autolinkingCaseInsensitive=autolinkingCaseInsensitive; }
-    bool isSemanticSearch() const { return semanticSearch; }
-    void setSemanticSearch(bool semanticSearch) { this->semanticSearch=semanticSearch; }
     unsigned int getMd2HtmlOptions() const { return md2HtmlOptions; }
     AssociationAssessmentAlgorithm getAaAlgorithm() const { return aaAlgorithm; }
     void setAaAlgorithm(AssociationAssessmentAlgorithm aaa) { aaAlgorithm = aaa; }

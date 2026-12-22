@@ -201,7 +201,7 @@ bool parsePremise(const string& text, Premise& p, string& error)
     }
 
     if(t.size() != 3) {
-        error = "use 'subject VERB object' in '" + trim(text) + "'";
+        error = "use 'subject RELATIONSHIP object' e.g. '?x USES ml' in '" + trim(text) + "'";
         return false;
     }
     string verb = t[1];
@@ -211,7 +211,7 @@ bool parsePremise(const string& text, Premise& p, string& error)
     }
     p.predicate = CaveId::normalizeVerb(verb);
     if(verb[0] == '?' || !CaveId::isVerb(p.predicate)) {
-        error = "unknown verb '" + t[1] + "' - verbs are UPPERCASE e.g. USES";
+        error = "unknown relationship '" + t[1] + "' - relationships are UPPERCASE e.g. USES";
         return false;
     }
     p.object.text = t[2];
