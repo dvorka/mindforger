@@ -1082,6 +1082,7 @@ void ConfigurationDialog::WingmanTab::handleTestConnection()
         }
         if (config.validateOpenAiProviderInput(effectiveApiKey, provider->llmModel, errorMessage)) {
             OpenAiWingman wingman{effectiveApiKey};
+            wingman.listModels();
             success = wingman.didLastListModelsSucceed();
             if (!success) {
                 errorMessage = "Could not connect to the OpenAI API with the given API key";
@@ -1106,6 +1107,7 @@ void ConfigurationDialog::WingmanTab::handleTestConnection()
         }
         if (config.validateOpenRouterProviderInput(effectiveApiKey, provider->llmModel, errorMessage)) {
             OpenRouterWingman wingman{effectiveApiKey};
+            wingman.listModels();
             success = wingman.didLastListModelsSucceed();
             if (!success) {
                 errorMessage = "Could not connect to the OpenRouter API with the given API key";

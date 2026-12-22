@@ -209,7 +209,10 @@ private:
 
 public:
     /**
-     * Configuration driven Wingman initialization.
+     * @brief Configuration driven Wingman initialization.
+     *
+     * Initialization is cheap and does NOT contact the LLM provider (it
+     * runs at startup) - the network is used on the first Wingman use.
      */
     void initWingman();
 

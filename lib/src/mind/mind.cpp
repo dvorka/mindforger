@@ -1623,7 +1623,6 @@ void Mind::initWingman()
     case WingmanLlmProviders::WINGMAN_PROVIDER_OLLAMA:
         MF_DEBUG("  MIND Wingman init: ollama" << endl);
         wingman = (Wingman*)new OllamaWingman{provider->url};
-        wingman->listModels();
         wingman->setLlmModel(provider->llmModel);
         break;
     case WingmanLlmProviders::WINGMAN_PROVIDER_OPENROUTER: {

@@ -52,7 +52,8 @@ OpenRouterWingman::OpenRouterWingman(const std::string& apiKey)
         "OpenRouterWingman::OpenRouterWingman() apiKey configured: "
         << boolalpha << !this->apiKey.empty() << endl);
 
-    listModels();
+    // models are NOT listed here: constructor must NOT contact the API
+    // (e.g. at MindForger startup) - use listModels() when they are needed
 }
 
 OpenRouterWingman::~OpenRouterWingman()
