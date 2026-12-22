@@ -103,6 +103,8 @@ public:
     QAction* actionFindNoteByName;
     QAction* actionFindNoteByMetadata;
     QAction* actionFindSemantic;
+    QAction* actionFindReviewSuggestions;
+    QAction* actionFindOntology;
     QAction* actionFindOutlineByTag;
     QAction* actionFindNoteByTag;
 #ifdef MF_WIP
@@ -180,6 +182,8 @@ public:
     QAction* actionOutlineTWikiImport;
     QMenu* submenuOutlineWingman;
     QAction* actionOutlineWingmanSummarize;
+    QAction* actionOutlineWingmanSuggestValues;
+    QAction* actionOutlineWingmanClassifyItems;
     QAction* actionOutlineWingmanExplain;
     QAction* actionOutlineWingmanFind;
     QAction* actionOutlineWingmanMore;
@@ -193,6 +197,7 @@ public:
     QAction* actionNoteClose;
     QAction* actionNoteForget;
     QAction* actionNotePromote;
+    QAction* actionNoteClassifyChildren;
     QAction* actionNoteDemote;
     QAction* actionNoteFirst;
     QAction* actionNoteUp;
@@ -209,6 +214,7 @@ public:
     QAction* actionNoteWingmanFixGrammar;
     QAction* actionNoteWingmanRewrite;
     QAction* actionNoteWingmanMore;
+    QAction* actionNoteWingmanSuggestValues;
 
     // menu: Edit
     QAction* actionEditFind;

@@ -30,12 +30,12 @@ namespace m8r {
  * @brief Deterministic writer of the CAVE subset used by MindForger.
  *
  * Frame layout: IS claims, HAS prefix block (2+ attributes), other
- * relationships, verbatim (opaque) lines - see CAVE_DESIGN.md §3.2.
+ * relationships, verbatim (opaque) lines - see doc-sm/SM_DESIGN.md §3.2.
  */
 class CaveWriter
 {
 public:
-    static constexpr const char* HEADER = "; MindForger semantic layer (CAVE)";
+    static constexpr const char* HEADER = "; MindForger semantic memory (CAVE)";
     static constexpr const char* INDENT = "  ";
 
     CaveWriter() = delete;

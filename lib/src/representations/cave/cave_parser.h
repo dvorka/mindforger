@@ -38,7 +38,7 @@ namespace m8r {
  * - full-line comments directly above a claim are attached to it
  *
  * Anything else (queries, rules, qualifiers, ...) is kept verbatim
- * so that hand-written content is never lost - see CAVE_DESIGN.md §3.2.
+ * so that hand-written content is never lost - see doc-sm/SM_DESIGN.md §3.2.
  */
 class CaveParser
 {

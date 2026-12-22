@@ -188,8 +188,17 @@ void OllamaWingman::chatHttpPost(CommandWingmanChat& command) {
         */
         nlohmann::json requestJSon;
         requestJSon["model"] = llmModel;
-        requestJSon["prompt"] = escapedPrompt;
+        requestJSon["prompt"] = command.isStructured() ? command.prompt : escapedPrompt;
         requestJSon["stream"] = false;
+        if(!command.system.empty()) {
+            requestJSon["system"] = command.system;
+        }
+        if(command.isStructured()) {
+            // constrained decoding: the answer is valid JSON of the schema (deterministic, no reasoning trace)
+            requestJSon["format"] = nlohmann::json::parse(command.formatSchema);
+            requestJSon["think"] = false;
+            requestJSon["options"] = {{"temperature", 0}};
+        }
 
         string requestJSonStr = requestJSon.dump(4);
 
@@ -355,10 +364,12 @@ void OllamaWingman::chatHttpPost(CommandWingmanChat& command) {
         if(httpResponseJSon.contains("response")) {
             httpResponseJSon["response"].get_to(command.answerMarkdown);
             // TODO ask LLM for HTML formatted response
-            m8r::replaceAll(
-                "\n",
-                "<br/>",
-                command.answerMarkdown);
+            if(!command.isStructured()) {
+                m8r::replaceAll(
+                    "\n",
+                    "<br/>",
+                    command.answerMarkdown);
+            }
             MF_DEBUG("  response (HTML): " << command.answerMarkdown << endl);
         } else {
             command.status = m8r::WingmanStatusCode::WINGMAN_STATUS_CODE_ERROR;

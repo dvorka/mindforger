@@ -1,7 +1,7 @@
-# CAVE Semantic Layer: Questions & Implementation Decisions
+# CAVE Semantic Memory: Questions & Implementation Decisions
 
 Decisions taken **during implementation**, without asking, to keep the work moving.
-Each one can be revisited. The approved design is in [CAVE_DESIGN.md](CAVE_DESIGN.md).
+Each one can be revisited. The approved design is in [SM_DESIGN.md](SM_DESIGN.md).
 
 Legend: ❓ = open question for the author, ✅ = decision taken (can be revisited).
 
@@ -77,7 +77,7 @@ Legend: ❓ = open question for the author, ✅ = decision taken (can be revisit
 ## Found during implementation
 
 * ✅ **I20 — research correction.** Crockford Base32 of `1,000,000` is `ygj0`, not `Y40` as
-  `CAVE_RESEARCH.md` says (31250·32 + 0 → digits 30,16,18,0). The tests assert `ygj0`.
+  `SM_RESEARCH.md` says (31250·32 + 0 → digits 30,16,18,0). The tests assert `ygj0`.
 * ✅ **I21 — claim order on save.** The writer groups each frame as `IS` claims, the `HAS` block,
   then the other relationships. A hand-written order that interleaves them is normalized
   (content is preserved).
@@ -143,3 +143,29 @@ Legend: ❓ = open question for the author, ✅ = decision taken (can be revisit
 * ❓ **I44 — templates of system types** (`mf-type/action EXPECTS mf/deadline`) would work for MindForger Note
   types too - wanted?
 
+## v1.2: extraction rules, suggestions, review
+
+* ✅ **I45 — rule output is derived, not persisted** (replaces the proposed engine series + reconciler): list items,
+  anchors, header grammar and link facts are computed like system facts and cached per index refresh.
+* ✅ **I46 — list item IDs** = `<item-class>/<slug(label)>`, Crockford hash suffix on a collision. Editing a label
+  changes the ID; human claims on the old ID stay as a foreign frame (never lost).
+* ✅ **I47 — `EXCLUDES`** excludes the named N only (grouping Notes have classified children); pointer Ns are not
+  anchored.
+* ✅ **I48 — suggestions carry no confidence**: a local model's number is not a probability; no auto-accept.
+* ✅ **I49 — OpenAI structured outputs are non-strict**: strict mode rejects some schema keywords (`minItems`); every
+  answer is validated against the vocabulary anyway.
+* ✅ **I50 — Review Suggestions is modal and refused while an editor is open**, Wingman results are discarded when
+  an editor was opened meanwhile - an editor's save would overwrite the decisions.
+* ❓ **I51 — custom checkbox states** (`[w]` planned) and status names (given/idea) for list items - wanted?
+
+* ✅ **I52 — "semantic memory"** replaces "semantic layer" everywhere (docs, comments, the `.cave` header): facts and
+  concepts distilled from Notes, in line with MindForger's Mind/memory naming.
+* ✅ **I53 — one `SemanticTerm`** for verbs, attributes and classes: label, color, icon, example, description; the
+  description is the first paragraph of the definition N text, `- value: description` lines describe enum values.
+* ✅ **I54 — labels are display only**: claims, `.cave` files and queries keep names, so renaming a label never
+  breaks anything.
+* ✅ **I55 — the old Ontology is upgraded in place**: new keys are optional, the legacy "Defined automatically…"
+  text is ignored, nothing has to be regenerated (deleting the Ontology would lose templates, hierarchy and values).
+* ✅ **I56 — `subject-class`/`object-class` never block**: open world - a misfit is a warning, completion offers
+  fitting objects first.
+* ❓ **I57 — Ontology overview inside the Ontology Notebook view** (instead of the Recall > Ontology... dialog) - wanted?

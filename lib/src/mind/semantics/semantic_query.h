@@ -78,6 +78,10 @@ public:
      */
     static bool compare(const std::string& value, const std::string& op, const std::string& operand);
     static bool isOperator(const std::string& token);
+    /**
+     * @brief Rows per value of the column, most frequent first - aggregation w/o COUNT in CAVE-Q.
+     */
+    static std::vector<std::pair<std::string,size_t>> groupCounts(const SemanticQueryResult& result, size_t column);
 };
 
 }

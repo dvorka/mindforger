@@ -272,6 +272,10 @@ MainMenuView::MainMenuView(MainWindowView& mainWindowView)
         QIcon(":/menu-icons/find.svg"), tr("Semantic &Query"), mainWindow);
     actionFindSemantic->setShortcut(QKeySequence(Qt::CTRL+Qt::SHIFT+Qt::Key_Q));
     actionFindSemantic->setStatusTip(tr("Find Notebooks and Notes by attributes and relationships e.g. ?x IS book, ?x HAS price < 1000"));
+    actionFindReviewSuggestions = new QAction(tr("&Review Suggestions..."), mainWindow);
+    actionFindReviewSuggestions->setStatusTip(tr("Accept or reject attributes and classes suggested by Wingman"));
+    actionFindOntology = new QAction(tr("&Ontology..."), mainWindow);
+    actionFindOntology->setStatusTip(tr("Verbs, attributes and classes of the semantic memory w/ their descriptions and uses"));
 
 #ifdef MF_WIP
     actionFindDocByName = new QAction(
@@ -292,6 +296,8 @@ MainMenuView::MainMenuView(MainWindowView& mainWindowView)
     menuFind->addAction(actionFindNoteByMetadata);
     menuFind->addSeparator();
     menuFind->addAction(actionFindSemantic);
+    menuFind->addAction(actionFindReviewSuggestions);
+    menuFind->addAction(actionFindOntology);
 
     // menu: view
 
@@ -652,6 +658,16 @@ MainMenuView::MainMenuView(MainWindowView& mainWindowView)
     actionOutlineWingmanFind = new QAction(tr("&Find Tasks"), mainWindow);
     actionOutlineWingmanFind->setStatusTip(tr("Ask Wingman to find tasks in the Notebook text..."));
     submenuOutlineWingman->addAction(actionOutlineWingmanFind);
+    submenuOutlineWingman->addSeparator();
+    actionOutlineWingmanSuggestValues = new QAction(tr("Suggest &Missing Values"), mainWindow);
+    actionOutlineWingmanSuggestValues->setStatusTip(
+        tr("Ask Wingman to suggest values the class templates expect - for every incomplete Note of the Notebook"));
+    submenuOutlineWingman->addAction(actionOutlineWingmanSuggestValues);
+    actionOutlineWingmanClassifyItems = new QAction(tr("&Classify List Items"), mainWindow);
+    actionOutlineWingmanClassifyItems->setStatusTip(
+        tr("Ask Wingman to suggest categories of the checkbox list items (Notebook with extract: list-items)"));
+    submenuOutlineWingman->addAction(actionOutlineWingmanClassifyItems);
+    submenuOutlineWingman->addSeparator();
     actionOutlineWingmanMore = new QAction(tr("&More prompts..."), mainWindow);
     actionOutlineWingmanMore->setStatusTip(tr("Open Wingman chat..."));
     submenuOutlineWingman->addAction(actionOutlineWingmanMore);
@@ -791,6 +807,12 @@ MainMenuView::MainMenuView(MainWindowView& mainWindowView)
     actionNoteWingmanRewrite = new QAction(tr("&Translate to English"), mainWindow);
     actionNoteWingmanRewrite->setStatusTip(tr("Ask Wingman to translate the Note text to English..."));
     submenuNoteWingman->addAction(actionNoteWingmanRewrite);
+    submenuNoteWingman->addSeparator();
+    actionNoteWingmanSuggestValues = new QAction(tr("Suggest &Missing Values"), mainWindow);
+    actionNoteWingmanSuggestValues->setStatusTip(
+        tr("Ask Wingman to suggest values of the attributes the class template of the Note expects"));
+    submenuNoteWingman->addAction(actionNoteWingmanSuggestValues);
+    submenuNoteWingman->addSeparator();
     actionNoteWingmanMore = new QAction(tr("&More prompts..."), mainWindow);
     actionNoteWingmanMore->setStatusTip(tr("Open Wingman chat..."));
     submenuNoteWingman->addAction(actionNoteWingmanMore);
@@ -811,6 +833,10 @@ MainMenuView::MainMenuView(MainWindowView& mainWindowView)
     menuNote->addAction(actionNoteDown);
     menuNote->addAction(actionNoteLast);
     menuNote->addSeparator();
+    actionNoteClassifyChildren = new QAction(tr("Classify C&hildren As..."), mainWindow);
+    actionNoteClassifyChildren->setStatusTip(
+        tr("All descendants of the Note (and its list items) will be instances of a class - e.g. children of 'Scorers' are metrics"));
+    menuNote->addAction(actionNoteClassifyChildren);
     menuNote->addMenu(submenuNoteWingman);
     menuNote->addAction(actionNoteClone);
     menuNote->addAction(actionNoteRefactor);

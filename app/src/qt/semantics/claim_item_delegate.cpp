@@ -20,6 +20,7 @@
 
 #include "../../lib/src/mind/semantics/cave_id.h"
 #include "claims_panel.h"
+#include "term_look.h"
 
 namespace m8r {
 
@@ -80,6 +81,20 @@ QLineEdit* ClaimItemDelegate::createLineEdit(QWidget* parent, const QStringList&
 void ClaimItemDelegate::initStyleOption(QStyleOptionViewItem* option, const QModelIndex& index) const
 {
     QStyledItemDelegate::initStyleOption(option, index);
+    if(!index.parent().isValid()) {
+        // group row (Custom, Incoming, System)
+        return;
+    }
+    // the look of terms and values from the Ontology - the model keeps what is written in claims
+    if(index.column() == ClaimsPanel::COL_TERM) {
+        if(!panel->isEditable()) option->text = TermLook::displayName(panel->getTerm(option->text), option->text.toStdString());
+        if(option->icon.isNull()) option->icon = panel->getTermIcon(index.data().toString());
+    } else if(index.column() == ClaimsPanel::COL_VALUE && option->icon.isNull()) {
+        const AttributeTerm* a = panel->getAttributeTerm(index);
+        if(a && a->datatype == SemanticVocabulary::DATATYPE_COLOR) option->icon = TermLook::colorIcon(option->text.toStdString());
+    }
+    if(!option->icon.isNull()) option->features |= QStyleOptionViewItem::HasDecoration;
+
     if(index.column() != ClaimsPanel::COL_VALUE
        || !option->text.isEmpty()
        || !index.sibling(index.row(), ClaimsPanel::COL_TERM).data(ClaimsPanel::ROLE_EXPECTED).isValid())
@@ -116,10 +131,11 @@ QWidget* ClaimItemDelegate::createEditor(QWidget* parent, const QStyleOptionView
     switch(index.column()) {
     case ClaimsPanel::COL_TERM: {
         QComboBox* combo = createCombo(parent, panel->getTermCompletions(), true);
+        for(int i=0; i<combo->count(); i++) {
+            combo->setItemIcon(i, panel->getTermIcon(combo->itemText(i)));
+            combo->setItemData(i, panel->getTermTooltip(combo->itemText(i)), Qt::ToolTipRole);
+        }
         if(!panel->isAttributes()) {
-            for(int i=0; i<combo->count(); i++) {
-                combo->setItemIcon(i, panel->getVerbIcon(combo->itemText(i)));
-            }
             // verbs are uppercase - normalize as user types
             QObject::connect(combo->lineEdit(), &QLineEdit::textEdited, combo->lineEdit(), [combo](const QString& text) {
                 int cursor = combo->lineEdit()->cursorPosition();
@@ -131,7 +147,8 @@ QWidget* ClaimItemDelegate::createEditor(QWidget* parent, const QStyleOptionView
     }
     case ClaimsPanel::COL_VALUE: {
         if(isObject(index)) {
-            return createLineEdit(parent, panel->getEntityCompletions());
+            QString verb = panel->isAttributes() ? QString{} : index.sibling(index.row(), ClaimsPanel::COL_TERM).data().toString();
+            return createLineEdit(parent, panel->getEntityCompletions(verb));
         }
         const AttributeTerm* a = panel->getAttributeTerm(index);
         const string datatype = a ? a->datatype : SemanticVocabulary::DATATYPE_TEXT;
@@ -153,7 +170,35 @@ QWidget* ClaimItemDelegate::createEditor(QWidget* parent, const QStyleOptionView
         if(datatype == SemanticVocabulary::DATATYPE_ENUM && !a->values.empty()) {
             QStringList values{};
             for(const string& v:a->values) values << QString::fromStdString(v);
-            return createCombo(parent, values, true);
+            QComboBox* combo = createCombo(parent, values, true);
+            for(int i=0; i<combo->count(); i++) {
+                combo->setItemData(i, TermLook::valueTooltip(a, a->values[static_cast<size_t>(i)]), Qt::ToolTipRole);
+            }
+            return combo;
+        }
+        if(datatype == SemanticVocabulary::DATATYPE_COLOR) {
+            QStringList colors{};
+            for(const string& c:SemanticVocabulary::palette()) colors << QString::fromStdString(c);
+            QComboBox* combo = createCombo(parent, colors, true);
+            for(int i=0; i<combo->count(); i++) combo->setItemIcon(i, TermLook::colorIcon(colors[i].toStdString()));
+            return combo;
+        }
+        if(datatype == SemanticVocabulary::DATATYPE_EMOJI) {
+            return createCombo(parent, TermLook::emojis(), true);
+        }
+        if(datatype == SemanticVocabulary::DATATYPE_CLASS) {
+            QStringList classes{};
+            const SemanticVocabulary& vocabulary = panel->getSemantics()->getVocabulary();
+            for(const auto& c:vocabulary.getClasses()) {
+                if(!SemanticVocabulary::isSystemName(c.first)) classes << QString::fromStdString(c.first);
+            }
+            QComboBox* combo = createCombo(parent, classes, true);
+            for(int i=0; i<combo->count(); i++) {
+                const ClassTerm* c = vocabulary.getClass(classes[i].toStdString());
+                combo->setItemIcon(i, TermLook::colorIcon(c ? c->color : string{}));
+                combo->setItemData(i, TermLook::tooltip(c, classes[i].toStdString()), Qt::ToolTipRole);
+            }
+            return combo;
         }
         QLineEdit* line = createLineEdit(parent, {});
         if(datatype == SemanticVocabulary::DATATYPE_NUMBER
@@ -214,7 +259,7 @@ void ClaimItemDelegate::setModelData(QWidget* editor, QAbstractItemModel* model,
         string id = CaveId::normalizeEntity(text.toStdString());
         QString qid = QString::fromStdString(id);
         model->setData(index, qid, ClaimsPanel::ROLE_ID);
-        model->setData(index, panel->getObjectDisplay(qid, panel->getSemantics()->resolve(id)), Qt::EditRole);
+        model->setData(index, panel->getObjectDisplay(qid), Qt::EditRole);
     } else if(isObject(index)) {
         // attribute w/ ref datatype - keep the ID only
         QString text = static_cast<QLineEdit*>(editor)->text().trimmed();

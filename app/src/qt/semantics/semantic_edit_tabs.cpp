@@ -114,6 +114,14 @@ QStringList SemanticEditTabs::getClasses() const
             classes << QString::fromStdString(c.value);
         }
     }
+    // classes given by anchors of the ancestors > their templates apply too
+    if(mind && target.isNote()) {
+        for(const CaveClaim& c:mind->remind().getSemantics().getAnchorClaims(target.note)) {
+            if(c.verb == CAVE_VERB_IS && !classes.contains(QString::fromStdString(c.value))) {
+                classes << QString::fromStdString(c.value);
+            }
+        }
+    }
     return classes;
 }
 
@@ -124,7 +132,17 @@ void SemanticEditTabs::slotRefreshExpectations()
         for(const QString& c:getClasses()) {
             claims.push_back(CaveClaim::relationship(CAVE_VERB_IS, c.toStdString()));
         }
-        vector<SemanticExpectation> expectations = mind->remind().getSemantics().getExpectations(claims);
+        Semantics& semantics = mind->remind().getSemantics();
+        vector<SemanticExpectation> expectations = semantics.getExpectations(claims);
+        // what the anchors of the ancestors give is not to be filled in
+        if(target.isNote()) {
+            vector<CaveClaim> anchored = semantics.getAnchorClaims(target.note);
+            expectations.erase(remove_if(expectations.begin(), expectations.end(), [&](const SemanticExpectation& e) {
+                return any_of(anchored.begin(), anchored.end(), [&](const CaveClaim& c) {
+                    return e.term == (c.isAttribute() ? c.key : c.verb);
+                });
+            }), expectations.end());
+        }
         attributesPanel->setExpectations(expectations);
         relationshipsPanel->setExpectations(expectations);
     }

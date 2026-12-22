@@ -20,7 +20,7 @@
 
 #include <map>
 
-#include "claims_panel.h"
+#include "term_look.h"
 
 namespace m8r {
 
@@ -115,12 +115,19 @@ SemanticQueryDialog::SemanticQueryDialog(QWidget* parent)
     table->setWordWrap(false);
 
     statusLabel = new QLabel{this};
+    includeSuggestedCheck = new QCheckBox{tr("Include &suggested"), this};
+    includeSuggestedCheck->setToolTip(tr("Include machine suggestions which were not reviewed yet (#suggested)"));
+    groupButton = new QPushButton{tr("&Group by..."), this};
+    groupButton->setToolTip(tr("Count results per value of a column e.g. gifts per category"));
+    groupButton->setEnabled(false);
     copyButton = new QPushButton{tr("&Copy as Markdown"), this};
     copyButton->setToolTip(tr("Copy results as a Markdown table - paste it to a Note"));
     closeButton = new QPushButton{tr("Close"), this};
 
     QHBoxLayout* buttonsLayout = new QHBoxLayout{};
     buttonsLayout->addWidget(statusLabel, 1);
+    buttonsLayout->addWidget(includeSuggestedCheck);
+    buttonsLayout->addWidget(groupButton);
     buttonsLayout->addWidget(copyButton);
     buttonsLayout->addWidget(closeButton);
 
@@ -136,6 +143,8 @@ SemanticQueryDialog::SemanticQueryDialog(QWidget* parent)
     QObject::connect(runButton, SIGNAL(clicked()), this, SLOT(slotRun()));
     QObject::connect(table, SIGNAL(activated(QModelIndex)), this, SLOT(slotActivated(QModelIndex)));
     QObject::connect(copyButton, SIGNAL(clicked()), this, SLOT(slotCopy()));
+    QObject::connect(groupButton, SIGNAL(clicked()), this, SLOT(slotGroupBy()));
+    QObject::connect(includeSuggestedCheck, SIGNAL(toggled(bool)), this, SLOT(slotRun()));
     QObject::connect(closeButton, SIGNAL(clicked()), this, SLOT(hide()));
 
     resize(980, 580);
@@ -217,7 +226,7 @@ QStandardItem* SemanticQueryDialog::createCell(const string& value) const
 {
     SemanticTarget t = semantics->resolve(value);
     QString id = QString::fromStdString(value);
-    QStandardItem* item = new QStandardItem{t.isValid() ? ClaimsPanel::getTargetLabel(t) : id};
+    QStandardItem* item = new QStandardItem{TermLook::thing(*semantics, value)};
     if(t.isValid()) {
         item->setData(id, ROLE_ID);
         item->setToolTip(t.isNote()
@@ -245,8 +254,13 @@ void SemanticQueryDialog::slotRun()
     QElapsedTimer timer{};
     timer.start();
     QApplication::setOverrideCursor(Qt::WaitCursor);
+    // suggestions are facts only for this query - views and templates must not see them
+    semantics->setIncludeSuggested(includeSuggestedCheck->isChecked());
     SemanticQueryResult result = SemanticQuery::run(*semantics, query.toStdString());
+    semantics->setIncludeSuggested(false);
     QApplication::restoreOverrideCursor();
+    lastResult = result;
+    groupButton->setEnabled(result.error.empty() && !result.rows.empty());
 
     model->clear();
     if(!result.error.empty()) {
@@ -284,8 +298,15 @@ void SemanticQueryDialog::slotRun()
 
     QStringList headers{};
     for(const string& v:result.variables) headers << "?" + QString::fromStdString(v);
-    for(const string& k:keys) headers << QString::fromStdString(k);
+    // attribute columns are shown by their display names (Ontology)
+    const SemanticVocabulary& vocabulary = semantics->getVocabulary();
+    for(const string& k:keys) headers << TermLook::displayName(vocabulary.getAttribute(k), k);
     model->setHorizontalHeaderLabels(headers);
+    for(size_t k=0; k<keys.size(); k++) {
+        model->setHeaderData(
+            static_cast<int>(result.variables.size() + k), Qt::Horizontal,
+            TermLook::tooltip(vocabulary.getAttribute(keys[k]), keys[k]), Qt::ToolTipRole);
+    }
 
     for(const auto& row:result.rows) {
         QList<QStandardItem*> items{};
@@ -340,6 +361,35 @@ void SemanticQueryDialog::slotActivated(const QModelIndex& index)
     if(t.isValid()) {
         emit signalNavigate(t.outline, t.note);
     }
+}
+
+void SemanticQueryDialog::slotGroupBy()
+{
+    if(lastResult.rows.empty()) {
+        return;
+    }
+    QMenu menu{this};
+    for(size_t c=0; c<lastResult.variables.size(); c++) {
+        menu.addAction("?" + QString::fromStdString(lastResult.variables[c]))->setData(static_cast<int>(c));
+    }
+    QAction* chosen = menu.exec(groupButton->mapToGlobal(QPoint{0, groupButton->height()}));
+    if(!chosen) {
+        return;
+    }
+    size_t column = static_cast<size_t>(chosen->data().toInt());
+    vector<pair<string,size_t>> counts = SemanticQuery::groupCounts(lastResult, column);
+    model->clear();
+    model->setHorizontalHeaderLabels({chosen->text(), tr("Count")});
+    for(const auto& c:counts) {
+        QStandardItem* count = new QStandardItem{};
+        count->setData(static_cast<qulonglong>(c.second), Qt::DisplayRole);
+        model->appendRow({createCell(c.first), count});
+    }
+    table->sortByColumn(-1, Qt::AscendingOrder);
+    proxy->sort(-1);
+    table->resizeColumnsToContents();
+    statusLabel->setText(tr("%1 result(s) grouped by %2 into %3 group(s) - Run shows the results again")
+        .arg(lastResult.rows.size()).arg(chosen->text()).arg(counts.size()));
 }
 
 void SemanticQueryDialog::slotCopy()

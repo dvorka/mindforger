@@ -136,11 +136,18 @@ void HtmlOutlineRepresentation::factsToHtml(const SemanticFrame& frame, string& 
         return e;
     };
 
+    // definition (Ontology N) shows all its attributes - they are its look
+    size_t max = frame.isDefinition() ? frame.claims.size() : MAX_FACT_LINE_ATTRIBUTES;
     size_t count{0};
     for(const CaveClaim& c:frame.claims) {
-        if(!c.isAttribute() || count >= MAX_FACT_LINE_ATTRIBUTES) continue;
+        if(!c.isAttribute() || count >= max) continue;
         html += count++ ? " &middot; " : "<div style='font-size: smaller; opacity: 0.75;'>";
         html += "<b>" + escape(c.key) + "</b>: " + escape(c.value);
+        if(c.value.size() == 7 && c.value[0] == '#'
+           && c.value.find_first_not_of("0123456789abcdefABCDEF", 1) == string::npos)
+        {
+            html += " <span style='background-color: " + c.value + ";'>&nbsp;&nbsp;&nbsp;</span>";
+        }
     }
     if(count) {
         html += "</div>";
@@ -503,7 +510,7 @@ string* HtmlOutlineRepresentation::to(
         // O tags
         tagsToHtml(outline->getTags(), htmlHeader);
         htmlHeader += "<br/>";
-        if(config.isUiSemanticFactLine()) {
+        if(config.isUiSemanticFactLine() || outline->getSemantics().isDefinition()) {
             factsToHtml(outline->getSemantics(), htmlHeader);
         }
 
@@ -587,7 +594,7 @@ string* HtmlOutlineRepresentation::to(
             underTitleHtml += "</div>";
         }
     }
-    if(config.isUiSemanticFactLine()) {
+    if(config.isUiSemanticFactLine() || note->getSemantics().isDefinition()) {
         factsToHtml(note->getSemantics(), underTitleHtml);
     }
     if(!underTitleHtml.empty()) {

@@ -404,6 +404,20 @@ SemanticQueryResult SemanticQuery::run(Semantics& semantics, const string& query
         if(!parsePremise(text, p, result.error)) {
             return result;
         }
+        // constants may be names or aliases of entities (Marketka > person/marketa)
+        if(p.kind != Premise::Kind::FILTER && !p.subject.isVariable() && !p.subject.isWildcard()) {
+            p.subject.text = semantics.canonical(p.subject.text);
+        }
+        if(p.kind == Premise::Kind::RELATIONSHIP && p.predicate != CAVE_VERB_IS
+           && !p.object.isVariable() && !p.object.isWildcard())
+        {
+            p.object.text = semantics.canonical(p.object.text);
+        }
+        // transitive verb (Ontology) follows chains of itself: VERB is VERB+
+        if(p.kind == Premise::Kind::RELATIONSHIP && p.hops.empty()) {
+            const VerbTerm* v = semantics.getVocabulary().getVerb(p.predicate);
+            if(v && v->transitive) p.hops = "+";
+        }
         premises.push_back(p);
     }
     if(premises.empty()) {
@@ -449,6 +463,17 @@ SemanticQueryResult SemanticQuery::run(Semantics& semantics, const string& query
     return result;
 }
 
+vector<pair<string,size_t>> SemanticQuery::groupCounts(const SemanticQueryResult& result, size_t column)
+{
+    map<string,size_t> counts{};
+    for(const vector<string>& row:result.rows) {
+        if(column < row.size()) counts[row[column]]++;
+    }
+    vector<pair<string,size_t>> sorted(counts.begin(), counts.end());
+    stable_sort(sorted.begin(), sorted.end(), [](const auto& a, const auto& b) { return a.second > b.second; });
+    return sorted;
+}
+
 vector<pair<string,string>> SemanticQuery::suggestions(Semantics& semantics)
 {
     const SemanticVocabulary& vocabulary = semantics.getVocabulary();
@@ -485,16 +510,20 @@ vector<pair<string,string>> SemanticQuery::suggestions(Semantics& semantics)
         }
     }
 
-    // the most used terms first
+    // the most used terms first, shown by their display names (Ontology)
     vector<tuple<int,string,string>> ranked{};
     for(const auto& c:classes) {
-        ranked.emplace_back(c.second, "Things which are " + c.first + " (" + to_string(c.second) + ")", "?x IS " + c.first);
+        const ClassTerm* t = vocabulary.getClass(c.first);
+        ranked.emplace_back(c.second, "Things which are " + (t ? t->getDisplayName() : c.first) + " (" + to_string(c.second) + ")", "?x IS " + c.first);
     }
     for(const auto& v:verbs) {
-        ranked.emplace_back(v.second, "Relationships " + v.first + " (" + to_string(v.second) + ")", "?x " + v.first + " ?y");
+        const VerbTerm* t = vocabulary.getVerb(v.first);
+        ranked.emplace_back(v.second, "Relationships " + (t ? t->getDisplayName() : v.first) + " (" + to_string(v.second) + ")", "?x " + v.first + " ?y");
     }
     for(const auto& k:keys) {
-        ranked.emplace_back(k.second, "Things with " + k.first + " (" + to_string(k.second) + ")", "?x HAS " + k.first + ": ?" + CaveId::slug(k.first, 12));
+        const AttributeTerm* t = vocabulary.getAttribute(k.first);
+        ranked.emplace_back(k.second, "Things with " + (t ? t->getDisplayName() : k.first) + " (" + to_string(k.second) + ")",
+            "?x HAS " + k.first + ": ?" + CaveId::slug(k.first, 12));
     }
     stable_sort(ranked.begin(), ranked.end(), [](const auto& a, const auto& b) { return get<0>(a) > get<0>(b); });
 

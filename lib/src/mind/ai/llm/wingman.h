@@ -84,6 +84,11 @@ struct CommandWingmanChat {
     int promptTokens;
     int answerTokens;
     std::string answerMarkdown;
+    // optional: system prompt and JSON schema of a structured answer (answerMarkdown is then raw JSON)
+    std::string system{};
+    std::string formatSchema{};
+
+    bool isStructured() const { return !formatSchema.empty(); }
 };
 
 /**

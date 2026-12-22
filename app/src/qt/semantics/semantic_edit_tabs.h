@@ -30,7 +30,7 @@ class Mind;
 /**
  * @brief Description | Attributes | Relationships tabs of O/N editor.
  *
- * See CAVE_DESIGN.md §7.1.
+ * See doc-sm/SM_DESIGN.md §7.1.
  */
 class SemanticEditTabs : public QTabWidget
 {

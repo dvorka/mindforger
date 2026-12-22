@@ -52,6 +52,8 @@
 #include "dialogs/find_note_by_metadata_dialog.h"
 #include "dialogs/find_note_by_tag_dialog.h"
 #include "semantics/semantic_query_dialog.h"
+#include "semantics/review_suggestions_dialog.h"
+#include "semantics/ontology_dialog.h"
 #include "dialogs/refactor_note_to_outline_dialog.h"
 #include "dialogs/scope_dialog.h"
 #include "dialogs/configuration_dialog.h"
@@ -144,6 +146,8 @@ private:
     FindOutlineByTagDialog* findOutlineByTagDialog;
     FindNoteByTagDialog* findNoteByTagDialog;
     SemanticQueryDialog* semanticQueryDialog;
+    ReviewSuggestionsDialog* reviewSuggestionsDialog;
+    OntologyDialog* ontologyDialog;
     RefactorNoteToOutlineDialog* refactorNoteToOutlineDialog;
     ConfigurationDialog* configDialog;
     TerminalDialog* terminalDialog;
@@ -236,6 +240,13 @@ public slots:
     void doActionFindNoteByMetadata();
     void handleFindNoteByMetadata();
     void doActionSemanticQuery(const QString& query=QString{});
+    void doActionReviewSuggestions();
+    void doActionOntology();
+    void doActionSuggestMissingValues();
+    void doActionSuggestMissingValuesOfNotebook();
+    void doActionClassifyListItems();
+    void doActionClassifyChildren();
+    void slotSuggestionsReviewed(std::set<Outline*> outlines);
     /**
      * @brief Open O/N found by semantics (query, relationship) - unless O/N is being edited.
      */
@@ -430,6 +441,12 @@ public slots:
     void slotInsertEmoji(const QString& c);
 
 private:
+    /**
+     * @brief Ask Wingman for missing values of the N, suggestions are added to changed.
+     *
+     * @return false if Wingman failed or an editor was opened (stop), true otherwise.
+     */
+    bool suggestMissingValues(Note* note, const QString& progress, std::set<Outline*>& changed);
     void injectMarkdownText(const QString& text, bool newline=false, int offset=0);
     void injectDiagramBlock(const QString& diagramText);
     void copyLinkOrImageToRepository(const std::string& srcPath, QString& path);

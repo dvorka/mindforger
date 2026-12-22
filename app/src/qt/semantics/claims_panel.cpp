@@ -18,6 +18,8 @@
 */
 #include "claims_panel.h"
 
+#include "term_look.h"
+
 #include "../../lib/src/mind/semantics/cave_id.h"
 #include "../../lib/src/representations/cave/cave_parser.h"
 #include "../../lib/src/representations/cave/cave_writer.h"
@@ -31,16 +33,12 @@ using namespace std;
 
 namespace {
 
-constexpr auto ICON_NOTEBOOK = "📓 ";
-constexpr auto ICON_NOTE = "📝 ";
 constexpr auto ICON_DANGLING = "⚠ ";
 constexpr auto COLOR_DANGLING = "#c62828";
 
-QIcon colorIcon(const string& color)
+bool contains(const vector<string>& items, const string& item)
 {
-    QPixmap pixmap{12, 12};
-    pixmap.fill(QColor(QString::fromStdString(color)));
-    return QIcon{pixmap};
+    return find(items.begin(), items.end(), item) != items.end();
 }
 
 QString join(const vector<string>& items, const char* prefix)
@@ -219,20 +217,12 @@ QStandardItem* ClaimsPanel::addGroup(const QString& title, bool expanded)
     return group;
 }
 
-QString ClaimsPanel::getTargetLabel(const SemanticTarget& t)
+QString ClaimsPanel::getObjectDisplay(const QString& id) const
 {
-    return (t.isNote() ? ICON_NOTE : ICON_NOTEBOOK) + QString::fromStdString(t.getName());
-}
-
-QString ClaimsPanel::getObjectDisplay(const QString& id, const SemanticTarget& t) const
-{
-    if(t.isValid()) {
-        return getTargetLabel(t);
+    if(!semantics) {
+        return id;
     }
-    if(semantics && semantics->isDangling(id.toStdString())) {
-        return ICON_DANGLING + id;
-    }
-    return id;
+    return semantics->isDangling(id.toStdString()) ? ICON_DANGLING + id : TermLook::thing(*semantics, id.toStdString());
 }
 
 QList<QStandardItem*> ClaimsPanel::createRow(const CaveClaim& claim, const SemanticTarget& t, bool editableRow, bool dimmed) const
@@ -240,7 +230,7 @@ QList<QStandardItem*> ClaimsPanel::createRow(const CaveClaim& claim, const Seman
     QString id = QString::fromStdString(claim.value);
     QList<QStandardItem*> row{
         new QStandardItem{QString::fromStdString(claim.isAttribute() ? claim.key : claim.verb)},
-        new QStandardItem{claim.isAttribute() ? id : getObjectDisplay(id, t)},
+        new QStandardItem{claim.isAttribute() ? id : getObjectDisplay(id)},
         new QStandardItem{join(claim.contexts, "@")},
         new QStandardItem{join(claim.tags, "#")},
         new QStandardItem{claim.confidence==CAVE_CONFIDENCE_UNSPECIFIED ? QString{} : QString::number(claim.confidence)},
@@ -253,12 +243,31 @@ QList<QStandardItem*> ClaimsPanel::createRow(const CaveClaim& claim, const Seman
     QString cave = QString::fromStdString(CaveWriter::toPayload(claim));
     for(QStandardItem* item:row) {
         item->setToolTip(cave);
+    }
+    // the look of the term (Ontology) - the claim in CAVE below it
+    QString term = QString::fromStdString(claim.isAttribute() ? claim.key : claim.verb);
+    row[COL_TERM]->setToolTip(getTermTooltip(term) + "<br/><code>" + cave.toHtmlEscaped() + "</code>");
+    if(claim.isAttribute()) {
+        QString valueTooltip = TermLook::valueTooltip(semantics->getVocabulary().getAttribute(claim.key), claim.value);
+        if(!valueTooltip.isEmpty()) row[COL_VALUE]->setToolTip(valueTooltip);
+    }
+    for(QStandardItem* item:row) {
         if(!editableRow) {
             item->setFlags(Qt::ItemIsEnabled | Qt::ItemIsSelectable);
         }
-        if(dimmed) {
+        if(dimmed || claim.isSuggested()) {
             item->setForeground(palette().color(QPalette::Disabled, QPalette::Text));
         }
+        if(claim.isSuggested() || claim.negated) {
+            // suggestion = ghost row (not a fact until accepted), negation = rejected
+            QFont font = item->font();
+            font.setItalic(claim.isSuggested());
+            font.setStrikeOut(claim.negated);
+            item->setFont(font);
+        }
+    }
+    if(claim.isSuggested()) {
+        row[COL_TERM]->setToolTip(tr("Suggestion - not a fact until accepted (right click: Accept or Reject)") + "\n" + cave);
     }
     if(!claim.isAttribute() && !t.isValid()) {
         row[COL_VALUE]->setToolTip(id);
@@ -289,10 +298,15 @@ void ClaimsPanel::decorateRow(int row)
     } else {
         name = CaveId::normalizeVerb(name);
         known = vocabulary.isKnownVerb(name);
-        term->setIcon(getVerbIcon(QString::fromStdString(name)));
-        bool dangling = semantics->isDangling(value->data(ROLE_ID).toString().toStdString());
+        string object = value->data(ROLE_ID).toString().toStdString();
+        bool dangling = semantics->isDangling(object);
+        // open world: a class which does not fit is a warning, not an error
+        QString misfit = dangling ? QString{} : getClassMisfit(vocabulary.getVerb(name), object);
         value->setForeground(dangling ? QColor(COLOR_DANGLING) : palette().color(QPalette::Text));
-        if(dangling) value->setToolTip(tr("Notebook or Note '%1' does not exist").arg(value->data(ROLE_ID).toString()));
+        value->setIcon(misfit.isEmpty() ? QIcon{} : style()->standardIcon(QStyle::SP_MessageBoxWarning));
+        value->setToolTip(dangling
+            ? tr("Notebook or Note '%1' does not exist").arg(QString::fromStdString(object))
+            : misfit.isEmpty() ? QString::fromStdString(object) : misfit);
     }
     QFont font = term->font();
     font.setItalic(!known);
@@ -308,11 +322,11 @@ void ClaimsPanel::decorateRow(int row)
         return;
     }
     term->setForeground(palette().color(QPalette::Text));
-    if(!known) {
-        term->setToolTip(isAttributes()
+    term->setToolTip(known
+        ? getTermTooltip(QString::fromStdString(name))
+        : isAttributes()
             ? tr("New attribute - it will be added to the Ontology on save")
             : tr("New verb - it will be added to the Ontology on save"));
-    }
 
     if(isAttributes()) {
         // attribute w/ single value (multiple: false in the Ontology) must not repeat
@@ -571,7 +585,7 @@ void ClaimsPanel::slotQuickAddEdited(const QString& text)
             for(const QString& verb:getTermCompletions()) completions << verb + " ";
         } else {
             QString verb = text.left(space+1);
-            for(const QString& entity:getEntityCompletions()) completions << verb + entity;
+            for(const QString& entity:getEntityCompletions(verb.trimmed())) completions << verb + entity;
         }
     }
     quickAddModel->setStringList(completions);
@@ -789,7 +803,7 @@ void ClaimsPanel::setObjectOfCurrentRow(const string& id)
         QStandardItem* value = customGroup->child(row, COL_VALUE);
         QString qid = QString::fromStdString(id);
         value->setData(qid, ROLE_ID);
-        value->setText(getObjectDisplay(qid, semantics->resolve(id)));
+        value->setText(getObjectDisplay(qid));
     } else {
         // new relationship: keep verb typed in quick-add line (if any)
         QString verb = quickAddLine->text().section(' ', 0, 0);
@@ -867,11 +881,58 @@ QStringList ClaimsPanel::getTermCompletions() const
     return terms;
 }
 
-QIcon ClaimsPanel::getVerbIcon(const QString& verb) const
+const SemanticTerm* ClaimsPanel::getTerm(const QString& name) const
 {
-    string name = verb.toStdString();
-    const VerbTerm* v = semantics ? semantics->getVocabulary().getVerb(name) : nullptr;
-    return colorIcon(v ? v->color : SemanticVocabulary::defaultColor(name));
+    if(!semantics) {
+        return nullptr;
+    }
+    const SemanticVocabulary& vocabulary = semantics->getVocabulary();
+    return isAttributes()
+        ? static_cast<const SemanticTerm*>(vocabulary.getAttribute(CaveId::normalizeKey(name.toStdString())))
+        : vocabulary.getVerb(CaveId::normalizeVerb(name.toStdString()));
+}
+
+QIcon ClaimsPanel::getTermIcon(const QString& name) const
+{
+    const SemanticTerm* t = getTerm(name);
+    // verbs are always colored (palette), attributes when the Ontology says so
+    return TermLook::colorIcon(t ? t->color : isAttributes() ? string{} : SemanticVocabulary::defaultColor(name.toStdString()));
+}
+
+QString ClaimsPanel::getTermTooltip(const QString& name) const
+{
+    if(!semantics) {
+        return name.toHtmlEscaped();
+    }
+    const SemanticVocabulary& vocabulary = semantics->getVocabulary();
+    return isAttributes()
+        ? TermLook::tooltip(vocabulary.getAttribute(CaveId::normalizeKey(name.toStdString())), name.toStdString())
+        : TermLook::tooltip(vocabulary.getVerb(CaveId::normalizeVerb(name.toStdString())), name.toStdString());
+}
+
+QString ClaimsPanel::getClassMisfit(const VerbTerm* verb, const string& object) const
+{
+    if(!verb || !semantics) {
+        return QString{};
+    }
+    if(!verb->objectClass.empty() && !contains(semantics->getClassesOf(object), verb->objectClass)) {
+        return tr("%1 expects the object to be %2").arg(
+            QString::fromStdString(verb->name), QString::fromStdString(verb->objectClass));
+    }
+    if(!verb->subjectClass.empty()) {
+        // classes of the edited thing include its unsaved IS claims
+        vector<string> classes = semantics->getClassesOf(semantics->getId(target));
+        for(const CaveClaim& c:getClaims()) {
+            if(c.verb == CAVE_VERB_IS) {
+                for(const string& s:semantics->getClassClosure(c.value)) classes.push_back(s);
+            }
+        }
+        if(!contains(classes, verb->subjectClass)) {
+            return tr("%1 expects the subject to be %2").arg(
+                QString::fromStdString(verb->name), QString::fromStdString(verb->subjectClass));
+        }
+    }
+    return QString{};
 }
 
 void ClaimsPanel::slotContextMenu(const QPoint& pos)
@@ -884,8 +945,17 @@ void ClaimsPanel::slotContextMenu(const QPoint& pos)
     QString query = getSimilarQuery(index);
     QAction* find = menu.addAction(QIcon(":/menu-icons/find.svg"), tr("Find Similar: %1").arg(query));
     QAction* copy = menu.addAction(tr("Copy as CAVE"));
+    QAction* accept{nullptr};
+    QAction* reject{nullptr};
+    if(editable && customGroup && index.parent() == customGroup->index() && claimAt(index).isSuggested()) {
+        menu.addSeparator();
+        accept = menu.addAction(tr("&Accept Suggestion"));
+        reject = menu.addAction(tr("&Reject Suggestion"));
+    }
     QAction* chosen = menu.exec(tree->viewport()->mapToGlobal(pos));
-    if(chosen == find) {
+    if(chosen && (chosen == accept || chosen == reject)) {
+        reviewSuggestion(index.row(), chosen == accept);
+    } else if(chosen == find) {
         emit signalQuery(query);
     } else if(chosen == copy) {
         string subject = semantics ? semantics->getId(target) : string{};
@@ -893,16 +963,42 @@ void ClaimsPanel::slotContextMenu(const QPoint& pos)
     }
 }
 
-QStringList ClaimsPanel::getEntityCompletions() const
+void ClaimsPanel::reviewSuggestion(int row, bool accepted)
 {
-    QStringList entities{};
+    CaveClaim c = customGroup->child(row, COL_TERM)->data(ROLE_CLAIM).value<CaveClaim>();
+    accepted ? c.accept() : c.reject();
+    QList<QStandardItem*> cells{};
+    for(int col=0; col<COL_COUNT; col++) cells << customGroup->child(row, col);
+    loading = true;
+    cells[COL_TERM]->setData(QVariant::fromValue(c), ROLE_CLAIM);
+    cells[COL_TAGS]->setText(join(c.tags, "#"));
+    cells[COL_CONFIDENCE]->setText(QString{});
+    for(QStandardItem* item:cells) {
+        QFont font = item->font();
+        font.setItalic(false);
+        font.setStrikeOut(c.negated);
+        item->setFont(font);
+        item->setForeground(palette().color(QPalette::Text));
+    }
+    loading = false;
+    decorateRow(row);
+    markDirty();
+}
+
+QStringList ClaimsPanel::getEntityCompletions(const QString& verb) const
+{
+    QStringList fitting{}, others{};
     if(semantics) {
+        const VerbTerm* v = semantics->getVocabulary().getVerb(CaveId::normalizeVerb(verb.toStdString()));
         for(const SemanticEntity& e:semantics->getEntities()) {
             QString id = QString::fromStdString(e.id);
-            entities << (e.name == e.id ? id : id + ENTITY_SEPARATOR + QString::fromStdString(e.name));
+            QString entity = e.name == e.id ? id : id + ENTITY_SEPARATOR + QString::fromStdString(e.name);
+            bool fits = v && !v->objectClass.empty() && contains(semantics->getClassesOf(e.id), v->objectClass);
+            (fits ? fitting : others) << entity;
         }
     }
-    return entities;
+    // instances of the object-class are offered only (if there are any)
+    return fitting.isEmpty() ? others : fitting;
 }
 
 const AttributeTerm* ClaimsPanel::getAttributeTerm(const QModelIndex& index) const

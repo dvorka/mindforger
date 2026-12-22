@@ -1,0 +1,617 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<dia:diagram xmlns:dia="http://www.lysator.liu.se/~alla/dia/">
+<dia:diagramdata>
+<dia:attribute name="background"><dia:color val="#ffffff"/></dia:attribute>
+</dia:diagramdata>
+<dia:layer name="Background" visible="true" active="true">
+<dia:object type="Standard - Text" version="1" id="O1">
+<dia:attribute name="obj_pos"><dia:point val="2.0,1.2"/></dia:attribute>
+<dia:attribute name="text"><dia:composite type="text">
+<dia:attribute name="string"><dia:string>#Semantic memory for the ML Notebook - step by step#</dia:string></dia:attribute>
+<dia:attribute name="font"><dia:font family="sans" style="80" name="Helvetica"/></dia:attribute>
+<dia:attribute name="height"><dia:real val="1.0"/></dia:attribute>
+<dia:attribute name="pos"><dia:point val="2.0,1.2"/></dia:attribute>
+<dia:attribute name="color"><dia:color val="#000000"/></dia:attribute>
+<dia:attribute name="alignment"><dia:enum val="0"/></dia:attribute>
+</dia:composite></dia:attribute>
+<dia:attribute name="valign"><dia:enum val="3"/></dia:attribute>
+</dia:object><dia:object type="Standard - Text" version="1" id="O2">
+<dia:attribute name="obj_pos"><dia:point val="2.0,2.2"/></dia:attribute>
+<dia:attribute name="text"><dia:composite type="text">
+<dia:attribute name="string"><dia:string>#you decide (left)  -  MindForger derives on the fly, never stale (right)#</dia:string></dia:attribute>
+<dia:attribute name="font"><dia:font family="sans" style="0" name="Helvetica"/></dia:attribute>
+<dia:attribute name="height"><dia:real val="0.6"/></dia:attribute>
+<dia:attribute name="pos"><dia:point val="2.0,2.2"/></dia:attribute>
+<dia:attribute name="color"><dia:color val="#000000"/></dia:attribute>
+<dia:attribute name="alignment"><dia:enum val="0"/></dia:attribute>
+</dia:composite></dia:attribute>
+<dia:attribute name="valign"><dia:enum val="3"/></dia:attribute>
+</dia:object><dia:object type="Flowchart - Box" version="0" id="O3">
+<dia:attribute name="elem_corner"><dia:point val="2.0,3.2"/></dia:attribute>
+<dia:attribute name="elem_width"><dia:real val="15.0"/></dia:attribute>
+<dia:attribute name="elem_height"><dia:real val="2.4"/></dia:attribute>
+<dia:attribute name="border_width"><dia:real val="0.06"/></dia:attribute>
+<dia:attribute name="border_color"><dia:color val="#4a4a4a"/></dia:attribute>
+<dia:attribute name="inner_color"><dia:color val="#dbe9f7"/></dia:attribute>
+<dia:attribute name="show_background"><dia:boolean val="true"/></dia:attribute>
+<dia:attribute name="corner_radius"><dia:real val="0.35"/></dia:attribute>
+<dia:attribute name="padding"><dia:real val="0.25"/></dia:attribute>
+<dia:attribute name="text"><dia:composite type="text">
+<dia:attribute name="string"><dia:string>#0  Write 3-5 questions
+you really want answered#</dia:string></dia:attribute>
+<dia:attribute name="font"><dia:font family="sans" style="0" name="Helvetica"/></dia:attribute>
+<dia:attribute name="height"><dia:real val="0.7"/></dia:attribute>
+<dia:attribute name="pos"><dia:point val="9.5,4.19"/></dia:attribute>
+<dia:attribute name="color"><dia:color val="#000000"/></dia:attribute>
+<dia:attribute name="alignment"><dia:enum val="1"/></dia:attribute>
+</dia:composite></dia:attribute>
+</dia:object><dia:object type="Flowchart - Box" version="0" id="O4">
+<dia:attribute name="elem_corner"><dia:point val="19.5,3.2"/></dia:attribute>
+<dia:attribute name="elem_width"><dia:real val="17.0"/></dia:attribute>
+<dia:attribute name="elem_height"><dia:real val="2.4"/></dia:attribute>
+<dia:attribute name="border_width"><dia:real val="0.06"/></dia:attribute>
+<dia:attribute name="border_color"><dia:color val="#4a4a4a"/></dia:attribute>
+<dia:attribute name="inner_color"><dia:color val="#e2f0d9"/></dia:attribute>
+<dia:attribute name="show_background"><dia:boolean val="true"/></dia:attribute>
+<dia:attribute name="corner_radius"><dia:real val="0.35"/></dia:attribute>
+<dia:attribute name="padding"><dia:real val="0.25"/></dia:attribute>
+<dia:attribute name="text"><dia:composite type="text">
+<dia:attribute name="string"><dia:string>#decides what to model
+(do not model what no question needs)#</dia:string></dia:attribute>
+<dia:attribute name="font"><dia:font family="sans" style="0" name="Helvetica"/></dia:attribute>
+<dia:attribute name="height"><dia:real val="0.6"/></dia:attribute>
+<dia:attribute name="pos"><dia:point val="28.0,4.22"/></dia:attribute>
+<dia:attribute name="color"><dia:color val="#000000"/></dia:attribute>
+<dia:attribute name="alignment"><dia:enum val="1"/></dia:attribute>
+</dia:composite></dia:attribute>
+</dia:object><dia:object type="Standard - Line" version="0" id="O5">
+<dia:attribute name="conn_endpoints"><dia:point val="17.0,4.4"/><dia:point val="19.5,4.4"/></dia:attribute>
+<dia:attribute name="line_color"><dia:color val="#7f7f7f"/></dia:attribute>
+<dia:attribute name="line_width"><dia:real val="0.07"/></dia:attribute>
+<dia:attribute name="line_style"><dia:enum val="4"/></dia:attribute>
+<dia:attribute name="end_arrow"><dia:enum val="3"/></dia:attribute>
+<dia:attribute name="end_arrow_length"><dia:real val="0.45"/></dia:attribute>
+<dia:attribute name="end_arrow_width"><dia:real val="0.45"/></dia:attribute>
+</dia:object><dia:object type="Standard - Line" version="0" id="O6">
+<dia:attribute name="conn_endpoints"><dia:point val="9.5,5.6"/><dia:point val="9.5,6.5"/></dia:attribute>
+<dia:attribute name="line_color"><dia:color val="#4a4a4a"/></dia:attribute>
+<dia:attribute name="line_width"><dia:real val="0.07"/></dia:attribute>
+<dia:attribute name="line_style"><dia:enum val="0"/></dia:attribute>
+<dia:attribute name="end_arrow"><dia:enum val="3"/></dia:attribute>
+<dia:attribute name="end_arrow_length"><dia:real val="0.45"/></dia:attribute>
+<dia:attribute name="end_arrow_width"><dia:real val="0.45"/></dia:attribute>
+</dia:object><dia:object type="Flowchart - Box" version="0" id="O7">
+<dia:attribute name="elem_corner"><dia:point val="2.0,6.5"/></dia:attribute>
+<dia:attribute name="elem_width"><dia:real val="15.0"/></dia:attribute>
+<dia:attribute name="elem_height"><dia:real val="2.4"/></dia:attribute>
+<dia:attribute name="border_width"><dia:real val="0.06"/></dia:attribute>
+<dia:attribute name="border_color"><dia:color val="#4a4a4a"/></dia:attribute>
+<dia:attribute name="inner_color"><dia:color val="#dbe9f7"/></dia:attribute>
+<dia:attribute name="show_background"><dia:boolean val="true"/></dia:attribute>
+<dia:attribute name="corner_radius"><dia:real val="0.35"/></dia:attribute>
+<dia:attribute name="padding"><dia:real val="0.25"/></dia:attribute>
+<dia:attribute name="text"><dia:composite type="text">
+<dia:attribute name="string"><dia:string>#1  Notebook &gt; Edit &gt; Attributes:
+extract: headers#</dia:string></dia:attribute>
+<dia:attribute name="font"><dia:font family="sans" style="0" name="Helvetica"/></dia:attribute>
+<dia:attribute name="height"><dia:real val="0.7"/></dia:attribute>
+<dia:attribute name="pos"><dia:point val="9.5,7.49"/></dia:attribute>
+<dia:attribute name="color"><dia:color val="#000000"/></dia:attribute>
+<dia:attribute name="alignment"><dia:enum val="1"/></dia:attribute>
+</dia:composite></dia:attribute>
+</dia:object><dia:object type="Flowchart - Box" version="0" id="O8">
+<dia:attribute name="elem_corner"><dia:point val="19.5,6.5"/></dia:attribute>
+<dia:attribute name="elem_width"><dia:real val="17.0"/></dia:attribute>
+<dia:attribute name="elem_height"><dia:real val="2.4"/></dia:attribute>
+<dia:attribute name="border_width"><dia:real val="0.06"/></dia:attribute>
+<dia:attribute name="border_color"><dia:color val="#4a4a4a"/></dia:attribute>
+<dia:attribute name="inner_color"><dia:color val="#e2f0d9"/></dia:attribute>
+<dia:attribute name="show_background"><dia:boolean val="true"/></dia:attribute>
+<dia:attribute name="corner_radius"><dia:real val="0.35"/></dia:attribute>
+<dia:attribute name="padding"><dia:real val="0.25"/></dia:attribute>
+<dia:attribute name="text"><dia:composite type="text">
+<dia:attribute name="string"><dia:string>#56 abbreviations + expansions, aliases,
+'X &gt;&gt;&gt;' pointers; link domains, broken links#</dia:string></dia:attribute>
+<dia:attribute name="font"><dia:font family="sans" style="0" name="Helvetica"/></dia:attribute>
+<dia:attribute name="height"><dia:real val="0.6"/></dia:attribute>
+<dia:attribute name="pos"><dia:point val="28.0,7.52"/></dia:attribute>
+<dia:attribute name="color"><dia:color val="#000000"/></dia:attribute>
+<dia:attribute name="alignment"><dia:enum val="1"/></dia:attribute>
+</dia:composite></dia:attribute>
+</dia:object><dia:object type="Standard - Line" version="0" id="O9">
+<dia:attribute name="conn_endpoints"><dia:point val="17.0,7.7"/><dia:point val="19.5,7.7"/></dia:attribute>
+<dia:attribute name="line_color"><dia:color val="#7f7f7f"/></dia:attribute>
+<dia:attribute name="line_width"><dia:real val="0.07"/></dia:attribute>
+<dia:attribute name="line_style"><dia:enum val="4"/></dia:attribute>
+<dia:attribute name="end_arrow"><dia:enum val="3"/></dia:attribute>
+<dia:attribute name="end_arrow_length"><dia:real val="0.45"/></dia:attribute>
+<dia:attribute name="end_arrow_width"><dia:real val="0.45"/></dia:attribute>
+</dia:object><dia:object type="Standard - Line" version="0" id="O10">
+<dia:attribute name="conn_endpoints"><dia:point val="9.5,8.9"/><dia:point val="9.5,9.8"/></dia:attribute>
+<dia:attribute name="line_color"><dia:color val="#4a4a4a"/></dia:attribute>
+<dia:attribute name="line_width"><dia:real val="0.07"/></dia:attribute>
+<dia:attribute name="line_style"><dia:enum val="0"/></dia:attribute>
+<dia:attribute name="end_arrow"><dia:enum val="3"/></dia:attribute>
+<dia:attribute name="end_arrow_length"><dia:real val="0.45"/></dia:attribute>
+<dia:attribute name="end_arrow_width"><dia:real val="0.45"/></dia:attribute>
+</dia:object><dia:object type="Flowchart - Box" version="0" id="O11">
+<dia:attribute name="elem_corner"><dia:point val="2.0,9.8"/></dia:attribute>
+<dia:attribute name="elem_width"><dia:real val="15.0"/></dia:attribute>
+<dia:attribute name="elem_height"><dia:real val="2.4"/></dia:attribute>
+<dia:attribute name="border_width"><dia:real val="0.06"/></dia:attribute>
+<dia:attribute name="border_color"><dia:color val="#4a4a4a"/></dia:attribute>
+<dia:attribute name="inner_color"><dia:color val="#dbe9f7"/></dia:attribute>
+<dia:attribute name="show_background"><dia:boolean val="true"/></dia:attribute>
+<dia:attribute name="corner_radius"><dia:real val="0.35"/></dia:attribute>
+<dia:attribute name="padding"><dia:real val="0.25"/></dia:attribute>
+<dia:attribute name="text"><dia:composite type="text">
+<dia:attribute name="string"><dia:string>#2  Mark tasks (IS ml-task), then anchors:
+Note &gt; Classify Children As... + children-claim#</dia:string></dia:attribute>
+<dia:attribute name="font"><dia:font family="sans" style="0" name="Helvetica"/></dia:attribute>
+<dia:attribute name="height"><dia:real val="0.7"/></dia:attribute>
+<dia:attribute name="pos"><dia:point val="9.5,10.790000000000001"/></dia:attribute>
+<dia:attribute name="color"><dia:color val="#000000"/></dia:attribute>
+<dia:attribute name="alignment"><dia:enum val="1"/></dia:attribute>
+</dia:composite></dia:attribute>
+</dia:object><dia:object type="Flowchart - Box" version="0" id="O12">
+<dia:attribute name="elem_corner"><dia:point val="19.5,9.8"/></dia:attribute>
+<dia:attribute name="elem_width"><dia:real val="17.0"/></dia:attribute>
+<dia:attribute name="elem_height"><dia:real val="2.4"/></dia:attribute>
+<dia:attribute name="border_width"><dia:real val="0.06"/></dia:attribute>
+<dia:attribute name="border_color"><dia:color val="#4a4a4a"/></dia:attribute>
+<dia:attribute name="inner_color"><dia:color val="#e2f0d9"/></dia:attribute>
+<dia:attribute name="show_background"><dia:boolean val="true"/></dia:attribute>
+<dia:attribute name="corner_radius"><dia:real val="0.35"/></dia:attribute>
+<dia:attribute name="padding"><dia:real val="0.25"/></dia:attribute>
+<dia:attribute name="text"><dia:composite type="text">
+<dia:attribute name="string"><dia:string>#19 decisions classify ~200 Notes
+new children are classified for free#</dia:string></dia:attribute>
+<dia:attribute name="font"><dia:font family="sans" style="0" name="Helvetica"/></dia:attribute>
+<dia:attribute name="height"><dia:real val="0.6"/></dia:attribute>
+<dia:attribute name="pos"><dia:point val="28.0,10.82"/></dia:attribute>
+<dia:attribute name="color"><dia:color val="#000000"/></dia:attribute>
+<dia:attribute name="alignment"><dia:enum val="1"/></dia:attribute>
+</dia:composite></dia:attribute>
+</dia:object><dia:object type="Standard - Line" version="0" id="O13">
+<dia:attribute name="conn_endpoints"><dia:point val="17.0,11.0"/><dia:point val="19.5,11.0"/></dia:attribute>
+<dia:attribute name="line_color"><dia:color val="#7f7f7f"/></dia:attribute>
+<dia:attribute name="line_width"><dia:real val="0.07"/></dia:attribute>
+<dia:attribute name="line_style"><dia:enum val="4"/></dia:attribute>
+<dia:attribute name="end_arrow"><dia:enum val="3"/></dia:attribute>
+<dia:attribute name="end_arrow_length"><dia:real val="0.45"/></dia:attribute>
+<dia:attribute name="end_arrow_width"><dia:real val="0.45"/></dia:attribute>
+</dia:object><dia:object type="Standard - Line" version="0" id="O14">
+<dia:attribute name="conn_endpoints"><dia:point val="9.5,12.200000000000001"/><dia:point val="9.5,13.100000000000001"/></dia:attribute>
+<dia:attribute name="line_color"><dia:color val="#4a4a4a"/></dia:attribute>
+<dia:attribute name="line_width"><dia:real val="0.07"/></dia:attribute>
+<dia:attribute name="line_style"><dia:enum val="0"/></dia:attribute>
+<dia:attribute name="end_arrow"><dia:enum val="3"/></dia:attribute>
+<dia:attribute name="end_arrow_length"><dia:real val="0.45"/></dia:attribute>
+<dia:attribute name="end_arrow_width"><dia:real val="0.45"/></dia:attribute>
+</dia:object><dia:object type="Flowchart - Box" version="0" id="O15">
+<dia:attribute name="elem_corner"><dia:point val="2.0,13.099999999999998"/></dia:attribute>
+<dia:attribute name="elem_width"><dia:real val="15.0"/></dia:attribute>
+<dia:attribute name="elem_height"><dia:real val="2.4"/></dia:attribute>
+<dia:attribute name="border_width"><dia:real val="0.06"/></dia:attribute>
+<dia:attribute name="border_color"><dia:color val="#4a4a4a"/></dia:attribute>
+<dia:attribute name="inner_color"><dia:color val="#dbe9f7"/></dia:attribute>
+<dia:attribute name="show_background"><dia:boolean val="true"/></dia:attribute>
+<dia:attribute name="corner_radius"><dia:real val="0.35"/></dia:attribute>
+<dia:attribute name="padding"><dia:real val="0.25"/></dia:attribute>
+<dia:attribute name="text"><dia:composite type="text">
+<dia:attribute name="string"><dia:string>#3  Fix the wrong ones:
+EXCLUDES &lt;note&gt; on the anchor#</dia:string></dia:attribute>
+<dia:attribute name="font"><dia:font family="sans" style="0" name="Helvetica"/></dia:attribute>
+<dia:attribute name="height"><dia:real val="0.7"/></dia:attribute>
+<dia:attribute name="pos"><dia:point val="9.5,14.089999999999998"/></dia:attribute>
+<dia:attribute name="color"><dia:color val="#000000"/></dia:attribute>
+<dia:attribute name="alignment"><dia:enum val="1"/></dia:attribute>
+</dia:composite></dia:attribute>
+</dia:object><dia:object type="Flowchart - Box" version="0" id="O16">
+<dia:attribute name="elem_corner"><dia:point val="19.5,13.099999999999998"/></dia:attribute>
+<dia:attribute name="elem_width"><dia:real val="17.0"/></dia:attribute>
+<dia:attribute name="elem_height"><dia:real val="2.4"/></dia:attribute>
+<dia:attribute name="border_width"><dia:real val="0.06"/></dia:attribute>
+<dia:attribute name="border_color"><dia:color val="#4a4a4a"/></dia:attribute>
+<dia:attribute name="inner_color"><dia:color val="#e2f0d9"/></dia:attribute>
+<dia:attribute name="show_background"><dia:boolean val="true"/></dia:attribute>
+<dia:attribute name="corner_radius"><dia:real val="0.35"/></dia:attribute>
+<dia:attribute name="padding"><dia:real val="0.25"/></dia:attribute>
+<dia:attribute name="text"><dia:composite type="text">
+<dia:attribute name="string"><dia:string>#14 exclusions; children of an
+excluded grouping Note stay anchored#</dia:string></dia:attribute>
+<dia:attribute name="font"><dia:font family="sans" style="0" name="Helvetica"/></dia:attribute>
+<dia:attribute name="height"><dia:real val="0.6"/></dia:attribute>
+<dia:attribute name="pos"><dia:point val="28.0,14.119999999999997"/></dia:attribute>
+<dia:attribute name="color"><dia:color val="#000000"/></dia:attribute>
+<dia:attribute name="alignment"><dia:enum val="1"/></dia:attribute>
+</dia:composite></dia:attribute>
+</dia:object><dia:object type="Standard - Line" version="0" id="O17">
+<dia:attribute name="conn_endpoints"><dia:point val="17.0,14.299999999999997"/><dia:point val="19.5,14.299999999999997"/></dia:attribute>
+<dia:attribute name="line_color"><dia:color val="#7f7f7f"/></dia:attribute>
+<dia:attribute name="line_width"><dia:real val="0.07"/></dia:attribute>
+<dia:attribute name="line_style"><dia:enum val="4"/></dia:attribute>
+<dia:attribute name="end_arrow"><dia:enum val="3"/></dia:attribute>
+<dia:attribute name="end_arrow_length"><dia:real val="0.45"/></dia:attribute>
+<dia:attribute name="end_arrow_width"><dia:real val="0.45"/></dia:attribute>
+</dia:object><dia:object type="Standard - Line" version="0" id="O18">
+<dia:attribute name="conn_endpoints"><dia:point val="9.5,15.499999999999998"/><dia:point val="9.5,16.4"/></dia:attribute>
+<dia:attribute name="line_color"><dia:color val="#4a4a4a"/></dia:attribute>
+<dia:attribute name="line_width"><dia:real val="0.07"/></dia:attribute>
+<dia:attribute name="line_style"><dia:enum val="0"/></dia:attribute>
+<dia:attribute name="end_arrow"><dia:enum val="3"/></dia:attribute>
+<dia:attribute name="end_arrow_length"><dia:real val="0.45"/></dia:attribute>
+<dia:attribute name="end_arrow_width"><dia:real val="0.45"/></dia:attribute>
+</dia:object><dia:object type="Flowchart - Box" version="0" id="O19">
+<dia:attribute name="elem_corner"><dia:point val="2.0,16.4"/></dia:attribute>
+<dia:attribute name="elem_width"><dia:real val="15.0"/></dia:attribute>
+<dia:attribute name="elem_height"><dia:real val="2.4"/></dia:attribute>
+<dia:attribute name="border_width"><dia:real val="0.06"/></dia:attribute>
+<dia:attribute name="border_color"><dia:color val="#4a4a4a"/></dia:attribute>
+<dia:attribute name="inner_color"><dia:color val="#dbe9f7"/></dia:attribute>
+<dia:attribute name="show_background"><dia:boolean val="true"/></dia:attribute>
+<dia:attribute name="corner_radius"><dia:real val="0.35"/></dia:attribute>
+<dia:attribute name="padding"><dia:real val="0.25"/></dia:attribute>
+<dia:attribute name="text"><dia:composite type="text">
+<dia:attribute name="string"><dia:string>#4  Ontology: EXTENDS, EXPECTS,
+enum values + 1-sentence description#</dia:string></dia:attribute>
+<dia:attribute name="font"><dia:font family="sans" style="0" name="Helvetica"/></dia:attribute>
+<dia:attribute name="height"><dia:real val="0.7"/></dia:attribute>
+<dia:attribute name="pos"><dia:point val="9.5,17.389999999999997"/></dia:attribute>
+<dia:attribute name="color"><dia:color val="#000000"/></dia:attribute>
+<dia:attribute name="alignment"><dia:enum val="1"/></dia:attribute>
+</dia:composite></dia:attribute>
+</dia:object><dia:object type="Flowchart - Box" version="0" id="O20">
+<dia:attribute name="elem_corner"><dia:point val="19.5,16.4"/></dia:attribute>
+<dia:attribute name="elem_width"><dia:real val="17.0"/></dia:attribute>
+<dia:attribute name="elem_height"><dia:real val="2.4"/></dia:attribute>
+<dia:attribute name="border_width"><dia:real val="0.06"/></dia:attribute>
+<dia:attribute name="border_color"><dia:color val="#4a4a4a"/></dia:attribute>
+<dia:attribute name="inner_color"><dia:color val="#e2f0d9"/></dia:attribute>
+<dia:attribute name="show_background"><dia:boolean val="true"/></dia:attribute>
+<dia:attribute name="corner_radius"><dia:real val="0.35"/></dia:attribute>
+<dia:attribute name="padding"><dia:real val="0.25"/></dia:attribute>
+<dia:attribute name="text"><dia:composite type="text">
+<dia:attribute name="string"><dia:string>#class hierarchy and templates;
+the description doubles LLM accuracy (40% &gt; 80%)#</dia:string></dia:attribute>
+<dia:attribute name="font"><dia:font family="sans" style="0" name="Helvetica"/></dia:attribute>
+<dia:attribute name="height"><dia:real val="0.6"/></dia:attribute>
+<dia:attribute name="pos"><dia:point val="28.0,17.419999999999998"/></dia:attribute>
+<dia:attribute name="color"><dia:color val="#000000"/></dia:attribute>
+<dia:attribute name="alignment"><dia:enum val="1"/></dia:attribute>
+</dia:composite></dia:attribute>
+</dia:object><dia:object type="Standard - Line" version="0" id="O21">
+<dia:attribute name="conn_endpoints"><dia:point val="17.0,17.599999999999998"/><dia:point val="19.5,17.599999999999998"/></dia:attribute>
+<dia:attribute name="line_color"><dia:color val="#7f7f7f"/></dia:attribute>
+<dia:attribute name="line_width"><dia:real val="0.07"/></dia:attribute>
+<dia:attribute name="line_style"><dia:enum val="4"/></dia:attribute>
+<dia:attribute name="end_arrow"><dia:enum val="3"/></dia:attribute>
+<dia:attribute name="end_arrow_length"><dia:real val="0.45"/></dia:attribute>
+<dia:attribute name="end_arrow_width"><dia:real val="0.45"/></dia:attribute>
+</dia:object><dia:object type="Standard - Line" version="0" id="O22">
+<dia:attribute name="conn_endpoints"><dia:point val="9.5,18.799999999999997"/><dia:point val="9.5,19.7"/></dia:attribute>
+<dia:attribute name="line_color"><dia:color val="#4a4a4a"/></dia:attribute>
+<dia:attribute name="line_width"><dia:real val="0.07"/></dia:attribute>
+<dia:attribute name="line_style"><dia:enum val="0"/></dia:attribute>
+<dia:attribute name="end_arrow"><dia:enum val="3"/></dia:attribute>
+<dia:attribute name="end_arrow_length"><dia:real val="0.45"/></dia:attribute>
+<dia:attribute name="end_arrow_width"><dia:real val="0.45"/></dia:attribute>
+</dia:object><dia:object type="Flowchart - Box" version="0" id="O23">
+<dia:attribute name="elem_corner"><dia:point val="2.0,19.7"/></dia:attribute>
+<dia:attribute name="elem_width"><dia:real val="15.0"/></dia:attribute>
+<dia:attribute name="elem_height"><dia:real val="2.4"/></dia:attribute>
+<dia:attribute name="border_width"><dia:real val="0.06"/></dia:attribute>
+<dia:attribute name="border_color"><dia:color val="#4a4a4a"/></dia:attribute>
+<dia:attribute name="inner_color"><dia:color val="#d9d2e9"/></dia:attribute>
+<dia:attribute name="show_background"><dia:boolean val="true"/></dia:attribute>
+<dia:attribute name="corner_radius"><dia:real val="0.35"/></dia:attribute>
+<dia:attribute name="padding"><dia:real val="0.25"/></dia:attribute>
+<dia:attribute name="text"><dia:composite type="text">
+<dia:attribute name="string"><dia:string>#5  Find the gaps: Semantic Query
+?x HAS mf/missing: ?what + Group by#</dia:string></dia:attribute>
+<dia:attribute name="font"><dia:font family="sans" style="0" name="Helvetica"/></dia:attribute>
+<dia:attribute name="height"><dia:real val="0.7"/></dia:attribute>
+<dia:attribute name="pos"><dia:point val="9.5,20.689999999999998"/></dia:attribute>
+<dia:attribute name="color"><dia:color val="#000000"/></dia:attribute>
+<dia:attribute name="alignment"><dia:enum val="1"/></dia:attribute>
+</dia:composite></dia:attribute>
+</dia:object><dia:object type="Flowchart - Box" version="0" id="O24">
+<dia:attribute name="elem_corner"><dia:point val="19.5,19.7"/></dia:attribute>
+<dia:attribute name="elem_width"><dia:real val="17.0"/></dia:attribute>
+<dia:attribute name="elem_height"><dia:real val="2.4"/></dia:attribute>
+<dia:attribute name="border_width"><dia:real val="0.06"/></dia:attribute>
+<dia:attribute name="border_color"><dia:color val="#4a4a4a"/></dia:attribute>
+<dia:attribute name="inner_color"><dia:color val="#e2f0d9"/></dia:attribute>
+<dia:attribute name="show_background"><dia:boolean val="true"/></dia:attribute>
+<dia:attribute name="corner_radius"><dia:real val="0.35"/></dia:attribute>
+<dia:attribute name="padding"><dia:real val="0.25"/></dia:attribute>
+<dia:attribute name="text"><dia:composite type="text">
+<dia:attribute name="string"><dia:string>#31 gaps: direction 30, USED-FOR 1#</dia:string></dia:attribute>
+<dia:attribute name="font"><dia:font family="sans" style="0" name="Helvetica"/></dia:attribute>
+<dia:attribute name="height"><dia:real val="0.6"/></dia:attribute>
+<dia:attribute name="pos"><dia:point val="28.0,21.08"/></dia:attribute>
+<dia:attribute name="color"><dia:color val="#000000"/></dia:attribute>
+<dia:attribute name="alignment"><dia:enum val="1"/></dia:attribute>
+</dia:composite></dia:attribute>
+</dia:object><dia:object type="Standard - Line" version="0" id="O25">
+<dia:attribute name="conn_endpoints"><dia:point val="17.0,20.9"/><dia:point val="19.5,20.9"/></dia:attribute>
+<dia:attribute name="line_color"><dia:color val="#7f7f7f"/></dia:attribute>
+<dia:attribute name="line_width"><dia:real val="0.07"/></dia:attribute>
+<dia:attribute name="line_style"><dia:enum val="4"/></dia:attribute>
+<dia:attribute name="end_arrow"><dia:enum val="3"/></dia:attribute>
+<dia:attribute name="end_arrow_length"><dia:real val="0.45"/></dia:attribute>
+<dia:attribute name="end_arrow_width"><dia:real val="0.45"/></dia:attribute>
+</dia:object><dia:object type="Standard - Line" version="0" id="O26">
+<dia:attribute name="conn_endpoints"><dia:point val="9.5,22.099999999999998"/><dia:point val="9.5,23.0"/></dia:attribute>
+<dia:attribute name="line_color"><dia:color val="#4a4a4a"/></dia:attribute>
+<dia:attribute name="line_width"><dia:real val="0.07"/></dia:attribute>
+<dia:attribute name="line_style"><dia:enum val="0"/></dia:attribute>
+<dia:attribute name="end_arrow"><dia:enum val="3"/></dia:attribute>
+<dia:attribute name="end_arrow_length"><dia:real val="0.45"/></dia:attribute>
+<dia:attribute name="end_arrow_width"><dia:real val="0.45"/></dia:attribute>
+</dia:object><dia:object type="Flowchart - Box" version="0" id="O27">
+<dia:attribute name="elem_corner"><dia:point val="2.0,22.999999999999996"/></dia:attribute>
+<dia:attribute name="elem_width"><dia:real val="15.0"/></dia:attribute>
+<dia:attribute name="elem_height"><dia:real val="2.4"/></dia:attribute>
+<dia:attribute name="border_width"><dia:real val="0.06"/></dia:attribute>
+<dia:attribute name="border_color"><dia:color val="#4a4a4a"/></dia:attribute>
+<dia:attribute name="inner_color"><dia:color val="#fff2cc"/></dia:attribute>
+<dia:attribute name="show_background"><dia:boolean val="true"/></dia:attribute>
+<dia:attribute name="corner_radius"><dia:real val="0.35"/></dia:attribute>
+<dia:attribute name="padding"><dia:real val="0.25"/></dia:attribute>
+<dia:attribute name="text"><dia:composite type="text">
+<dia:attribute name="string"><dia:string>#6  Fill by hand (fill-in rows) or Notebook &gt;
+Wingman LLM &gt; Suggest Missing Values#</dia:string></dia:attribute>
+<dia:attribute name="font"><dia:font family="sans" style="0" name="Helvetica"/></dia:attribute>
+<dia:attribute name="height"><dia:real val="0.7"/></dia:attribute>
+<dia:attribute name="pos"><dia:point val="9.5,23.989999999999995"/></dia:attribute>
+<dia:attribute name="color"><dia:color val="#000000"/></dia:attribute>
+<dia:attribute name="alignment"><dia:enum val="1"/></dia:attribute>
+</dia:composite></dia:attribute>
+</dia:object><dia:object type="Flowchart - Box" version="0" id="O28">
+<dia:attribute name="elem_corner"><dia:point val="19.5,22.999999999999996"/></dia:attribute>
+<dia:attribute name="elem_width"><dia:real val="17.0"/></dia:attribute>
+<dia:attribute name="elem_height"><dia:real val="2.4"/></dia:attribute>
+<dia:attribute name="border_width"><dia:real val="0.06"/></dia:attribute>
+<dia:attribute name="border_color"><dia:color val="#4a4a4a"/></dia:attribute>
+<dia:attribute name="inner_color"><dia:color val="#fce4d6"/></dia:attribute>
+<dia:attribute name="show_background"><dia:boolean val="true"/></dia:attribute>
+<dia:attribute name="corner_radius"><dia:real val="0.35"/></dia:attribute>
+<dia:attribute name="padding"><dia:real val="0.25"/></dia:attribute>
+<dia:attribute name="text"><dia:composite type="text">
+<dia:attribute name="string"><dia:string>##suggested claims - not facts yet
+&gt; Recall &gt; Review Suggestions: Accept / Reject#</dia:string></dia:attribute>
+<dia:attribute name="font"><dia:font family="sans" style="0" name="Helvetica"/></dia:attribute>
+<dia:attribute name="height"><dia:real val="0.6"/></dia:attribute>
+<dia:attribute name="pos"><dia:point val="28.0,24.019999999999996"/></dia:attribute>
+<dia:attribute name="color"><dia:color val="#000000"/></dia:attribute>
+<dia:attribute name="alignment"><dia:enum val="1"/></dia:attribute>
+</dia:composite></dia:attribute>
+</dia:object><dia:object type="Standard - Line" version="0" id="O29">
+<dia:attribute name="conn_endpoints"><dia:point val="17.0,24.199999999999996"/><dia:point val="19.5,24.199999999999996"/></dia:attribute>
+<dia:attribute name="line_color"><dia:color val="#7f7f7f"/></dia:attribute>
+<dia:attribute name="line_width"><dia:real val="0.07"/></dia:attribute>
+<dia:attribute name="line_style"><dia:enum val="4"/></dia:attribute>
+<dia:attribute name="end_arrow"><dia:enum val="3"/></dia:attribute>
+<dia:attribute name="end_arrow_length"><dia:real val="0.45"/></dia:attribute>
+<dia:attribute name="end_arrow_width"><dia:real val="0.45"/></dia:attribute>
+</dia:object><dia:object type="Standard - Line" version="0" id="O30">
+<dia:attribute name="conn_endpoints"><dia:point val="9.5,25.399999999999995"/><dia:point val="9.5,26.299999999999997"/></dia:attribute>
+<dia:attribute name="line_color"><dia:color val="#4a4a4a"/></dia:attribute>
+<dia:attribute name="line_width"><dia:real val="0.07"/></dia:attribute>
+<dia:attribute name="line_style"><dia:enum val="0"/></dia:attribute>
+<dia:attribute name="end_arrow"><dia:enum val="3"/></dia:attribute>
+<dia:attribute name="end_arrow_length"><dia:real val="0.45"/></dia:attribute>
+<dia:attribute name="end_arrow_width"><dia:real val="0.45"/></dia:attribute>
+</dia:object><dia:object type="Flowchart - Box" version="0" id="O31">
+<dia:attribute name="elem_corner"><dia:point val="2.0,26.299999999999997"/></dia:attribute>
+<dia:attribute name="elem_width"><dia:real val="15.0"/></dia:attribute>
+<dia:attribute name="elem_height"><dia:real val="2.4"/></dia:attribute>
+<dia:attribute name="border_width"><dia:real val="0.06"/></dia:attribute>
+<dia:attribute name="border_color"><dia:color val="#4a4a4a"/></dia:attribute>
+<dia:attribute name="inner_color"><dia:color val="#d9d2e9"/></dia:attribute>
+<dia:attribute name="show_background"><dia:boolean val="true"/></dia:attribute>
+<dia:attribute name="corner_radius"><dia:real val="0.35"/></dia:attribute>
+<dia:attribute name="padding"><dia:real val="0.25"/></dia:attribute>
+<dia:attribute name="text"><dia:composite type="text">
+<dia:attribute name="string"><dia:string>#7  Ask and navigate: Semantic Query,
+Incoming, Find Similar, Copy as Markdown#</dia:string></dia:attribute>
+<dia:attribute name="font"><dia:font family="sans" style="0" name="Helvetica"/></dia:attribute>
+<dia:attribute name="height"><dia:real val="0.7"/></dia:attribute>
+<dia:attribute name="pos"><dia:point val="9.5,27.289999999999996"/></dia:attribute>
+<dia:attribute name="color"><dia:color val="#000000"/></dia:attribute>
+<dia:attribute name="alignment"><dia:enum val="1"/></dia:attribute>
+</dia:composite></dia:attribute>
+</dia:object><dia:object type="Flowchart - Box" version="0" id="O32">
+<dia:attribute name="elem_corner"><dia:point val="19.5,26.299999999999997"/></dia:attribute>
+<dia:attribute name="elem_width"><dia:real val="17.0"/></dia:attribute>
+<dia:attribute name="elem_height"><dia:real val="2.4"/></dia:attribute>
+<dia:attribute name="border_width"><dia:real val="0.06"/></dia:attribute>
+<dia:attribute name="border_color"><dia:color val="#4a4a4a"/></dia:attribute>
+<dia:attribute name="inner_color"><dia:color val="#e2f0d9"/></dia:attribute>
+<dia:attribute name="show_background"><dia:boolean val="true"/></dia:attribute>
+<dia:attribute name="corner_radius"><dia:real val="0.35"/></dia:attribute>
+<dia:attribute name="padding"><dia:real val="0.25"/></dia:attribute>
+<dia:attribute name="text"><dia:composite type="text">
+<dia:attribute name="string"><dia:string>#7 regression metrics, 5 encoder models,
+Regression problems EMPLOYS 14 metrics/losses#</dia:string></dia:attribute>
+<dia:attribute name="font"><dia:font family="sans" style="0" name="Helvetica"/></dia:attribute>
+<dia:attribute name="height"><dia:real val="0.6"/></dia:attribute>
+<dia:attribute name="pos"><dia:point val="28.0,27.319999999999997"/></dia:attribute>
+<dia:attribute name="color"><dia:color val="#000000"/></dia:attribute>
+<dia:attribute name="alignment"><dia:enum val="1"/></dia:attribute>
+</dia:composite></dia:attribute>
+</dia:object><dia:object type="Standard - Line" version="0" id="O33">
+<dia:attribute name="conn_endpoints"><dia:point val="17.0,27.499999999999996"/><dia:point val="19.5,27.499999999999996"/></dia:attribute>
+<dia:attribute name="line_color"><dia:color val="#7f7f7f"/></dia:attribute>
+<dia:attribute name="line_width"><dia:real val="0.07"/></dia:attribute>
+<dia:attribute name="line_style"><dia:enum val="4"/></dia:attribute>
+<dia:attribute name="end_arrow"><dia:enum val="3"/></dia:attribute>
+<dia:attribute name="end_arrow_length"><dia:real val="0.45"/></dia:attribute>
+<dia:attribute name="end_arrow_width"><dia:real val="0.45"/></dia:attribute>
+</dia:object><dia:object type="Standard - Line" version="0" id="O34">
+<dia:attribute name="conn_endpoints"><dia:point val="9.5,28.699999999999996"/><dia:point val="9.5,29.599999999999998"/></dia:attribute>
+<dia:attribute name="line_color"><dia:color val="#4a4a4a"/></dia:attribute>
+<dia:attribute name="line_width"><dia:real val="0.07"/></dia:attribute>
+<dia:attribute name="line_style"><dia:enum val="0"/></dia:attribute>
+<dia:attribute name="end_arrow"><dia:enum val="3"/></dia:attribute>
+<dia:attribute name="end_arrow_length"><dia:real val="0.45"/></dia:attribute>
+<dia:attribute name="end_arrow_width"><dia:real val="0.45"/></dia:attribute>
+</dia:object><dia:object type="Flowchart - Box" version="0" id="O35">
+<dia:attribute name="elem_corner"><dia:point val="2.0,29.599999999999998"/></dia:attribute>
+<dia:attribute name="elem_width"><dia:real val="15.0"/></dia:attribute>
+<dia:attribute name="elem_height"><dia:real val="2.4"/></dia:attribute>
+<dia:attribute name="border_width"><dia:real val="0.06"/></dia:attribute>
+<dia:attribute name="border_color"><dia:color val="#4a4a4a"/></dia:attribute>
+<dia:attribute name="inner_color"><dia:color val="#d9d2e9"/></dia:attribute>
+<dia:attribute name="show_background"><dia:boolean val="true"/></dia:attribute>
+<dia:attribute name="corner_radius"><dia:real val="0.35"/></dia:attribute>
+<dia:attribute name="padding"><dia:real val="0.25"/></dia:attribute>
+<dia:attribute name="text"><dia:composite type="text">
+<dia:attribute name="string"><dia:string>#8  Keep it healthy: re-run
+mf/missing and broken-link queries#</dia:string></dia:attribute>
+<dia:attribute name="font"><dia:font family="sans" style="0" name="Helvetica"/></dia:attribute>
+<dia:attribute name="height"><dia:real val="0.7"/></dia:attribute>
+<dia:attribute name="pos"><dia:point val="9.5,30.589999999999996"/></dia:attribute>
+<dia:attribute name="color"><dia:color val="#000000"/></dia:attribute>
+<dia:attribute name="alignment"><dia:enum val="1"/></dia:attribute>
+</dia:composite></dia:attribute>
+</dia:object><dia:object type="Flowchart - Box" version="0" id="O36">
+<dia:attribute name="elem_corner"><dia:point val="19.5,29.599999999999998"/></dia:attribute>
+<dia:attribute name="elem_width"><dia:real val="17.0"/></dia:attribute>
+<dia:attribute name="elem_height"><dia:real val="2.4"/></dia:attribute>
+<dia:attribute name="border_width"><dia:real val="0.06"/></dia:attribute>
+<dia:attribute name="border_color"><dia:color val="#4a4a4a"/></dia:attribute>
+<dia:attribute name="inner_color"><dia:color val="#e2f0d9"/></dia:attribute>
+<dia:attribute name="show_background"><dia:boolean val="true"/></dia:attribute>
+<dia:attribute name="corner_radius"><dia:real val="0.35"/></dia:attribute>
+<dia:attribute name="padding"><dia:real val="0.25"/></dia:attribute>
+<dia:attribute name="text"><dia:composite type="text">
+<dia:attribute name="string"><dia:string>#new Notes under anchors: classified,
+template tells what to fill in#</dia:string></dia:attribute>
+<dia:attribute name="font"><dia:font family="sans" style="0" name="Helvetica"/></dia:attribute>
+<dia:attribute name="height"><dia:real val="0.6"/></dia:attribute>
+<dia:attribute name="pos"><dia:point val="28.0,30.619999999999997"/></dia:attribute>
+<dia:attribute name="color"><dia:color val="#000000"/></dia:attribute>
+<dia:attribute name="alignment"><dia:enum val="1"/></dia:attribute>
+</dia:composite></dia:attribute>
+</dia:object><dia:object type="Standard - Line" version="0" id="O37">
+<dia:attribute name="conn_endpoints"><dia:point val="17.0,30.799999999999997"/><dia:point val="19.5,30.799999999999997"/></dia:attribute>
+<dia:attribute name="line_color"><dia:color val="#7f7f7f"/></dia:attribute>
+<dia:attribute name="line_width"><dia:real val="0.07"/></dia:attribute>
+<dia:attribute name="line_style"><dia:enum val="4"/></dia:attribute>
+<dia:attribute name="end_arrow"><dia:enum val="3"/></dia:attribute>
+<dia:attribute name="end_arrow_length"><dia:real val="0.45"/></dia:attribute>
+<dia:attribute name="end_arrow_width"><dia:real val="0.45"/></dia:attribute>
+</dia:object><dia:object type="Standard - PolyLine" version="0" id="O38">
+<dia:attribute name="poly_points"><dia:point val="2.0,30.799999999999997"/><dia:point val="0.8,30.799999999999997"/><dia:point val="0.8,20.9"/><dia:point val="2.0,20.9"/></dia:attribute>
+<dia:attribute name="line_color"><dia:color val="#7030a0"/></dia:attribute>
+<dia:attribute name="line_width"><dia:real val="0.07"/></dia:attribute>
+<dia:attribute name="line_style"><dia:enum val="4"/></dia:attribute>
+<dia:attribute name="end_arrow"><dia:enum val="3"/></dia:attribute>
+<dia:attribute name="end_arrow_length"><dia:real val="0.45"/></dia:attribute>
+<dia:attribute name="end_arrow_width"><dia:real val="0.45"/></dia:attribute>
+</dia:object><dia:object type="Standard - Text" version="1" id="O39">
+<dia:attribute name="obj_pos"><dia:point val="0.1,25.849999999999998"/></dia:attribute>
+<dia:attribute name="text"><dia:composite type="text">
+<dia:attribute name="string"><dia:string>#repeat#</dia:string></dia:attribute>
+<dia:attribute name="font"><dia:font family="sans" style="0" name="Helvetica"/></dia:attribute>
+<dia:attribute name="height"><dia:real val="0.55"/></dia:attribute>
+<dia:attribute name="pos"><dia:point val="0.1,25.849999999999998"/></dia:attribute>
+<dia:attribute name="color"><dia:color val="#000000"/></dia:attribute>
+<dia:attribute name="alignment"><dia:enum val="0"/></dia:attribute>
+</dia:composite></dia:attribute>
+<dia:attribute name="valign"><dia:enum val="3"/></dia:attribute>
+</dia:object><dia:object type="Flowchart - Box" version="0" id="O40">
+<dia:attribute name="elem_corner"><dia:point val="2.0,33.199999999999996"/></dia:attribute>
+<dia:attribute name="elem_width"><dia:real val="6.4"/></dia:attribute>
+<dia:attribute name="elem_height"><dia:real val="1.1"/></dia:attribute>
+<dia:attribute name="border_width"><dia:real val="0.06"/></dia:attribute>
+<dia:attribute name="border_color"><dia:color val="#4a4a4a"/></dia:attribute>
+<dia:attribute name="inner_color"><dia:color val="#dbe9f7"/></dia:attribute>
+<dia:attribute name="show_background"><dia:boolean val="true"/></dia:attribute>
+<dia:attribute name="corner_radius"><dia:real val="0.35"/></dia:attribute>
+<dia:attribute name="padding"><dia:real val="0.25"/></dia:attribute>
+<dia:attribute name="text"><dia:composite type="text">
+<dia:attribute name="string"><dia:string>#your decision#</dia:string></dia:attribute>
+<dia:attribute name="font"><dia:font family="sans" style="0" name="Helvetica"/></dia:attribute>
+<dia:attribute name="height"><dia:real val="0.55"/></dia:attribute>
+<dia:attribute name="pos"><dia:point val="5.2,33.91499999999999"/></dia:attribute>
+<dia:attribute name="color"><dia:color val="#000000"/></dia:attribute>
+<dia:attribute name="alignment"><dia:enum val="1"/></dia:attribute>
+</dia:composite></dia:attribute>
+</dia:object><dia:object type="Flowchart - Box" version="0" id="O41">
+<dia:attribute name="elem_corner"><dia:point val="9.0,33.199999999999996"/></dia:attribute>
+<dia:attribute name="elem_width"><dia:real val="6.4"/></dia:attribute>
+<dia:attribute name="elem_height"><dia:real val="1.1"/></dia:attribute>
+<dia:attribute name="border_width"><dia:real val="0.06"/></dia:attribute>
+<dia:attribute name="border_color"><dia:color val="#4a4a4a"/></dia:attribute>
+<dia:attribute name="inner_color"><dia:color val="#fff2cc"/></dia:attribute>
+<dia:attribute name="show_background"><dia:boolean val="true"/></dia:attribute>
+<dia:attribute name="corner_radius"><dia:real val="0.35"/></dia:attribute>
+<dia:attribute name="padding"><dia:real val="0.25"/></dia:attribute>
+<dia:attribute name="text"><dia:composite type="text">
+<dia:attribute name="string"><dia:string>#Wingman (optional)#</dia:string></dia:attribute>
+<dia:attribute name="font"><dia:font family="sans" style="0" name="Helvetica"/></dia:attribute>
+<dia:attribute name="height"><dia:real val="0.55"/></dia:attribute>
+<dia:attribute name="pos"><dia:point val="12.2,33.91499999999999"/></dia:attribute>
+<dia:attribute name="color"><dia:color val="#000000"/></dia:attribute>
+<dia:attribute name="alignment"><dia:enum val="1"/></dia:attribute>
+</dia:composite></dia:attribute>
+</dia:object><dia:object type="Flowchart - Box" version="0" id="O42">
+<dia:attribute name="elem_corner"><dia:point val="16.0,33.199999999999996"/></dia:attribute>
+<dia:attribute name="elem_width"><dia:real val="6.4"/></dia:attribute>
+<dia:attribute name="elem_height"><dia:real val="1.1"/></dia:attribute>
+<dia:attribute name="border_width"><dia:real val="0.06"/></dia:attribute>
+<dia:attribute name="border_color"><dia:color val="#4a4a4a"/></dia:attribute>
+<dia:attribute name="inner_color"><dia:color val="#d9d2e9"/></dia:attribute>
+<dia:attribute name="show_background"><dia:boolean val="true"/></dia:attribute>
+<dia:attribute name="corner_radius"><dia:real val="0.35"/></dia:attribute>
+<dia:attribute name="padding"><dia:real val="0.25"/></dia:attribute>
+<dia:attribute name="text"><dia:composite type="text">
+<dia:attribute name="string"><dia:string>#query / navigate#</dia:string></dia:attribute>
+<dia:attribute name="font"><dia:font family="sans" style="0" name="Helvetica"/></dia:attribute>
+<dia:attribute name="height"><dia:real val="0.55"/></dia:attribute>
+<dia:attribute name="pos"><dia:point val="19.2,33.91499999999999"/></dia:attribute>
+<dia:attribute name="color"><dia:color val="#000000"/></dia:attribute>
+<dia:attribute name="alignment"><dia:enum val="1"/></dia:attribute>
+</dia:composite></dia:attribute>
+</dia:object><dia:object type="Flowchart - Box" version="0" id="O43">
+<dia:attribute name="elem_corner"><dia:point val="23.0,33.199999999999996"/></dia:attribute>
+<dia:attribute name="elem_width"><dia:real val="6.4"/></dia:attribute>
+<dia:attribute name="elem_height"><dia:real val="1.1"/></dia:attribute>
+<dia:attribute name="border_width"><dia:real val="0.06"/></dia:attribute>
+<dia:attribute name="border_color"><dia:color val="#4a4a4a"/></dia:attribute>
+<dia:attribute name="inner_color"><dia:color val="#e2f0d9"/></dia:attribute>
+<dia:attribute name="show_background"><dia:boolean val="true"/></dia:attribute>
+<dia:attribute name="corner_radius"><dia:real val="0.35"/></dia:attribute>
+<dia:attribute name="padding"><dia:real val="0.25"/></dia:attribute>
+<dia:attribute name="text"><dia:composite type="text">
+<dia:attribute name="string"><dia:string>#what you get#</dia:string></dia:attribute>
+<dia:attribute name="font"><dia:font family="sans" style="0" name="Helvetica"/></dia:attribute>
+<dia:attribute name="height"><dia:real val="0.55"/></dia:attribute>
+<dia:attribute name="pos"><dia:point val="26.2,33.91499999999999"/></dia:attribute>
+<dia:attribute name="color"><dia:color val="#000000"/></dia:attribute>
+<dia:attribute name="alignment"><dia:enum val="1"/></dia:attribute>
+</dia:composite></dia:attribute>
+</dia:object><dia:object type="Flowchart - Box" version="0" id="O44">
+<dia:attribute name="elem_corner"><dia:point val="30.0,33.199999999999996"/></dia:attribute>
+<dia:attribute name="elem_width"><dia:real val="6.4"/></dia:attribute>
+<dia:attribute name="elem_height"><dia:real val="1.1"/></dia:attribute>
+<dia:attribute name="border_width"><dia:real val="0.06"/></dia:attribute>
+<dia:attribute name="border_color"><dia:color val="#4a4a4a"/></dia:attribute>
+<dia:attribute name="inner_color"><dia:color val="#fce4d6"/></dia:attribute>
+<dia:attribute name="show_background"><dia:boolean val="true"/></dia:attribute>
+<dia:attribute name="corner_radius"><dia:real val="0.35"/></dia:attribute>
+<dia:attribute name="padding"><dia:real val="0.25"/></dia:attribute>
+<dia:attribute name="text"><dia:composite type="text">
+<dia:attribute name="string"><dia:string>#human review#</dia:string></dia:attribute>
+<dia:attribute name="font"><dia:font family="sans" style="0" name="Helvetica"/></dia:attribute>
+<dia:attribute name="height"><dia:real val="0.55"/></dia:attribute>
+<dia:attribute name="pos"><dia:point val="33.2,33.91499999999999"/></dia:attribute>
+<dia:attribute name="color"><dia:color val="#000000"/></dia:attribute>
+<dia:attribute name="alignment"><dia:enum val="1"/></dia:attribute>
+</dia:composite></dia:attribute>
+</dia:object>
+</dia:layer>
+</dia:diagram>

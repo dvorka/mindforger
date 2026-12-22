@@ -151,7 +151,7 @@ public:
     void tagsToHtml(const std::vector<const Tag*>* tags, std::string& html);
     static constexpr size_t MAX_FACT_LINE_ATTRIBUTES = 5;
     /**
-     * @brief First custom attributes of O/N as a single line (semantic layer fact line).
+     * @brief First custom attributes of O/N as a single line (semantic memory fact line), all of a definition.
      */
     static void factsToHtml(const SemanticFrame& frame, std::string& html);
     void outlineMetadataToHtml(const Outline* outline, std::string& html);

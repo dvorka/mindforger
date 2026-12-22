@@ -746,7 +746,7 @@ string& MarkdownConfigurationRepresentation::to(Configuration* c, string& md)
          CONFIG_SETTING_UI_CLICK_NOTE_VIEW_TO_EDIT_LABEL << (c?(c->isUiDoubleClickNoteViewToEdit()?"yes":"no"):(Configuration::DEFAULT_CLICK_NOTE_VIEW_TO_EDIT?"yes":"no")) << endl <<
          "    * Examples: yes, no" << endl <<
          CONFIG_SETTING_UI_SEMANTIC_FACT_LINE_LABEL << (c?(c->isUiSemanticFactLine()?"yes":"no"):(Configuration::DEFAULT_UI_SEMANTIC_FACT_LINE?"yes":"no")) << endl <<
-         "    * Show Notebook/Note attributes (semantic layer) as a line under the title in HTML preview." << endl <<
+         "    * Show Notebook/Note attributes (semantic memory) as a line under the title in HTML preview." << endl <<
          "    * Examples: yes, no" << endl <<
          CONFIG_SETTING_EXTERNAL_EDITOR_CMD_LABEL << (c?c->getExternalEditorCmd():"") << endl <<
          "    * Command to run external Markdown editor. Filename with Markdown is appended at the end." << endl <<

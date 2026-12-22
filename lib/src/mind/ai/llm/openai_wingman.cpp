@@ -186,6 +186,35 @@ void OpenAiWingman::listModelsHttpGet()
     }
 }
 
+string OpenAiWingman::chatRequest(const string& llmModel, const CommandWingmanChat& command)
+{
+    string escapedPrompt{command.prompt};
+    if(!command.isStructured()) {
+        replaceAll("\n", " ", escapedPrompt);
+        replaceAll("\"", "\\\"", escapedPrompt);
+    }
+    nlohmann::json messageSystemJSon{};
+    // system (instruct LLM who it is), user (user prompts), assistant (LLM answers)
+    messageSystemJSon["role"] = "system";
+    messageSystemJSon["content"] = command.system.empty() ? "You are a helpful assistant." : command.system;
+    nlohmann::json messageUserJSon{};
+    messageUserJSon["role"] = "user";
+    messageUserJSon["content"] = escapedPrompt;
+
+    nlohmann::json requestJSon;
+    requestJSon["model"] = llmModel;
+    requestJSon["messages"] = nlohmann::json::array({messageSystemJSon, messageUserJSon});
+    if(command.isStructured()) {
+        // structured outputs - not strict: strict mode rejects some keywords (minItems); answers are validated anyway
+        requestJSon["response_format"] = {
+            {"type", "json_schema"},
+            {"json_schema", {{"name", "answer"}, {"strict", false}, {"schema", nlohmann::json::parse(command.formatSchema)}}}
+        };
+        requestJSon["temperature"] = 0;
+    }
+    return requestJSon.dump(4);
+}
+
 // TODO refactor to parent class so that all wingmans can use it
 /**
  * OpenAI cURL GET request.
@@ -199,9 +228,6 @@ void OpenAiWingman::curlGet(CommandWingmanChat& command) {
     CURL* curl = curl_easy_init();
     if (curl) {
 #endif
-        string escapedPrompt{command.prompt};
-        replaceAll("\n", " ", escapedPrompt);
-        replaceAll("\"", "\\\"", escapedPrompt);
 
         /*
         OpenAI API JSon request example (see unit test):
@@ -221,26 +247,7 @@ void OpenAiWingman::curlGet(CommandWingmanChat& command) {
         }
 
         */
-        nlohmann::json messageSystemJSon{};
-        messageSystemJSon["role"] = "system"; // system (instruct LLM who it is), user (user prompts), assistant (LLM answers)
-        messageSystemJSon["content"] =
-            // "You are a helpful assistant that returns HTML-formatted answers to the user's prompts."
-            "You are a helpful assistant."
-            ;
-        // ... more messages like above (with chat history) can be created to provide context
-        nlohmann::json messageUserJSon{};
-        messageUserJSon["role"] = "user";
-        messageUserJSon["content"] = escapedPrompt;
-
-        nlohmann::json requestJSon;
-        requestJSon["model"] = llmModel;
-        requestJSon["messages"] = nlohmann::json::array(
-            {
-                messageSystemJSon,
-                messageUserJSon,
-            }
-        );
-        string requestJSonStr = requestJSon.dump(4);
+        string requestJSonStr = chatRequest(llmModel, command);
 
         MF_DEBUG(
             "OpenAiWingman::curlGet() promptJSon:" << endl
@@ -446,10 +453,12 @@ void OpenAiWingman::curlGet(CommandWingmanChat& command) {
             ) {
                 choice["message"]["content"].get_to(command.answerMarkdown);
                 // TODO ask GPT for HTML formatted response
-                m8r::replaceAll(
-                    "\n",
-                    "<br/>",
-                    command.answerMarkdown);
+                if(!command.isStructured()) {
+                    m8r::replaceAll(
+                        "\n",
+                        "<br/>",
+                        command.answerMarkdown);
+                }
                 MF_DEBUG("  answer (HTML): " << command.answerMarkdown << endl);
             }
             if(choice.contains("finish_reason")) {

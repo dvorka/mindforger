@@ -92,7 +92,7 @@ Ask LLM:
 * how to embed in C++ really quick
 * how to load embedding model really quick
 
-🟢 finally store embedding as property in the semantic layer
+🟢 finally store embedding as property in the semantic memory
 
 and use it as 🟢 **proximity graph**
 
@@ -530,7 +530,7 @@ Goal - make O and N IDs:
 * **human friendly**
     - CAVE beauty is in ability to write it manually,
       therefore IDs should be short and nice
-    - MindForger to support IDs renaming @ semantic layer
+    - MindForger to support IDs renaming @ semantic memory
       (simple ID refactoring which should be simple)
 
 Problems:
@@ -582,7 +582,7 @@ Proposal:
         - once semantic CAVE data are generated, saved in MF,
           user can edit them and change e.g. CAVE name of O and N
         - MindForger will take care of renaming IDs through whole 
-          semantic layer
+          semantic memory
 
 ---
 
@@ -982,7 +982,7 @@ If you write one down for PyMindForger, it is usually a versioned, closed (or se
 You can **version and freeze a vocabulary** much earlier than you freeze a full ontology. For an "oracle" serving executing agents, the vocabulary is your **API contract** (what enums, predicates, and entity kinds exist), while the ontology layer is where you decide which structural/relational invariants are enforced or audited.
 # Axioms <!-- Metadata: type: Note; created: 2026-12-18 18:12:39; reads: 10; read: 2026-12-21 00:15:42; revision: 2; modified: 2026-12-18 18:12:39; -->
 
-## MF semantic layer @ 1 file (non-distributed) <!-- Metadata: type: Note; created: 2026-12-18 18:12:56; reads: 14; read: 2026-12-21 00:15:44; revision: 5; modified: 2026-12-18 18:13:00; -->
+## MF semantic memory @ 1 file (non-distributed) <!-- Metadata: type: Note; created: 2026-12-18 18:12:56; reads: 14; read: 2026-12-21 00:15:44; revision: 5; modified: 2026-12-18 18:13:00; -->
 
 ## Append 2 file, compact after 100 writes, do not rewrite each time <!-- Metadata: type: Note; created: 2026-12-18 18:13:19; reads: 12; read: 2026-12-21 00:15:45; revision: 2; modified: 2026-12-18 18:13:20; -->
 

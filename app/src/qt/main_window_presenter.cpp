@@ -18,6 +18,9 @@
 */
 #include "main_window_presenter.h"
 
+#include "../../lib/src/mind/semantics/cave_id.h"
+#include "../../lib/src/mind/semantics/semantic_suggester.h"
+
 #include <set>
 
 #include <QShortcut>
@@ -80,6 +83,8 @@ MainWindowPresenter::MainWindowPresenter(MainWindowView& view)
         mind->remind().getOntology(), &view};
     findNoteByTagDialog = new FindNoteByTagDialog{mind->remind().getOntology(), &view};
     semanticQueryDialog = new SemanticQueryDialog{&view};
+    reviewSuggestionsDialog = new ReviewSuggestionsDialog{&view};
+    ontologyDialog = new OntologyDialog{&view};
     refactorNoteToOutlineDialog = new RefactorNoteToOutlineDialog{&view};
     configDialog = new ConfigurationDialog{&view};
     terminalDialog = new TerminalDialog{&view};
@@ -174,6 +179,12 @@ MainWindowPresenter::MainWindowPresenter(MainWindowView& view)
         findNoteByTagDialog, SIGNAL(searchFinished()), this, SLOT(handleFindNoteByTag()));
     QObject::connect(
         semanticQueryDialog, SIGNAL(signalNavigate(Outline*,Note*)), this, SLOT(showFoundThing(Outline*,Note*)));
+    QObject::connect(
+        reviewSuggestionsDialog, SIGNAL(signalNavigate(Outline*,Note*)), this, SLOT(showFoundThing(Outline*,Note*)));
+    QObject::connect(
+        ontologyDialog, SIGNAL(signalNavigate(Outline*,Note*)), this, SLOT(showFoundThing(Outline*,Note*)));
+    QObject::connect(
+        reviewSuggestionsDialog, &ReviewSuggestionsDialog::signalReviewed, this, &MainWindowPresenter::slotSuggestionsReviewed);
     QObject::connect(
         findNoteByTagDialog, SIGNAL(switchDialogs(bool)), this, SLOT(doSwitchFindByTagDialog(bool)));
     QObject::connect(
@@ -1141,6 +1152,248 @@ Outline* MainWindowPresenter::getFindNotesScope(vector<Note*>& notes)
 void MainWindowPresenter::doActionSemanticQuery(const QString& query)
 {
     semanticQueryDialog->show(&mind->remind().getSemantics(), query);
+}
+
+void MainWindowPresenter::doActionReviewSuggestions()
+{
+    // decisions are saved to the Notebooks - an open editor would overwrite them on its save
+    if(orloj->isFacetActiveOutlineOrNoteEdit()) {
+        statusBar->showError(tr("Please save or cancel the edited Notebook or Note first"));
+        return;
+    }
+    reviewSuggestionsDialog->show(&mind->remind().getSemantics());
+}
+
+void MainWindowPresenter::doActionOntology()
+{
+    ontologyDialog->show(&mind->remind().getSemantics());
+}
+
+void MainWindowPresenter::slotSuggestionsReviewed(std::set<Outline*> outlines)
+{
+    for(Outline* o:outlines) mind->remind().remember(o);
+    statusBar->showInfo(tr("Reviewed suggestions saved"));
+}
+
+namespace {
+
+/**
+ * @brief Run a (structured) Wingman request in a worker thread, keep the UI responsive meanwhile.
+ */
+bool runWingmanRequest(Mind* mind, StatusBarPresenter* statusBar, CommandWingmanChat& command, const QString& progress)
+{
+    statusBar->showInfo(progress);
+    QApplication::setOverrideCursor(Qt::BusyCursor);
+    QFuture<CommandWingmanChat> future = QtConcurrent::run(mind, &Mind::wingmanChat, command);
+    while(!future.isFinished()) {
+        QApplication::processEvents();
+        QThread::msleep(50);
+    }
+    QApplication::restoreOverrideCursor();
+    command = future.result();
+    if(command.status != WingmanStatusCode::WINGMAN_STATUS_CODE_OK) {
+        statusBar->showError(QObject::tr("Wingman failed: %1").arg(QString::fromStdString(command.errorMessage)));
+        return false;
+    }
+    return true;
+}
+
+/**
+ * @brief Privacy first: semantic suggestions send Note text - a cloud provider must be confirmed (once per session).
+ */
+bool confirmCloudProvider(QWidget* parent, const LlmProviderConfig* provider)
+{
+    static bool confirmed{false};
+    bool cloud = provider
+        && (provider->providerType == WINGMAN_PROVIDER_OPENAI || provider->providerType == WINGMAN_PROVIDER_OPENROUTER);
+    if(!cloud || confirmed) {
+        return true;
+    }
+    confirmed = QMessageBox::question(
+        parent,
+        QObject::tr("Send Notes to a Cloud Provider?"),
+        QObject::tr(
+            "Wingman provider '%1' runs in the cloud: the titles and text of the Notes (or list items) "
+            "will be sent to it.\n\nA local ollama provider keeps your knowledge on your machine.\n\nContinue?")
+            .arg(QString::fromStdString(provider->displayName))) == QMessageBox::Yes;
+    return confirmed;
+}
+
+} // anonymous namespace
+
+bool MainWindowPresenter::suggestMissingValues(Note* note, const QString& progress, set<Outline*>& changed)
+{
+    Semantics& semantics = mind->remind().getSemantics();
+    SemanticTarget target = SemanticTarget::of(note);
+    CommandWingmanChat command = SemanticSuggester::missingValuesRequest(semantics, target);
+    if(command.prompt.empty()) {
+        return true;
+    }
+    if(!runWingmanRequest(mind, statusBar, command, progress)) {
+        return false;
+    }
+    if(orloj->isFacetActiveOutlineOrNoteEdit()) {
+        statusBar->showError(tr("Suggestions discarded - an editor was opened while Wingman was running"));
+        return false;
+    }
+    LlmProviderConfig* provider = config.getActiveLlmProvider();
+    for(Outline* o:SemanticSuggester::applyMissingValues(
+            semantics, target, command, provider ? provider->llmModel : command.answerLlmModel))
+    {
+        changed.insert(o);
+    }
+    return true;
+}
+
+void MainWindowPresenter::doActionSuggestMissingValues()
+{
+    Note* note = orloj->getOutlineView()->getOutlineTree()->getCurrentNote();
+    if(orloj->isFacetActiveOutlineOrNoteEdit()) {
+        statusBar->showError(tr("Please save or cancel the edited Notebook or Note first"));
+        return;
+    }
+    if(!note || !checkWingmanAvailability() || !confirmCloudProvider(&view, config.getActiveLlmProvider())) {
+        return;
+    }
+    if(SemanticSuggester::suggestableKeys(mind->remind().getSemantics(), SemanticTarget::of(note)).empty()) {
+        statusBar->showInfo(tr("Nothing to suggest - the class template of the Note expects no missing values with a list of allowed values"));
+        return;
+    }
+    set<Outline*> changed{};
+    bool ok = suggestMissingValues(note, tr("Wingman is suggesting missing values of '%1'...").arg(QString::fromStdString(note->getName())), changed);
+    for(Outline* o:changed) mind->remind().remember(o);
+    if(changed.empty()) {
+        if(ok) statusBar->showInfo(tr("Wingman did not suggest any value"));
+        return;
+    }
+    if(orloj->isFacetActive(OrlojPresenterFacets::FACET_VIEW_NOTE)) {
+        orloj->getNoteView()->refresh(note);
+    }
+    statusBar->showInfo(tr("Wingman suggested values - review them in the Attributes tab or in Recall > Review Suggestions"));
+}
+
+void MainWindowPresenter::doActionSuggestMissingValuesOfNotebook()
+{
+    Outline* outline = orloj->getOutlineView()->getCurrentOutline();
+    if(orloj->isFacetActiveOutlineOrNoteEdit()) {
+        statusBar->showError(tr("Please save or cancel the edited Notebook or Note first"));
+        return;
+    }
+    if(!outline || !checkWingmanAvailability() || !confirmCloudProvider(&view, config.getActiveLlmProvider())) {
+        return;
+    }
+    Semantics& semantics = mind->remind().getSemantics();
+    vector<Note*> incomplete{};
+    for(Note* n:outline->getNotes()) {
+        if(!SemanticSuggester::suggestableKeys(semantics, SemanticTarget::of(n)).empty()) incomplete.push_back(n);
+    }
+    if(incomplete.empty()) {
+        statusBar->showInfo(tr("Nothing to suggest - no Note of the Notebook misses a value with a list of allowed values"));
+        return;
+    }
+    // window modal: no editor can be opened (and overwrite the suggestions) while Wingman runs
+    QProgressDialog progress{tr("Wingman is suggesting missing values..."), tr("Stop"), 0, static_cast<int>(incomplete.size()), &view};
+    progress.setWindowTitle(tr("Suggest Missing Values"));
+    progress.setWindowModality(Qt::WindowModal);
+    progress.setMinimumDuration(0);
+    set<Outline*> changed{};
+    for(size_t i=0; i<incomplete.size() && !progress.wasCanceled(); i++) {
+        QString name = QString::fromStdString(incomplete[i]->getName());
+        progress.setValue(static_cast<int>(i));
+        progress.setLabelText(tr("Wingman is suggesting missing values of Note %1/%2:\n%3").arg(i+1).arg(incomplete.size()).arg(name));
+        if(!suggestMissingValues(incomplete[i], tr("Wingman is suggesting missing values of '%1'...").arg(name), changed)) {
+            break;
+        }
+    }
+    progress.setValue(static_cast<int>(incomplete.size()));
+    // suggestions made before a stop or a failure are kept
+    for(Outline* o:changed) mind->remind().remember(o);
+    if(!changed.empty() && !orloj->isFacetActiveOutlineOrNoteEdit()) {
+        reviewSuggestionsDialog->show(&semantics);
+    } else if(changed.empty()) {
+        statusBar->showInfo(tr("Wingman did not suggest any value"));
+    }
+}
+
+void MainWindowPresenter::doActionClassifyListItems()
+{
+    Outline* outline = orloj->getOutlineView()->getCurrentOutline();
+    if(orloj->isFacetActiveOutlineOrNoteEdit()) {
+        statusBar->showError(tr("Please save or cancel the edited Notebook or Note first"));
+        return;
+    }
+    if(!outline || !checkWingmanAvailability() || !confirmCloudProvider(&view, config.getActiveLlmProvider())) {
+        return;
+    }
+    Semantics& semantics = mind->remind().getSemantics();
+    vector<string> categories = SemanticSuggester::categories(semantics);
+    vector<SemanticItem> items = SemanticSuggester::uncategorized(semantics, outline);
+    if(categories.empty() || items.empty()) {
+        statusBar->showInfo(categories.empty()
+            ? tr("No categories - give classes keywords in the Ontology e.g. book HAS keywords: \"book, novel\"")
+            : tr("No uncategorized list items - the Notebook needs 'extract: list-items' and checkbox items"));
+        return;
+    }
+    LlmProviderConfig* provider = config.getActiveLlmProvider();
+    string model = provider ? provider->llmModel : string{};
+    set<Outline*> changed{};
+    size_t batches = (items.size() + SemanticSuggester::ITEMS_PER_REQUEST - 1) / SemanticSuggester::ITEMS_PER_REQUEST;
+    for(size_t b=0; b<batches; b++) {
+        vector<SemanticItem> batch(
+            items.begin() + static_cast<long>(b*SemanticSuggester::ITEMS_PER_REQUEST),
+            items.begin() + static_cast<long>(min(items.size(), (b+1)*SemanticSuggester::ITEMS_PER_REQUEST)));
+        CommandWingmanChat command = SemanticSuggester::classifyRequest(semantics, batch, categories);
+        if(!runWingmanRequest(mind, statusBar, command,
+               tr("Wingman is classifying list items %1/%2...").arg(b+1).arg(batches))
+           || orloj->isFacetActiveOutlineOrNoteEdit())
+        {
+            break;
+        }
+        for(Outline* o:SemanticSuggester::applyClassification(semantics, batch, command, model)) changed.insert(o);
+    }
+    for(Outline* o:changed) mind->remind().remember(o);
+    if(!changed.empty() && !orloj->isFacetActiveOutlineOrNoteEdit()) {
+        reviewSuggestionsDialog->show(&semantics);
+    } else {
+        statusBar->showInfo(tr("Wingman did not suggest any category"));
+    }
+}
+
+void MainWindowPresenter::doActionClassifyChildren()
+{
+    Note* note = orloj->getOutlineView()->getOutlineTree()->getCurrentNote();
+    if(orloj->isFacetActiveOutlineOrNoteEdit()) {
+        statusBar->showError(tr("Please save or cancel the edited Notebook or Note first"));
+        return;
+    }
+    if(!note) {
+        return;
+    }
+    Semantics& semantics = mind->remind().getSemantics();
+    QStringList classes{};
+    for(const auto& c:semantics.getVocabulary().getClasses()) {
+        if(!SemanticVocabulary::isSystemName(c.first)) classes << QString::fromStdString(c.first);
+    }
+    bool ok{false};
+    QString clazz = QInputDialog::getItem(
+        &view,
+        tr("Classify Children As"),
+        tr("Descendants of '%1' (and its list items) are instances of the class\n"
+           "- derived, so new children are classified too; exclude a child by EXCLUDES:")
+            .arg(QString::fromStdString(note->getName())),
+        classes, 0, true, &ok).trimmed();
+    if(!ok || clazz.isEmpty()) {
+        return;
+    }
+    // anchor = ordinary claim of the parent N
+    vector<CaveClaim> claims = note->getSemantics().claims;
+    claims.push_back(CaveClaim::attribute(Semantics::KEY_CHILDREN_ARE, CaveId::normalizeEntity(clazz.toStdString())));
+    for(Outline* o:semantics.commit(SemanticTarget::of(note), claims)) mind->remind().remember(o);
+    mind->remind().remember(note->getOutline());
+    if(orloj->isFacetActive(OrlojPresenterFacets::FACET_VIEW_NOTE)) {
+        orloj->getNoteView()->refresh(note);
+    }
+    statusBar->showInfo(tr("Children of '%1' are %2 now").arg(QString::fromStdString(note->getName()), clazz));
 }
 
 void MainWindowPresenter::showFoundThing(Outline* outline, Note* note)

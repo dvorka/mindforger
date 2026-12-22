@@ -56,7 +56,7 @@ enum class MarkdownLexemType
     META_PROPERTY_links,
     META_PROPERTY_deadline,
     META_PROPERTY_scope,
-    META_PROPERTY_id,           // stable Note identifier (semantic layer)
+    META_PROPERTY_id,           // stable Note identifier (semantic memory)
 
     META_NAMEVALUE_DELIMITER,   // :
     META_PROPERTY_VALUE,

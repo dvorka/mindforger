@@ -1,11 +1,12 @@
-# MindForger Semantic Layer @ CAVE: Design & Plan
+# MindForger Semantic Memory @ CAVE: Design & Plan
 
-* Status: **v1.1 IMPLEMENTED** - v1.0 + semantic query, class templates, backlinks ([§15](#15-v11-semantic-query-class-templates-backlinks))
+* Status: **v1.3 IMPLEMENTED** - Ontology as documentation ([§17](#17-v13-ontology-as-documentation)) on top of v1.2
+  extraction rules, Wingman suggestions and review ([§16](#16-v12-extraction-rules-suggestions-review)) and v1.1 semantic query, class templates, backlinks ([§15](#15-v11-semantic-query-class-templates-backlinks))
   (decisions in [§13](#13-decision-log), progress in [§14](#14-implementation-checklist),
-  implementation decisions and open questions in [CAVE_QUESTIONS.md](CAVE_QUESTIONS.md))
+  implementation decisions and open questions in [SM_QUESTIONS.md](SM_QUESTIONS.md))
 * Branch: `feat-1616/cave-semantics`
-* Input: [CAVE_RESEARCH.md](CAVE_RESEARCH.md)
-* Reference: [CAVE book](doc/cave/cave-book.pdf) ([text version](doc/cave/cave-book.txt) for grep),
+* Input: [SM_RESEARCH.md](SM_RESEARCH.md)
+* Reference: [CAVE book](cave/cave-book.pdf) ([text version](cave/cave-book.txt) for grep),
   especially Chapter 30 (Syntax Card).
 * Principle: **CAVE is inspiration, not dogma.** We follow its syntax where it helps
   (Git-friendly plain text, hand-writable, CLI interop later) and depart from it where
@@ -27,7 +28,7 @@
 5. **Open world**: the user can type any verb, attribute key or class. Unknown ones are offered
    for creation, the way tags work today.
 6. Verbs, classes and attribute keys are **defined in an ontology Notebook** (colors, inverse
-   verb, hierarchy, datatype, ...). MindForger dogfoods its own semantic layer to describe it.
+   verb, hierarchy, datatype, ...). MindForger dogfoods its own semantic memory to describe it.
 7. Semantic data is stored **next to the Markdown file**: `ml.md` → `ml.cave`.
 
 ### Strategy
@@ -84,7 +85,7 @@ memory/ai/ml.cave    <- semantic frames of the O and all of its Ns
 ### 3.2 Format (CAVE subset, written by MindForger)
 
 ```cave
-; MindForger semantic layer v1 - generated, safe to edit by hand
+; MindForger semantic memory v1 - generated, safe to edit by hand
 ; notebook: memory/ai/ml.md
 
 ml IS mf/notebook
@@ -211,30 +212,34 @@ Ontology                       (O)
     └── ...
 ```
 
-The N **description** holds human documentation (Markdown). The **semantics** of the
-definition are the N's own frame in `ontology.cave`, which is the dogfooding part:
+The N **text** is the human documentation of the term (its first paragraph is the description, see §17).
+The **semantics** of the definition are the N's own frame in `ontology.cave`, which is the dogfooding part
+(the full schema of definition keys is in §17):
 
 ```cave
-ontology/deprecates IS mf/verb
-ontology/deprecates HAS
-  mf/name: "DEPRECATES"
-  verb: DEPRECATES
-  reverse: DEPRECATED-BY
-  color/fg: #c62828
+ontology/used-for IS mf/verb
+ontology/used-for HAS
+  verb: USED-FOR
+  label: used for
+  reverse: EMPLOYS
+  reverse-label: employs
+  color: "#2e7d32"
+  object-class: ml-task
   transitive: false
-  symmetric: false
-  scope: any            ; any | notebook | note
-ontology/deprecates EXTENDS ontology/replaces   ; verb hierarchy (MindForger extension)
 
 ontology/price IS mf/attribute
 ontology/price HAS
   key: price
-  datatype: money       ; text | number | quantity | money | date | datetime | bool | enum | ref | url
-  unit/default: CZK
+  datatype: money       ; text | number | quantity | money | date | datetime | bool | enum | ref | url | color | emoji | class
+  unit: CZK
   multiple: false
 
-ontology/regression-metric IS mf/class
-ontology/regression-metric EXTENDS ontology/objective-metric
+ontology/loss-function IS mf/class
+ontology/loss-function HAS
+  class: loss-function
+  label: loss function
+  icon: 📉
+  extends: objective-function
 ```
 
 Load-time projection to standard CAVE, so the CAVE CLI understands the vocabulary later:
@@ -468,7 +473,7 @@ two separate tables waste vertical space.
 ## 9. Architecture
 
 > As built. The original proposal had a separate `SemanticStore` keyed by IDs; the implementation
-> keeps frames **in the model** instead (see I1–I3 in [CAVE_QUESTIONS.md](CAVE_QUESTIONS.md)).
+> keeps frames **in the model** instead (see I1–I3 in [SM_QUESTIONS.md](SM_QUESTIONS.md)).
 
 ### 9.1 Library
 
@@ -557,7 +562,7 @@ All resolved, see D5–D9 in [§13](#13-decision-log).
 
 | # | Date | Decision | Notes |
 | --- | --- | --- | --- |
-| D0 | 2026-12-21 | CAVE is inspiration, not dogma | departures listed in §12; the CAVE book is kept in `doc/cave/` as a reference |
+| D0 | 2026-12-21 | CAVE is inspiration, not dogma | departures listed in §12; the CAVE book is kept in `cave/` as a reference |
 | D1 | 2026-12-21 | N identity = `id: <crockford32>` in the `.md` section metadata | §4.2 option A |
 | D2 | 2026-12-21 | Short CAVE IDs: `ml`, `ml/rmse`, Crockford suffix only on collision | §4.1 |
 | D3 | 2026-12-21 | View mode: Associations · Attributes · Relationships tabs in the bottom-left pane (+ optional HTML fact line, off by default) | §8 |
@@ -571,6 +576,17 @@ All resolved, see D5–D9 in [§13](#13-decision-log).
 | D11 | 2026-12-21 | v1.1: templates = CAVE `EXPECTS` on class definitions, shown as fill-in rows | §15.3 |
 | D12 | 2026-12-21 | v1.1: health = generated `mf/missing` attribute (a query, no extra UI) | §15.3 |
 | D13 | 2026-12-21 | v1.1: backlinks and class instances are incoming rows | §15.4 |
+| D14 | 2026-12-21 | v1.2: rule output (anchors, header grammar, list items, link facts) is derived on the fly, never persisted | §16 - only human decisions are stored |
+| D15 | 2026-12-21 | v1.2: machine claims are `#suggested` (CAVE convention), not facts until accepted; rejection = negation | §16 |
+| D16 | 2026-12-21 | v1.2: Wingman suggests only closed sets (enums, categories) w/ structured output and Ontology descriptions | measured on a CPU, §16 |
+| D17 | 2026-12-21 | v1.2: no confidence and no auto-accept until calibrated | §16 |
+| D18 | 2026-12-21 | v1.2: local Ollama recommended; cloud providers optional, confirmed before Note text is sent | privacy first |
+| D19 | 2026-12-21 | v1.2: `EXCLUDES` applies to the named N only; pointer Ns (`X >>>`) are not anchored | found on real data |
+| D20 | 2026-12-21 | v1.2: no embeddings and no decision models (`/v1/systemone`) in the product for now | measured, §16 |
+| D21 | 2026-12-22 | "semantic memory" instead of "semantic layer": facts and concepts distilled from Notes (episodes) | naming |
+| D22 | 2026-12-22 | v1.3: every term has label, color, icon, example and a description = first paragraph of its definition N text | §17 |
+| D23 | 2026-12-22 | v1.3: labels are display only - claims, files and queries keep names | §17 |
+| D24 | 2026-12-22 | v1.3: verb `subject-class`/`object-class` warn and filter completion, they never block (open world) | §17 |
 
 ---
 
@@ -646,6 +662,31 @@ Legend: `[x]` done, `[ ]` to do. Keep this up to date so the work can resume aft
 - [x] quick-add: other kind of claim goes to the other tab, fills its template row, multi-line CAVE paste
 - [x] builtin verbs w/ reverses: `REPLACES`, `DEPRECATES`, `OWNS`, `MENTIONS`, `EXPECTS`
 - [x] tests: lib 210/210 (query, compare, templates, health, instances, backlinks), UI harness (editor, view, query, paste)
+
+### Phase 9: v1.2 - extraction rules, suggestions, review (§16)
+
+- [x] suggestion lifecycle: `#suggested` not a fact (queries, templates, incoming), accept, reject = negation, any source
+- [x] link classifier: `mf/domain`, `mf/attachment`, `mf/broken-link`; memory-root relative links; percent-decoded paths
+- [x] header grammar (`extract: headers`): abbreviation + acronym validator, expansion, aliases, `X >>>` -> `ALIAS`
+- [x] anchors: `children-are` (nearest wins), `children-claim` (quick-add syntax), `EXCLUDES`; Note > Classify Children As...
+- [x] list items (`extract: list-items`, `item-class`): checkbox entities, status, domains, keyword categories, anchors
+- [x] aliases in query constants, `groupCounts` + Group by, Include suggested
+- [x] Wingman: system prompt + JSON schema structured output (Ollama, OpenAI, OpenRouter)
+- [x] Suggest Missing Values (enum attributes), Classify List Items, Review Suggestions, claims panel Accept/Reject
+- [x] tests: lib 217/217 (23 CAVE tests), offscreen UI harness, benchmarks on a 24.5k Note repository and a CPU
+
+### Phase 10: v1.3 - Ontology as documentation (§17)
+
+- [x] one `SemanticTerm` (label, color, icon, example, description) for verbs, attributes and classes
+- [x] definition N text = documentation: first paragraph, `- value: description` lines, author hints in HTML comments
+- [x] verbs: `reverse-label`, `subject-class`, `object-class`, `transitive` (queries follow chains), `symmetric`
+- [x] datatypes `color`, `emoji`, `class` w/ editors (palette, emoji list, class combo)
+- [x] builtin verbs and attributes ship descriptions
+- [x] look everywhere: claims panel, editors, completers, query (headers, cells), review, Ontology overview
+- [x] generated definitions: hint for the author + the first use as `example`
+- [x] Recall > Ontology...: all terms, descriptions, uses, origin; without description / unused filters
+- [x] definition Ns always show their fact line (colors as swatches)
+- [x] tests: lib 219/219 (25 CAVE tests)
 
 ---
 
@@ -731,3 +772,103 @@ ontology/laptop EXPECTS OWNED-BY   ; UPPERCASE = relationship
   query after a save, then queries in 5-120 ms.
 * The production backend should index incrementally (see I30).
 
+---
+
+## 16. v1.2: Extraction rules, suggestions, review
+
+v1.1 made semantics queryable; v1.2 makes them cheap to get. The methodology, case studies and CPU measurements
+are in `SM_ONTO_MODELING.md` (kept local - it holds private data); this section is the summary.
+
+### 16.1 Principles
+
+* **Persist decisions, not outputs** (D14): the user writes rules once - an anchor on a parent Note, keywords on a
+  class, an opt-in on a Notebook - and MindForger derives the facts on the fly, like system facts. They are never
+  stale and never churn the `.cave`.
+* **Machine claims are suggestions** (D15): `ml/mae HAS direction: lower-is-better @src:qwen3.5-2b #suggested` is not
+  a fact until accepted; Reject writes `HAS NOT ...`, which blocks the same suggestion from any model.
+* **Small local models pick, they don't write** (D16): on a CPU-only laptop a 2B model completed an enum attribute
+  of English Notes right in 80 % of cases (12-15 s per Note) when the Ontology described the values, 40 % when it
+  didn't; categorizing terse personal list items stayed ≤ 33 %. Hence closed sets, descriptions in the prompt,
+  human review (D17).
+
+### 16.2 Vocabulary (builtin)
+
+| Term | Where | Meaning |
+| --- | --- | --- |
+| `extract: headers \| list-items` | Notebook | opt-in of the header grammar / checkbox list items |
+| `item-class: <class>` | Notebook | class of its list items (default `item`) |
+| `children-are: <class>` | Note | its descendants (and list items) are instances of the class; nearest wins |
+| `children-claim: "VERB object"` / `"key: value"` | Note | claim added to the descendants; accumulates |
+| `EXCLUDES <note>` / `EXCLUDED-BY` | Note | the named descendant is not anchored |
+| `keywords: "a, b"` | class definition | dictionary for categorizing list items |
+| `alias`, `expansion`, `abbreviation`, `name`, `status` | any | header grammar, list items, entity resolution |
+| `mf/domain`, `mf/attachment`, `mf/broken-link` | system | link classifier |
+
+### 16.3 Code
+
+`semantic_rules` (pure L1 rules), `semantic_suggester` (Wingman requests + validation), `Semantics` (derived facts,
+caches per index refresh, suggestions, aliases), `semantic_query` (alias-aware constants, `groupCounts`),
+`review_suggestions_dialog`, claims panel and query dialog extensions. Performance on 24.5k Notes: index 240 ms,
+all facts ~0.8 s (lazy, first query after a save), Note views 0.1-2.6 ms.
+
+
+### 16.4 Anchors are first-class (found by writing `SM_USER_DOC.md`)
+
+Walking the user guide on real data showed that anchor-derived claims had to count like the user's own claims:
+
+* `children-are: <new class>` defines the class in the Ontology, like `IS <new class>` does.
+* Anchor claims are **custom facts** (cheap level), so a class definition lists anchored instances (`HAS-INSTANCE`).
+* Anchor relationships are **incoming rows** of their object: *Regression problems* lists the 14 anchored metrics and
+  losses as `EMPLOYS`.
+* The editor's fill-in rows include the templates of anchor classes, minus what the anchors already give.
+
+User guide: `SM_USER_DOC.md` (step by step on the ML Notebook).
+* *Notebook > Wingman LLM > Suggest Missing Values* asks for every incomplete N of the Notebook (window-modal progress
+  with *Stop*, suggestions made before a stop or failure are kept), then opens *Review Suggestions*. A key with a
+  suggestion waiting for review is not asked again, so re-running is cheap.
+
+---
+
+## 17. v1.3: Ontology as documentation
+
+The Ontology is the vocabulary of the semantic memory and its documentation in one place. Every term (verb,
+attribute key, class) is a definition N: its **text** says what the term means, its **claims** give the look and
+the semantics. The look is shown wherever the term appears; files, claims and queries keep the names (D23).
+
+### 17.1 Definition keys
+
+| Key | Verb | Attribute | Class | Meaning |
+| --- | --- | --- | --- | --- |
+| `label` | ✓ | ✓ | ✓ | display name (`used for`, `better when`, `loss function`) |
+| `color` | ✓ | ✓ | ✓ | `#rrggbb` - verbs default to a palette color |
+| `icon` | ✓ | ✓ | ✓ | emoji - a class icon marks its instances (📉 MSELoss) |
+| `example` | ✓ | ✓ | ✓ | CAVE claim - generated from the first use |
+| `reverse`, `reverse-label` | ✓ | | | reverse verb and its display name (`EMPLOYS`, `employs`) |
+| `subject-class`, `object-class` | ✓ | | | domain and range: misfits are warnings, completion offers fitting objects (D24) |
+| `transitive` | ✓ | | | `?x VERB y` follows chains (as `VERB+`) |
+| `symmetric` | ✓ | | | the verb is its own reverse |
+| `datatype`, `values`, `unit`, `multiple` | | ✓ | | value editor and validation |
+| `extends`, `keywords`, `EXPECTS` | | | ✓ | hierarchy, list item dictionary, template |
+
+### 17.2 Text of a definition N
+
+* The **first paragraph** is the description: tooltips, completers, the Ontology overview and Wingman prompts.
+* `- value: description` lines describe enum values (tooltips of values, Wingman picks them right more often).
+* HTML comments are hints for the author: a generated definition starts with one (invisible in the view).
+* Builtin and system terms ship descriptions, a definition w/o description keeps the builtin one.
+
+### 17.3 UI
+
+* Claims panel: view mode shows labels and icons, edit mode keeps names; color chips; rich tooltips; objects
+  w/ the icon of their class; warning when the subject/object does not fit the verb.
+* Editors: color (palette), emoji, class (combo of classes), enum values w/ descriptions.
+* Semantic Query: suggested queries and attribute columns by display names, things w/ class icons.
+* Review Suggestions: `better when: higher-is-better`.
+* Recall > Ontology...: all terms w/ label, description, uses and origin; *without description* and *unused* show
+  what to polish. Definition Ns show all their attributes under the title.
+
+### 17.4 Code
+
+`SemanticTerm` (+ `VerbTerm`, `AttributeTerm`, `ClassTerm`) in `semantic_vocabulary`, `SemanticRules::termDocumentation`,
+`Semantics::getClassesOf`/`getUses`, transitive verbs in `semantic_query`; app: `TermLook` (one place for the look),
+`OntologyDialog`.

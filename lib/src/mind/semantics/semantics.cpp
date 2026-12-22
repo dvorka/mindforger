@@ -21,7 +21,11 @@
 #include <algorithm>
 
 #include "cave_id.h"
+#include "semantic_rules.h"
 #include "../../gear/datetime_utils.h"
+#include "../../gear/file_utils.h"
+#include "../../representations/cave/cave_parser.h"
+#include "../../representations/cave/cave_writer.h"
 
 namespace m8r {
 
@@ -72,6 +76,21 @@ string normalizePath(const string& path)
 
 string percent(int value) { return to_string(value) + "%"; }
 
+// Markdown link path: Screenshot%20from.png > Screenshot from.png
+string percentDecode(const string& s)
+{
+    string r{};
+    for(size_t i=0; i<s.size(); i++) {
+        if(s[i] == '%' && i+2 < s.size() && isxdigit(static_cast<unsigned char>(s[i+1])) && isxdigit(static_cast<unsigned char>(s[i+2]))) {
+            r += static_cast<char>(stoi(s.substr(i+1, 2), nullptr, 16));
+            i += 2;
+        } else {
+            r += s[i];
+        }
+    }
+    return r;
+}
+
 /**
  * @brief Structural neighbours of N in O w/ depth based tree.
  */
@@ -107,7 +126,8 @@ Semantics::Semantics(Ontology& ontology, const vector<Outline*>& outlines)
       pendingOntology{nullptr},
       vocabulary{},
       dirty{true},
-      factsLevel{FactsLevel::NONE}
+      factsLevel{FactsLevel::NONE},
+      includeSuggested{false}
 {
 }
 
@@ -131,6 +151,12 @@ void Semantics::refresh()
     incoming.clear();
     foreignSubjects.clear();
     links.clear();
+    linkClaims.clear();
+    anchoredOutlines.clear();
+    keywordClasses.clear();
+    foreignFrames.clear();
+    itemsCache.clear();
+    headerCache.clear();
     vocabulary.reset();
 
     auto reg = [this](const string& id, const SemanticTarget& t) {
@@ -181,6 +207,8 @@ void Semantics::refresh()
         for(const CaveClaim& c:f.claims) {
             if(c.isAttribute()) {
                 vocabulary.useAttribute(c.key);
+                // anchor: children-are names a class
+                if(c.key == KEY_CHILDREN_ARE && !targets.count(c.value)) vocabulary.useClass(c.value);
             } else {
                 vocabulary.useVerb(c.verb);
                 if(c.verb == CAVE_VERB_IS && !targets.count(c.value)) vocabulary.useClass(c.value);
@@ -193,9 +221,34 @@ void Semantics::refresh()
         for(const SemanticFrame& f:o->getForeignSemantics()) use(f);
     }
 
+    // rules: anchors, dictionaries (keywords of class definitions), foreign frames by subject
+    auto rules = [this](const SemanticFrame& f, const Outline* o) {
+        string clazz = definedClass(f);
+        for(const CaveClaim& c:f.claims) {
+            if(c.negated) continue;
+            if(c.key == KEY_CHILDREN_ARE || c.key == KEY_CHILDREN_CLAIM || c.verb == VERB_EXCLUDES) {
+                anchoredOutlines.insert(o);
+            } else if(c.key == KEY_KEYWORDS && !clazz.empty()) {
+                for(string k:SemanticVocabulary::splitList(c.value)) {
+                    transform(k.begin(), k.end(), k.begin(), ::tolower);
+                    keywordClasses[k] = clazz;
+                }
+            }
+        }
+    };
+    for(Outline* o:outlines) {
+        for(Note* n:o->getNotes()) rules(n->getSemantics(), o);
+        for(const SemanticFrame& f:o->getForeignSemantics()) {
+            rules(f, o);
+            if(!f.subject.empty()) foreignFrames[f.subject] = &f;
+        }
+    }
+
     // incoming relationships
     auto addIncoming = [this](const SemanticTarget& source) {
-        for(const CaveClaim& c:source.getFrame().claims) {
+        vector<CaveClaim> claims = source.getFrame().claims;
+        if(source.isNote()) for(const CaveClaim& c:getAnchorClaims(source.note)) claims.push_back(c);
+        for(const CaveClaim& c:claims) {
             if(!c.isAttribute() && targets.count(c.value)) {
                 SemanticRow row{};
                 row.claim = c;
@@ -210,7 +263,7 @@ void Semantics::refresh()
     // links (O/N descriptions) and backlinks
     auto addLinks = [this](const SemanticTarget& source, const vector<string*>& description) {
         vector<SemanticTarget>& targetsOfSource = links[source.identity()];
-        targetsOfSource = linkTargets(description, source.outline);
+        targetsOfSource = scanLinks(description, source.outline, linkClaims[source.identity()]);
         for(const SemanticTarget& t:targetsOfSource) {
             if(t != source) {
                 SemanticRow row{CaveClaim::relationship(VERB_LINKED_FROM, ids[source.identity()]), source};
@@ -282,6 +335,12 @@ vector<SemanticRow> Semantics::getCustomRows(const SemanticTarget& target, bool 
 vector<SemanticRow> Semantics::getSystemRows(const SemanticTarget& target, bool attributes)
 {
     vector<SemanticRow> rows = systemRows(target, attributes);
+    if(!attributes && target.isNote()) {
+        // list items of the N (derived entities) - not in systemRows(), the fact base adds them per O
+        for(const SemanticItem& i:getItems(target.outline)) {
+            if(i.note == target.note) rows.push_back(SemanticRow{CaveClaim::relationship(VERB_MENTIONS, i.id), SemanticTarget{}});
+        }
+    }
     if(attributes) {
         for(const SemanticExpectation& e:getMissing(target)) {
             rows.push_back(SemanticRow{CaveClaim::attribute(KEY_MISSING, e.term), SemanticTarget{}});
@@ -290,7 +349,7 @@ vector<SemanticRow> Semantics::getSystemRows(const SemanticTarget& target, bool 
     return rows;
 }
 
-vector<SemanticRow> Semantics::systemRows(const SemanticTarget& target, bool attributes)
+vector<SemanticRow> Semantics::systemRows(const SemanticTarget& target, bool attributes, bool anchors)
 {
     vector<SemanticRow> rows{};
     if(!target.isValid()) {
@@ -334,6 +393,16 @@ vector<SemanticRow> Semantics::systemRows(const SemanticTarget& target, bool att
             if(nn.next) rel("NEXT", SemanticTarget::of(nn.next));
             for(const SemanticTarget& t:links[n]) rel(VERB_LINKS_TO, t);
         }
+        // derived by rules: link classifier, header grammar, anchors
+        auto l = linkClaims.find(n);
+        vector<CaveClaim> derived = l == linkClaims.end() ? vector<CaveClaim>{} : l->second;
+        for(const CaveClaim& c:headerRows(target)) derived.push_back(c);
+        if(anchors) for(const CaveClaim& c:getAnchorClaims(n)) derived.push_back(c);
+        for(const CaveClaim& c:derived) {
+            if(c.isAttribute() == attributes) {
+                rows.push_back(SemanticRow{c, c.isAttribute() ? SemanticTarget{} : resolve(c.value)});
+            }
+        }
     } else {
         Outline* o = target.outline;
         if(attributes) {
@@ -348,6 +417,8 @@ vector<SemanticRow> Semantics::systemRows(const SemanticTarget& target, bool att
             attr("mf/path", o->getKey());
             attr("mf/description-length", to_string(o->getDescriptionAsString().size()));
             tags(o->getTags());
+            auto l = linkClaims.find(o);
+            if(l != linkClaims.end()) for(const CaveClaim& c:l->second) rows.push_back(SemanticRow{c, SemanticTarget{}});
         } else {
             relTo(CAVE_VERB_IS, CAVE_CLASS_NOTEBOOK);
             if(o->getType()) relTo(CAVE_VERB_IS, string{SemanticVocabulary::SYSTEM_TYPE_PREFIX} + CaveId::slug(o->getType()->getName()));
@@ -362,7 +433,7 @@ vector<SemanticRow> Semantics::systemRows(const SemanticTarget& target, bool att
 
 vector<SemanticRow> Semantics::getIncomingRows(const SemanticTarget& target)
 {
-    refresh();
+    refreshFacts(FactsLevel::CUSTOM);
     auto i = incoming.find(getId(target));
     vector<SemanticRow> rows = i == incoming.end() ? vector<SemanticRow>{} : i->second;
     // class definition: instances of the class and its sub classes (x IS class)
@@ -398,11 +469,24 @@ vector<SemanticEntity> Semantics::getEntities()
     return entities;
 }
 
-vector<SemanticTarget> Semantics::linkTargets(const vector<string*>& description, Outline* outline)
+string Semantics::resolveLinkPath(const string& path, const string& directory) const
+{
+    return normalizePath(path[0]=='/' ? path : directory + "/" + path);
+}
+
+vector<SemanticTarget> Semantics::scanLinks(const vector<string*>& description, Outline* outline, vector<CaveClaim>& claims)
 {
     vector<SemanticTarget> result{};
     string directory = directoryOf(outline->getKey());
+    // memory-root relative links (ai/ai.md from ai/ml.md) are resolved as a fallback
+    string memory = directoryOf(ontologyKey);
+    auto attr = [&claims](const char* key, const string& value) {
+        for(const CaveClaim& c:claims) if(c.key == key && c.value == value) return;
+        claims.push_back(CaveClaim::attribute(key, value));
+    };
     for(const string* line:description) {
+        for(const string& d:SemanticRules::webDomains(*line)) attr(KEY_DOMAIN, d);
+
         size_t pos{0}, p;
         while((p = line->find("](", pos)) != string::npos) {
             size_t e = line->find(')', p+2);
@@ -414,16 +498,26 @@ vector<SemanticTarget> Semantics::linkTargets(const vector<string*>& description
                 continue;
             }
             size_t hash = url.find('#');
-            string path = url.substr(0, hash);
+            string path = percentDecode(url.substr(0, hash));
             string anchor = hash == string::npos ? string{} : url.substr(hash+1);
 
             Outline* o = outline;
             if(!path.empty()) {
-                auto i = outlinesByKey.find(normalizePath(path[0]=='/' ? path : directory + "/" + path));
-                if(i == outlinesByKey.end()) continue;
+                if(path.size() < 3 || path.compare(path.size()-3, 3, ".md") != 0) {
+                    // attachment: image, PDF, ... next to the Markdown
+                    attr(isFile(resolveLinkPath(path, directory).c_str()) ? KEY_ATTACHMENT : KEY_BROKEN_LINK, path);
+                    continue;
+                }
+                auto i = outlinesByKey.find(resolveLinkPath(path, directory));
+                if(i == outlinesByKey.end() && !memory.empty()) i = outlinesByKey.find(resolveLinkPath(path, memory));
+                if(i == outlinesByKey.end()) {
+                    attr(KEY_BROKEN_LINK, url);
+                    continue;
+                }
                 o = i->second;
             }
             Note* n = anchor.empty() ? nullptr : o->getNoteByMangledName(anchor);
+            if(!anchor.empty() && !n) attr(KEY_BROKEN_LINK, url);
             SemanticTarget t = n ? SemanticTarget::of(n) : SemanticTarget::of(o);
             if(find(result.begin(), result.end(), t) == result.end()) {
                 result.push_back(t);
@@ -534,11 +628,26 @@ set<Outline*> Semantics::commit(const SemanticTarget& owner, const vector<CaveCl
 
     // open world: define unknown terms in the Ontology
     if(!ontologyKey.empty()) {
-        auto define = [&](const string& section, const string& name, const vector<CaveClaim>& definition) {
+        string subject = getId(owner);
+        // the first use of the term is its example
+        auto define = [&](const string& section, const string& name, vector<CaveClaim> definition, const CaveClaim* use) {
+            if(use) {
+                CaveClaim example = use->isAttribute()
+                    ? CaveClaim::attribute(use->key, use->value)
+                    : CaveClaim::relationship(use->verb, use->value);
+                definition.push_back(CaveClaim::attribute(SemanticVocabulary::KEY_EXAMPLE, CaveWriter::toLine(subject, example)));
+            }
             Outline* o = findOrCreateOntology();
             Note* n = defineTerm(o, section, name, definition);
             vocabulary.define(n->getSemantics(), n);
             changed.insert(o);
+        };
+        auto defineClass = [&](const string& name, const CaveClaim* use) {
+            if(!resolve(name).isValid() && !SemanticVocabulary::isSystemName(name) && !vocabulary.isKnownClass(name)) {
+                define(SECTION_CLASSES, name, {
+                    CaveClaim::relationship(CAVE_VERB_IS, SemanticVocabulary::CLASS_CLASS),
+                    CaveClaim::attribute(SemanticVocabulary::KEY_CLASS, name)}, use);
+            }
         };
         for(const CaveClaim& c:normalized) {
             if(c.isAttribute()) {
@@ -546,24 +655,18 @@ set<Outline*> Semantics::commit(const SemanticTarget& owner, const vector<CaveCl
                     define(SECTION_ATTRIBUTES, c.key, {
                         CaveClaim::relationship(CAVE_VERB_IS, SemanticVocabulary::CLASS_ATTRIBUTE),
                         CaveClaim::attribute(SemanticVocabulary::KEY_KEY, c.key),
-                        CaveClaim::attribute(SemanticVocabulary::KEY_DATATYPE, SemanticVocabulary::DATATYPE_TEXT)});
+                        CaveClaim::attribute(SemanticVocabulary::KEY_DATATYPE, SemanticVocabulary::DATATYPE_TEXT)}, &c);
                 }
+                // anchor names a class like IS does
+                if(c.key == KEY_CHILDREN_ARE && !c.negated) defineClass(c.value, nullptr);
             } else {
                 if(!vocabulary.isKnownVerb(c.verb)) {
                     define(SECTION_VERBS, c.verb, {
                         CaveClaim::relationship(CAVE_VERB_IS, SemanticVocabulary::CLASS_VERB),
                         CaveClaim::attribute(SemanticVocabulary::KEY_VERB, c.verb),
-                        CaveClaim::attribute(SemanticVocabulary::KEY_COLOR, SemanticVocabulary::defaultColor(c.verb))});
+                        CaveClaim::attribute(SemanticVocabulary::KEY_COLOR, SemanticVocabulary::defaultColor(c.verb))}, &c);
                 }
-                if(c.verb == CAVE_VERB_IS
-                   && !resolve(c.value).isValid()
-                   && !SemanticVocabulary::isSystemName(c.value)
-                   && !vocabulary.isKnownClass(c.value))
-                {
-                    define(SECTION_CLASSES, c.value, {
-                        CaveClaim::relationship(CAVE_VERB_IS, SemanticVocabulary::CLASS_CLASS),
-                        CaveClaim::attribute(SemanticVocabulary::KEY_CLASS, c.value)});
-                }
+                if(c.verb == CAVE_VERB_IS) defineClass(c.value, &c);
             }
         }
     }
@@ -599,7 +702,7 @@ Outline* Semantics::findOrCreateOntology()
     o->setName(ONTOLOGY_NAME);
     o->completeProperties(datetimeNow());
     o->addDescriptionLine(new string{
-        "Definitions of verbs, classes and attributes used by the MindForger semantic layer."
+        "Definitions of verbs, classes and attributes used by the MindForger semantic memory."
         " Edit a definition to change its color, reverse verb, datatype, ..."});
     o->addTag(ontology.findOrCreateTag("system"));
     for(const char* section:{SECTION_VERBS, SECTION_CLASSES, SECTION_ATTRIBUTES}) {
@@ -621,11 +724,282 @@ Note* Semantics::defineTerm(Outline* o, const string& section, const string& nam
     pos++;
     while(pos < notes.size() && notes[pos]->getDepth() > 0) pos++;
 
+    // the text documents the term: hint for the author (invisible in the view) - see SemanticRules::termDocumentation()
+    string look = section == SECTION_VERBS
+        ? "label, color, icon, reverse, reverse-label, subject-class, object-class, transitive or symmetric"
+        : section == SECTION_ATTRIBUTES
+            ? "label, color, icon, datatype, values, unit or multiple - describe enum values as '- value: description' lines"
+            : "label, color, icon, extends or keywords - and EXPECTS in Relationships (the template of its instances)";
     Note* n = newNote(o, name, 1);
-    n->addDescriptionLine(new string{"Defined automatically by the MindForger semantic layer."});
+    n->addDescriptionLine(new string{
+        "<!-- Describe what " + name + " means in a sentence or two: the first paragraph is shown as the tooltip"
+        " and helps Wingman. Set " + look + " in the Attributes tab. -->"});
     n->getSemantics().claims = claims;
     o->addNote(n, static_cast<int>(pos));
     return n;
+}
+
+/*
+ * Rules: anchors, header grammar, list items (L1 - deterministic, derived on the fly, never persisted)
+ */
+
+bool Semantics::isExtracting(const Outline* outline, const char* rule) const
+{
+    for(const CaveClaim& c:outline->getSemantics().claims) {
+        if(!c.negated && c.key == KEY_EXTRACT && c.value == rule) return true;
+    }
+    return false;
+}
+
+vector<CaveClaim> Semantics::anchorClaims(const vector<Note*>& ancestors, const string& subject, const SemanticFrame* own)
+{
+    vector<CaveClaim> result{};
+    bool classified{false};
+    for(Note* a:ancestors) {
+        const SemanticFrame& f = a->getSemantics();
+        vector<CaveClaim> classes{}, claims{};
+        bool excluded{false};
+        for(const CaveClaim& c:f.claims) {
+            if(c.negated || c.isSuggested()) continue;
+            if(c.verb == VERB_EXCLUDES) {
+                // the excluded N only - e.g. a grouping N whose children are classified
+                excluded |= c.value == subject;
+            } else if(c.key == KEY_CHILDREN_ARE) {
+                classes.push_back(CaveClaim::relationship(CAVE_VERB_IS, c.value));
+            } else if(c.key == KEY_CHILDREN_CLAIM) {
+                // quick-add syntax: VERB object | key: value
+                CaveClaim claim{};
+                string first = c.value.substr(0, c.value.find(' '));
+                if(CaveId::isVerb(first) ? CaveParser::parseRelationship(c.value, claim) : CaveParser::parseAttribute(c.value, claim)) {
+                    claims.push_back(claim);
+                }
+            }
+        }
+        // an exclusion stops the anchors of this ancestor and of the outer ones
+        if(excluded) break;
+        // the nearest children-are wins, children-claims accumulate
+        if(!classified && !classes.empty()) {
+            claims.insert(claims.begin(), classes.begin(), classes.end());
+            classified = true;
+        }
+        for(CaveClaim& c:claims) {
+            bool present{false};
+            for(const CaveClaim& r:result) present |= r.isSameStatement(c);
+            // own negated claim beats the anchor
+            if(!present && !(own && own->rejects(c))) {
+                c.comment = "anchor: " + a->getName();
+                result.push_back(c);
+            }
+        }
+    }
+    return result;
+}
+
+namespace {
+
+// nearest ancestor first
+vector<Note*> ancestorsOf(const vector<Note*>& notes, const Note* note)
+{
+    vector<Note*> result{};
+    auto it = find(notes.begin(), notes.end(), note);
+    u_int16_t depth = note->getDepth();
+    for(size_t j=it-notes.begin(); j-- > 0 && depth > 0;) {
+        if(notes[j]->getDepth() < depth) {
+            result.push_back(notes[j]);
+            depth = notes[j]->getDepth();
+        }
+    }
+    return result;
+}
+
+} // anonymous namespace
+
+vector<CaveClaim> Semantics::getAnchorClaims(const Note* note)
+{
+    refresh();
+    if(!note || !anchoredOutlines.count(note->getOutline())) {
+        return vector<CaveClaim>{};
+    }
+    // a pointer N ("X >>>") is described elsewhere - it is an ALIAS, not another instance
+    if(isExtracting(note->getOutline(), EXTRACT_HEADERS)) {
+        bool pointer;
+        string base;
+        SemanticRules::headerClaims(note->getName(), pointer, base);
+        if(pointer) return vector<CaveClaim>{};
+    }
+    return anchorClaims(
+        ancestorsOf(note->getOutline()->getNotes(), note),
+        getId(SemanticTarget::of(const_cast<Note*>(note))),
+        &note->getSemantics());
+}
+
+vector<CaveClaim> Semantics::headerRows(const SemanticTarget& target)
+{
+    vector<CaveClaim> claims{};
+    if(!target.isNote() || !isExtracting(target.outline, EXTRACT_HEADERS)) {
+        return claims;
+    }
+    auto cached = headerCache.find(target.note);
+    if(cached != headerCache.end()) {
+        return cached->second;
+    }
+    bool pointer;
+    string base;
+    claims = SemanticRules::headerClaims(target.note->getName(), pointer, base);
+    if(pointer) {
+        // "X >>>" is the user's own "same as": canonical N by abbreviation, alias or name - in the O first
+        auto names = [](const Note* n, string& b) {
+            bool p;
+            vector<CaveClaim> cs = SemanticRules::headerClaims(n->getName(), p, b);
+            vector<string> result{p ? string{} : b};
+            for(const CaveClaim& c:cs) if(c.key == "alias" && !p) result.push_back(c.value);
+            return result;
+        };
+        auto lowerEq = [](string a, string b) {
+            transform(a.begin(), a.end(), a.begin(), ::tolower);
+            transform(b.begin(), b.end(), b.begin(), ::tolower);
+            return a == b;
+        };
+        Note* canonical{nullptr};
+        for(Note* n:target.outline->getNotes()) {
+            string b;
+            for(const string& name:names(n, b)) {
+                if(n != target.note && !name.empty() && lowerEq(name, base)) canonical = n;
+            }
+            if(canonical) break;
+        }
+        for(size_t i=0; !canonical && i<outlines.size(); i++) {
+            for(Note* n:outlines[i]->getNotes()) {
+                if(n != target.note && lowerEq(n->getName(), base)) { canonical = n; break; }
+            }
+        }
+        if(canonical) claims.push_back(CaveClaim::relationship(VERB_ALIAS, getId(SemanticTarget::of(canonical))));
+    }
+    headerCache[target.note] = claims;
+    return claims;
+}
+
+vector<SemanticItem> Semantics::getItems(Outline* outline)
+{
+    refresh();
+    vector<SemanticItem> items{};
+    if(!outline || !isExtracting(outline, EXTRACT_LIST_ITEMS)) {
+        return items;
+    }
+    auto cached = itemsCache.find(outline);
+    if(cached != itemsCache.end()) {
+        return cached->second;
+    }
+    string itemClass{DEFAULT_ITEM_CLASS};
+    for(const CaveClaim& c:outline->getSemantics().claims) {
+        if(!c.negated && c.key == KEY_ITEM_CLASS && !c.value.empty()) itemClass = c.value;
+    }
+    set<string> used{};
+    for(Note* n:outline->getNotes()) {
+        vector<SemanticListItem> listItems = SemanticRules::listItems(n->getDescription());
+        if(listItems.empty()) continue;
+        vector<Note*> ancestors = ancestorsOf(outline->getNotes(), n);
+        ancestors.insert(ancestors.begin(), n);
+        // categories of the items above (sub items inherit), by indentation
+        vector<pair<size_t,string>> parents{};
+        for(const SemanticListItem& li:listItems) {
+            SemanticItem item{};
+            item.label = li.label;
+            item.note = n;
+            // ID: <class>/<slug of the label>, Crockford suffix on collision (stable: N + label)
+            string id = itemClass + "/" + CaveId::slug(li.label);
+            if(used.count(id) || targets.count(id)) id += CaveId::COLLISION_SEPARATOR + CaveId::crockfordHash(n->getKey() + "/" + li.label);
+            for(int k=2; used.count(id); k++) id += to_string(k);
+            used.insert(id);
+            item.id = id;
+
+            while(!parents.empty() && parents.back().first >= li.indent) parents.pop_back();
+            string category = SemanticRules::categorize(li.label, keywordClasses);
+            if(category.empty() && !parents.empty()) category = parents.back().second;
+            parents.emplace_back(li.indent, category);
+
+            auto i = foreignFrames.find(id);
+            const SemanticFrame* own = i == foreignFrames.end() ? nullptr : i->second;
+            vector<CaveClaim> claims{
+                CaveClaim::relationship(CAVE_VERB_IS, itemClass),
+                CaveClaim::attribute("name", li.label),
+                CaveClaim::attribute("status", li.box == ' ' ? SemanticRules::STATUS_TODO : SemanticRules::STATUS_DONE)};
+            if(!category.empty() && category != itemClass) claims.push_back(CaveClaim::relationship(CAVE_VERB_IS, category));
+            for(const string& d:li.domains) claims.push_back(CaveClaim::attribute(KEY_DOMAIN, d));
+            for(const CaveClaim& c:anchorClaims(ancestors, id, own)) claims.push_back(c);
+            for(const CaveClaim& c:claims) {
+                if(!(own && own->rejects(c))) item.claims.push_back(c);
+            }
+            items.push_back(item);
+        }
+    }
+    itemsCache[outline] = items;
+    return items;
+}
+
+vector<SemanticSuggestion> Semantics::getSuggestions()
+{
+    refresh();
+    vector<SemanticSuggestion> result{};
+    auto add = [this, &result](Outline* o, SemanticFrame& f, const string& subject) {
+        for(size_t i=0; i<f.claims.size(); i++) {
+            if(f.claims[i].isSuggested()) result.push_back(SemanticSuggestion{o, &f, i, subject});
+        }
+    };
+    for(Outline* o:outlines) {
+        add(o, o->getSemantics(), getId(SemanticTarget::of(o)));
+        for(Note* n:o->getNotes()) add(o, n->getSemantics(), getId(SemanticTarget::of(n)));
+        for(SemanticFrame& f:o->getForeignSemantics()) add(o, f, f.subject);
+    }
+    return result;
+}
+
+Outline* Semantics::suggest(const string& subject, const CaveClaim& claim, Outline* owner)
+{
+    refresh();
+    SemanticTarget t = resolve(subject);
+    SemanticFrame* frame{nullptr};
+    Outline* o = t.isValid() ? t.outline : owner;
+    if(t.isValid()) {
+        frame = &t.getFrame();
+    } else if(o) {
+        for(SemanticFrame& f:o->getForeignSemantics()) if(f.subject == subject) frame = &f;
+        if(!frame) {
+            o->getForeignSemantics().push_back(SemanticFrame{});
+            frame = &o->getForeignSemantics().back();
+            frame->subject = subject;
+        }
+    }
+    if(!frame) {
+        return nullptr;
+    }
+    // never re-suggest what was rejected, accepted or already suggested
+    for(const CaveClaim& c:frame->claims) {
+        if(c.isSameStatement(claim)) return nullptr;
+    }
+    CaveClaim c = claim;
+    if(!c.isSuggested()) c.tags.push_back(CAVE_TAG_SUGGESTED);
+    frame->claims.push_back(c);
+    invalidate();
+    return o;
+}
+
+string Semantics::canonical(const string& name)
+{
+    refreshFacts(FactsLevel::CUSTOM);
+    if(targets.count(name) || factsBySubject.count(name)) {
+        return name;
+    }
+    string l = name;
+    transform(l.begin(), l.end(), l.begin(), ::tolower);
+    for(const SemanticFact& f:facts) {
+        if(f.verb == CAVE_VERB_HAS && f.key == "alias") {
+            string v = f.value;
+            transform(v.begin(), v.end(), v.begin(), ::tolower);
+            if(v == l) return f.subject;
+        }
+    }
+    return name;
 }
 
 /*
@@ -639,13 +1013,22 @@ bool SemanticExpectation::isAttribute() const
 
 void Semantics::addFact(const string& subject, const CaveClaim& c)
 {
-    // negated and retracted claims are not facts
-    if(c.negated || c.confidence == 0 || subject.empty()) {
+    // negated and retracted claims are not facts, suggestions only on request
+    if(c.negated || c.confidence == 0 || subject.empty() || (c.isSuggested() && !includeSuggested)) {
         return;
     }
     factsBySubject[subject].push_back(facts.size());
     if(!c.isAttribute()) factsByObject[c.value].push_back(facts.size());
     facts.push_back(SemanticFact{subject, c.verb, c.key, c.value});
+}
+
+void Semantics::addDerivedFact(const string& subject, const CaveClaim& c)
+{
+    // a custom negation (rejection) of the subject beats the rule
+    auto i = foreignFrames.find(subject);
+    if(i == foreignFrames.end() || !i->second->rejects(c)) {
+        addFact(subject, c);
+    }
 }
 
 string Semantics::definedClass(const SemanticFrame& frame)
@@ -700,6 +1083,8 @@ void Semantics::refreshFacts(FactsLevel level)
         }
         for(const SemanticTarget& t:things) {
             if(t.getFrame().hasContent()) addFacts(getId(t), t.getFrame());
+            // anchors classify Ns like the user's own claims do > instances, templates, taxonomy
+            if(t.isNote()) for(const CaveClaim& a:getAnchorClaims(t.note)) addFact(getId(t), a);
         }
         factsLevel = FactsLevel::CUSTOM;
     }
@@ -709,13 +1094,20 @@ void Semantics::refreshFacts(FactsLevel level)
         for(const SemanticTarget& t:things) {
             string id = getId(t);
             for(bool attributes:{true, false}) {
-                for(const SemanticRow& r:systemRows(t, attributes)) addFact(id, r.claim);
+                for(const SemanticRow& r:systemRows(t, attributes, false)) addFact(id, r.claim);
             }
             // missing expectations are facts too > health check is a query (?x HAS mf/missing: ?what)
-            if(t.getFrame().hasContent()) {
+            if(t.getFrame().hasContent() || (t.isNote() && anchoredOutlines.count(t.outline))) {
                 for(const SemanticExpectation& e:getMissing(t)) {
                     addFact(id, CaveClaim::attribute(KEY_MISSING, e.term));
                 }
+            }
+        }
+        // list items: derived entities, the N MENTIONS them
+        for(Outline* o:outlines) {
+            for(const SemanticItem& i:getItems(o)) {
+                addFact(getId(SemanticTarget::of(i.note)), CaveClaim::relationship(VERB_MENTIONS, i.id));
+                for(const CaveClaim& c:i.claims) addDerivedFact(i.id, c);
             }
         }
         factsLevel = FactsLevel::ALL;
@@ -726,6 +1118,41 @@ const vector<SemanticFact>& Semantics::getFacts()
 {
     refreshFacts(FactsLevel::ALL);
     return facts;
+}
+
+vector<string> Semantics::getClassesOf(const string& id)
+{
+    refreshFacts(FactsLevel::CUSTOM);
+    vector<string> classes{};
+    auto subject = factsBySubject.find(id);
+    if(subject != factsBySubject.end()) {
+        for(size_t f:subject->second) {
+            if(facts[f].verb == CAVE_VERB_IS && find(classes.begin(), classes.end(), facts[f].value) == classes.end()) {
+                classes.push_back(facts[f].value);
+            }
+        }
+    }
+    // closures append super classes after the direct ones
+    for(size_t i=0, direct=classes.size(); i<direct; i++) {
+        for(const string& c:getClassClosure(classes[i])) {
+            if(find(classes.begin(), classes.end(), c) == classes.end()) classes.push_back(c);
+        }
+    }
+    return classes;
+}
+
+SemanticUses Semantics::getUses()
+{
+    SemanticUses uses{};
+    for(const SemanticFact& f:getFacts()) {
+        if(!f.key.empty()) {
+            uses.attributes[f.key]++;
+        } else {
+            uses.verbs[f.verb]++;
+            if(f.verb == CAVE_VERB_IS) uses.classes[f.value]++;
+        }
+    }
+    return uses;
 }
 
 vector<string> Semantics::getClassClosure(const string& clazz)
@@ -784,7 +1211,7 @@ bool Semantics::isSatisfied(const SemanticTarget& target, const SemanticExpectat
         return e.isAttribute() ? c.isAttribute() && c.key == e.term : c.verb == e.term;
     };
     for(const CaveClaim& c:target.getFrame().claims) {
-        if(!c.negated && matches(c)) return true;
+        if(!c.negated && !c.isSuggested() && matches(c)) return true;
     }
     // e.g. EXPECTS tag is satisfied by MindForger tags
     for(const SemanticRow& r:systemRows(target, e.isAttribute())) {
@@ -805,7 +1232,7 @@ vector<SemanticExpectation> Semantics::getExpectations(const vector<CaveClaim>& 
     refreshFacts(FactsLevel::CUSTOM);
     vector<string> classes{};
     for(const CaveClaim& c:claims) {
-        if(c.verb == CAVE_VERB_IS && !c.negated && !c.value.empty()) classes.push_back(c.value);
+        if(c.verb == CAVE_VERB_IS && !c.negated && !c.isSuggested() && !c.value.empty()) classes.push_back(c.value);
     }
     return expectationsOf(classes);
 }
@@ -814,7 +1241,12 @@ vector<SemanticExpectation> Semantics::getMissing(const SemanticTarget& target)
 {
     vector<SemanticExpectation> missing{};
     if(target.isValid()) {
-        for(const SemanticExpectation& e:getExpectations(target.getFrame().claims)) {
+        // classes of the thing: own claims + anchors of its ancestors
+        vector<CaveClaim> claims = target.getFrame().claims;
+        if(target.isNote()) {
+            for(const CaveClaim& c:getAnchorClaims(target.note)) claims.push_back(c);
+        }
+        for(const SemanticExpectation& e:getExpectations(claims)) {
             if(!isSatisfied(target, e)) missing.push_back(e);
         }
     }

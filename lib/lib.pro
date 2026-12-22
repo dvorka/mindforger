@@ -94,6 +94,8 @@ SOURCES += \
     ./src/mind/semantics/semantic_vocabulary.cpp \
     ./src/mind/semantics/semantics.cpp \
     ./src/mind/semantics/semantic_query.cpp \
+    ./src/mind/semantics/semantic_rules.cpp \
+    ./src/mind/semantics/semantic_suggester.cpp \
     ./src/representations/cave/cave_parser.cpp \
     ./src/representations/cave/cave_writer.cpp \
     ./src/representations/cave/cave_outline_representation.cpp \
@@ -211,6 +213,8 @@ HEADERS += \
     ./src/mind/semantics/semantic_vocabulary.h \
     ./src/mind/semantics/semantics.h \
     ./src/mind/semantics/semantic_query.h \
+    ./src/mind/semantics/semantic_rules.h \
+    ./src/mind/semantics/semantic_suggester.h \
     ./src/representations/cave/cave_parser.h \
     ./src/representations/cave/cave_writer.h \
     ./src/representations/cave/cave_outline_representation.h \

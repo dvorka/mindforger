@@ -18,6 +18,10 @@
 */
 #include "semantic_vocabulary.h"
 
+#include "semantic_rules.h"
+
+#include "../../model/note.h"
+
 #include "cave_id.h"
 
 namespace m8r {
@@ -42,7 +46,96 @@ bool isA(const SemanticFrame& frame, const string& clazz)
     return false;
 }
 
-vector<string> splitList(const string& s)
+
+/**
+ * @brief The definition gives the term its look, a builtin description stays if the definition has none.
+ */
+void applyLook(SemanticTerm& term, const string& name, const SemanticTerm& look)
+{
+    string builtinDescription = term.description;
+    term = look;
+    term.name = name;
+    if(term.description.empty()) term.description = builtinDescription;
+}
+
+} // anonymous namespace
+
+const vector<string>& SemanticVocabulary::datatypes()
+{
+    static const vector<string> d{
+        DATATYPE_TEXT, DATATYPE_NUMBER, DATATYPE_QUANTITY, DATATYPE_MONEY, DATATYPE_DATE,
+        DATATYPE_DATETIME, DATATYPE_BOOL, DATATYPE_ENUM, DATATYPE_REF, DATATYPE_URL,
+        DATATYPE_COLOR, DATATYPE_EMOJI, DATATYPE_CLASS
+    };
+    return d;
+}
+
+const vector<string>& SemanticVocabulary::palette()
+{
+    // Material palette (700)
+    static const vector<string> p{
+        "#c62828", "#ad1457", "#6a1b9a", "#4527a0", "#283593", "#1565c0",
+        "#00838f", "#00695c", "#2e7d32", "#9e9d24", "#ef6c00", "#4e342e"
+    };
+    return p;
+}
+
+string SemanticVocabulary::defaultColor(const string& name)
+{
+    size_t h{0};
+    for(char c:name) h = h*31 + static_cast<unsigned char>(c);
+    return palette()[h % palette().size()];
+}
+
+bool SemanticVocabulary::isSystemName(const string& name)
+{
+    return name.compare(0, string{SYSTEM_PREFIX}.size(), SYSTEM_PREFIX) == 0
+        || name.compare(0, string{SYSTEM_TYPE_PREFIX}.size(), SYSTEM_TYPE_PREFIX) == 0;
+}
+
+string SemanticTerm::getDisplayName() const
+{
+    return (icon.empty() ? string{} : icon + " ") + (label.empty() ? name : label);
+}
+
+SemanticVocabulary::SemanticVocabulary()
+{
+    reset();
+}
+
+VerbTerm& SemanticVocabulary::addVerb(const string& name, const string& reverse, TermOrigin origin, const string& description)
+{
+    VerbTerm& v = verbs[name];
+    v.name = name;
+    v.reverse = reverse;
+    v.color = origin==TermOrigin::SYSTEM ? SYSTEM_COLOR : defaultColor(name);
+    v.description = description;
+    v.origin = origin;
+    if(!reverse.empty() && reverse != name) {
+        VerbTerm& r = verbs[reverse];
+        r.name = reverse;
+        r.reverse = name;
+        r.reverseOf = name;
+        r.color = v.color;
+        r.description = description.empty() ? string{} : "reverse of " + name + " - " + description;
+        r.origin = origin;
+    }
+    return v;
+}
+
+AttributeTerm& SemanticVocabulary::addAttribute(
+    const string& key, const string& datatype, TermOrigin origin, bool multiple, const string& description)
+{
+    AttributeTerm& a = attributes[key];
+    a.name = key;
+    a.datatype = datatype;
+    a.origin = origin;
+    a.multiple = multiple;
+    a.description = description;
+    return a;
+}
+
+vector<string> SemanticVocabulary::splitList(const string& s)
 {
     vector<string> result{};
     string item{};
@@ -59,65 +152,9 @@ vector<string> splitList(const string& s)
     return result;
 }
 
-} // anonymous namespace
-
-const vector<string>& SemanticVocabulary::datatypes()
+void SemanticVocabulary::addEnumAttribute(const string& key, const vector<string>& values, bool multiple, const string& description)
 {
-    static const vector<string> d{
-        DATATYPE_TEXT, DATATYPE_NUMBER, DATATYPE_QUANTITY, DATATYPE_MONEY, DATATYPE_DATE,
-        DATATYPE_DATETIME, DATATYPE_BOOL, DATATYPE_ENUM, DATATYPE_REF, DATATYPE_URL
-    };
-    return d;
-}
-
-string SemanticVocabulary::defaultColor(const string& name)
-{
-    // Material palette (700) - readable on both light and dark themes
-    static const vector<string> palette{
-        "#c62828", "#ad1457", "#6a1b9a", "#4527a0", "#283593", "#1565c0",
-        "#00838f", "#00695c", "#2e7d32", "#9e9d24", "#ef6c00", "#4e342e"
-    };
-    size_t h{0};
-    for(char c:name) h = h*31 + static_cast<unsigned char>(c);
-    return palette[h % palette.size()];
-}
-
-bool SemanticVocabulary::isSystemName(const string& name)
-{
-    return name.compare(0, string{SYSTEM_PREFIX}.size(), SYSTEM_PREFIX) == 0
-        || name.compare(0, string{SYSTEM_TYPE_PREFIX}.size(), SYSTEM_TYPE_PREFIX) == 0;
-}
-
-SemanticVocabulary::SemanticVocabulary()
-{
-    reset();
-}
-
-void SemanticVocabulary::addVerb(const string& name, const string& reverse, TermOrigin origin, const string& color, const Note* definition)
-{
-    VerbTerm& v = verbs[name];
-    v.name = name;
-    if(!reverse.empty() || origin != TermOrigin::DEFINED) v.reverse = reverse;
-    v.color = !color.empty() ? color : origin==TermOrigin::SYSTEM ? SYSTEM_COLOR : defaultColor(name);
-    v.origin = origin;
-    v.definition = definition;
-    if(!v.reverse.empty() && v.reverse != name) {
-        VerbTerm& r = verbs[v.reverse];
-        r.name = v.reverse;
-        r.reverse = name;
-        r.color = v.color;
-        r.origin = origin;
-        r.definition = definition;
-    }
-}
-
-void SemanticVocabulary::addAttribute(const string& key, const string& datatype, TermOrigin origin, bool multiple)
-{
-    AttributeTerm& a = attributes[key];
-    a.key = key;
-    a.datatype = datatype;
-    a.origin = origin;
-    a.multiple = multiple;
+    addAttribute(key, DATATYPE_ENUM, TermOrigin::BUILTIN, multiple, description).values = values;
 }
 
 void SemanticVocabulary::reset()
@@ -127,75 +164,99 @@ void SemanticVocabulary::reset()
     classes.clear();
 
     // CAVE standard verbs (symmetric verbs are their own reverse)
-    addVerb(CAVE_VERB_IS, "", TermOrigin::BUILTIN);
-    addVerb("EXTENDS", "EXTENDED-BY", TermOrigin::BUILTIN);
-    addVerb("ALIAS", "ALIAS", TermOrigin::BUILTIN);
-    addVerb("LIKE", "LIKE", TermOrigin::BUILTIN);
-    addVerb("NEEDS", "NEEDED-BY", TermOrigin::BUILTIN);
-    addVerb("USES", "USED-BY", TermOrigin::BUILTIN);
-    addVerb("YIELDS", "YIELDED-BY", TermOrigin::BUILTIN);
-    addVerb("ENABLES", "ENABLED-BY", TermOrigin::BUILTIN);
-    addVerb("BLOCKS", "BLOCKED-BY", TermOrigin::BUILTIN);
-    addVerb("CONTAINS", "PART-OF", TermOrigin::BUILTIN);
-    addVerb("PRECEDES", "FOLLOWS", TermOrigin::BUILTIN);
-    addVerb("CAUSE", "CAUSED-BY", TermOrigin::BUILTIN);
-    addVerb("FIX", "FIXED-BY", TermOrigin::BUILTIN);
-    addVerb("BECOMES", "", TermOrigin::BUILTIN);
-    addVerb("EXCEEDS", "EXCEEDED-BY", TermOrigin::BUILTIN);
-    addVerb("VS", "VS", TermOrigin::BUILTIN);
+    const TermOrigin B = TermOrigin::BUILTIN;
+    addVerb(CAVE_VERB_IS, "", B, "is an instance of the class e.g. ml/rmse IS objective-metric");
+    addVerb("EXTENDS", "EXTENDED-BY", B, "the class is a special case of another class e.g. objective-metric EXTENDS objective-function");
+    addVerb("ALIAS", "ALIAS", B, "another name of the same thing");
+    addVerb("LIKE", "LIKE", B, "is similar to");
+    addVerb("NEEDS", "NEEDED-BY", B, "requires the object to work or to be done");
+    addVerb("USES", "USED-BY", B, "makes use of the object");
+    addVerb("YIELDS", "YIELDED-BY", B, "produces the object as a result");
+    addVerb("ENABLES", "ENABLED-BY", B, "makes the object possible");
+    addVerb("BLOCKS", "BLOCKED-BY", B, "prevents the object until resolved");
+    addVerb("CONTAINS", "PART-OF", B, "has the object as its part");
+    addVerb("PRECEDES", "FOLLOWS", B, "comes before the object in time or order");
+    addVerb("CAUSE", "CAUSED-BY", B, "is a cause of the object");
+    addVerb("FIX", "FIXED-BY", B, "fixes or resolves the object");
+    addVerb("BECOMES", "", B, "turns into the object");
+    addVerb("EXCEEDS", "EXCEEDED-BY", B, "is greater or better than the object");
+    addVerb("VS", "VS", B, "is compared with, or is an alternative to the object");
     // common in personal knowledge bases
-    addVerb("REPLACES", "REPLACED-BY", TermOrigin::BUILTIN);
-    addVerb("DEPRECATES", "DEPRECATED-BY", TermOrigin::BUILTIN);
-    addVerb("OWNS", "OWNED-BY", TermOrigin::BUILTIN);
-    addVerb("MENTIONS", "MENTIONED-BY", TermOrigin::BUILTIN);
-    // shape: class EXPECTS attribute | VERB
-    addVerb("EXPECTS", "", TermOrigin::BUILTIN);
+    addVerb("REPLACES", "REPLACED-BY", B, "takes the place of the object e.g. a newer version");
+    addVerb("DEPRECATES", "DEPRECATED-BY", B, "makes the object obsolete");
+    addVerb("OWNS", "OWNED-BY", B, "the subject owns the object");
+    addVerb("MENTIONS", "MENTIONED-BY", B, "the text mentions the object");
+    addVerb("EXCLUDES", "EXCLUDED-BY", B, "anchor: the named descendant is not classified by children-are and children-claim");
+    addVerb("EXPECTS", "", B, "class template: instances of the class should have the attribute or relationship");
     // MindForger system verbs
-    addVerb("IN", "HAS-NOTE", TermOrigin::SYSTEM);
-    addVerb("CHILD-OF", "PARENT-OF", TermOrigin::SYSTEM);
-    addVerb("NEXT", "PREVIOUS", TermOrigin::SYSTEM);
-    addVerb("LINKS-TO", "LINKED-FROM", TermOrigin::SYSTEM);
-    addVerb("HAS-INSTANCE", "", TermOrigin::SYSTEM);
+    const TermOrigin S = TermOrigin::SYSTEM;
+    addVerb("IN", "HAS-NOTE", S, "the Note is in the Notebook");
+    addVerb("CHILD-OF", "PARENT-OF", S, "the Note is a child of the Note");
+    addVerb("NEXT", "PREVIOUS", S, "the Note is followed by the Note");
+    addVerb("LINKS-TO", "LINKED-FROM", S, "the text links to the Notebook or Note");
+    addVerb("HAS-INSTANCE", "", S, "the class has the instance");
 
     // MindForger system attributes
-    for(const char* k:{"mf/created", "mf/modified", "mf/read"}) addAttribute(k, DATATYPE_DATETIME, TermOrigin::SYSTEM);
-    for(const char* k:{"mf/reads", "mf/revision", "mf/importance", "mf/urgency", "mf/description-length"}) {
-        addAttribute(k, DATATYPE_NUMBER, TermOrigin::SYSTEM);
-    }
-    addAttribute("mf/progress", DATATYPE_QUANTITY, TermOrigin::SYSTEM);
-    addAttribute("mf/deadline", DATATYPE_DATETIME, TermOrigin::SYSTEM);
-    addAttribute("mf/path", DATATYPE_TEXT, TermOrigin::SYSTEM);
-    addAttribute(CAVE_KEY_ID, DATATYPE_TEXT, TermOrigin::SYSTEM);
-    addAttribute(CAVE_KEY_NAME, DATATYPE_TEXT, TermOrigin::SYSTEM);
-    addAttribute("tag", DATATYPE_TEXT, TermOrigin::SYSTEM, true);
-    addAttribute("mf/missing", DATATYPE_TEXT, TermOrigin::SYSTEM, true);
+    addAttribute("mf/created", DATATYPE_DATETIME, S, false, "when the Notebook or Note was created");
+    addAttribute("mf/modified", DATATYPE_DATETIME, S, false, "when the Notebook or Note was written last time");
+    addAttribute("mf/read", DATATYPE_DATETIME, S, false, "when the Notebook or Note was read last time");
+    addAttribute("mf/reads", DATATYPE_NUMBER, S, false, "how many times it was read");
+    addAttribute("mf/revision", DATATYPE_NUMBER, S, false, "how many times it was written");
+    addAttribute("mf/importance", DATATYPE_NUMBER, S, false, "importance 0-5");
+    addAttribute("mf/urgency", DATATYPE_NUMBER, S, false, "urgency 0-5");
+    addAttribute("mf/description-length", DATATYPE_NUMBER, S, false, "length of the text in bytes");
+    addAttribute("mf/progress", DATATYPE_QUANTITY, S, false, "progress in %");
+    addAttribute("mf/deadline", DATATYPE_DATETIME, S, false, "deadline");
+    addAttribute("mf/path", DATATYPE_TEXT, S, false, "path of the Notebook file");
+    addAttribute(CAVE_KEY_ID, DATATYPE_TEXT, S, false, "stable identifier of the Note");
+    addAttribute(CAVE_KEY_NAME, DATATYPE_TEXT, S, false, "name of the Notebook or Note");
+    addAttribute("tag", DATATYPE_TEXT, S, true, "tag of the Notebook or Note");
+    addAttribute("mf/missing", DATATYPE_TEXT, S, true, "attribute or relationship expected by the class template, but missing");
+    // link classifier
+    addAttribute("mf/domain", DATATYPE_TEXT, S, true, "web domain linked from the text");
+    addAttribute("mf/attachment", DATATYPE_TEXT, S, true, "file linked from the text");
+    addAttribute("mf/broken-link", DATATYPE_TEXT, S, true, "link to a file, Notebook or Note which does not exist");
     // handy builtin attributes
-    addAttribute("price", DATATYPE_MONEY, TermOrigin::BUILTIN);
-    addAttribute("cost", DATATYPE_MONEY, TermOrigin::BUILTIN);
-    addAttribute("url", DATATYPE_URL, TermOrigin::BUILTIN, true);
-    addAttribute("version", DATATYPE_TEXT, TermOrigin::BUILTIN);
-    addAttribute("owner", DATATYPE_REF, TermOrigin::BUILTIN);
-    addAttribute("abbreviation", DATATYPE_TEXT, TermOrigin::BUILTIN, true);
-    addAttribute("synonym", DATATYPE_TEXT, TermOrigin::BUILTIN, true);
-    addAttribute("brief", DATATYPE_TEXT, TermOrigin::BUILTIN);
-    addAttribute("since", DATATYPE_DATE, TermOrigin::BUILTIN);
-    addAttribute("done", DATATYPE_BOOL, TermOrigin::BUILTIN);
-    // attributes of definition frames
-    addAttribute(KEY_VERB, DATATYPE_TEXT, TermOrigin::BUILTIN);
-    addAttribute(KEY_REVERSE, DATATYPE_TEXT, TermOrigin::BUILTIN);
-    addAttribute(KEY_COLOR, DATATYPE_TEXT, TermOrigin::BUILTIN);
-    addAttribute(KEY_KEY, DATATYPE_TEXT, TermOrigin::BUILTIN);
-    addAttribute(KEY_UNIT, DATATYPE_TEXT, TermOrigin::BUILTIN);
-    addAttribute(KEY_VALUES, DATATYPE_TEXT, TermOrigin::BUILTIN);
-    addAttribute(KEY_MULTIPLE, DATATYPE_BOOL, TermOrigin::BUILTIN);
-    addAttribute(KEY_CLASS, DATATYPE_TEXT, TermOrigin::BUILTIN);
-    addAttribute(KEY_EXTENDS, DATATYPE_TEXT, TermOrigin::BUILTIN);
-    AttributeTerm& datatype = attributes[KEY_DATATYPE];
-    datatype.key = KEY_DATATYPE;
-    datatype.datatype = DATATYPE_ENUM;
-    datatype.values = datatypes();
-    datatype.origin = TermOrigin::BUILTIN;
-    datatype.multiple = false;
+    addAttribute("price", DATATYPE_MONEY, B, false, "price with currency e.g. 1000 CZK");
+    addAttribute("cost", DATATYPE_MONEY, B, false, "cost with currency e.g. 1000 CZK");
+    addAttribute("url", DATATYPE_URL, B, true, "web address");
+    addAttribute("version", DATATYPE_TEXT, B, false, "version");
+    addAttribute("owner", DATATYPE_REF, B, false, "who owns it - a Note or an entity");
+    addAttribute("abbreviation", DATATYPE_TEXT, B, true, "abbreviation e.g. from the header 'RMSE: Root Mean Squared Error'");
+    addAttribute("expansion", DATATYPE_TEXT, B, false, "what the abbreviation stands for");
+    addAttribute("alias", DATATYPE_TEXT, B, true, "another name of the thing");
+    addAttribute("name", DATATYPE_TEXT, B, false, "name of the thing");
+    addAttribute("synonym", DATATYPE_TEXT, B, true, "word with the same meaning");
+    addAttribute("brief", DATATYPE_TEXT, B, false, "one line summary");
+    addAttribute("since", DATATYPE_DATE, B, false, "date since when it is true");
+    addAttribute("done", DATATYPE_BOOL, B, false, "is it done");
+    // extraction rules: anchors (parent N), O opt-in, list items, dictionaries (class definitions)
+    addAttribute("children-are", DATATYPE_CLASS, B, true, "anchor: descendants of this Note are instances of the class");
+    addAttribute("children-claim", DATATYPE_TEXT, B, true, "anchor: claim added to all descendants - 'VERB object' or 'key: value'");
+    addAttribute("item-class", DATATYPE_CLASS, B, false, "class of the checkbox list items of the Notebook");
+    addAttribute("keywords", DATATYPE_TEXT, B, false, "comma separated words which put list items into this class");
+    addEnumAttribute("extract", {"headers", "list-items"}, true,
+        "Notebook opt-in: headers ('ABBR: Expansion | alias', 'X >>>') and checkbox list-items become semantic memory");
+    addEnumAttribute("status", {SemanticRules::STATUS_TODO, SemanticRules::STATUS_DONE}, false, "state of a list item");
+    // attributes of definition frames (Ontology)
+    addAttribute(KEY_VERB, DATATYPE_TEXT, B, false, "the verb defined by this Note");
+    addAttribute(KEY_REVERSE, DATATYPE_TEXT, B, false, "reverse verb used from the object's perspective e.g. USES > USED-BY");
+    addAttribute(KEY_REVERSE_LABEL, DATATYPE_TEXT, B, false, "display name of the reverse verb e.g. used by");
+    addAttribute(KEY_SUBJECT_CLASS, DATATYPE_CLASS, B, false, "class of things which can be the subject of the verb");
+    addAttribute(KEY_OBJECT_CLASS, DATATYPE_CLASS, B, false, "class of things which can be the object of the verb");
+    addAttribute(KEY_TRANSITIVE, DATATYPE_BOOL, B, false, "true: a query follows chains of the verb (A PART-OF B PART-OF C > A PART-OF C)");
+    addAttribute(KEY_SYMMETRIC, DATATYPE_BOOL, B, false, "true: the verb is its own reverse (A LIKE B > B LIKE A)");
+    addAttribute(KEY_KEY, DATATYPE_TEXT, B, false, "the attribute key defined by this Note");
+    addAttribute(KEY_UNIT, DATATYPE_TEXT, B, false, "default unit of the value e.g. CZK");
+    addAttribute(KEY_VALUES, DATATYPE_TEXT, B, false, "comma separated values of an enum - describe them as '- value: description' lines in the text");
+    addAttribute(KEY_MULTIPLE, DATATYPE_BOOL, B, false, "can a thing have more values of the attribute?");
+    addAttribute(KEY_CLASS, DATATYPE_TEXT, B, false, "the class defined by this Note");
+    addAttribute(KEY_EXTENDS, DATATYPE_CLASS, B, false, "parent class - instances of this class are its instances too");
+    addAttribute(KEY_LABEL, DATATYPE_TEXT, B, false, "display name of the term e.g. used for");
+    addAttribute(KEY_COLOR, DATATYPE_COLOR, B, false, "color of the term e.g. #1565c0");
+    addAttribute(KEY_ICON, DATATYPE_EMOJI, B, false, "icon (emoji) shown with the term and its instances");
+    addAttribute(KEY_EXAMPLE, DATATYPE_TEXT, B, false, "example claim e.g. ml/rmse USED-FOR ml/regression-problems");
+    addEnumAttribute(KEY_DATATYPE, datatypes(), false, "kind of the value - it decides the editor of the value");
 
     // MindForger system classes
     for(const char* c:{CAVE_CLASS_NOTEBOOK, CAVE_CLASS_NOTE, CLASS_VERB, CLASS_ATTRIBUTE, CLASS_CLASS}) {
@@ -207,40 +268,81 @@ void SemanticVocabulary::reset()
 
 void SemanticVocabulary::define(const SemanticFrame& frame, const Note* definition)
 {
+    if(!frame.isDefinition()) {
+        return;
+    }
+    // look and documentation are the same for every kind of term
+    SemanticTerm look{};
+    look.label = attributeValue(frame, KEY_LABEL);
+    look.color = attributeValue(frame, KEY_COLOR);
+    look.icon = attributeValue(frame, KEY_ICON);
+    look.example = attributeValue(frame, KEY_EXAMPLE);
+    look.origin = TermOrigin::DEFINED;
+    look.definition = definition;
+    map<string,string> valueDescriptions{};
+    if(definition) {
+        SemanticRules::termDocumentation(definition->getDescription(), look.description, valueDescriptions);
+    }
+
     if(isA(frame, CLASS_VERB)) {
-        string name = CaveId::normalizeVerb(attributeValue(frame, KEY_VERB));
-        if(!name.empty()) {
-            addVerb(
-                name,
-                CaveId::normalizeVerb(attributeValue(frame, KEY_REVERSE)),
-                TermOrigin::DEFINED,
-                attributeValue(frame, KEY_COLOR),
-                definition);
-        }
+        defineVerb(frame, look);
     }
     if(isA(frame, CLASS_ATTRIBUTE)) {
         string key = CaveId::normalizeKey(attributeValue(frame, KEY_KEY));
         if(!key.empty()) {
             AttributeTerm& a = attributes[key];
-            a.key = key;
+            applyLook(a, key, look);
             a.datatype = attributeValue(frame, KEY_DATATYPE);
             if(a.datatype.empty()) a.datatype = DATATYPE_TEXT;
             a.unit = attributeValue(frame, KEY_UNIT);
             a.values = splitList(attributeValue(frame, KEY_VALUES));
+            a.valueDescriptions = valueDescriptions;
             a.multiple = attributeValue(frame, KEY_MULTIPLE) != "false";
-            a.origin = TermOrigin::DEFINED;
-            a.definition = definition;
         }
     }
     if(isA(frame, CLASS_CLASS)) {
         string name = attributeValue(frame, KEY_CLASS);
         if(!name.empty()) {
             ClassTerm& c = classes[name];
-            c.name = name;
+            applyLook(c, name, look);
             c.extends = attributeValue(frame, KEY_EXTENDS);
-            c.origin = TermOrigin::DEFINED;
-            c.definition = definition;
         }
+    }
+}
+
+void SemanticVocabulary::defineVerb(const SemanticFrame& frame, const SemanticTerm& look)
+{
+    string name = CaveId::normalizeVerb(attributeValue(frame, KEY_VERB));
+    if(name.empty()) {
+        return;
+    }
+    VerbTerm& v = verbs[name];
+    // (re)defined builtin verb keeps its reverse unless the definition says otherwise
+    string reverse = attributeValue(frame, KEY_SYMMETRIC) == "true"
+        ? name
+        : CaveId::normalizeVerb(attributeValue(frame, KEY_REVERSE));
+    if(reverse.empty()) reverse = v.reverse;
+    applyLook(v, name, look);
+    v.reverseOf.clear();
+    if(v.color.empty()) v.color = defaultColor(name);
+    v.reverse = reverse;
+    v.subjectClass = attributeValue(frame, KEY_SUBJECT_CLASS);
+    v.objectClass = attributeValue(frame, KEY_OBJECT_CLASS);
+    v.transitive = attributeValue(frame, KEY_TRANSITIVE) == "true";
+    if(!reverse.empty() && reverse != name) {
+        VerbTerm& r = verbs[reverse];
+        r.name = reverse;
+        r.reverse = name;
+        r.reverseOf = name;
+        r.label = attributeValue(frame, KEY_REVERSE_LABEL);
+        r.color = v.color;
+        r.icon = v.icon;
+        r.description = v.description.empty() ? string{} : "reverse of " + name + " - " + v.description;
+        r.subjectClass = v.objectClass;
+        r.objectClass = v.subjectClass;
+        r.transitive = v.transitive;
+        r.origin = TermOrigin::DEFINED;
+        r.definition = look.definition;
     }
 }
 
@@ -257,7 +359,7 @@ void SemanticVocabulary::useAttribute(const string& key)
 {
     if(!key.empty() && attributes.find(key) == attributes.end()) {
         AttributeTerm& a = attributes[key];
-        a.key = key;
+        a.name = key;
         a.datatype = DATATYPE_TEXT;
     }
 }
@@ -285,6 +387,13 @@ const ClassTerm* SemanticVocabulary::getClass(const string& name) const
 {
     auto i = classes.find(name);
     return i == classes.end() ? nullptr : &i->second;
+}
+
+const SemanticTerm* SemanticVocabulary::getTerm(const string& name) const
+{
+    if(const VerbTerm* v = getVerb(name)) return v;
+    if(const AttributeTerm* a = getAttribute(name)) return a;
+    return getClass(name);
 }
 
 string SemanticVocabulary::getReverse(const string& verb) const

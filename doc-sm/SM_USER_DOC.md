@@ -1,0 +1,237 @@
+# Semantic Memory: Step-by-Step Guide (ML Notebook)
+
+This guide takes the **ML: Machine Learning** Notebook (`memory/ai/ML.md`) from no semantics to a semantic memory you can query and
+navigate. The Notebook has about 7,500 lines and 486 Notes, many of them metrics, losses, algorithms and models scattered across
+the tree. The same steps work for any larger Notebook.
+
+**Effort:** about 1 hour of decisions (roughly 35 clicks plus 3 Ontology Notes). Optionally add a local LLM run to fill in values.
+
+**End state:**
+
+| You ask | Query (Recall > Semantic Query, `Ctrl+Shift+Q`) | Rows |
+| --- | --- | --- |
+| Which metrics do I use for regression? | `?m IS objective-metric, ?m USED-FOR ml/regression-problems` | 7 |
+| Which metrics and losses should I minimize? | `?m IS objective-function, ?m HAS direction: lower-is-better` | 1 → more as you fill in |
+| Which Notes are incomplete, and what is missing? | `?x IS objective-function, ?x HAS mf/missing: ?what` + *Group by* `?what` | 31 → 0 |
+| Which encoder (BERT-like) models do I know? | `?m IS language-model, ?m HAS architecture: encoder` | 5 |
+| What does an abbreviation mean? | `?x HAS abbreviation: GGUF` | |
+| Which links are broken? Which arXiv papers do I cite? | `?x IN ml, ?x HAS mf/broken-link: ?l` · `?x IN ml, ?x HAS mf/domain: arxiv.org` | 15 · 6 |
+
+The row counts were measured on the demo repository (`ml` is the ID of the Notebook; without `?x IN ml` a query searches the whole repository). Navigation becomes semantic too: the Note *Regression problems* lists every
+metric and loss used for it, the class *loss-function* lists all its instances, and a double click on `direction: lower-is-better`
+finds every other Note with the same value.
+
+---
+
+## The flow
+
+![Step by step](SM_USER_DOC.png)
+
+The same flow as text (source of the picture: `SM_USER_DOC.dia`, edit it in Dia):
+
+```
+  ML.md (plain Markdown)
+     │
+     │  (1) Notebook: extract: headers ──────────► FREE, by rules (no AI):
+     │                                              abbreviations, expansions, aliases,
+     │                                              ">>>" pointers, link domains, broken links
+     ▼
+  (2) Anchors: "children of this Note are X"  ──►  ~19 decisions classify ~200 Notes
+     │         + children-claim "USED-FOR ..."      (new children are classified automatically)
+     ▼
+  (3) Exclusions: fix the few wrong ones  ─────►  EXCLUDES on the anchor
+     │
+     ▼
+  (4) Ontology: describe the classes  ─────────►  EXTENDS (hierarchy), EXPECTS (template),
+     │                                              enum values + 1-sentence description
+     ▼
+  (5) Find the gaps: mf/missing query  ────────►  "30 Notes miss direction"
+     │
+     ▼
+  (6) Fill the gaps:  by hand (fill-in rows)
+     │                or Notebook > Wingman > Suggest Missing Values ─► #suggested ─► Review: Accept / Reject
+     ▼
+  (7) Ask & navigate: Semantic Query, Group by, Incoming, Find Similar
+     │
+     └──► (8) Keep it healthy: new Notes under anchors are classified for free;
+              re-run the mf/missing and broken-link queries now and then
+```
+
+**Golden rule:** you make a few structural decisions and MindForger derives the rest. Derived claims are computed on the fly and
+never written to files, so they cannot go stale. Only your decisions are stored, in `ai/ML.cave` next to `ML.md`.
+
+---
+
+## Before you start
+
+* Open the repository; the Ontology Notebook is created automatically on first use.
+* **Wingman (optional, only step 6):** in *Mind > Adapt > Wingman*, choose an `ollama` provider with a local model, for example
+  `qwen3.5:2b` (CPU only, about 15 s per Note). Cloud providers work too, and MindForger asks once per session before sending any
+  text out.
+* **Where claims are entered:** edit a Notebook or Note. The **Attributes** tab takes `key: value`; the **Relationships** tab takes
+  `VERB object`. Type into the quick-add line and press Enter, then click *Remember*. *Pick Note...* finds the object for you.
+
+---
+
+## Step 0: Write down your questions (5 minutes)
+
+Write 3–5 questions you actually want answered, such as the table above. They decide what to model. **Do not model what no question
+needs.** For ML, the questions are about which metric or loss belongs to which task, which direction is better, which model
+architectures exist, and where a term is described.
+
+## Step 1: Turn on the header grammar (1 click)
+
+*Notebook > Edit* → **Attributes** → `extract: headers` → *Remember*.
+
+The ML Notebook's headers already follow a convention, and MindForger now reads it:
+
+| Header | You get |
+| --- | --- |
+| `RMSE: Root Mean Squared Error` | `abbreviation: RMSE`, `expansion: Root Mean Squared Error` (only if the letters really are an acronym) |
+| `[methodology] ML pipeline \| Model pipeline` | `alias: Model pipeline` |
+| `vLLM >>>` | `ALIAS` → the Note where vLLM is described (a pointer, not a second copy) |
+
+Link facts (`mf/domain`, `mf/attachment`, `mf/broken-link`) work in every Notebook without this switch.
+
+**Check:** `?x HAS abbreviation: ?a` returns 56 rows. Click a row to open its Note.
+
+## Step 2: Mark the tasks, then anchor the groups (about 20 minutes)
+
+**2a. Name the targets.** Open *Regression problems* → **Relationships** → `IS ml-task` → *Remember*. Do the same for
+*Classification problems* and *Clustering problems*. Each Note now has a stable ID, for example `ml/regression-problems` (shown dimmed
+next to the name in Relationships).
+
+**2b. Anchor.** Many Notes are just grouping Notes: *[Scorers] regression*, *[Loss] binomial*, *Encoder*... Select one in the
+Notebook tree, then choose *Note > Classify Children As...* and pick or type a class. A new class is added to the Ontology
+automatically. To say more about all the children, add a `children-claim` in the anchor's **Attributes**:
+
+| Anchor Note | `children-are` | `children-claim` |
+| --- | --- | --- |
+| [Scorers] regression | objective-metric | `USED-FOR ml/regression-problems` |
+| [Scorers] binomial, [Scorers] multinomial | objective-metric | `USED-FOR ml/classification-problems` |
+| [eval] regression | evaluation-metric | `USED-FOR ml/regression-problems` |
+| [eval] binomial / multinomial classification | evaluation-metric | `USED-FOR ml/classification-problems` |
+| [Loss] regression | loss-function | `USED-FOR ml/regression-problems` |
+| [Loss] binomial, [Loss] multinomial | loss-function | `USED-FOR ml/classification-problems` |
+| [Loss] distribution | loss-function | |
+| Encoder / Decoder / Encoder-Decoder | language-model | `architecture: encoder` / `decoder` / `encoder-decoder` |
+| Linear model, DT, Ensemble learning, Dimensionality reduction | ml-algorithm | |
+| Clustering | ml-algorithm | `USED-FOR ml/clustering-problems` |
+| Activation function | activation-function | |
+
+Rules worth knowing:
+* The anchor covers **all descendants**, so Notes added later are classified for free. The nearest anchor wins.
+* `children-claim` values **accumulate** down the tree.
+* Pointer Notes (`Recall >>>`) are skipped, because they are aliases, not instances.
+
+**Check:** *Recall > Semantic Query* → `?x IS objective-metric`.
+
+## Step 3: Fix the wrong ones (about 5 minutes)
+
+Look at each class's results. Some descendants are not instances: a grouping Note (*Root / Square / Mean*), a helper (*s: Standard
+deviation*), or a use case under *Encoder* (*NER*, *Sentiment classification*). Open the **anchor** Note → **Relationships** →
+`EXCLUDES` + *Pick Note...* → *Remember*.
+
+* `EXCLUDES` removes the named Note only. Its children stay anchored: the metrics under *Root / Square / Mean* are still metrics.
+* For a single exception you can also write a negation on the child itself, for example `IS NOT objective-metric`.
+
+In the ML Notebook, 14 exclusions were needed in total.
+
+## Step 4: Describe the classes in the Ontology (about 10 minutes)
+
+Open the **Ontology** Notebook. Your new classes are under *Classes*. Edit the Notes:
+
+| Ontology Note | Tab | Claims |
+| --- | --- | --- |
+| Classes / objective-function | Relationships | `EXPECTS USED-FOR`, `EXPECTS direction` (the template every metric and loss should fill) |
+| Classes / objective-metric, evaluation-metric, loss-function | Relationships | `EXTENDS objective-function` (they inherit the template) |
+| Classes / language-model | Relationships | `EXPECTS architecture` |
+| Attributes / direction | Attributes | `datatype: enum`, `values: lower-is-better, higher-is-better` |
+| Attributes / architecture | Attributes | `datatype: enum`, `values: encoder, decoder, encoder-decoder` |
+
+**Write what each term means as the first paragraph of its Note text**, for example for *direction*: "Which value of a metric is
+better". Describe enum values as list items: `- lower-is-better: errors, losses, distances` and `- higher-is-better: accuracy-like
+scores`. People read it in tooltips, and Wingman reads it as well. When measured, a description alone **doubled** the local LLM's
+accuracy, from 40 % to 80 %.
+
+**Give the terms a look** in the Attributes tab of their Notes:
+
+| Ontology Note | Attributes | You see |
+| --- | --- | --- |
+| Verbs / USED-FOR | `label: used for`, `reverse-label: employs`, `color: #2e7d32`, `object-class: ml-task` | "employs" in *Regression problems*, objects which are ML tasks offered first |
+| Classes / loss-function | `label: loss function`, `icon: 📉` | 📉 next to every loss in relationships, queries and reviews |
+| Attributes / direction | `label: better when` | "better when: lower-is-better" |
+
+*Recall > Ontology...* lists all terms with their descriptions and uses. *Show: Without description* tells you what to describe
+next, *Unused* what to delete.
+
+Shortcut: fill one real Note completely, then use *Make Template* in its Attributes tab to turn its attributes into the `EXPECTS`
+claims of its class.
+
+## Step 5: Find the gaps (1 query)
+
+`?x IS objective-function, ?x HAS mf/missing: ?what` → *Group by...* → `?what`.
+
+The ML Notebook shows 31 incomplete Notes: 30 lack `direction` and 1 lacks `USED-FOR`. Each of those Notes also shows dimmed
+*fill in…* rows in its editor.
+
+## Step 6: Fill the gaps (manual or Wingman)
+
+* **By hand** (precise, about 10 s per Note): open the Note → **Attributes** → choose the value of the *fill in…* row from the
+  combo box.
+* **With Wingman** (about 15 s per Note on a CPU): *Notebook > Wingman LLM > Suggest Missing Values* asks for every incomplete
+  Note of the Notebook (30 Notes ≈ 8 minutes), shows progress with a *Stop* button, then opens *Review Suggestions*. For a single
+  Note use *Note > Wingman LLM > Suggest Missing Values*. Running it again asks only for Notes without a pending suggestion. Values
+  are stored as **suggestions**: dimmed and italic, `#suggested`. They are **not facts**: queries ignore them unless *Include suggested*
+  is ticked.
+* **Review:** *Recall > Review Suggestions...* lists every suggestion in the repository. Sort by *Claim*, select a group, then
+  **A**ccept or **R**eject. Accepted suggestions become plain facts. A rejected suggestion is stored as a negation and is never
+  suggested again.
+
+Wingman only picks from the enum values defined in step 4, and it never accepts anything by itself. Expect about 80 % of
+suggestions to be right with a 2B model, so do review them.
+
+## Step 7: Ask and navigate
+
+| To... | Do |
+| --- | --- |
+| answer a question | *Recall > Semantic Query* (it suggests queries, and a double click opens the Note) |
+| count things | *Group by...* a column, for example metrics per task |
+| see what uses a task | open *Regression problems* → Relationships → **Incoming**: 14 metrics and losses (`EMPLOYS`) |
+| list all instances of a class | open the class in the Ontology → Incoming (`HAS-INSTANCE`): 32 for *objective-function* |
+| find things with the same value | double click an attribute, or right click → *Find Similar* |
+| see backlinks | Incoming → `LINKED-FROM` |
+| put a result in a Note | *Copy as Markdown* in the query dialog |
+
+In a query you can type a quoted alias instead of the ID: `"R square" HAS direction: ?d` finds the Note `R^2 | R2 | R square`.
+
+## Step 8: Keep it healthy
+
+* When you add a Note under an anchor, it is classified automatically and its template tells you what to fill in.
+* Re-run these queries now and then: `?x IN ml, ?x HAS mf/missing: ?what` and `?x IN ml, ?x HAS mf/broken-link: ?l`.
+* When you rename a header, the abbreviation, expansion and alias claims follow it automatically.
+
+---
+
+## Cheat sheet
+
+| Claim | Where | Meaning |
+| --- | --- | --- |
+| `extract: headers` | Notebook | read `ABBR: Expansion \| alias` and `X >>>` |
+| `extract: list-items` + `item-class: gift` | Notebook | checkbox list items become things (for to-do and gift lists) |
+| `children-are: class` | Note | descendants are instances of the class |
+| `children-claim: VERB object` or `key: value` | Note | claim added to all descendants |
+| `EXCLUDES <note>` | anchor Note | this one is not an instance |
+| `IS NOT class` / `HAS NOT key: value` | any | negation (also what Reject stores) |
+| `EXTENDS class` | Ontology class | hierarchy; `?x IS parent` finds the children too |
+| `EXPECTS key` / `EXPECTS VERB` | Ontology class | template; powers *fill in…* rows and `mf/missing` |
+| `keywords: a, b, c` | Ontology class | category by keyword for list items |
+| `label`, `color`, `icon` | Ontology term | how the term (and instances of a class) look |
+| `reverse-label`, `subject-class`, `object-class` | Ontology verb | display name of the reverse verb; what the verb connects |
+| `transitive: true` / `symmetric: true` | Ontology verb | queries follow chains / the verb is its own reverse |
+| first paragraph, `- value: text` | Ontology Note text | description of the term and of its enum values |
+
+## Known limits
+
+* There is no automatic named entity recognition. Things come from your claims, the rules above, or accepted suggestions.
+* Classifying terse list items with a small CPU model is weak (about 30 % right), so treat it as a hint and always review.

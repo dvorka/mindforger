@@ -9,7 +9,7 @@
       and View/Home Shelf (Ctrl+Shift+D) opens it from anywhere - home shelf has
       the mindforger-home badge in the list of shelves.
     * Fix: main toolbar Preferences button tooltip said "Adapt".
-    * Feature: semantic layer inspired by CAVE - Notebook and Note editors have
+    * Feature: semantic memory inspired by CAVE - Notebook and Note editors have
       Description, Attributes (price: 10000 CZK) and Relationships (DEPRECATES ml/mse)
       tabs, attributes and relationships (custom, incoming and generated system ones)
       are shown next to associations in the view mode and are stored in the .cave
@@ -25,6 +25,27 @@
       the Ontology list their instances.
     * Feature: backlinks - Notebooks and Notes linking to the current one are shown
       as LINKED-FROM incoming relationships.
+    * Feature: semantic memory extraction rules (no AI) - web domains, attachments and
+      broken links of every Note, header grammar (extract: headers) turns 'RMSE: Root
+      Mean Squared Error | alias' into abbreviation, expansion and aliases, anchors
+      (Note/Classify Children As..., children-claim, EXCLUDES) classify whole subtrees
+      and checkbox list items become things (extract: list-items) - derived on the
+      fly, so they are never stale. Incoming relationships and class instances include
+      what anchors derive.
+    * Feature: Wingman suggestions - Note and Notebook/Wingman LLM/Suggest Missing Values
+      and Notebook/Wingman LLM/Classify List Items ask a local (Ollama) or cloud LLM
+      for values from the Ontology; suggestions are not facts until accepted in
+      Recall/Review Suggestions or in the claims panel, rejected ones are never
+      suggested again. Cloud providers are confirmed before Note text is sent.
+    * Feature: Semantic Query has Include suggested and Group by, aliases can be used
+      instead of IDs.
+    * Feature: Ontology as documentation - every verb, attribute and class has a label,
+      color, icon and example, its Note text is its description (shown as tooltips,
+      used by Wingman), enum values are described by '- value: description' lines,
+      verbs have reverse-label, subject-class, object-class, transitive and symmetric.
+      The look is shown in the claims panel, editors, queries and reviews.
+      Recall/Ontology... shows all terms with descriptions and uses - terms without
+      description and unused terms tell what to polish.
 
 2026-10-28  Martin Dvorak  <martin.dvorak@mindforger.com>
 

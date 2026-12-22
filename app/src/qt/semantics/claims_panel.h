@@ -42,7 +42,7 @@ class FindNoteByNameDialog;
  * - Incoming ... relationships of other O/Ns pointing here (read-only)
  * - System   ... claims generated from O/N (read-only, collapsed)
  *
- * See CAVE_DESIGN.md §7 and §8.
+ * See doc-sm/SM_DESIGN.md §7 and §8.
  */
 class ClaimsPanel : public QWidget
 {
@@ -147,20 +147,32 @@ public:
      * @brief Query which finds O/Ns w/ the same attribute value or relationship as the row.
      */
     QString getSimilarQuery(const QModelIndex& index) const;
+    /**
+     * @brief Accept (fact) or reject (negation) a #suggested custom row.
+     */
+    void reviewSuggestion(int row, bool accepted);
 
     /*
      * Delegate support
      */
     QStringList getTermCompletions() const;
-    QIcon getVerbIcon(const QString& verb) const;
-    QStringList getEntityCompletions() const;
-    const AttributeTerm* getAttributeTerm(const QModelIndex& index) const;
-    QString getObjectDisplay(const QString& id, const SemanticTarget& t) const;
     /**
-     * @brief Icon and name of O/N.
+     * @brief Verb or attribute (by the kind of the panel) - look from the Ontology.
      */
-    static QString getTargetLabel(const SemanticTarget& t);
+    const SemanticTerm* getTerm(const QString& name) const;
+    QIcon getTermIcon(const QString& name) const;
+    QString getTermTooltip(const QString& name) const;
+    /**
+     * @brief Entities to complete the object of the verb - instances of its object-class first (if any).
+     */
+    QStringList getEntityCompletions(const QString& verb) const;
+    const AttributeTerm* getAttributeTerm(const QModelIndex& index) const;
+    QString getObjectDisplay(const QString& id) const;
     void decorateRow(int row);
+    /**
+     * @brief Warning if the subject or the object is not of the class the verb expects, empty if it fits.
+     */
+    QString getClassMisfit(const VerbTerm* verb, const std::string& object) const;
 
 signals:
     void signalChanged();

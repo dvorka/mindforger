@@ -31,9 +31,9 @@ namespace m8r {
 /**
  * @brief Semantic data of an Outline stored in the .cave sidecar file (ml.md > ml.cave).
  *
- * This is the (simplified) semantic store of the semantic layer: the whole
+ * This is the (simplified) semantic store of the semantic memory: the whole
  * file is read on O load and rewritten on O save. The production backend
- * replaces this class - see CAVE_DESIGN.md §3.3.
+ * replaces this class - see doc-sm/SM_DESIGN.md §3.3.
  *
  * Frames are mapped to Ns by mf/id (stable N id from Markdown metadata),
  * or by mf/name as a fallback. Frames which cannot be mapped are kept

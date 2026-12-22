@@ -34,7 +34,7 @@ namespace m8r {
  * Results are a table - one column per ?variable, plus columns w/ attributes
  * of the found things (a "database" view of a class).
  *
- * See SemanticQuery and CAVE_DESIGN.md §15.
+ * See SemanticQuery and doc-sm/SM_DESIGN.md §15.
  */
 class SemanticQueryDialog : public QDialog
 {
@@ -57,10 +57,13 @@ private:
     QStandardItemModel* model;
     QSortFilterProxyModel* proxy;
     QLabel* statusLabel;
+    QCheckBox* includeSuggestedCheck;
+    QPushButton* groupButton;
     QPushButton* copyButton;
     QPushButton* closeButton;
 
     QStringList history;
+    SemanticQueryResult lastResult;
 
 public:
     explicit SemanticQueryDialog(QWidget* parent);
@@ -83,6 +86,7 @@ private slots:
     void slotSuggestionChosen(int index);
     void slotActivated(const QModelIndex& index);
     void slotCopy();
+    void slotGroupBy();
 
 private:
     void refreshSuggestions();

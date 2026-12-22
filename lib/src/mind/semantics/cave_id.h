@@ -25,9 +25,9 @@
 namespace m8r {
 
 /**
- * @brief Human friendly identifiers, verbs and keys of the semantic layer.
+ * @brief Human friendly identifiers, verbs and keys of the semantic memory.
  *
- * See CAVE_DESIGN.md §4.
+ * See doc-sm/SM_DESIGN.md §4.
  */
 class CaveId
 {

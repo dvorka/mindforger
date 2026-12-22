@@ -124,7 +124,7 @@ private:
     TimeScope timeScope;
     time_t deadline;
     std::vector<Link*> links;
-    // stable Note identifier used by the semantic layer (empty if not assigned)
+    // stable Note identifier used by the semantic memory (empty if not assigned)
     std::string id;
 
 public:

@@ -84,7 +84,7 @@ private:
     // IMPROVE unordered_map
     std::map<std::string,Outline*> outlinesMap;
 
-    // semantic layer: .cave sidecar representation and facade
+    // semantic memory: .cave sidecar representation and facade
     CaveOutlineRepresentation caveRepresentation;
     Semantics semantics;
 

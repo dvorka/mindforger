@@ -93,6 +93,12 @@ MainMenuPresenter::MainMenuPresenter(MainWindowPresenter* mwp)
     QObject::connect(view->actionFindNoteByName, SIGNAL(triggered()), mwp, SLOT(doActionFindNoteByName()));
     QObject::connect(view->actionFindNoteByMetadata, SIGNAL(triggered()), mwp, SLOT(doActionFindNoteByMetadata()));
     QObject::connect(view->actionFindSemantic, SIGNAL(triggered()), mwp, SLOT(doActionSemanticQuery()));
+    QObject::connect(view->actionFindReviewSuggestions, SIGNAL(triggered()), mwp, SLOT(doActionReviewSuggestions()));
+    QObject::connect(view->actionFindOntology, SIGNAL(triggered()), mwp, SLOT(doActionOntology()));
+    QObject::connect(view->actionOutlineWingmanSuggestValues, SIGNAL(triggered()), mwp, SLOT(doActionSuggestMissingValuesOfNotebook()));
+    QObject::connect(view->actionOutlineWingmanClassifyItems, SIGNAL(triggered()), mwp, SLOT(doActionClassifyListItems()));
+    QObject::connect(view->actionNoteWingmanSuggestValues, SIGNAL(triggered()), mwp, SLOT(doActionSuggestMissingValues()));
+    QObject::connect(view->actionNoteClassifyChildren, SIGNAL(triggered()), mwp, SLOT(doActionClassifyChildren()));
     QObject::connect(view->actionFindOutlineByTag, SIGNAL(triggered()), mwp, SLOT(doActionFindOutlineByTag()));
     QObject::connect(view->actionFindNoteByTag, SIGNAL(triggered()), mwp, SLOT(doActionFindNoteByTag()));
 

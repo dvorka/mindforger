@@ -88,10 +88,45 @@ struct SemanticFact
 };
 
 /**
+ * @brief How many facts use verbs, attribute keys and classes (IS) - health of the Ontology.
+ */
+struct SemanticUses
+{
+    std::map<std::string,size_t> verbs;
+    std::map<std::string,size_t> attributes;
+    std::map<std::string,size_t> classes;
+};
+
+/**
  * @brief What instances of a class should have: CAVE "class EXPECTS term".
  *
  * Term is an attribute key (lowercase) or a VERB (uppercase).
  */
+/**
+ * @brief Machine suggestion (#suggested claim) somewhere in the repository - for review.
+ */
+struct SemanticSuggestion
+{
+    // O whose .cave holds the claim (save it after accept/reject)
+    Outline* outline{nullptr};
+    SemanticFrame* frame{nullptr};
+    size_t claim{0};
+    std::string subject;
+};
+
+/**
+ * @brief Checkbox list item extracted from a Notebook w/ "extract: list-items" (derived entity).
+ */
+struct SemanticItem
+{
+    std::string id;
+    std::string label;
+    // Note whose description lists the item
+    Note* note{nullptr};
+    // derived claims (IS class, name, status, category, ...)
+    std::vector<CaveClaim> claims;
+};
+
 struct SemanticExpectation
 {
     std::string clazz;
@@ -102,11 +137,11 @@ struct SemanticExpectation
 };
 
 /**
- * @brief Semantic layer facade used by the frontend.
+ * @brief Semantic memory facade used by the frontend.
  *
  * Provides CAVE IDs, vocabulary, system and incoming claims, identity
  * assignment and open world definition of unknown terms. The index is
- * rebuilt lazily after invalidate() - see CAVE_DESIGN.md §9.
+ * rebuilt lazily after invalidate() - see doc-sm/SM_DESIGN.md §9.
  */
 class Semantics
 {
@@ -123,6 +158,23 @@ public:
     static constexpr const char* VERB_LINKED_FROM = "LINKED-FROM";
     static constexpr const char* VERB_HAS_INSTANCE = "HAS-INSTANCE";
     static constexpr const char* KEY_MISSING = "mf/missing";
+    static constexpr const char* KEY_DOMAIN = "mf/domain";
+    static constexpr const char* KEY_ATTACHMENT = "mf/attachment";
+    static constexpr const char* KEY_BROKEN_LINK = "mf/broken-link";
+    // anchors: claims of a parent N for all its descendants (and list items)
+    static constexpr const char* KEY_CHILDREN_ARE = "children-are";
+    static constexpr const char* KEY_CHILDREN_CLAIM = "children-claim";
+    static constexpr const char* VERB_EXCLUDES = "EXCLUDES";
+    static constexpr const char* VERB_MENTIONS = "MENTIONS";
+    static constexpr const char* VERB_ALIAS = "ALIAS";
+    // O opt-in of deterministic extraction rules: extract: headers | list-items
+    static constexpr const char* KEY_EXTRACT = "extract";
+    static constexpr const char* EXTRACT_HEADERS = "headers";
+    static constexpr const char* EXTRACT_LIST_ITEMS = "list-items";
+    // class of list items of the O (default item), keywords of class definitions
+    static constexpr const char* KEY_ITEM_CLASS = "item-class";
+    static constexpr const char* KEY_KEYWORDS = "keywords";
+    static constexpr const char* DEFAULT_ITEM_CLASS = "item";
 
 private:
     Ontology& ontology;
@@ -141,6 +193,17 @@ private:
     std::vector<std::string> foreignSubjects;
     // O/N > O/Ns linked from its description
     std::map<const void*,std::vector<SemanticTarget>> links;
+    // O/N > system attributes derived from its description (web domains, attachments, broken links)
+    std::map<const void*,std::vector<CaveClaim>> linkClaims;
+    // Os w/ anchor claims - other Os skip the (linear) ancestor walk
+    std::set<const Outline*> anchoredOutlines;
+    // keyword > class (dictionaries of class definitions)
+    std::map<std::string,std::string> keywordClasses;
+    // custom claims of foreign frames by subject - negations beat derived claims
+    std::map<std::string,const SemanticFrame*> foreignFrames;
+    // derived by rules, computed lazily once per index refresh
+    std::map<const Outline*,std::vector<SemanticItem>> itemsCache;
+    std::map<const Note*,std::vector<CaveClaim>> headerCache;
 
     // repository wide fact base - built lazily: custom claims (cheap), then system claims (queries)
     enum class FactsLevel { NONE, CUSTOM, ALL };
@@ -149,6 +212,8 @@ private:
     std::map<std::string,std::vector<size_t>> factsBySubject;
     // relationship facts by object
     std::map<std::string,std::vector<size_t>> factsByObject;
+    // suggestions are not facts unless asked (query option)
+    bool includeSuggested;
 
 public:
     explicit Semantics(Ontology& ontology, const std::vector<Outline*>& outlines);
@@ -166,6 +231,10 @@ public:
      * @brief Mark index as stale - call after any change of Os/Ns or their claims.
      */
     void invalidate() { dirty = true; factsLevel = FactsLevel::NONE; }
+    void setIncludeSuggested(bool include) {
+        if(include != includeSuggested) { includeSuggested = include; factsLevel = FactsLevel::NONE; }
+    }
+    bool isIncludeSuggested() const { return includeSuggested; }
 
     const SemanticVocabulary& getVocabulary();
 
@@ -183,6 +252,32 @@ public:
     std::vector<SemanticRow> getSystemRows(const SemanticTarget& target, bool attributes);
     std::vector<SemanticRow> getIncomingRows(const SemanticTarget& target);
     std::vector<SemanticEntity> getEntities();
+    /**
+     * @brief Claims derived by anchors of the N's ancestors (children-are, children-claim, EXCLUDES).
+     */
+    std::vector<CaveClaim> getAnchorClaims(const Note* note);
+    /**
+     * @brief List items of the Os which opted in (extract: list-items) w/ their derived claims.
+     */
+    std::vector<SemanticItem> getItems(Outline* outline);
+    /**
+     * @brief All #suggested claims of the repository.
+     */
+    std::vector<SemanticSuggestion> getSuggestions();
+    /**
+     * @brief Add a suggestion (machine claim) to the frame of the subject - skipped if rejected or present.
+     *
+     * @return the O to be saved or nullptr if nothing was added.
+     */
+    Outline* suggest(const std::string& subject, const CaveClaim& claim, Outline* owner);
+    /**
+     * @brief Canonical entity for a name or alias (alias: attribute), the name itself if none.
+     */
+    std::string canonical(const std::string& name);
+    /**
+     * @brief Keyword dictionary: keyword > class (keywords: of class definitions).
+     */
+    const std::map<std::string,std::string>& getKeywords() { refresh(); return keywordClasses; }
 
     /**
      * @brief All custom and system claims of the repository (subject is CAVE ID).
@@ -196,6 +291,14 @@ public:
      * @brief The class w/ all its sub classes (EXTENDED-BY+), cycle safe.
      */
     std::set<std::string> getSubClasses(const std::string& clazz);
+    /**
+     * @brief Classes of the thing (own claims and anchors) followed by their super classes.
+     */
+    std::vector<std::string> getClassesOf(const std::string& id);
+    /**
+     * @brief Uses of terms by all facts (custom, derived and system).
+     */
+    SemanticUses getUses();
     /**
      * @brief Expectations of classes of the claims (IS class) - class templates.
      */
@@ -241,10 +344,15 @@ private:
     void addFact(const std::string& subject, const CaveClaim& claim);
     std::vector<SemanticExpectation> expectationsOf(const std::vector<std::string>& classes);
     bool isSatisfied(const SemanticTarget& target, const SemanticExpectation& expectation);
-    std::vector<SemanticRow> systemRows(const SemanticTarget& target, bool attributes);
+    std::vector<SemanticRow> systemRows(const SemanticTarget& target, bool attributes, bool anchors=true);
     bool ensureIdentity(const SemanticTarget& target);
     std::string uniqueNoteId(const Outline* outline) const;
-    std::vector<SemanticTarget> linkTargets(const std::vector<std::string*>& description, Outline* outline);
+    std::vector<SemanticTarget> scanLinks(const std::vector<std::string*>& description, Outline* outline, std::vector<CaveClaim>& claims);
+    std::string resolveLinkPath(const std::string& path, const std::string& directory) const;
+    std::vector<CaveClaim> anchorClaims(const std::vector<Note*>& ancestors, const std::string& subject, const SemanticFrame* own);
+    std::vector<CaveClaim> headerRows(const SemanticTarget& target);
+    bool isExtracting(const Outline* outline, const char* rule) const;
+    void addDerivedFact(const std::string& subject, const CaveClaim& claim);
     Outline* findOrCreateOntology();
     Note* newNote(Outline* o, const std::string& name, u_int16_t depth) const;
     Note* defineTerm(Outline* ontologyOutline, const std::string& section, const std::string& name, const std::vector<CaveClaim>& claims);
