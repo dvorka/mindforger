@@ -104,7 +104,8 @@ void ClaimItemDelegate::initStyleOption(QStyleOptionViewItem* option, const QMod
 
     QString hint{};
     if(!panel->isAttributes()) {
-        hint = tr("Notebook, Note or entity");
+        string verb = index.sibling(index.row(), ClaimsPanel::COL_TERM).data().toString().toStdString();
+        hint = CaveId::isClassVerb(verb) ? tr("class") : tr("Notebook, Note or entity");
     } else if(const AttributeTerm* a = panel->getAttributeTerm(index)) {
         if(!a->values.empty()) {
             QStringList values{};

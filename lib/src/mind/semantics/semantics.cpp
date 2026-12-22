@@ -126,6 +126,7 @@ Semantics::Semantics(Ontology& ontology, const vector<Outline*>& outlines)
       pendingOntology{nullptr},
       vocabulary{},
       dirty{true},
+      itemIdsReady{false},
       factsLevel{FactsLevel::NONE},
       includeSuggested{false}
 {
@@ -156,6 +157,8 @@ void Semantics::refresh()
     keywordClasses.clear();
     foreignFrames.clear();
     itemsCache.clear();
+    itemIds.clear();
+    itemIdsReady = false;
     headerCache.clear();
     vocabulary.reset();
 
@@ -176,7 +179,9 @@ void Semantics::refresh()
         if(o->getSemantics().subject.empty()) {
             SemanticTarget t = SemanticTarget::of(o);
             string id = CaveId::slug(basenameWithoutExtension(o->getKey()));
-            if(targets.count(id)) id += CaveId::COLLISION_SEPARATOR + CaveId::crockfordHash(o->getKey());
+            if(targets.count(id) || CaveId::isReserved(id)) {
+                id += CaveId::COLLISION_SEPARATOR + CaveId::crockfordHash(o->getKey());
+            }
             reg(id, t);
         }
     }
@@ -208,10 +213,10 @@ void Semantics::refresh()
             if(c.isAttribute()) {
                 vocabulary.useAttribute(c.key);
                 // anchor: children-are names a class
-                if(c.key == KEY_CHILDREN_ARE && !targets.count(c.value)) vocabulary.useClass(c.value);
+                if(c.key == KEY_CHILDREN_ARE) vocabulary.useClass(c.value);
             } else {
                 vocabulary.useVerb(c.verb);
-                if(c.verb == CAVE_VERB_IS && !targets.count(c.value)) vocabulary.useClass(c.value);
+                if(c.verb == CAVE_VERB_IS) vocabulary.useClass(c.value);
             }
         }
     };
@@ -300,7 +305,9 @@ string Semantics::getId(const SemanticTarget& target)
         return getId(SemanticTarget::of(target.outline)) + "/" + CaveId::slug(target.note->getName());
     }
     string id = CaveId::slug(basenameWithoutExtension(target.outline->getKey()));
-    return targets.count(id) ? id + CaveId::COLLISION_SEPARATOR + CaveId::crockfordHash(target.outline->getKey()) : id;
+    return targets.count(id) || CaveId::isReserved(id)
+        ? id + CaveId::COLLISION_SEPARATOR + CaveId::crockfordHash(target.outline->getKey())
+        : id;
 }
 
 SemanticTarget Semantics::resolve(const string& id)
@@ -314,6 +321,30 @@ bool Semantics::isDangling(const string& id)
 {
     size_t slash = id.find('/');
     return slash != string::npos && !resolve(id).isValid() && resolve(id.substr(0, slash)).isValid();
+}
+
+ThingKind Semantics::getKind(const string& id)
+{
+    if(CaveId::isClassId(id)) {
+        return ThingKind::CLASS;
+    }
+    SemanticTarget t = resolve(id);
+    if(t.isValid()) {
+        return t.isNote() ? ThingKind::NOTE : ThingKind::NOTEBOOK;
+    }
+    if(SemanticVocabulary::isSystemName(id)) {
+        return ThingKind::CLASS;
+    }
+    if(!itemIdsReady) {
+        for(Outline* o:outlines) {
+            for(const SemanticItem& i:getItems(o)) itemIds.insert(i.id);
+        }
+        itemIdsReady = true;
+    }
+    if(itemIds.count(id)) {
+        return ThingKind::LIST_ITEM;
+    }
+    return isDangling(id) ? ThingKind::MISSING : ThingKind::FREE_ENTITY;
 }
 
 vector<SemanticRow> Semantics::getCustomRows(const SemanticTarget& target, bool attributes)
@@ -465,8 +496,8 @@ vector<SemanticEntity> Semantics::getEntities()
         entities.push_back(SemanticEntity{s, s, SemanticTarget{}});
     }
     for(const auto& c:vocabulary.getClasses()) {
-        if(!SemanticVocabulary::isSystemName(c.first) && !targets.count(c.first)) {
-            entities.push_back(SemanticEntity{c.first, c.first, SemanticTarget{}});
+        if(!SemanticVocabulary::isSystemName(c.first)) {
+            entities.push_back(SemanticEntity{CaveId::classId(c.first), c.first, SemanticTarget{}});
         }
     }
     return entities;
@@ -614,8 +645,10 @@ set<Outline*> Semantics::commit(const SemanticTarget& owner, const vector<CaveCl
         } else {
             c.verb = CaveId::normalizeVerb(c.verb);
             c.value = CaveId::normalizeEntity(c.value);
-            if(c.verb.empty() || c.value.empty()) continue;
-            SemanticTarget object = resolve(c.value);
+            c.value = CaveId::objectId(c.verb, c.value);
+            if(c.verb.empty() || CaveId::className(c.value).empty()) continue;
+            // a class is never resolved to O/N
+            SemanticTarget object = CaveId::isClassId(c.value) ? SemanticTarget{} : resolve(c.value);
             if(object.isValid()) {
                 // object must be addressable by a stable ID
                 if(ensureIdentity(object)) changed.insert(object.outline);
@@ -645,8 +678,9 @@ set<Outline*> Semantics::commit(const SemanticTarget& owner, const vector<CaveCl
             vocabulary.define(n->getSemantics(), n);
             changed.insert(o);
         };
-        auto defineClass = [&](const string& name, const CaveClaim* use) {
-            if(!resolve(name).isValid() && !SemanticVocabulary::isSystemName(name) && !vocabulary.isKnownClass(name)) {
+        auto defineClass = [&](const string& id, const CaveClaim* use) {
+            string name = CaveId::className(id);
+            if(!name.empty() && !SemanticVocabulary::isSystemName(name) && !vocabulary.isKnownClass(name)) {
                 define(SECTION_CLASSES, name, {
                     CaveClaim::relationship(CAVE_VERB_IS, SemanticVocabulary::CLASS_CLASS),
                     CaveClaim::attribute(SemanticVocabulary::KEY_CLASS, name)}, use);
@@ -774,12 +808,13 @@ vector<CaveClaim> Semantics::anchorClaims(const vector<Note*>& ancestors, const 
                 // the excluded N only - e.g. a grouping N whose children are classified
                 excluded |= c.value == subject;
             } else if(c.key == KEY_CHILDREN_ARE) {
-                classes.push_back(CaveClaim::relationship(CAVE_VERB_IS, c.value));
+                classes.push_back(CaveClaim::relationship(CAVE_VERB_IS, CaveId::classId(c.value)));
             } else if(c.key == KEY_CHILDREN_CLAIM) {
                 // quick-add syntax: VERB object | key: value
                 CaveClaim claim{};
                 string first = c.value.substr(0, c.value.find(' '));
                 if(CaveId::isVerb(first) ? CaveParser::parseRelationship(c.value, claim) : CaveParser::parseAttribute(c.value, claim)) {
+                    claim.value = CaveId::objectId(claim.verb, claim.value);
                     claims.push_back(claim);
                 }
             }
@@ -901,7 +936,7 @@ vector<SemanticItem> Semantics::getItems(Outline* outline)
     }
     string itemClass{DEFAULT_ITEM_CLASS};
     for(const CaveClaim& c:outline->getSemantics().claims) {
-        if(!c.negated && c.key == KEY_ITEM_CLASS && !c.value.empty()) itemClass = c.value;
+        if(!c.negated && c.key == KEY_ITEM_CLASS && !c.value.empty()) itemClass = CaveId::className(c.value);
     }
     set<string> used{};
     for(Note* n:outline->getNotes()) {
@@ -930,10 +965,12 @@ vector<SemanticItem> Semantics::getItems(Outline* outline)
             auto i = foreignFrames.find(id);
             const SemanticFrame* own = i == foreignFrames.end() ? nullptr : i->second;
             vector<CaveClaim> claims{
-                CaveClaim::relationship(CAVE_VERB_IS, itemClass),
+                CaveClaim::relationship(CAVE_VERB_IS, CaveId::classId(itemClass)),
                 CaveClaim::attribute("name", li.label),
                 CaveClaim::attribute("status", li.box == ' ' ? SemanticRules::STATUS_TODO : SemanticRules::STATUS_DONE)};
-            if(!category.empty() && category != itemClass) claims.push_back(CaveClaim::relationship(CAVE_VERB_IS, category));
+            if(!category.empty() && category != itemClass) {
+                claims.push_back(CaveClaim::relationship(CAVE_VERB_IS, CaveId::classId(category)));
+            }
             for(const string& d:li.domains) claims.push_back(CaveClaim::attribute(KEY_DOMAIN, d));
             for(const CaveClaim& c:anchorClaims(ancestors, id, own)) claims.push_back(c);
             for(const CaveClaim& c:claims) {
@@ -963,8 +1000,10 @@ vector<SemanticSuggestion> Semantics::getSuggestions()
     return result;
 }
 
-Outline* Semantics::suggest(const string& subject, const CaveClaim& claim, Outline* owner)
+Outline* Semantics::suggest(const string& subject, const CaveClaim& suggested, Outline* owner)
 {
+    CaveClaim claim = suggested;
+    claim.value = CaveId::objectId(claim.verb, claim.value);
     refresh();
     SemanticTarget t = resolve(subject);
     SemanticFrame* frame{nullptr};
@@ -1058,7 +1097,7 @@ string Semantics::definedClass(const SemanticFrame& frame)
         if(c.isAttribute() && c.key == SemanticVocabulary::KEY_CLASS) clazz = c.value;
         isClassDefinition |= c.verb == CAVE_VERB_IS && c.value == SemanticVocabulary::CLASS_CLASS;
     }
-    return isClassDefinition ? clazz : string{};
+    return isClassDefinition ? CaveId::className(clazz) : string{};
 }
 
 void Semantics::addFacts(const string& subject, const SemanticFrame& frame)
@@ -1071,9 +1110,9 @@ void Semantics::addFacts(const string& subject, const SemanticFrame& frame)
     if(!clazz.empty()) {
         for(const CaveClaim& c:frame.claims) {
             if(c.verb == VERB_EXPECTS || c.verb == VERB_EXTENDS) {
-                addFact(clazz, c);
+                addFact(CaveId::classId(clazz), c);
             } else if(c.isAttribute() && c.key == SemanticVocabulary::KEY_EXTENDS) {
-                addFact(clazz, CaveClaim::relationship(VERB_EXTENDS, c.value));
+                addFact(CaveId::classId(clazz), CaveClaim::relationship(VERB_EXTENDS, CaveId::classId(c.value)));
             }
         }
     }
@@ -1168,7 +1207,7 @@ SemanticUses Semantics::getUses()
             uses.attributes[f.key]++;
         } else {
             uses.verbs[f.verb]++;
-            if(f.verb == CAVE_VERB_IS) uses.classes[f.value]++;
+            if(f.verb == CAVE_VERB_IS) uses.classes[CaveId::className(f.value)]++;
         }
     }
     return uses;
@@ -1177,7 +1216,7 @@ SemanticUses Semantics::getUses()
 vector<string> Semantics::getClassClosure(const string& clazz)
 {
     refreshFacts(FactsLevel::CUSTOM);
-    vector<string> closure{clazz};
+    vector<string> closure{CaveId::classId(clazz)};
     for(size_t i=0; i<closure.size(); i++) {
         auto subject = factsBySubject.find(closure[i]);
         if(subject == factsBySubject.end()) continue;
@@ -1195,7 +1234,7 @@ vector<string> Semantics::getClassClosure(const string& clazz)
 set<string> Semantics::getSubClasses(const string& clazz)
 {
     refreshFacts(FactsLevel::CUSTOM);
-    set<string> closure{clazz};
+    set<string> closure{CaveId::classId(clazz)};
     bool grown{true};
     while(grown) {
         grown = false;
@@ -1216,7 +1255,7 @@ vector<SemanticExpectation> Semantics::expectationsOf(const vector<string>& clas
         for(const string& clazz:getClassClosure(c)) {
             for(size_t f:factsBySubject[clazz]) {
                 if(facts[f].verb == VERB_EXPECTS && terms.insert(facts[f].value).second) {
-                    result.push_back(SemanticExpectation{clazz, facts[f].value});
+                    result.push_back(SemanticExpectation{CaveId::className(clazz), facts[f].value});
                 }
             }
         }
@@ -1272,8 +1311,9 @@ vector<SemanticExpectation> Semantics::getMissing(const SemanticTarget& target)
     return missing;
 }
 
-Outline* Semantics::addExpectations(const string& clazz, const vector<string>& terms)
+Outline* Semantics::addExpectations(const string& classIdOrName, const vector<string>& terms)
 {
+    string clazz = CaveId::className(classIdOrName);
     if(!canDefine() || clazz.empty() || terms.empty()) {
         return nullptr;
     }

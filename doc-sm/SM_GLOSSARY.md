@@ -34,7 +34,8 @@ decisions](#open-naming-decisions).
 | **Notebook**, **Note** | individual | entity | O, N, `Outline`, `Note` | MindForger documents; every Notebook and Note can have semantic memory | `ml.md`, *RMSE* |
 | **Free entity** ⚖ | individual | entity | foreign frame subject | a thing without its own Note, described in a `.cave` file | `person/alice` |
 | **List item** | individual | entity | `SemanticItem` | a checkbox item that becomes a thing (Notebook `extract: list-items`) | `gift/lego-set` |
-| **ID** | ≈ IRI (global, an ID is local) | name | CAVE ID | short, human friendly, stable identifier of a thing (D2) | `ml`, `ml/rmse` |
+| **ID** | ≈ IRI (global, an ID is local) | name | CAVE ID | short, human friendly, stable identifier of a thing (D2); shown after `·` next to its name | `ml`, `ml/rmse`, `cls/laptop` |
+| **Kind** | - | - | `ThingKind` | what an ID stands for: 📓 Notebook, 📝 Note, 🏷 class, ☑ list item, ◌ free entity, ⚠ missing Note (D31) | 📝 *RMSE* · `ml/rmse` |
 | **Note ID** | ≈ `dcterms:identifier` | - | `id:` metadata, `mf/id` | 4 Crockford Base32 characters in the Note metadata that keep the ID through renames (D1) | `y10` |
 | **Alias** (attribute) | `skos:altLabel` | - | `alias:` | another name of a thing, a text | `alias: Marketka` |
 | **Alias** (relationship) | ≈ `owl:sameAs` | `ALIAS` | `ALIAS` | two IDs denote one thing | `X ALIAS Y` |
@@ -68,7 +69,7 @@ decisions](#open-naming-decisions).
 | **Term** | vocabulary term; OWL 2 says *entity* | verb, attribute, type | `SemanticTerm` | a relationship type, attribute or class | USED-FOR, `direction`, `loss-function` |
 | **Relationship** (type) ⚖ | object property, `owl:ObjectProperty`; predicate | verb | `VerbTerm`, `mf/verb` | a kind of connection between things | USED-FOR |
 | **Attribute** (type) ⚖ | datatype property, `owl:DatatypeProperty` | attribute | `AttributeTerm`, key, `mf/attribute` | a kind of value a thing has | `direction` |
-| **Class** ⚖ | class, `owl:Class` | type | `ClassTerm`, `mf/class` | a kind of thing | `loss-function` |
+| **Class** ⚖ | class, `owl:Class` | type | `ClassTerm`, `mf/class` | a kind of thing; its ID has the prefix `cls/` (D29) | `cls/loss-function` |
 | **Instance** | individual, instance; `rdf:type` | instance, `X IS type` | `X IS class` | a thing of a class (or of its sub classes) | *MSELoss* |
 | **Sub class** | subclass, `rdfs:subClassOf` | `EXTENDS` | `extends`, `EXTENDS` | a special case of a class; its instances are instances of the parent too | `loss-function` extends `objective-function` |
 | - (not built) | subproperty, `rdfs:subPropertyOf` | - | - | a special case of a relationship | |

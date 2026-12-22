@@ -101,6 +101,7 @@ Rules of thumb:
 * List item ID = `<item-class>/<slug of the label>` (+ `--<Crockford hash>` on a collision). It is derived, so it
   changes when the label is edited; claims the human attached to the old ID stay in the `.cave` as a foreign frame
   (nothing is lost) and are re-attached by renaming the subject - an accepted trade-off for zero bookkeeping (MD14).
+* Classes are `cls/<name>` in `.cave` files; typing the plain name after `IS` is enough (SM_DESIGN.md §19).
 * N frames may choose their own short ID; the N is matched by `mf/id` (and `mf/name` as a fallback).
 
 ### 1.4 Vocabulary hygiene
@@ -124,7 +125,7 @@ Rules of thumb:
 One real-world thing = one ID; surface forms are aliases on the canonical entity:
 
 ```cave
-person/marketa IS person
+person/marketa IS cls/person
 person/marketa HAS
   name: Marketa
   alias: Marketka
@@ -189,7 +190,7 @@ person/marketa HAS alias: Marketka                                      ; + the 
 
 ; ontology.cave - the dictionary on the class definitions
 ontology/book HAS keywords: "kniha, knihy, knizka, book, books, kosmas"
-ontology/theatre EXTENDS experience
+ontology/theatre EXTENDS cls/experience
 ```
 
 Classes, verbs and attributes of the domain: `person`, `gift`, `gift-list`; 26 categories in a small taxonomy
@@ -268,7 +269,7 @@ ml/scorers-regression HAS
 ml/scorers-regression EXCLUDES ml/root-square-mean               ; 14 exclusions (grouping Notes, false positives)
 ml/encoder HAS children-claim: "architecture: encoder"
 
-; ontology: objective-metric EXTENDS objective-function; objective-function EXPECTS USED-FOR, direction
+; ontology: cls/objective-metric EXTENDS cls/objective-function; cls/objective-function EXPECTS USED-FOR, direction
 ; direction: enum lower-is-better | higher-is-better, w/ a one-line description (§1.4)
 ```
 

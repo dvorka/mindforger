@@ -1382,7 +1382,9 @@ void MainWindowPresenter::doActionClassifyChildren()
     }
     // anchor = ordinary claim of the parent N
     vector<CaveClaim> claims = note->getSemantics().claims;
-    claims.push_back(CaveClaim::attribute(Semantics::KEY_CHILDREN_ARE, CaveId::normalizeEntity(clazz.toStdString())));
+    claims.push_back(CaveClaim::attribute(
+        Semantics::KEY_CHILDREN_ARE,
+        CaveId::className(CaveId::normalizeEntity(clazz.toStdString()))));
     for(Outline* o:semantics.commit(SemanticTarget::of(note), claims)) mind->remind().remember(o);
     mind->remind().remember(note->getOutline());
     if(orloj->isFacetActive(OrlojPresenterFacets::FACET_VIEW_NOTE)) {

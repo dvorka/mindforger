@@ -182,6 +182,9 @@ public:
 
     const VerbTerm* getVerb(const std::string& name) const;
     const AttributeTerm* getAttribute(const std::string& key) const;
+    /**
+     * @brief Class by its name (laptop) or ID (cls/laptop).
+     */
     const ClassTerm* getClass(const std::string& name) const;
     /**
      * @brief Verb, attribute or class (looked up in this order) - nullptr if unknown.

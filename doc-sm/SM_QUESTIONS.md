@@ -184,4 +184,9 @@ Open questions are also listed, with recommendations, in the [backlog](README.md
 * ✅ **I62 — "nerd" vs. normal UI wording**: source strings use the nerd vocabulary (Mind, Recall, Remember),
   `mindforger_en.ts` translates them for the normal one (Knowledge, Find, Save). Every new string w/ a nerd word needs
   a translation there - *Recall by Semantics* is *Find by Semantics*.
+* ✅ **I63 — classes are `cls/<name>`** (D29): one namespace w/ Notebooks and Notes was a source of confusion, e.g. the
+  Ontology Notebook w/ `IS ontology` was an instance of itself. The prefix is shown, not hidden - hiding it would keep
+  the file unambiguous, but the user unsure.
+* ✅ **I64 — only things get a kind icon in query results**: a column is a thing if its variable is a subject, an object
+  of a relationship or a value of a `ref` attribute; other attribute values are plain text.
 

@@ -142,7 +142,7 @@ public:
     QString getTabToolTip() const;
 
     void focusQuickAdd();
-    void addClaim(const CaveClaim& claim);
+    void addClaim(const CaveClaim& added);
     /**
      * @brief Add claim written in CAVE: key: value, VERB object or a whole claim (its subject is ignored).
      *

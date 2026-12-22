@@ -408,10 +408,16 @@ SemanticQueryResult SemanticQuery::run(Semantics& semantics, const string& query
         if(p.kind != Premise::Kind::FILTER && !p.subject.isVariable() && !p.subject.isWildcard()) {
             p.subject.text = semantics.canonical(p.subject.text);
         }
-        if(p.kind == Premise::Kind::RELATIONSHIP && p.predicate != CAVE_VERB_IS
+        if(p.kind == Premise::Kind::RELATIONSHIP && !CaveId::isClassVerb(p.predicate)
            && !p.object.isVariable() && !p.object.isWildcard())
         {
             p.object.text = semantics.canonical(p.object.text);
+        }
+        // the object of IS and EXTENDS is a class, w/ or w/o its prefix
+        if(p.kind == Premise::Kind::RELATIONSHIP && CaveId::isClassVerb(p.predicate)
+           && !p.object.isVariable() && !p.object.isWildcard())
+        {
+            p.object.text = CaveId::classId(p.object.text);
         }
         // transitive verb (Ontology) follows chains of itself: VERB is VERB+
         if(p.kind == Premise::Kind::RELATIONSHIP && p.hops.empty()) {
@@ -437,6 +443,21 @@ SemanticQueryResult SemanticQuery::run(Semantics& semantics, const string& query
                 result.variables.push_back(t->name());
             }
         }
+    }
+
+    // values must not be shown as things: 'laptop' in ?x HAS kind: ?k is a text, not a Notebook
+    for(const string& v:result.variables) {
+        bool thing{false};
+        for(const Premise& p:premises) {
+            if(p.kind == Premise::Kind::FILTER) continue;
+            thing |= p.subject.isVariable() && p.subject.name() == v;
+            if(p.object.isVariable() && p.object.name() == v) {
+                const AttributeTerm* a = semantics.getVocabulary().getAttribute(p.predicate);
+                thing |= p.kind == Premise::Kind::RELATIONSHIP
+                    || (a && a->datatype == SemanticVocabulary::DATATYPE_REF);
+            }
+        }
+        result.things.push_back(thing);
     }
 
     vector<Binding> bindings{Binding{}};

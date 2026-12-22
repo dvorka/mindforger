@@ -165,8 +165,8 @@ void SemanticVocabulary::reset()
 
     // CAVE standard verbs (symmetric verbs are their own reverse)
     const TermOrigin B = TermOrigin::BUILTIN;
-    addVerb(CAVE_VERB_IS, "", B, "is an instance of the class e.g. ml/rmse IS objective-metric");
-    addVerb("EXTENDS", "EXTENDED-BY", B, "the class is a special case of another class e.g. objective-metric EXTENDS objective-function");
+    addVerb(CAVE_VERB_IS, "", B, "is an instance of the class e.g. ml/rmse IS cls/objective-metric");
+    addVerb("EXTENDS", "EXTENDED-BY", B, "the class is a special case of another class e.g. cls/objective-metric EXTENDS cls/objective-function");
     addVerb("ALIAS", "ALIAS", B, "another name of the same thing");
     addVerb("LIKE", "LIKE", B, "is similar to");
     addVerb("NEEDS", "NEEDED-BY", B, "requires the object to work or to be done");
@@ -301,11 +301,11 @@ void SemanticVocabulary::define(const SemanticFrame& frame, const Note* definiti
         }
     }
     if(isA(frame, CLASS_CLASS)) {
-        string name = attributeValue(frame, KEY_CLASS);
+        string name = CaveId::className(attributeValue(frame, KEY_CLASS));
         if(!name.empty()) {
             ClassTerm& c = classes[name];
             applyLook(c, name, look);
-            c.extends = attributeValue(frame, KEY_EXTENDS);
+            c.extends = CaveId::className(attributeValue(frame, KEY_EXTENDS));
         }
     }
 }
@@ -326,8 +326,8 @@ void SemanticVocabulary::defineVerb(const SemanticFrame& frame, const SemanticTe
     v.reverseOf.clear();
     if(v.color.empty()) v.color = defaultColor(name);
     v.reverse = reverse;
-    v.subjectClass = attributeValue(frame, KEY_SUBJECT_CLASS);
-    v.objectClass = attributeValue(frame, KEY_OBJECT_CLASS);
+    v.subjectClass = CaveId::className(attributeValue(frame, KEY_SUBJECT_CLASS));
+    v.objectClass = CaveId::className(attributeValue(frame, KEY_OBJECT_CLASS));
     v.transitive = attributeValue(frame, KEY_TRANSITIVE) == "true";
     if(!reverse.empty() && reverse != name) {
         VerbTerm& r = verbs[reverse];
@@ -366,8 +366,9 @@ void SemanticVocabulary::useAttribute(const string& key)
 
 void SemanticVocabulary::useClass(const string& clazz)
 {
-    if(!clazz.empty() && classes.find(clazz) == classes.end()) {
-        classes[clazz].name = clazz;
+    string name = CaveId::className(clazz);
+    if(!name.empty() && classes.find(name) == classes.end()) {
+        classes[name].name = name;
     }
 }
 
@@ -385,7 +386,7 @@ const AttributeTerm* SemanticVocabulary::getAttribute(const string& key) const
 
 const ClassTerm* SemanticVocabulary::getClass(const string& name) const
 {
-    auto i = classes.find(name);
+    auto i = classes.find(CaveId::className(name));
     return i == classes.end() ? nullptr : &i->second;
 }
 

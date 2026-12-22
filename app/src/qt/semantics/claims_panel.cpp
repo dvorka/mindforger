@@ -33,7 +33,6 @@ using namespace std;
 
 namespace {
 
-constexpr auto ICON_DANGLING = "⚠ ";
 constexpr auto COLOR_DANGLING = "#c62828";
 
 bool contains(const vector<string>& items, const string& item)
@@ -145,6 +144,7 @@ ClaimsPanel::ClaimsPanel(Kind kind, bool editable, QWidget* parent)
     tree->setContextMenuPolicy(Qt::CustomContextMenu);
     QObject::connect(tree, SIGNAL(customContextMenuRequested(QPoint)), this, SLOT(slotContextMenu(QPoint)));
     layout->addWidget(tree);
+    if(!isAttributes()) layout->addWidget(TermLook::legend(this));
 
     if(editable) {
         removeButton = new QPushButton{tr("&Remove"), this};
@@ -221,7 +221,7 @@ QString ClaimsPanel::getObjectDisplay(const QString& id) const
     if(!semantics) {
         return id;
     }
-    return semantics->isDangling(id.toStdString()) ? ICON_DANGLING + id : TermLook::thing(*semantics, id.toStdString());
+    return TermLook::thing(*semantics, id.toStdString());
 }
 
 QList<QStandardItem*> ClaimsPanel::createRow(const CaveClaim& claim, const SemanticTarget& t, bool editableRow, bool dimmed) const
@@ -268,8 +268,8 @@ QList<QStandardItem*> ClaimsPanel::createRow(const CaveClaim& claim, const Seman
     if(claim.isSuggested()) {
         row[COL_TERM]->setToolTip(tr("Suggestion - not a fact until accepted (right click: Accept or Reject)") + "\n" + cave);
     }
-    if(!claim.isAttribute() && !t.isValid()) {
-        row[COL_VALUE]->setToolTip(id);
+    if(!claim.isAttribute() && semantics) {
+        row[COL_VALUE]->setToolTip(TermLook::thingTooltip(*semantics, claim.value));
     }
     return row;
 }
@@ -298,14 +298,24 @@ void ClaimsPanel::decorateRow(int row)
         name = CaveId::normalizeVerb(name);
         known = vocabulary.isKnownVerb(name);
         string object = value->data(ROLE_ID).toString().toStdString();
+        // show the class ID which is going to be saved, not what was typed
+        string id = CaveId::objectId(name, object);
+        if(id != object) {
+            object = id;
+            value->setData(QString::fromStdString(id), ROLE_ID);
+            value->setText(getObjectDisplay(QString::fromStdString(id)));
+        }
         bool dangling = semantics->isDangling(object);
         // open world: a class which does not fit is a warning, not an error
         QString misfit = dangling ? QString{} : getClassMisfit(vocabulary.getVerb(name), object);
         value->setForeground(dangling ? QColor(COLOR_DANGLING) : palette().color(QPalette::Text));
         value->setIcon(misfit.isEmpty() ? QIcon{} : style()->standardIcon(QStyle::SP_MessageBoxWarning));
-        value->setToolTip(dangling
-            ? tr("Notebook or Note '%1' does not exist").arg(QString::fromStdString(object))
-            : misfit.isEmpty() ? QString::fromStdString(object) : misfit);
+        QString toolTip = TermLook::thingTooltip(*semantics, object);
+        if(CaveId::isClassId(object) && !vocabulary.isKnownClass(object)) {
+            toolTip += "<br/>" + tr("New class - it will be added to the Ontology on save");
+        }
+        if(!misfit.isEmpty()) toolTip += "<br/>" + misfit.toHtmlEscaped();
+        value->setToolTip(toolTip);
     }
     QFont font = term->font();
     font.setItalic(!known);
@@ -453,11 +463,13 @@ void ClaimsPanel::markDirty()
     emit signalChanged();
 }
 
-void ClaimsPanel::addClaim(const CaveClaim& claim)
+void ClaimsPanel::addClaim(const CaveClaim& added)
 {
     if(!customGroup) {
         return;
     }
+    CaveClaim claim = added;
+    claim.value = CaveId::objectId(claim.verb, claim.value);
     SemanticTarget t = !claim.isAttribute() && semantics ? semantics->resolve(claim.value) : SemanticTarget{};
     QString term = QString::fromStdString(claim.isAttribute() ? CaveId::normalizeKey(claim.key) : claim.verb);
     loading = true;
@@ -630,11 +642,13 @@ QString ClaimsPanel::getTabLabel() const
 
 QString ClaimsPanel::getTabToolTip() const
 {
-    return isAttributes()
+    QString toolTip = isAttributes()
         ? tr("Attributes: %1 custom / %2 generated")
             .arg(getCustomCount()).arg(getSystemCount())
         : tr("Relationships: %1 custom / %2 generated / %3 incoming")
             .arg(getCustomCount()).arg(getSystemCount()).arg(getIncomingCount());
+    if(dirty) toolTip += "\n" + tr("● = there are unsaved changes");
+    return toolTip;
 }
 
 int ClaimsPanel::getMissingCount() const
@@ -941,7 +955,7 @@ QString ClaimsPanel::getClassMisfit(const VerbTerm* verb, const string& object) 
     if(!verb || !semantics) {
         return QString{};
     }
-    if(!verb->objectClass.empty() && !contains(semantics->getClassesOf(object), verb->objectClass)) {
+    if(!verb->objectClass.empty() && !contains(semantics->getClassesOf(object), CaveId::classId(verb->objectClass))) {
         return tr("%1 expects the object to be %2").arg(
             QString::fromStdString(verb->name), QString::fromStdString(verb->objectClass));
     }
@@ -953,7 +967,7 @@ QString ClaimsPanel::getClassMisfit(const VerbTerm* verb, const string& object) 
                 for(const string& s:semantics->getClassClosure(c.value)) classes.push_back(s);
             }
         }
-        if(!contains(classes, verb->subjectClass)) {
+        if(!contains(classes, CaveId::classId(verb->subjectClass))) {
             return tr("%1 expects the subject to be %2").arg(
                 QString::fromStdString(verb->name), QString::fromStdString(verb->subjectClass));
         }
@@ -1015,11 +1029,14 @@ QStringList ClaimsPanel::getEntityCompletions(const QString& verb) const
 {
     QStringList fitting{}, others{};
     if(semantics) {
-        const VerbTerm* v = semantics->getVocabulary().getVerb(CaveId::normalizeVerb(verb.toStdString()));
+        string name = CaveId::normalizeVerb(verb.toStdString());
+        const VerbTerm* v = semantics->getVocabulary().getVerb(name);
         for(const SemanticEntity& e:semantics->getEntities()) {
+            // IS and EXTENDS relate to classes only
+            if(CaveId::isClassVerb(name) && !CaveId::isClassId(e.id)) continue;
             QString id = QString::fromStdString(e.id);
             QString entity = e.name == e.id ? id : id + ENTITY_SEPARATOR + QString::fromStdString(e.name);
-            bool fits = v && !v->objectClass.empty() && contains(semantics->getClassesOf(e.id), v->objectClass);
+            bool fits = v && !v->objectClass.empty() && contains(semantics->getClassesOf(e.id), CaveId::classId(v->objectClass));
             (fits ? fitting : others) << entity;
         }
     }

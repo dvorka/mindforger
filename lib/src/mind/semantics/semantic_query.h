@@ -33,6 +33,8 @@ struct SemanticQueryResult
     std::vector<std::string> variables;
     // distinct bindings - values in the order of variables
     std::vector<std::vector<std::string>> rows;
+    // is the variable a thing (O/N, class, entity) - an attribute value otherwise
+    std::vector<bool> things;
     // empty if the query was parsed and evaluated
     std::string error;
     // more rows than MAX_ROWS were found
@@ -45,7 +47,7 @@ struct SemanticQueryResult
  * Premises separated by comma are joined (AND):
  *
  * ```
- * ?x IS regression-metric           ; class membership incl. sub classes (EXTENDS)
+ * ?x IS cls/regression-metric       ; class membership incl. sub classes (EXTENDS), cls/ is optional
  * ?x USES core                      ; relationship, reverse verbs work too (?x USED-BY y)
  * ?x USES+ core                     ; one or more hops (* zero or more)
  * ?x HAS price                      ; attribute exists

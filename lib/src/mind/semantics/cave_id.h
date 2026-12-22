@@ -35,6 +35,7 @@ public:
     static constexpr size_t MAX_SLUG_LENGTH = 32;
     static constexpr size_t NOTE_ID_LENGTH = 4;
     static constexpr const char* COLLISION_SEPARATOR = "--";
+    static constexpr const char* CLASS_PREFIX = "cls/";
 
     CaveId() = delete;
 
@@ -65,6 +66,30 @@ public:
      * @brief Normalize entity ID: whitespace to hyphens, case kept (person/Alice Smith > person/Alice-Smith).
      */
     static std::string normalizeEntity(const std::string& entity);
+
+    /**
+     * @brief Explicit class ID (laptop > cls/laptop) - a class is never mistaken for O/N or entity.
+     *
+     * Generated classes have their own prefix (mf/note, mf-type/action) and are kept.
+     */
+    static std::string classId(const std::string& name);
+    /**
+     * @brief Class name used by the vocabulary and class attributes (cls/laptop > laptop).
+     */
+    static std::string className(const std::string& id);
+    static bool isClassId(const std::string& id);
+    /**
+     * @brief Is the object of the relationship always a class (IS, EXTENDS, EXTENDED-BY)?
+     */
+    static bool isClassVerb(const std::string& verb);
+    /**
+     * @brief Object as stored in the claim: explicit class ID if the verb relates to a class.
+     */
+    static std::string objectId(const std::string& verb, const std::string& object);
+    /**
+     * @brief Is it a prefix of classes or of the generated vocabulary (cls, mf, mf-type)?
+     */
+    static bool isReserved(const std::string& id);
 };
 
 }

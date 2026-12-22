@@ -61,6 +61,8 @@ The single list of what is not done. The documents above keep the context; IDs p
 | P-13 | l10n catalogs for the new strings (I29) | `make l10n` at release time |
 | P-14 | Quick-add: accept a bare `#rrggbb` as a color value (today `color: #2e7d32` fails to parse - `#` starts a tag) | quoting or the palette editor work |
 | P-15 | **Recall by Embeddings** - similar Notes by text embeddings w/ a separate embedding model setting (the old Semantic Search stub was removed: it computed embeddings and dropped them); measured GPU numbers in SM_LOCAL_MODELS.md | reminder in *Recall* menu of `MF_WIP` builds; `embeddinggemma` / `qwen3-embedding:0.6b` |
+| P-16 | **Safe loading** (integrity step 2): Notes w/ the same name and a lost `id:`, copied `.md` + `.cave`, a new Note or Notebook taking an ID which is still referenced | SM_DESIGN.md §19.1; report and ask, never guess |
+| P-17 | **"Which one did you mean?"** list for ambiguous names and a notice when a typed target is a new free entity (integrity step 3) | SM_DESIGN.md §19.1 |
 
 ### Vision (from the research, not planned yet)
 

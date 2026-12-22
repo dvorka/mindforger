@@ -161,7 +161,7 @@ CommandWingmanChat SemanticSuggester::missingValuesRequest(Semantics& semantics,
     vector<CaveClaim> claims = target.getFrame().claims;
     if(target.isNote()) for(const CaveClaim& c:semantics.getAnchorClaims(target.note)) claims.push_back(c);
     for(const CaveClaim& c:claims) {
-        if(c.verb == CAVE_VERB_IS && !c.negated && !c.isSuggested()) classes.push_back(c.value);
+        if(c.verb == CAVE_VERB_IS && !c.negated && !c.isSuggested()) classes.push_back(CaveId::className(c.value));
     }
 
     json properties = json::object();
@@ -242,11 +242,13 @@ vector<SemanticItem> SemanticSuggester::uncategorized(Semantics& semantics, Outl
     }
     for(const SemanticItem& i:semantics.getItems(outline)) {
         bool categorized{false};
-        for(const CaveClaim& c:i.claims) categorized |= c.verb == CAVE_VERB_IS && contains(cs, c.value);
+        for(const CaveClaim& c:i.claims) categorized |= c.verb == CAVE_VERB_IS && contains(cs, CaveId::className(c.value));
         // already suggested or decided by the user (custom claims of the item)
         for(const SemanticFrame& f:outline->getForeignSemantics()) {
             if(f.subject != i.id) continue;
-            for(const CaveClaim& c:f.claims) categorized |= c.verb == CAVE_VERB_IS && !c.negated && contains(cs, c.value);
+            for(const CaveClaim& c:f.claims) {
+                categorized |= c.verb == CAVE_VERB_IS && !c.negated && contains(cs, CaveId::className(c.value));
+            }
         }
         if(!categorized) result.push_back(i);
     }
@@ -272,8 +274,9 @@ CommandWingmanChat SemanticSuggester::classifyRequest(
     set<string> exampled{};
     for(const SemanticItem& i:semantics.getItems(items[0].note->getOutline())) {
         for(const CaveClaim& c:i.claims) {
-            if(c.verb == CAVE_VERB_IS && contains(categories, c.value) && exampled.insert(c.value).second && i.label.size() < 60) {
-                examples += "\"" + i.label + "\" -> " + c.value + "\n";
+            string clazz = CaveId::className(c.value);
+            if(c.verb == CAVE_VERB_IS && contains(categories, clazz) && exampled.insert(clazz).second && i.label.size() < 60) {
+                examples += "\"" + i.label + "\" -> " + clazz + "\n";
             }
         }
     }

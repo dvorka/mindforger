@@ -79,6 +79,7 @@ SemanticQueryDialog::SemanticQueryDialog(QWidget* parent)
     QVBoxLayout* askLayout = new QVBoxLayout{askTab};
     askLayout->addWidget(askHelp);
     askLayout->addWidget(transcript);
+    askLayout->addWidget(TermLook::legend(askTab));
     askLayout->addLayout(askRow);
 
     // Query: CAVE-Q
@@ -91,7 +92,7 @@ SemanticQueryDialog::SemanticQueryDialog(QWidget* parent)
     queryCombo->setMinimumContentsLength(40);
     queryCombo->setCompleter(nullptr);
     queryCombo->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Fixed);
-    queryCombo->lineEdit()->setPlaceholderText(tr("?x IS class, ?x HAS price < 1000    (open the list for suggestions)"));
+    queryCombo->lineEdit()->setPlaceholderText(tr("?x IS cls/laptop, ?x HAS price < 1000    (open the list for suggestions)"));
     queryCombo->setToolTip(tr("Type a query and hit Enter, or open the list to choose a suggested query"));
     runButton = new QPushButton{tr("&Run"), this};
     runButton->setDefault(true);
@@ -106,7 +107,7 @@ SemanticQueryDialog::SemanticQueryDialog(QWidget* parent)
     helpLabel->setTextFormat(Qt::RichText);
     // cheat sheet: 3 columns, cells must not wrap
     const QStringList help{
-        tr("<b>?x IS book</b> &nbsp;instances, sub classes too"),
+        tr("<b>?x IS cls/book</b> &nbsp;instances, sub classes too (cls/ is optional)"),
         tr("<b>?x USES+ ml</b> &nbsp;one or more hops"),
         tr("<b>?x HAS price &lt; 1000</b> &nbsp;compare"),
         tr("<b>?x USES ml</b> &nbsp;relationship, reverse relationships too"),
@@ -158,6 +159,7 @@ SemanticQueryDialog::SemanticQueryDialog(QWidget* parent)
     queryTabLayout->addLayout(queryLayout);
     queryTabLayout->addWidget(helpLabel);
     queryTabLayout->addWidget(table);
+    queryTabLayout->addWidget(TermLook::legend(queryTab));
     queryTabLayout->addLayout(buttonsLayout);
 
     tabs = new QTabWidget{this};
@@ -243,10 +245,14 @@ void SemanticQueryDialog::showAnswers(const QString& question, const vector<Sema
             // MindForger computed the rows - a preview of the first column, the table is in the Query tab
             QStringList preview{};
             for(size_t r=0; r<a.result.rows.size() && r<5; r++) {
-                if(!a.result.rows[r].empty()) preview << TermLook::thing(*semantics, a.result.rows[r][0]).toHtmlEscaped();
+                if(a.result.rows[r].empty()) continue;
+                const string& value = a.result.rows[r][0];
+                preview << (a.result.things[0]
+                    ? TermLook::thing(*semantics, value)
+                    : QString::fromStdString(value)).toHtmlEscaped();
             }
             html += "<br/><i>" + (a.result.rows.size() == 1 ? tr("1 row") : tr("%1 rows").arg(a.result.rows.size())) + "</i>"
-                + (preview.isEmpty() ? QString{} : ": " + preview.join(" · ") + (a.result.rows.size() > 5 ? " …" : ""));
+                + (preview.isEmpty() ? QString{} : ": " + preview.join(", ") + (a.result.rows.size() > 5 ? " …" : ""));
         }
         answeredQueries.push_back(a.query);
         html += "&nbsp;&nbsp;<a href='query:" + QString::number(answeredQueries.size()-1) + "'>" + tr("Open in Query") + " ▸</a></p>";
@@ -323,19 +329,14 @@ void SemanticQueryDialog::slotSuggestionChosen(int index)
     }
 }
 
-QStandardItem* SemanticQueryDialog::createCell(const string& value) const
+QStandardItem* SemanticQueryDialog::createCell(const string& value, size_t variable) const
 {
-    SemanticTarget t = semantics->resolve(value);
-    QString id = QString::fromStdString(value);
-    QStandardItem* item = new QStandardItem{TermLook::thing(*semantics, value)};
-    if(t.isValid()) {
-        item->setData(id, ROLE_ID);
-        item->setToolTip(t.isNote()
-            ? QString("%1\n%2: %3").arg(id, tr("Notebook"), QString::fromStdString(t.outline->getName()))
-            : id);
-    } else {
-        item->setToolTip(id);
+    if(!lastResult.things[variable]) {
+        return new QStandardItem{QString::fromStdString(value)};
     }
+    QStandardItem* item = new QStandardItem{TermLook::thing(*semantics, value)};
+    item->setData(QString::fromStdString(value), ROLE_ID);
+    item->setToolTip(TermLook::thingTooltip(*semantics, value));
     return item;
 }
 
@@ -372,6 +373,7 @@ void SemanticQueryDialog::slotRun()
     // attribute columns describe the things found by the first variable bound to O/Ns
     int thingColumn{-1};
     for(size_t c=0; c<result.variables.size() && thingColumn<0; c++) {
+        if(!result.things[c]) continue;
         for(const auto& row:result.rows) {
             if(semantics->resolve(row[c]).isValid()) { thingColumn = static_cast<int>(c); break; }
         }
@@ -411,7 +413,7 @@ void SemanticQueryDialog::slotRun()
 
     for(const auto& row:result.rows) {
         QList<QStandardItem*> items{};
-        for(const string& value:row) items << createCell(value);
+        for(size_t v=0; v<row.size(); v++) items << createCell(row[v], v);
         if(thingColumn >= 0) {
             SemanticTarget t = semantics->resolve(row[static_cast<size_t>(thingColumn)]);
             vector<SemanticRow> attributes = t.isValid() ? semantics->getCustomRows(t, true) : vector<SemanticRow>{};
@@ -484,7 +486,7 @@ void SemanticQueryDialog::slotGroupBy()
     for(const auto& c:counts) {
         QStandardItem* count = new QStandardItem{};
         count->setData(static_cast<qulonglong>(c.second), Qt::DisplayRole);
-        model->appendRow({createCell(c.first), count});
+        model->appendRow({createCell(c.first, column), count});
     }
     table->sortByColumn(-1, Qt::AscendingOrder);
     proxy->sort(-1);
@@ -508,7 +510,10 @@ void SemanticQueryDialog::slotCopy()
         for(int c=0; c<proxy->columnCount(); c++) {
             QModelIndex source = proxy->mapToSource(proxy->index(r, c));
             SemanticTarget t = targetOf(source);
-            row << cell(t.isValid() ? QString::fromStdString(t.getName()) : source.data().toString());
+            QString id = source.data(ROLE_ID).toString();
+            row << cell(t.isValid()
+                ? QString::fromStdString(t.getName())
+                : id.isEmpty() ? source.data().toString() : id);
         }
         lines << "| " + row.join(" | ") + " |";
     }

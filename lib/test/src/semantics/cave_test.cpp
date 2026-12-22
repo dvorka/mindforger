@@ -527,6 +527,144 @@ TEST(CaveTestCase, SidecarPath)
     EXPECT_EQ("/a.b/ml.cave", CaveOutlineRepresentation::sidecarPath("/a.b/ml"));
 }
 
+/*
+ * Class IDs (cls/): a class is never mistaken for a Notebook, Note or free entity
+ */
+
+TEST(CaveTestCase, ClassIds)
+{
+    // GIVEN / WHEN / THEN names get the prefix once, generated classes keep their own one
+    EXPECT_EQ("cls/laptop", CaveId::classId("laptop"));
+    EXPECT_EQ("cls/laptop", CaveId::classId("cls/laptop"));
+    EXPECT_EQ("mf/note", CaveId::classId("mf/note"));
+    EXPECT_EQ("mf-type/action", CaveId::classId("mf-type/action"));
+    EXPECT_EQ("", CaveId::classId(""));
+    EXPECT_EQ("laptop", CaveId::className("cls/laptop"));
+    EXPECT_EQ("laptop", CaveId::className("laptop"));
+
+    // only relationships which relate to classes make the object a class
+    EXPECT_EQ("cls/laptop", CaveId::objectId("IS", "laptop"));
+    EXPECT_EQ("cls/laptop", CaveId::objectId("EXTENDS", "laptop"));
+    EXPECT_EQ("laptop", CaveId::objectId("USES", "laptop"));
+}
+
+TEST(CaveTestCase, ClassIsNotNotebook)
+{
+    // GIVEN a class w/ the same name as a Notebook, file written before cls/
+    createRepository();
+    stringToFile(ML_CAVE,
+        "ml IS mf/notebook\n"
+        "ml IS ml\n"
+        "ml IS NOT ai\n"
+        "person/alice IS person\n"
+        "ai EXPECTS symbol\n");
+    unique_ptr<Mind> mind = learnRepository();
+    Semantics& semantics = mind->remind().getSemantics();
+    Outline* ml = outlineByKey(*mind, ML_MD);
+    Outline* ai = outlineByKey(*mind, AI_MD);
+    Note* rmse = ml->getNoteByName("RMSE");
+
+    // THEN references are explicit once loaded
+    ASSERT_EQ(2u, ml->getSemantics().claims.size());
+    EXPECT_EQ("cls/ml", ml->getSemantics().claims[0].value);
+    EXPECT_EQ("cls/ai", ml->getSemantics().claims[1].value);
+    EXPECT_TRUE(ml->getSemantics().claims[1].negated);
+    EXPECT_FALSE(semantics.resolve("cls/ml").isValid());
+    EXPECT_EQ(ml, semantics.resolve("ml").outline);
+
+    // WHEN the Note is an instance of the class and uses the Notebook of the same name
+    set<Outline*> changed = semantics.commit(SemanticTarget::of(rmse), {
+        CaveClaim::relationship("IS", "ai"),
+        CaveClaim::relationship("USES", "ai")});
+    for(Outline* o:changed) mind->remind().remember(o);
+    mind->remind().remember(ml);
+
+    // THEN the class is defined, although there is such a Notebook
+    ASSERT_NE(nullptr, semantics.getVocabulary().getClass("cls/ai"));
+    EXPECT_TRUE(semantics.getVocabulary().isKnownClass("ai"));
+
+    // THEN class, Notebook and their claims are not mixed
+    using Rows = vector<vector<string>>;
+    auto rows = [&](const string& q) { return SemanticQuery::run(semantics, q).rows; };
+    EXPECT_EQ((Rows{{"ml/rmse"}}), rows("?x IS ai"));
+    EXPECT_EQ((Rows{{"ml/rmse"}}), rows("?x IS cls/ai"));
+    EXPECT_EQ((Rows{{"ml/rmse"}}), rows("?x USES ai"));
+    EXPECT_TRUE(rows("?x USES cls/ai").empty());
+    vector<SemanticRow> incoming = semantics.getIncomingRows(SemanticTarget::of(ai));
+    ASSERT_EQ(1u, incoming.size());
+    EXPECT_EQ("USED-BY", incoming[0].claim.verb);
+    // the template belongs to the class - not to the Notebook
+    EXPECT_EQ(1u, semantics.getMissing(SemanticTarget::of(rmse)).size());
+
+    // THEN the file is explicit
+    string cave = fileText(ML_CAVE);
+    EXPECT_NE(string::npos, cave.find("ml IS cls/ml\n"));
+    EXPECT_NE(string::npos, cave.find("ml/rmse IS cls/ai\n"));
+    EXPECT_NE(string::npos, cave.find("ml/rmse USES ai\n"));
+    EXPECT_NE(string::npos, cave.find("person/alice IS cls/person\n"));
+    EXPECT_NE(string::npos, cave.find("cls/ai EXPECTS symbol\n"));
+    EXPECT_NE(string::npos, cave.find("ml IS mf/notebook\n"));
+}
+
+TEST(CaveTestCase, KindsOfThings)
+{
+    // GIVEN every kind of thing and a Notebook whose name is a reserved prefix
+    createRepository();
+    string reserved = REPOSITORY_DIR + "/memory/cls.md";
+    stringToFile(reserved, "# Classes\n\n## Laptop\n* [ ] thermos\n");
+    stringToFile(REPOSITORY_DIR + "/memory/cls.cave",
+        "classes IS mf/notebook\n"
+        "classes HAS extract: list-items\n"
+        "classes HAS item-class: cls/gift\n");
+    unique_ptr<Mind> mind = learnRepository();
+    Semantics& semantics = mind->remind().getSemantics();
+
+    // WHEN / THEN
+    EXPECT_EQ(ThingKind::NOTEBOOK, semantics.getKind("ml"));
+    EXPECT_EQ(ThingKind::NOTE, semantics.getKind("ml/rmse"));
+    EXPECT_EQ(ThingKind::CLASS, semantics.getKind("cls/laptop"));
+    EXPECT_EQ(ThingKind::CLASS, semantics.getKind("mf/note"));
+    EXPECT_EQ(ThingKind::CLASS, semantics.getKind("mf-type/action"));
+    EXPECT_EQ(ThingKind::LIST_ITEM, semantics.getKind("gift/thermos"));
+    EXPECT_EQ(ThingKind::FREE_ENTITY, semantics.getKind("person/alice"));
+    EXPECT_EQ(ThingKind::MISSING, semantics.getKind("ml/gone"));
+}
+
+TEST(CaveTestCase, ReservedNotebookId)
+{
+    // GIVEN Notebooks named like the prefixes of classes and of the generated vocabulary
+    createRepository();
+    string clsMd = REPOSITORY_DIR + "/memory/cls.md";
+    string mfMd = REPOSITORY_DIR + "/memory/mf.md";
+    stringToFile(clsMd, "# Classes\n\n## Laptop\ntext\n");
+    stringToFile(mfMd, "# MindForger\n\n## Note\ntext\n");
+
+    // WHEN
+    unique_ptr<Mind> mind = learnRepository();
+    Semantics& semantics = mind->remind().getSemantics();
+
+    // THEN their IDs can't be mistaken for classes
+    EXPECT_EQ(0u, semantics.getId(SemanticTarget::of(outlineByKey(*mind, clsMd))).find("cls--"));
+    EXPECT_EQ(0u, semantics.getId(SemanticTarget::of(outlineByKey(*mind, mfMd))).find("mf--"));
+    EXPECT_FALSE(semantics.resolve("cls/laptop").isValid());
+    EXPECT_FALSE(semantics.resolve("mf/note").isValid());
+}
+
+TEST(CaveTestCase, QueryVariablesAreThingsOrValues)
+{
+    // GIVEN
+    createRepository();
+    unique_ptr<Mind> mind = learnRepository();
+    Semantics& semantics = mind->remind().getSemantics();
+
+    // WHEN
+    SemanticQueryResult r = SemanticQuery::run(semantics, "?x HAS mf/name: ?n, ?x IN ?o, ?x HAS owner: ?w");
+
+    // THEN an attribute value is not a thing, but a reference is
+    EXPECT_EQ((vector<string>{"x", "n", "o", "w"}), r.variables);
+    EXPECT_EQ((vector<bool>{true, false, true, true}), r.things);
+}
+
 TEST(CaveTestCase, HtmlFactLine)
 {
     SemanticFrame frame{};
@@ -658,7 +796,7 @@ TEST(CaveTestCase, QueryAndTemplates)
     ASSERT_FALSE(suggestions.empty());
     EXPECT_EQ("?x HAS mf/missing: ?what", suggestions[0].second);
     bool hasClass{false};
-    for(const auto& s:suggestions) hasClass |= s.second == "?x IS regression-metric";
+    for(const auto& s:suggestions) hasClass |= s.second == "?x IS cls/regression-metric";
     EXPECT_TRUE(hasClass);
 
     // backlinks (RMSE description links MAE)
@@ -840,7 +978,7 @@ TEST(CaveTestCase, AnchorsClassifyChildren)
     vector<CaveClaim> anchored = semantics.getAnchorClaims(rmse);
     ASSERT_EQ(2u, anchored.size());
     EXPECT_EQ("IS", anchored[0].verb);
-    EXPECT_EQ("objective-metric", anchored[0].value);
+    EXPECT_EQ("cls/objective-metric", anchored[0].value);
     EXPECT_EQ("USED-FOR", anchored[1].verb);
     EXPECT_EQ("anchor: Scorers", anchored[1].comment);
     EXPECT_TRUE(semantics.getAnchorClaims(mae).empty());
@@ -1120,7 +1258,7 @@ TEST(CaveTestCase, OntologyLookAndDocumentation)
     const SemanticVocabulary* vocabulary = &semantics.getVocabulary();
     EXPECT_TRUE(vocabulary->getVerb("PART-OF-SET")->description.empty());
     EXPECT_EQ("ml/rmse PART-OF-SET ml/scorers", vocabulary->getVerb("PART-OF-SET")->example);
-    EXPECT_EQ("ml/rmse IS metric", vocabulary->getClass("metric")->example);
+    EXPECT_EQ("ml/rmse IS cls/metric", vocabulary->getClass("metric")->example);
     EXPECT_EQ("ml/rmse HAS direction: lower-is-better", vocabulary->getAttribute("direction")->example);
     // builtin terms are documented out of the box
     EXPECT_FALSE(vocabulary->getVerb("USES")->description.empty());
@@ -1172,7 +1310,7 @@ TEST(CaveTestCase, OntologyLookAndDocumentation)
     claims.push_back(CaveClaim::attribute("extends", "measure"));
     claims.push_back(CaveClaim::attribute("icon", "📏"));
     commit(classDefinition, claims);
-    EXPECT_EQ((vector<string>{"metric", "measure"}), semantics.getClassesOf("ml/rmse"));
+    EXPECT_EQ((vector<string>{"cls/metric", "cls/measure"}), semantics.getClassesOf("ml/rmse"));
     EXPECT_EQ("📏 metric", semantics.getVocabulary().getClass("metric")->getDisplayName());
 
     // uses of terms - health of the Ontology

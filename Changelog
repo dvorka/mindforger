@@ -10,6 +10,9 @@
       are shown next to associations in the view mode and are stored in the .cave
       file next to the Notebook's Markdown file (ml.md > ml.cave). Unknown verbs,
       attributes and classes are defined in the Ontology Notebook automatically.
+      Classes have explicit IDs (cls/laptop), so that they are never mistaken for
+      Notebooks, and every related thing is shown with its kind, name and ID - icons
+      are explained by a legend and tooltips.
     * Feature: Recall/Recall by Semantics (Ctrl+Shift+Q) finds Notebooks and Notes by
       attributes and relationships (?x IS laptop, ?x HAS ram >= 32 GB, ?x REPLACES+ ?old)
       and shows them as a table with their attributes - suggested queries are derived

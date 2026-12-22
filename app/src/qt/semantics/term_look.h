@@ -31,14 +31,13 @@ namespace m8r {
  * @brief How terms and things look in the UI - one place for the look defined in the Ontology.
  *
  * Terms (verbs, attributes, classes) are shown by their label, icon and color w/ the description
- * as a tooltip; things by the icon of their class - see doc-sm/SM_DESIGN.md §17.
+ * as a tooltip; things by the icon of their kind (Notebook, Note, class, ...), the icon of
+ * their class, name and ID - see doc-sm/SM_DESIGN.md §17 and §19. Icons are never
+ * the only explanation: the legend and tooltips say in words what they mean.
  */
 class TermLook
 {
 public:
-    static constexpr auto ICON_NOTEBOOK = "📓";
-    static constexpr auto ICON_NOTE = "📝";
-
     /**
      * @brief Small square of the color (#rrggbb), null icon for no/invalid color.
      */
@@ -64,11 +63,31 @@ public:
     static QString valueTooltip(const AttributeTerm* attribute, const std::string& value);
 
     /**
-     * @brief Thing (O/N or entity): icon of its class (or Notebook/Note icon) and its name (or ID).
+     * @brief Icon of the kind of thing - explained by legend().
+     */
+    static QString kindIcon(ThingKind kind);
+    /**
+     * @brief Kind of thing in words.
+     */
+    static QString kindName(ThingKind kind);
+    /**
+     * @brief Thing: icon of its kind, icon of its class (if any), name and ID.
      */
     static QString thing(Semantics& semantics, const std::string& id);
+    /**
+     * @brief Rich text tooltip of the thing: name, ID, kind and meaning of its icons in words.
+     */
+    static QString thingTooltip(Semantics& semantics, const std::string& id);
+    /**
+     * @brief Visible legend of the kind icons - to be placed next to every list of things.
+     */
+    static QLabel* legend(QWidget* parent);
 
 private:
+    /**
+     * @brief The term which gives the thing its icon: the class itself or the class of the thing.
+     */
+    static const ClassTerm* iconClass(Semantics& semantics, const std::string& id);
     static QString tooltip(const SemanticTerm* term, const std::string& name, const QStringList& details);
 };
 

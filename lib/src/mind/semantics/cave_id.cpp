@@ -30,6 +30,7 @@ using namespace std;
 constexpr size_t CaveId::MAX_SLUG_LENGTH;
 constexpr size_t CaveId::NOTE_ID_LENGTH;
 constexpr const char* CaveId::COLLISION_SEPARATOR;
+constexpr const char* CaveId::CLASS_PREFIX;
 
 namespace {
 
@@ -190,6 +191,39 @@ string CaveId::normalizeEntity(const string& entity)
         }
     }
     return s;
+}
+
+bool CaveId::isClassId(const string& id)
+{
+    return id.compare(0, string{CLASS_PREFIX}.size(), CLASS_PREFIX) == 0;
+}
+
+string CaveId::classId(const string& name)
+{
+    bool prefixed = isClassId(name)
+        || name.compare(0, 3, "mf/") == 0
+        || name.compare(0, 8, "mf-type/") == 0;
+    return name.empty() || prefixed ? name : CLASS_PREFIX + name;
+}
+
+string CaveId::className(const string& id)
+{
+    return isClassId(id) ? id.substr(string{CLASS_PREFIX}.size()) : id;
+}
+
+bool CaveId::isClassVerb(const string& verb)
+{
+    return verb == "IS" || verb == "EXTENDS" || verb == "EXTENDED-BY";
+}
+
+string CaveId::objectId(const string& verb, const string& object)
+{
+    return isClassVerb(verb) ? classId(object) : object;
+}
+
+bool CaveId::isReserved(const string& id)
+{
+    return id == "cls" || id == "mf" || id == "mf-type";
 }
 
 }

@@ -55,6 +55,22 @@ struct SemanticTarget
 };
 
 /**
+ * @brief What an ID stands for - shown w/ every ID so that a reference can't be misread.
+ */
+enum class ThingKind {
+    NOTEBOOK,
+    NOTE,
+    // cls/laptop, mf/note, mf-type/action
+    CLASS,
+    // checkbox list item extracted from a N
+    LIST_ITEM,
+    // named in claims only e.g. person/alice
+    FREE_ENTITY,
+    // looks like a N of an existing O, but there is no such N
+    MISSING
+};
+
+/**
  * @brief Claim prepared for presentation: custom, generated or incoming.
  */
 struct SemanticRow
@@ -205,6 +221,9 @@ private:
     std::map<std::string,const SemanticFrame*> foreignFrames;
     // derived by rules, computed lazily once per index refresh
     std::map<const Outline*,std::vector<SemanticItem>> itemsCache;
+    // IDs of the list items of all Os - built lazily by getKind()
+    std::set<std::string> itemIds;
+    bool itemIdsReady;
     std::map<const Note*,std::vector<CaveClaim>> headerCache;
 
     // repository wide fact base - built lazily: custom claims (cheap), then generated claims (queries)
@@ -249,6 +268,7 @@ public:
      * @brief Object which looks like O/N CAVE ID, but O/N does not exist (anymore).
      */
     bool isDangling(const std::string& id);
+    ThingKind getKind(const std::string& id);
 
     std::vector<SemanticRow> getCustomRows(const SemanticTarget& target, bool attributes);
     std::vector<SemanticRow> getSystemRows(const SemanticTarget& target, bool attributes);
@@ -271,7 +291,7 @@ public:
      *
      * @return the O to be saved or nullptr if nothing was added.
      */
-    Outline* suggest(const std::string& subject, const CaveClaim& claim, Outline* owner);
+    Outline* suggest(const std::string& subject, const CaveClaim& suggested, Outline* owner);
     /**
      * @brief Canonical entity for an alias (alias: attribute) or the exact name of an O/N (if unambiguous),
      * the name itself if none.
@@ -287,15 +307,15 @@ public:
      */
     const std::vector<SemanticFact>& getFacts();
     /**
-     * @brief The class w/ all its super classes (EXTENDS+), cycle safe.
+     * @brief IDs of the class (name or ID) and all its super classes (EXTENDS+), cycle safe.
      */
     std::vector<std::string> getClassClosure(const std::string& clazz);
     /**
-     * @brief The class w/ all its sub classes (EXTENDED-BY+), cycle safe.
+     * @brief IDs of the class (name or ID) and all its sub classes (EXTENDED-BY+), cycle safe.
      */
     std::set<std::string> getSubClasses(const std::string& clazz);
     /**
-     * @brief Classes of the thing (own claims and anchors) followed by their super classes.
+     * @brief IDs of classes of the thing (own claims and anchors) followed by their super classes.
      */
     std::vector<std::string> getClassesOf(const std::string& id);
     /**
@@ -319,7 +339,7 @@ public:
      *
      * @return Ontology O which must be remembered (nullptr if nothing changed).
      */
-    Outline* addExpectations(const std::string& clazz, const std::vector<std::string>& terms);
+    Outline* addExpectations(const std::string& classIdOrName, const std::vector<std::string>& terms);
 
     /**
      * @brief Assign identities (O CAVE ID, N id + CAVE ID) needed to persist O semantics - call before O save.

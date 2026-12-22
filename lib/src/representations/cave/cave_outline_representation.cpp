@@ -23,6 +23,7 @@
 #include <memory>
 
 #include "../../gear/file_utils.h"
+#include "../../mind/semantics/cave_id.h"
 
 namespace m8r {
 
@@ -60,6 +61,29 @@ SemanticFrame identityFrame(const SemanticFrame& frame, const char* clazz, const
     return f;
 }
 
+/**
+ * @brief Make class references explicit: files written before cls/ have IS laptop.
+ */
+void normalizeClasses(vector<SemanticFrame>& frames)
+{
+    for(SemanticFrame& f:frames) {
+        bool aboutClass{false};
+        for(CaveClaim& c:f.claims) {
+            if(c.isAttribute()) continue;
+            c.value = CaveId::objectId(c.verb, c.value);
+            aboutClass |= c.verb == "EXTENDS" || c.verb == "EXPECTS";
+        }
+        // laptop EXPECTS ram - unlike frames of Os and Ns the subject itself is a class
+        if(aboutClass
+           && !findClaim(f, CAVE_VERB_IS, CAVE_CLASS_NOTE)
+           && !findClaim(f, CAVE_VERB_IS, CAVE_CLASS_NOTEBOOK)
+           && f.subject.find('/') == string::npos)
+        {
+            f.subject = CaveId::classId(f.subject);
+        }
+    }
+}
+
 } // anonymous namespace
 
 string CaveOutlineRepresentation::sidecarPath(const string& outlineKey)
@@ -86,6 +110,7 @@ void CaveOutlineRepresentation::attach(Outline* outline, vector<SemanticFrame>& 
     for(Note* n:outline->getNotes()) {
         n->getSemantics() = SemanticFrame{};
     }
+    normalizeClasses(frames);
 
     // pass 1: identify frames of O and Ns
     map<string,SemanticFrame*> targets{};

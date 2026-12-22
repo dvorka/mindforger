@@ -86,6 +86,7 @@ ReviewSuggestionsDialog::ReviewSuggestionsDialog(QWidget* parent)
     QVBoxLayout* layout = new QVBoxLayout{this};
     layout->addWidget(help);
     layout->addWidget(table);
+    layout->addWidget(TermLook::legend(this));
     layout->addLayout(buttons);
     setLayout(layout);
 
@@ -131,8 +132,10 @@ void ReviewSuggestionsDialog::refresh()
             const VerbTerm* v = vocabulary.getVerb(c.verb);
             const ClassTerm* clazz = c.verb == CAVE_VERB_IS ? vocabulary.getClass(c.value) : nullptr;
             claim = TermLook::displayName(v, c.verb) + " "
-                + (clazz ? TermLook::displayName(clazz, c.value) : TermLook::thing(*semantics, c.value));
-            tooltip = clazz ? TermLook::tooltip(clazz, c.value) : TermLook::tooltip(v, c.verb);
+                + TermLook::thing(*semantics, c.value);
+            tooltip = clazz
+                ? TermLook::tooltip(clazz, c.value)
+                : TermLook::tooltip(v, c.verb) + "<br/>" + TermLook::thingTooltip(*semantics, c.value);
         }
         QList<QStandardItem*> row{
             new QStandardItem{TermLook::thing(*semantics, s.subject)},
@@ -140,7 +143,7 @@ void ReviewSuggestionsDialog::refresh()
             new QStandardItem{sourceOf(c)},
             new QStandardItem{QString::fromStdString(s.outline->getName())}};
         row[COL_THING]->setData(static_cast<int>(i), ROLE_SUGGESTION);
-        row[COL_THING]->setToolTip(QString::fromStdString(s.subject));
+        row[COL_THING]->setToolTip(TermLook::thingTooltip(*semantics, s.subject));
         row[COL_CLAIM]->setToolTip(tooltip + "<br/><code>" + QString::fromStdString(CaveWriter::toPayload(shown)).toHtmlEscaped() + "</code>");
         model->appendRow(row);
     }

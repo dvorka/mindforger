@@ -18,6 +18,8 @@
 */
 #include "term_look.h"
 
+#include "../../lib/src/mind/semantics/cave_id.h"
+
 namespace m8r {
 
 using namespace std;
@@ -123,20 +125,122 @@ QString TermLook::valueTooltip(const AttributeTerm* attribute, const string& val
     return QString{};
 }
 
+QString TermLook::kindIcon(ThingKind kind)
+{
+    switch(kind) {
+    case ThingKind::NOTEBOOK: return "📓";
+    case ThingKind::NOTE: return "📝";
+    case ThingKind::CLASS: return "🏷";
+    case ThingKind::LIST_ITEM: return "☑";
+    case ThingKind::MISSING: return "⚠";
+    default: return "◌";
+    }
+}
+
+QString TermLook::kindName(ThingKind kind)
+{
+    switch(kind) {
+    case ThingKind::NOTEBOOK: return QObject::tr("Notebook");
+    case ThingKind::NOTE: return QObject::tr("Note");
+    case ThingKind::CLASS: return QObject::tr("class");
+    case ThingKind::LIST_ITEM: return QObject::tr("list item");
+    case ThingKind::MISSING: return QObject::tr("missing Note");
+    default: return QObject::tr("free entity");
+    }
+}
+
+const ClassTerm* TermLook::iconClass(Semantics& semantics, const string& id)
+{
+    const SemanticVocabulary& vocabulary = semantics.getVocabulary();
+    vector<string> classes = semantics.getClassesOf(id);
+    if(semantics.getKind(id) == ThingKind::CLASS) classes.insert(classes.begin(), id);
+    for(const string& c:classes) {
+        const ClassTerm* clazz = vocabulary.getClass(c);
+        if(clazz && !clazz->icon.empty()) return clazz;
+    }
+    return nullptr;
+}
+
 QString TermLook::thing(Semantics& semantics, const string& id)
 {
-    SemanticTarget t = semantics.resolve(id);
-    string icon{};
-    for(const string& c:semantics.getClassesOf(id)) {
-        const ClassTerm* clazz = semantics.getVocabulary().getClass(c);
-        if(clazz && !clazz->icon.empty()) {
-            icon = clazz->icon;
-            break;
-        }
+    if(id.empty()) {
+        return QString{};
     }
-    if(icon.empty() && t.isValid()) icon = t.isNote() ? ICON_NOTE : ICON_NOTEBOOK;
-    QString name = QString::fromStdString(t.isValid() ? t.getName() : id);
-    return icon.empty() ? name : QString::fromStdString(icon) + " " + name;
+    ThingKind kind = semantics.getKind(id);
+    QString qid = QString::fromStdString(id);
+    QString name{};
+    if(kind == ThingKind::NOTEBOOK || kind == ThingKind::NOTE) {
+        name = QString::fromStdString(semantics.resolve(id).getName());
+    } else if(kind == ThingKind::CLASS) {
+        const ClassTerm* clazz = semantics.getVocabulary().getClass(id);
+        name = QString::fromStdString(
+            clazz && !clazz->label.empty() ? clazz->label : CaveId::className(id));
+    }
+    const ClassTerm* clazz = iconClass(semantics, id);
+    return kindIcon(kind) + " "
+        + (clazz ? QString::fromStdString(clazz->icon) + " " : QString{})
+        + (name.isEmpty() || name == qid ? qid : name + " · " + qid);
+}
+
+QString TermLook::thingTooltip(Semantics& semantics, const string& id)
+{
+    if(id.empty()) {
+        return QString{};
+    }
+    ThingKind kind = semantics.getKind(id);
+    SemanticTarget t = semantics.resolve(id);
+    QString html = "<b>" + kindIcon(kind) + " " + kindName(kind) + "</b> " + code(id);
+    switch(kind) {
+    case ThingKind::NOTE:
+        html += "<br/>" + QObject::tr("'%1' in the Notebook '%2'").arg(
+            QString::fromStdString(t.getName()).toHtmlEscaped(),
+            QString::fromStdString(t.outline->getName()).toHtmlEscaped());
+        break;
+    case ThingKind::NOTEBOOK:
+        html += "<br/>'" + QString::fromStdString(t.getName()).toHtmlEscaped() + "'";
+        break;
+    case ThingKind::CLASS:
+        html += "<br/>" + tooltip(semantics.getVocabulary().getClass(id), id);
+        break;
+    case ThingKind::LIST_ITEM:
+        html += "<br/>" + QObject::tr("checkbox list item of a Note");
+        break;
+    case ThingKind::MISSING:
+        html += "<br/>" + QObject::tr("the Notebook exists, but it has no such Note");
+        break;
+    default:
+        html += "<br/>" + QObject::tr("exists in claims only - it is neither a Notebook nor a Note");
+    }
+    if(const ClassTerm* clazz = kind == ThingKind::CLASS ? nullptr : iconClass(semantics, id)) {
+        html += "<br/>" + QObject::tr("%1 is the icon of its class %2").arg(
+            QString::fromStdString(clazz->icon), code(CaveId::classId(clazz->name)));
+    }
+    return html;
+}
+
+QLabel* TermLook::legend(QWidget* parent)
+{
+    const vector<pair<ThingKind,QString>> kinds{
+        {ThingKind::NOTEBOOK, QObject::tr("a Notebook, e.g. <code>ml</code>")},
+        {ThingKind::NOTE, QObject::tr("a Note, e.g. <code>ml/rmse</code>")},
+        {ThingKind::CLASS, QObject::tr("a kind of things, e.g. <code>cls/laptop</code>")},
+        {ThingKind::LIST_ITEM, QObject::tr("a checkbox list item of a Note")},
+        {ThingKind::FREE_ENTITY, QObject::tr(
+            "exists in claims only, e.g. <code>person/alice</code> - neither a Notebook nor a Note")},
+        {ThingKind::MISSING, QObject::tr("the Notebook exists, but it has no such Note")}};
+    QStringList items{}, details{};
+    for(const auto& k:kinds) {
+        QString item = kindIcon(k.first) + " " + kindName(k.first);
+        items << item;
+        details << item + " - " + k.second;
+    }
+    details << QObject::tr(
+        "The second icon (if any) is the icon of the class from the Ontology. "
+        "The text after · is the ID which is written to the .cave file.");
+    QLabel* label = new QLabel{items.join("    "), parent};
+    label->setWordWrap(true);
+    label->setToolTip(details.join("<br/>"));
+    return label;
 }
 
 }

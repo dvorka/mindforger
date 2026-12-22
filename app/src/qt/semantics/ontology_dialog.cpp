@@ -18,6 +18,8 @@
 */
 #include "ontology_dialog.h"
 
+#include "../../lib/src/mind/semantics/cave_id.h"
+
 #include "term_look.h"
 
 namespace m8r {
@@ -176,7 +178,8 @@ void OntologyDialog::slotShow()
         uses->setData(static_cast<qulonglong>(r.uses), Qt::DisplayRole);
         QList<QStandardItem*> row{
             new QStandardItem{TermLook::colorIcon(r.term->color), TermLook::displayName(r.term, r.term->name)},
-            new QStandardItem{QString::fromStdString(r.term->name)},
+            new QStandardItem{QString::fromStdString(
+                r.kind == CLASSES ? CaveId::classId(r.term->name) : r.term->name)},
             new QStandardItem{r.kind == RELATIONSHIPS ? tr("relationship") : r.kind == ATTRIBUTES ? tr("attribute") : tr("class")},
             new QStandardItem{QString::fromStdString(r.term->description)},
             uses,

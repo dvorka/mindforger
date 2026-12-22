@@ -109,15 +109,14 @@ QStringList SemanticEditTabs::getClasses() const
     QStringList classes{};
     for(const CaveClaim& c:relationshipsPanel->getClaims()) {
         if(CaveId::normalizeVerb(c.verb) == CAVE_VERB_IS && !SemanticVocabulary::isSystemName(c.value)) {
-            classes << QString::fromStdString(c.value);
+            classes << QString::fromStdString(CaveId::className(c.value));
         }
     }
     // classes given by anchors of the ancestors > their templates apply too
     if(mind && target.isNote()) {
         for(const CaveClaim& c:mind->remind().getSemantics().getAnchorClaims(target.note)) {
-            if(c.verb == CAVE_VERB_IS && !classes.contains(QString::fromStdString(c.value))) {
-                classes << QString::fromStdString(c.value);
-            }
+            QString clazz = QString::fromStdString(CaveId::className(c.value));
+            if(c.verb == CAVE_VERB_IS && !classes.contains(clazz)) classes << clazz;
         }
     }
     return classes;
@@ -175,7 +174,8 @@ void SemanticEditTabs::slotMakeTemplate()
         if(!ok || clazz.isEmpty()) {
             return;
         }
-        clazz = QString::fromStdString(CaveId::normalizeEntity(clazz.toStdString()));
+        clazz = QString::fromStdString(
+            CaveId::className(CaveId::normalizeEntity(clazz.toStdString())));
         if(!classes.contains(clazz)) {
             relationshipsPanel->addClaim(CaveClaim::relationship(CAVE_VERB_IS, clazz.toStdString()));
         }

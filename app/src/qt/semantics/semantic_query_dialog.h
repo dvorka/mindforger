@@ -119,7 +119,10 @@ private:
      * @brief Starter: suggested queries in the results table.
      */
     void showSuggestions();
-    QStandardItem* createCell(const std::string& value) const;
+    /**
+     * @brief Cell of the query variable - a thing or an attribute value (shown as is).
+     */
+    QStandardItem* createCell(const std::string& value, size_t variable) const;
     SemanticTarget targetOf(const QModelIndex& sourceIndex) const;
 };
 

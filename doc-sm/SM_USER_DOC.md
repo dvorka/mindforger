@@ -72,6 +72,26 @@ never written to files, so they cannot go stale. Only your decisions are stored,
   **Relationships** tab takes `RELATIONSHIP target` (`USES ml/mse`). Type into the quick-add line and press Enter, then click
   *Remember*. *Pick Note...* finds the target for you. The words used here are defined in the [glossary](SM_GLOSSARY.md).
 
+### What the icons mean
+
+Every Notebook, Note, class or other thing in the Relationships tab, *Recall by Semantics* and *Review Suggestions* is
+shown as **icon, name · ID**, for example `📝 RMSE · ml/rmse`. The same legend is below each of these lists, and the tooltip of
+every row says it in words.
+
+| Icon | Means | Example of an ID |
+| --- | --- | --- |
+| 📓 | Notebook | `ml` |
+| 📝 | Note (the part before `/` is its Notebook) | `ml/rmse` |
+| 🏷 | class - a kind of things, always starts with `cls/` | `cls/laptop` |
+| ☑ | checkbox list item of a Note | `gift/thermos` |
+| ◌ | free entity - exists in claims only, there is no Notebook or Note for it | `person/alice` |
+| ⚠ | missing Note - the Notebook exists, but it has no such Note | `ml/gone` |
+
+A second icon, as 📏 in `📝 📏 RMSE · ml/rmse`, is the icon you gave to the class of the thing in the Ontology.
+
+**`cls/`:** after `IS` and `EXTENDS` you can type just `laptop` - it is always the class and MindForger shows `cls/laptop` right
+away. Anywhere else `laptop` is the Notebook (or a free entity) and `cls/laptop` is the class.
+
 ---
 
 ## Step 0: Write down your questions (5 minutes)

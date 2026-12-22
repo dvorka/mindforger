@@ -85,11 +85,11 @@ ml HAS
   mf/name: "Machine Learning"
   price: 10000 CZK
   owned-since: 2026-12-20
-ml EXTENDS ai
+ml USES ai
 ml DEPRECATES old-ml        ; superseded by this notebook
 
 ml/rmse IS mf/note
-ml/rmse IS regression-metric
+ml/rmse IS cls/regression-metric      ; a class is always explicit (§19)
 ml/rmse HAS
   mf/name: "RMSE: Root Mean Squared Error"
   mf/id: y10
@@ -148,12 +148,14 @@ This is the hardest problem (research §"[m2cave] human friendly IDs"):
 | O, colliding slug | `<slug>--<crockford32>` | `ml--y40` |
 | N | `<o-id>/<slug(N name)>` | `ml/rmse` |
 | N, colliding slug | `<o-id>/<slug>--<crockford32>` | `ml/rmse--y10` |
+| class | `cls/<name>` (§19) | `cls/laptop` |
 | MindForger vocabulary | `mf/<name>` | `mf/note`, `mf/name` |
-| free entity | anything CAVE allows | `person/alice`, `regression-metric` |
+| free entity | anything CAVE allows | `person/alice` |
 
 * Slug: lowercase, ASCII-folded (`Strojové učení` → `strojove-uceni`), non-alnum → `-`,
   max 32 characters.
 * The Crockford Base32 suffix is added **only to resolve collisions** (research proposal).
+* `cls`, `mf` and `mf-type` are reserved: a Notebook `mf.md` gets `mf--<crockford32>`.
 * An O ID is unique **repository-wide** and is resolved by a registry built at load time.
   An N ID is unique within its O.
 * An ID is **assigned once and then stays the same**: renaming an N in MindForger does not
@@ -296,7 +298,7 @@ CAVE CLI interop.
 > **As built** - the mockups below are the approved design; where the implementation differs:
 > `QStandardItemModel` instead of a custom model (I16); one `ClaimsPanel` for both tabs and both modes (I17);
 > `Ctrl+PgUp/PgDn` switch tabs, no `Ctrl+Shift+1/2/3`, the quick-add line gets the focus (I25); the verb combo is
-> not grouped by origin (I26); objects show the icon of their class (or 📓/📝) and the name, the CAVE ID is in the
+> not grouped by origin (I26); objects show the icon of their kind (📓/📝/🏷/..., §19.3), the icon of their class and the name, the CAVE ID is in the
 > tooltip (I24, §17); `bool` values use a true/false combo, `color`/`emoji`/`class` values have their own editors
 > (§17); navigation is view-mode only (I23); URLs open on double click in view mode (I34); the CAVE source mode is
 > replaced by Copy as CAVE + multi-line paste into the quick-add line (I33). Terms show their Ontology look
@@ -392,7 +394,7 @@ two separate tables waste vertical space.
 │ ├──────────────────┼─────────────────────────────────────────────┼─────────────┤ │
 │ │ ▾ Custom (2)                                                                 │ │
 │ │  ■ DEPRECATES    │ 📝 MSE: Mean Squared Error   ml/mse        │             │ │
-│ │  ■ ✱ IS-CHEAPER… │ 👤 person/alice              (entity)      │ @ 80%       │ │
+│ │  ■ ✱ IS-CHEAPER… │ ◌ person/alice                             │ @ 80%       │ │
 │ │ ▸ Incoming (1)                                                       🔒      │ │
 │ │  ■ USED-BY       │ 📓 Regression Toolkit        regression    │             │ │
 │ │ ▸ Generated (6)                                                      🔒      │ │
@@ -402,7 +404,7 @@ two separate tables waste vertical space.
 │ └──────────────────────────────────────────────────────────────────────────────┘ │
 │ [ − Remove ] [ ↑ ] [ ↓ ]  [ Pick Notebook… ] [ Pick Note… ]  ☐ Advanced columns  │
 ╰──────────────────────────────────────────────────────────────────────────────────╯
-  ■ = verb color from the ontology     📓 notebook   📝 note   👤/◇ free entity
+  ■ = verb color from the ontology; kinds of things and their legend: §19.3
 ```
 
 **Widget: the same `QTreeView` pattern, with 3 groups:** *Custom* (editable),
@@ -618,6 +620,10 @@ vision of later versions are consolidated in the [backlog](README.md#backlog-ope
 | D26 | 2026-12-22 | Menus: *Mind* has Adapt · Ontology · Review Suggestions · Scope in one section; *Recall* starts w/ Full-text Search, *Recall by Embeddings* (`MF_WIP` reminder) and *Recall by Semantics* (`Ctrl+Shift+Q`), then the Recall ... by ... items and Find on Web (no separator); the normal UI wording is *Knowledge*, *Find*, *Find by Semantics* (`mindforger_en.ts`) | author's call |
 | D27 | 2026-12-22 | **Standard hardware: NVIDIA RTX 4070 12 GB** - a CPU-only laptop is the weakest case for prototyping; designs do not compromise for small CPU models | author's call; [SM_LOCAL_MODELS.md](SM_LOCAL_MODELS.md) |
 | D28 | 2026-12-22 | v1.4 Ask: Wingman only **writes** queries; MindForger validates, runs and counts; failed queries go back once w/ their errors | §18 |
+| D29 | 2026-12-22 | v1.5: a class reference is always explicit - `cls/<name>`; the object of `IS`, `EXTENDS` and `EXTENDED-BY` is always a class, never a Notebook, Note or free entity | §19.2 |
+| D30 | 2026-12-22 | v1.5: **no silent guessing** - the UI shows the kind and the ID of every thing; an ambiguous or unresolvable reference is asked or reported, never re-attached | §19.1, author's call: integrity over brevity |
+| D31 | 2026-12-22 | v1.5: icons are never the only explanation - a visible legend next to every list of things and tooltips in words | §19.3, author's call |
+| D32 | 2026-12-22 | Notebooks, Notes and free entities get no prefix (`nb/`, `ent/`) - the UI shows the kind and `.cave` stays readable | §19.2 |
 
 ---
 
@@ -730,6 +736,15 @@ Legend: `[x]` done, `[ ]` to do. Keep this up to date so the work can resume aft
 - [x] Semantic Search stub removed, *Recall by Embeddings* reminder (`MF_WIP`)
 - [x] normal UI wording (*Find by Semantics*, *Knowledge*) in `mindforger_en.ts`; l10n catalogs re-indexed
 - [x] tests: lib 221/221 (28 CAVE tests); measured end-to-end w/ `qwen3.5:2b` on a CPU
+
+### v1.5: Integrity of references (§19)
+
+- [x] step 1: `cls/` in files, facts, queries and the UI; files w/o the prefix are read and rewritten on save
+- [x] step 1: kind and ID of every thing, visible legend, tooltips in words
+- [x] step 1: query result knows which columns are things and which are attribute values
+- [ ] step 2: safe loading - Ns w/ the same name, copied files, IDs which are still referenced (backlog P-16)
+- [ ] step 3: "which one did you mean?" list and the "new free entity" notice (backlog P-17)
+
 ---
 
 ## 15. v1.1: Semantic query, class templates, backlinks
@@ -759,7 +774,7 @@ be asked, they guide what to write, and they connect Notes which were connected 
 Premises are joined by `,` (AND). Terms: `?variable`, `_` wildcard, constant (CAVE ID, class, entity, value).
 
 ```cave
-?x IS regression-metric           ; instance of the class or of its sub classes (X EXTENDS+ class)
+?x IS cls/regression-metric       ; instance of the class or of its sub classes (X EXTENDS+ class), cls/ is optional
 ?x USES core                      ; relationship; reverse verbs work too: core USED-BY ?x
 ?x USES+ core                     ; one or more hops (* zero or more)
 ?x HAS price                      ; attribute exists
@@ -793,7 +808,7 @@ ontology/laptop EXPECTS OWNED-BY   ; UPPERCASE = relationship
 ```
 
 * Expectations are inherited through `EXTENDS` (sub class gets all super class expectations).
-* Editor: once a Note says `IS laptop` (even before it is saved), the Attributes/Relationships tabs show
+* Editor: once a Note says `IS cls/laptop` (even before it is saved), the Attributes/Relationships tabs show
   **fill-in rows** (dimmed key, hint with values/unit/datatype). Typing the value makes it a claim, empty
   rows are not saved. The tab label tells `Attributes (1/11, 2 missing)`.
 * Make Template (Attributes tab): turns the attributes (and chosen relationships) of the edited Note into
@@ -908,7 +923,7 @@ the semantics. The look is shown wherever the term appears; files, claims and qu
 ### 17.3 UI
 
 * Claims panel: view mode shows labels and icons, edit mode keeps names; color chips; rich tooltips; objects
-  w/ the icon of their class; warning when the subject/object does not fit the verb.
+  w/ the icons of their kind and class and w/ their ID (§19.3); warning when the subject/object does not fit the verb.
 * Editors: color (palette), emoji, class (combo of classes), enum values w/ descriptions.
 * Recall by Semantics: suggested queries and attribute columns by display names, things w/ class icons.
 * Review Suggestions: `better when: higher-is-better`.
@@ -987,3 +1002,66 @@ lib: `SemanticSuggester::questionRequest/questionAnswers`, `SemanticAnswer`, `Se
 app: `SemanticQueryDialog` (tabs, transcript, `signalAsk`, `showAnswers`), `MainWindowPresenter::slotAskSemantics`
 (Wingman availability, cloud confirmation, worker thread, retry).
 
+---
+
+## 19. v1.5: Integrity of references
+
+A user must never reference something else than they think. Notebooks, Notes, classes and free entities used to
+share one namespace and Notebooks and Notes won silently: w/ `laptop.md` in the repository `x IS laptop` meant the
+Notebook and no class was defined.
+
+### 19.1 Rules (D30)
+
+1. **Explicit in the file** - a class is always `cls/laptop`.
+2. **Visible in the UI** - every thing is shown w/ its kind and ID.
+3. **Ask when ambiguous** - more candidates are offered, not chosen from.
+4. **New things are announced** - a typo must not quietly become a new entity.
+5. **A reference never changes its target by itself** - what can't be resolved safely is reported as broken.
+
+| Situation | Before v1.5 | Rule | Status |
+| --- | --- | --- | --- |
+| Notebook w/ the ID of a class | `IS laptop` means the Notebook | `cls/` makes it impossible | done |
+| Note `ml/rmse` deleted, another "RMSE" created | old references point to the new Note | ask whether it is the same thing, otherwise a new ID | step 2 |
+| `person.md` added while `person/alice` is a free entity | it becomes a Note or it is flagged as missing | the Notebook gets another ID | step 2 |
+| Ns w/ the same name and a lost `id:` | claims may go to the wrong Note | leave them unattached and report it | step 2 |
+| `ml.md` + `ml.cave` copied outside MindForger | both are `ml`, the last loaded one wins | report it, the user chooses which one keeps the ID | step 2 |
+
+### 19.2 Class IDs (D29, D32)
+
+* `cls/<name>` is written after `IS`, `EXTENDS` and `EXTENDED-BY` - what the user types there w/o the prefix is
+  a class and the prefix is shown immediately, before saving. Elsewhere `x MENTIONS cls/laptop` is the class and
+  `x MENTIONS laptop` is the Notebook (or a free entity).
+* Generated classes keep their own prefixes (`mf/note`, `mf-type/action`).
+* Class-only attributes hold plain names: `class`, `extends`, `subject-class`, `object-class`, `children-are`,
+  `item-class` - they can't mean anything else.
+* Queries accept both `?x IS cls/laptop` (suggested) and `?x IS laptop`.
+* Files written before v1.5: `IS laptop` is read as `IS cls/laptop`, and so is the subject of a frame which is
+  not a Notebook, Note or `a/b` ID and has `EXPECTS` or `EXTENDS` (`laptop EXPECTS ram`). The file is
+  rewritten when its Notebook is saved.
+* A Notebook or Note can't be a class just by its ID. A Note **defines** a class by `IS mf/class` + `class: name`.
+* Free entities are not prefixed: `person/alice` is readable, the UI tells the kind. In the raw file a Note
+  and a free entity can't be told by the ID only.
+
+### 19.3 Kinds of things in the UI (D31)
+
+Every thing is shown as `<kind icon> <class icon, if any> <name> · <ID>`:
+
+| Icon | Kind | Example |
+| --- | --- | --- |
+| 📓 | Notebook | `📓 Machine Learning · ml` |
+| 📝 | Note | `📝 📏 RMSE · ml/rmse` (📏 is the icon of its class) |
+| 🏷 | class | `🏷 laptop · cls/laptop` |
+| ☑ | list item extracted from a Note | `☑ gift/thermos` |
+| ◌ | free entity - exists in claims only | `◌ person/alice` |
+| ⚠ | missing Note - the Notebook exists, the Note does not | `⚠ ml/gone` |
+
+* The **legend** (icon + word) is always visible below the list: Relationships tab (view and edit), Recall by
+  Semantics (Ask, Query) and Review Suggestions. Its tooltip explains every kind w/ an example.
+* The **tooltip** of every thing says its kind, name, Notebook and the meaning of the class icon in words.
+* Attribute values are shown as they are - the text `laptop` in a query result never looks like a Notebook.
+
+### 19.4 Code
+
+lib: `CaveId::classId/className/objectId/isReserved`, `ThingKind` + `Semantics::getKind`,
+`CaveOutlineRepresentation::attach` (files before v1.5), `SemanticQueryResult::things`;
+app: `TermLook::thing/thingTooltip/legend` (one place for the icons and their explanation).
