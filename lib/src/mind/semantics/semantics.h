@@ -126,6 +126,15 @@ struct SemanticUses
 };
 
 /**
+ * @brief Term and the number of things (Notebooks, Notes, ...) which use it.
+ */
+struct SemanticTermUse
+{
+    TermId term;
+    size_t uses;
+};
+
+/**
  * @brief What instances of a class should have: CAVE "class EXPECTS term".
  *
  * Term is an attribute key (lowercase) or a VERB (uppercase).
@@ -441,6 +450,12 @@ public:
      */
     SemanticUses getUses();
     /**
+     * @brief Used terms whose definitions would be lost if the Ontology N was deleted w/ its children.
+     *
+     * Uses by the deleted Ns themselves are not counted.
+     */
+    std::vector<SemanticTermUse> getUsedDefinitions(Note* note);
+    /**
      * @brief Expectations of classes of the claims (IS class) - class templates.
      */
     std::vector<SemanticExpectation> getExpectations(const std::vector<CaveClaim>& claims);
@@ -537,6 +552,10 @@ private:
      * @brief Class defined by the frame (IS mf/class + class: name), empty if it is not a definition.
      */
     static std::string definedClass(const SemanticFrame& frame);
+    /**
+     * @brief Does the fact use the term, its reverse relationship or expect it (template)?
+     */
+    bool isUse(const SemanticFact& fact, const TermId& term) const;
     void addFacts(const std::string& subject, const SemanticFrame& frame);
     void addFact(const std::string& subject, const CaveClaim& claim);
     std::vector<SemanticExpectation> expectationsOf(const std::vector<std::string>& classes);

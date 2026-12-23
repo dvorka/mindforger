@@ -18,6 +18,7 @@
 */
 #include "semantic_edit_tabs.h"
 
+#include "../../lib/src/config/configuration.h"
 #include "../../lib/src/mind/mind.h"
 #include "../../lib/src/mind/semantics/cave_id.h"
 
@@ -36,9 +37,8 @@ SemanticEditTabs::SemanticEditTabs(QWidget* descriptionEditor, QWidget* parent)
     setTabPosition(QTabWidget::South);
     setDocumentMode(true);
     addTab(descriptionEditor, tr("Description"));
-    addTab(attributesPanel, tr("Attributes"));
-    addTab(relationshipsPanel, tr("Relationships"));
-    setTabToolTip(TAB_DESCRIPTION, tr("Markdown description (Ctrl+PgUp / Ctrl+PgDown to switch tabs)"));
+    refreshSemanticsVisibility();
+    setTabToolTip(TAB_DESCRIPTION, tr("Markdown description") + "\n" + ClaimsPanel::nextTabHint());
 
     QShortcut* previous = new QShortcut{QKeySequence(Qt::CTRL + Qt::Key_PageUp), this};
     previous->setContext(Qt::WidgetWithChildrenShortcut);
@@ -49,8 +49,9 @@ SemanticEditTabs::SemanticEditTabs(QWidget* descriptionEditor, QWidget* parent)
     // (deferred - the previous page takes the focus away when it is hidden)
     QObject::connect(this, &QTabWidget::currentChanged, this, [this](int index) {
         QTimer::singleShot(0, this, [this, index]() {
-            if(index == TAB_ATTRIBUTES) attributesPanel->focusQuickAdd();
-            if(index == TAB_RELATIONSHIPS) relationshipsPanel->focusQuickAdd();
+            for(ClaimsPanel* panel:{relationshipsPanel, attributesPanel}) {
+                if(widget(index) == panel) panel->focusQuickAdd();
+            }
         });
     });
     QObject::connect(previous, SIGNAL(activated()), this, SLOT(slotPreviousTab()));
@@ -77,6 +78,23 @@ void SemanticEditTabs::setTarget(Mind* mind, const SemanticTarget& target)
     relationshipsPanel->setTarget(&semantics, target);
     setCurrentIndex(TAB_DESCRIPTION);
     slotRefreshExpectations();
+}
+
+void SemanticEditTabs::refreshSemanticsVisibility()
+{
+    bool show = Configuration::getInstance().isUiShowSemantics();
+    for(ClaimsPanel* panel:{relationshipsPanel, attributesPanel}) {
+        int index = indexOf(panel);
+        // QTabWidget::setTabVisible() is not available in Qt < 5.15
+        if(show && index < 0) {
+            addTab(panel, QString{});
+        } else if(!show) {
+            if(index >= 0) removeTab(index);
+            // child widget which is not in a tab would be painted over the tabs
+            panel->hide();
+        }
+    }
+    slotRefreshLabels();
 }
 
 void SemanticEditTabs::rememberOutlines(const set<Outline*>& outlines)
@@ -236,24 +254,28 @@ void SemanticEditTabs::slotMakeTemplate()
 
 void SemanticEditTabs::slotRefreshLabels()
 {
-    setTabText(TAB_ATTRIBUTES, attributesPanel->getTabLabel());
-    setTabText(TAB_RELATIONSHIPS, relationshipsPanel->getTabLabel());
-    setTabToolTip(
-        TAB_ATTRIBUTES,
-        attributesPanel->getTabToolTip() + "\n" + tr("e.g. 'price: 10000 CZK'"));
-    setTabToolTip(
-        TAB_RELATIONSHIPS,
-        relationshipsPanel->getTabToolTip() + "\n" + tr("e.g. 'DEPRECATES ml/mse'"));
+    for(ClaimsPanel* panel:{relationshipsPanel, attributesPanel}) {
+        int index = indexOf(panel);
+        // tabs are hidden if the user turned semantics off
+        if(index < 0) continue;
+        setTabText(index, panel->getTabLabel());
+        setTabToolTip(
+            index,
+            panel->getTabToolTip() + "\n" + (panel->isAttributes()
+                ? tr("e.g. 'price: 10000 CZK'") : tr("e.g. 'DEPRECATES ml/mse'")));
+    }
 }
 
-void SemanticEditTabs::slotPreviousTab()
+void SemanticEditTabs::rotateTabs(int offset)
 {
-    setCurrentIndex((currentIndex() + count() - 1) % count());
+    setCurrentIndex((currentIndex() + count() + offset) % count());
+    // continue writing w/o mouse - attributes and relationships focus their quick-add line
+    if(currentIndex() == TAB_DESCRIPTION) {
+        currentWidget()->setFocus();
+    }
 }
 
-void SemanticEditTabs::slotNextTab()
-{
-    setCurrentIndex((currentIndex() + 1) % count());
-}
+void SemanticEditTabs::slotPreviousTab() { rotateTabs(-1); }
+void SemanticEditTabs::slotNextTab() { rotateTabs(1); }
 
 }

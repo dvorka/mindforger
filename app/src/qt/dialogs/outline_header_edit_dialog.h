@@ -28,7 +28,6 @@
 #include "../model_meta_definitions.h"
 #include "../gear/qutils.h"
 #include "../widgets/edit_tags_panel.h"
-#include "../widgets/labeled_edit_line_panel.h"
 #include "../widgets/importance_combo_box.h"
 #include "../widgets/urgency_combo_box.h"
 
@@ -40,7 +39,6 @@ class OutlineHeaderEditDialog : public QDialog
 
     class GeneralTab;
     class PreambleTab;
-    class AdvancedTab;
 
 private:
     Outline* currentOutline;
@@ -50,7 +48,6 @@ private:
     PreambleTab* preambleTag;
     GeneralTab* generalTab;
     PreambleTab* preambleTab;
-    AdvancedTab* advancedTab;
 
     QDialogButtonBox *buttonBox;
 
@@ -123,32 +120,6 @@ public:
 
     void refreshPreambleText(QString& t) { preambleText->setText(t); }
     QString getPreambleText() const { return preambleText->toPlainText(); }
-};
-
-/**
- * @brief Advanced tab of edit Outline dialog.
- */
-class OutlineHeaderEditDialog::AdvancedTab : public QWidget
-{
-    Q_OBJECT
-
-    friend class OutlineHeaderEditDialog;
-
-private:
-    QLabel* createdLabel;
-    QLineEdit* createdLine;
-    LabeledEditLinePanel* modifiedPanel;
-    LabeledEditLinePanel* readPanel;
-    LabeledEditLinePanel* readsPanel;
-    LabeledEditLinePanel* writesPanel;
-    QLineEdit* writesLine;
-    QLabel* fileLabel;
-    QLineEdit* fileLine;
-
-public:
-    explicit AdvancedTab(QWidget* parent);
-    void refreshPath(const QString &path);
-    ~AdvancedTab();
 };
 
 }

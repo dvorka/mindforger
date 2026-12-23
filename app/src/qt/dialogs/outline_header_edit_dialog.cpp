@@ -124,71 +124,6 @@ OutlineHeaderEditDialog::PreambleTab::~PreambleTab()
 }
 
 /*
- * Advanced tab
- */
-
-OutlineHeaderEditDialog::AdvancedTab::AdvancedTab(QWidget* parent)
-    : QWidget(parent)
-{
-    QGroupBox* metadataGroup = new QGroupBox{tr("Metadata"), this};
-
-    createdLabel = new QLabel{tr("Created")+":", this};
-    createdLine = new QLineEdit{this};
-    createdLine->setDisabled(true);
-    modifiedPanel = new LabeledEditLinePanel{tr("Last Modified")+":", this};
-    modifiedPanel->setEnabled(false);
-    readPanel = new LabeledEditLinePanel{tr("Last Read")+":", this};
-    readPanel->setEnabled(false);
-    readsPanel = new LabeledEditLinePanel{tr("Reads")+":", this};
-    readsPanel->setDisabled(true);
-    writesPanel = new LabeledEditLinePanel{tr("Writes")+":", this};
-    writesPanel->setDisabled(true);
-    fileLabel = new QLabel{tr("File")+":", this};
-    fileLine = new QLineEdit{this};
-    fileLine->setDisabled(true);
-
-    QVBoxLayout* metadataLayout = new QVBoxLayout{this};
-    metadataLayout->addWidget(createdLabel);
-    metadataLayout->addWidget(createdLine);
-    QWidget* w = new QWidget{this};
-    QHBoxLayout* l = new QHBoxLayout(w);
-    l->setContentsMargins(0,0,0,0);
-    l->addWidget(modifiedPanel);
-    l->addWidget(readPanel);
-    w->setLayout(l);
-    metadataLayout->addWidget(w);
-    w = new QWidget{this};
-    l = new QHBoxLayout(w);
-    l->setContentsMargins(0,0,0,0);
-    l->addWidget(readsPanel);
-    l->addWidget(writesPanel);
-    w->setLayout(l);
-    metadataLayout->addWidget(w);
-    metadataGroup->setLayout(metadataLayout);
-
-    QGroupBox* locationGroup = new QGroupBox{tr("Location"), this};
-    QVBoxLayout* locationLayout = new QVBoxLayout{this};
-    locationLayout->addWidget(fileLabel);
-    locationLayout->addWidget(fileLine);
-    locationGroup->setLayout(locationLayout);
-
-    QVBoxLayout* boxesLayout = new QVBoxLayout{this};
-    boxesLayout->addWidget(metadataGroup);
-    boxesLayout->addWidget(locationGroup);
-    boxesLayout->addStretch();
-    setLayout(boxesLayout);
-}
-
-void OutlineHeaderEditDialog::AdvancedTab::refreshPath(const QString& path)
-{
-    fileLine->setText(path);
-}
-
-OutlineHeaderEditDialog::AdvancedTab::~AdvancedTab()
-{
-}
-
-/*
  * Dialog
  */
 
@@ -202,9 +137,6 @@ OutlineHeaderEditDialog::OutlineHeaderEditDialog(Ontology& ontology, QWidget *pa
 
     preambleTab = new PreambleTab(this);
     tabWidget->addTab(preambleTab, tr("Preamble"));
-
-    advancedTab = new AdvancedTab{this};
-    tabWidget->addTab(advancedTab, tr("Advanced"));
 
     buttonBox = new QDialogButtonBox{QDialogButtonBox::Ok | QDialogButtonBox::Cancel};
 
@@ -230,7 +162,6 @@ OutlineHeaderEditDialog::~OutlineHeaderEditDialog()
 {
     if(generalTab) delete generalTab;
     if(preambleTab) delete preambleTab;
-    if(advancedTab) delete advancedTab;
 }
 
 void OutlineHeaderEditDialog::show(Repository::RepositoryType repositoryType)
@@ -251,14 +182,6 @@ void OutlineHeaderEditDialog::show(Repository::RepositoryType repositoryType)
         generalTab->editTagsGroup->refresh(currentOutline->getTags());
 
         preambleTab->preambleText->setText(QString::fromStdString(currentOutline->getPreambleAsString()));
-
-        // RDONLY
-        advancedTab->createdLine->setText(QString::fromStdString(datetimeToString(currentOutline->getCreated())));
-        advancedTab->modifiedPanel->setText(QString::fromStdString(datetimeToString(currentOutline->getModified())));
-        advancedTab->readPanel->setText(QString::fromStdString(datetimeToString(currentOutline->getRead())));
-        advancedTab->readsPanel->setText(QString::number(currentOutline->getReads()));
-        advancedTab->writesPanel->setText(QString::number(currentOutline->getRevision()));
-        advancedTab->fileLine->setText(QString::fromStdString(currentOutline->getKey()));
     }
 
     generalTab->editTagsGroup->setFocusAddingTag();

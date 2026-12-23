@@ -31,7 +31,7 @@
 namespace m8r {
 
 /**
- * @brief Recall by Semantics: Ask (a question in natural language) and Query (CAVE-Q) tabs.
+ * @brief Recall by Semantics: Ask (a question in natural language), Query (CAVE-Q) and Help tabs.
  *
  * Ask: Wingman turns the question into queries, MindForger runs them - an answer opens in the Query tab.
  * Non-modal: results stay while the user opens the found Notebooks and Notes.
@@ -62,6 +62,7 @@ private:
     QTabWidget* tabs;
     QWidget* askTab;
     QWidget* queryTab;
+    QTextBrowser* helpTab;
 
     QTextBrowser* transcript;
     QLineEdit* askLine;
@@ -81,7 +82,6 @@ private:
 
     QComboBox* queryCombo;
     QPushButton* runButton;
-    QLabel* helpLabel;
     QTableView* table;
     QStandardItemModel* model;
     QSortFilterProxyModel* proxy;
@@ -135,6 +135,14 @@ private:
     void refreshProgressDetail();
     static QString questionHtml(const QString& question);
     void setTranscript(const QString& html);
+    /**
+     * @brief How to ask and query, examples and the meaning of icons.
+     */
+    QString helpHtml() const;
+    /**
+     * @brief Show buttons which work w/ results only if there are any.
+     */
+    void refreshResultButtons();
     void refreshSuggestions();
     /**
      * @brief Starter: suggested queries in the results table.

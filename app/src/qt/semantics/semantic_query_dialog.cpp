@@ -63,9 +63,8 @@ SemanticQueryDialog::SemanticQueryDialog(QWidget* parent)
     // Ask: a question in natural language > queries written by Wingman, run by MindForger
     askTab = new QWidget{this};
     QLabel* askHelp = new QLabel{
-        tr("Ask about your Notebooks and Notes - Wingman turns the question into queries and MindForger runs them. "
-           "The question, the Ontology and names of frequently linked Notes are sent to the configured Wingman, "
-           "the text of your Notes is not."), askTab};
+        tr("Ask about your Notebooks and Notes - Wingman (LLM) turns the question into queries "
+           "and MindForger runs them."), askTab};
     askHelp->setWordWrap(true);
     askHelp->setEnabled(false);
     transcript = new QTextBrowser{askTab};
@@ -103,7 +102,6 @@ SemanticQueryDialog::SemanticQueryDialog(QWidget* parent)
     QVBoxLayout* askLayout = new QVBoxLayout{askTab};
     askLayout->addWidget(askHelp);
     askLayout->addWidget(transcript);
-    askLayout->addWidget(TermLook::legend(askTab));
     askLayout->addWidget(progressWidget);
     askLayout->addLayout(askRow);
 
@@ -131,29 +129,6 @@ SemanticQueryDialog::SemanticQueryDialog(QWidget* parent)
     queryLayout->addWidget(queryCombo);
     queryLayout->addWidget(runButton);
 
-    helpLabel = new QLabel{this};
-    helpLabel->setWordWrap(true);
-    helpLabel->setTextFormat(Qt::RichText);
-    // cheat sheet: 3 columns, cells must not wrap
-    const QStringList help{
-        tr("<b>?x IS cls/book</b> &nbsp;instances, sub classes too (cls/ is optional)"),
-        tr("<b>?x USES+ ml</b> &nbsp;one or more hops"),
-        tr("<b>?x HAS price &lt; 1000</b> &nbsp;compare"),
-        tr("<b>?x USES ml</b> &nbsp;relationship, reverse relationships too"),
-        tr("<b>?x HAS price: ?p</b> &nbsp;value"),
-        tr("<b>?p &gt;= 10 CZK</b> &nbsp;filter &nbsp;<b>~</b> contains"),
-        tr("<b>NOT ?x HAS price</b> &nbsp;negation"),
-        tr("<b>,</b> &nbsp;and"),
-        tr("generated: <b>tag IN LINKS-TO mf/broken-link</b> ...")};
-    QString cheatSheet{"<table cellspacing='0' cellpadding='1'>"};
-    for(int i=0; i<help.size(); i++) {
-        if(i%3 == 0) cheatSheet += "<tr>";
-        cheatSheet += "<td nowrap><small>" + help[i] + "</small>&nbsp;&nbsp;&nbsp;</td>";
-        if(i%3 == 2) cheatSheet += "</tr>";
-    }
-    helpLabel->setText(cheatSheet + "</table>");
-    helpLabel->setEnabled(false);
-
     model = new QStandardItemModel{this};
     proxy = new CollatingProxyModel{this};
     proxy->setSourceModel(model);
@@ -173,7 +148,6 @@ SemanticQueryDialog::SemanticQueryDialog(QWidget* parent)
     includeSuggestedCheck->setToolTip(tr("Include machine suggestions which were not reviewed yet (#suggested)"));
     groupButton = new QPushButton{tr("&Group by..."), this};
     groupButton->setToolTip(tr("Count results per value of a column e.g. gifts per category"));
-    groupButton->setEnabled(false);
     copyButton = new QPushButton{tr("&Copy as Markdown"), this};
     copyButton->setToolTip(tr("Copy results as a Markdown table - paste it to a Note"));
     closeButton = new QPushButton{tr("Close"), this};
@@ -181,26 +155,29 @@ SemanticQueryDialog::SemanticQueryDialog(QWidget* parent)
     QHBoxLayout* buttonsLayout = new QHBoxLayout{};
     buttonsLayout->addWidget(statusLabel, 1);
     buttonsLayout->addWidget(includeSuggestedCheck);
-    buttonsLayout->addWidget(groupButton);
-    buttonsLayout->addWidget(copyButton);
 
     QVBoxLayout* queryTabLayout = new QVBoxLayout{queryTab};
     queryTabLayout->addLayout(queryLayout);
-    queryTabLayout->addWidget(helpLabel);
     queryTabLayout->addWidget(table);
-    queryTabLayout->addWidget(TermLook::legend(queryTab));
     queryTabLayout->addLayout(buttonsLayout);
+
+    helpTab = new QTextBrowser{this};
+    helpTab->setHtml(helpHtml());
 
     tabs = new QTabWidget{this};
     tabs->addTab(askTab, tr("As&k"));
     tabs->addTab(queryTab, tr("&Query"));
+    tabs->addTab(helpTab, tr("&Help"));
     QHBoxLayout* closeLayout = new QHBoxLayout{};
     closeLayout->addStretch();
+    closeLayout->addWidget(groupButton);
+    closeLayout->addWidget(copyButton);
     closeLayout->addWidget(closeButton);
     QVBoxLayout* layout = new QVBoxLayout{this};
     layout->addWidget(tabs);
     layout->addLayout(closeLayout);
     setLayout(layout);
+    refreshResultButtons();
 
     QObject::connect(askLine, SIGNAL(returnPressed()), this, SLOT(slotAsk()));
     QObject::connect(askButton, SIGNAL(clicked()), this, SLOT(slotAsk()));
@@ -214,6 +191,7 @@ SemanticQueryDialog::SemanticQueryDialog(QWidget* parent)
     QObject::connect(tabs, &QTabWidget::currentChanged, this, [this]() {
         // the answer was seen
         if(tabs->currentWidget() == askTab && askButton->isEnabled()) tabs->setTabText(0, tr("As&k"));
+        refreshResultButtons();
     });
     QObject::connect(transcript, SIGNAL(anchorClicked(QUrl)), this, SLOT(slotOpenAnswer(QUrl)));
 
@@ -249,10 +227,55 @@ void SemanticQueryDialog::show(Semantics* semantics, const QString& query)
     activateWindow();
     if(tabs->currentWidget() == askTab) {
         askLine->setFocus();
-    } else {
+    } else if(tabs->currentWidget() == queryTab) {
         queryCombo->setFocus();
         queryCombo->lineEdit()->selectAll();
     }
+}
+
+QString SemanticQueryDialog::helpHtml() const
+{
+    // query > what it finds
+    const vector<pair<QString,QString>> examples{
+        {"?x IS cls/book", tr("instances of the class and its sub classes (cls/ is optional)")},
+        {"?x USES ml", tr("things with the relationship, reverse relationships are searched too")},
+        {"?x USES+ ml", tr("the same over one or more hops")},
+        {"?x HAS price: ?p", tr("things with the attribute and its value")},
+        {"?x HAS price < 1000", tr("compare the value: < <= > >= = and ~ (contains)")},
+        {"?x HAS price: ?p, ?p >= 10 CZK", tr("comma means and - all conditions must be met")},
+        {"?x IS cls/book, NOT ?x HAS price", tr("negation - books without a price")},
+        {"?x HAS mf/broken-link: ?link", tr(
+            "generated attributes and relationships can be queried too: tag, IN, LINKS-TO, ...")}};
+
+    QString html = "<h3>" + tr("Ask") + "</h3><p>"
+        + tr("Type a question in your own words and hit Enter. Wingman (LLM) turns it into queries, "
+             "MindForger runs them and shows what was found. <i>Open in Query</i> shows all the results, "
+             "there you can also refine the query.")
+        + "</p><p>"
+        + tr("The question, the Ontology and names of frequently linked Notes are sent to the configured Wingman, "
+             "the text of your Notes is not.")
+        + "</p><h3>" + tr("Query") + "</h3><p>"
+        + tr("Type a query and hit Enter, or open the list to choose a suggested one. ?x is what you look for - "
+             "any name with the question mark can be used.")
+        + "</p>";
+    const QString color = palette().color(QPalette::Link).name();
+    for(const auto& e:examples) {
+        html += "<p style='margin: 4px 0px 4px 16px;'><b><font color='" + color + "'>"
+            + e.first.toHtmlEscaped() + "</font></b><br/>" + e.second.toHtmlEscaped() + "</p>";
+    }
+    html += "<p>"
+        + tr("Double click a result (or hit Enter) to open the Notebook or Note. <i>Group by...</i> counts results "
+             "per value of a column, <i>Copy as Markdown</i> copies them as a table for your Note.")
+        + "</p><h3>" + tr("Icons") + "</h3><p>" + TermLook::legendDetails() + "</p>";
+    return html;
+}
+
+void SemanticQueryDialog::refreshResultButtons()
+{
+    bool show = tabs->currentWidget() == queryTab
+        && lastResult.error.empty() && !lastResult.rows.empty();
+    groupButton->setVisible(show);
+    copyButton->setVisible(show);
 }
 
 void SemanticQueryDialog::slotAsk()
@@ -447,7 +470,7 @@ void SemanticQueryDialog::slotRun()
     semantics->setIncludeSuggested(false);
     QApplication::restoreOverrideCursor();
     lastResult = result;
-    groupButton->setEnabled(result.error.empty() && !result.rows.empty());
+    refreshResultButtons();
 
     model->clear();
     if(!result.error.empty()) {

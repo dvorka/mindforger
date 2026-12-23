@@ -1576,6 +1576,85 @@ TEST(CaveTestCase, OntologyCheckAndRepair)
     EXPECT_EQ(nullptr, semantics.repairOntology(findings));
 }
 
+map<string,size_t> usedDefinitions(Semantics& semantics, Note* note)
+{
+    map<string,size_t> used{};
+    for(const SemanticTermUse& u:semantics.getUsedDefinitions(note)) used[u.term.name] = u.uses;
+    return used;
+}
+
+TEST(CaveTestCase, UsedDefinitionsAreProtected)
+{
+    // GIVEN Ontology w/ used terms of all kinds
+    createRepository();
+    unique_ptr<Mind> mind = learnRepository();
+    Semantics& semantics = mind->remind().getSemantics();
+    Outline* ml = outlineByKey(*mind, ML_MD);
+    Note* rmse = ml->getNoteByName("RMSE");
+    Note* mae = ml->getNoteByName("MAE");
+    rememberClaims(*mind, rmse, {
+        CaveClaim::relationship("IS", "metric"),
+        CaveClaim::relationship("PART-OF-SET", "ml/scorers"),
+        CaveClaim::attribute("speed", "1")});
+    rememberClaims(*mind, mae, {
+        CaveClaim::relationship("IS", "metric"),
+        CaveClaim::attribute("speed", "2")});
+    Outline* o = semantics.getOntology();
+    ASSERT_NE(nullptr, o);
+
+    // WHEN Ns which define used terms are to be deleted THEN the terms and their users are known
+    EXPECT_EQ((map<string,size_t>{{"metric", 2}}), usedDefinitions(semantics, o->getNoteByName("metric")));
+    EXPECT_EQ((map<string,size_t>{{"speed", 2}}), usedDefinitions(semantics, o->getNoteByName("speed")));
+    EXPECT_EQ((map<string,size_t>{{"PART-OF-SET", 1}}), usedDefinitions(semantics, o->getNoteByName("PART-OF-SET")));
+    // AND a section is deleted w/ the definitions it has
+    EXPECT_EQ(
+        (map<string,size_t>{{"speed", 2}}),
+        usedDefinitions(semantics, o->getNoteByName(Semantics::SECTION_ATTRIBUTES)));
+
+    // WHEN N is not a definition or it is not in the Ontology THEN there is nothing to protect
+    EXPECT_TRUE(usedDefinitions(semantics, rmse).empty());
+    EXPECT_TRUE(usedDefinitions(semantics, nullptr).empty());
+
+    // WHEN the terms are not used anymore THEN they can be deleted
+    rememberClaims(*mind, rmse, {CaveClaim::relationship("IS", "metric")});
+    rememberClaims(*mind, mae, {});
+    EXPECT_TRUE(usedDefinitions(semantics, o->getNoteByName("speed")).empty());
+    EXPECT_TRUE(usedDefinitions(semantics, o->getNoteByName("PART-OF-SET")).empty());
+    EXPECT_EQ((map<string,size_t>{{"metric", 1}}), usedDefinitions(semantics, o->getNoteByName("metric")));
+}
+
+TEST(CaveTestCase, DefinitionsUsedByOntologyAreProtected)
+{
+    // GIVEN terms used by other definitions only: parent class, template and reverse relationship
+    createRepository();
+    unique_ptr<Mind> mind = learnRepository();
+    Semantics& semantics = mind->remind().getSemantics();
+    Note* rmse = outlineByKey(*mind, ML_MD)->getNoteByName("RMSE");
+    rememberClaims(*mind, rmse, {
+        CaveClaim::relationship("IS", "metric"),
+        CaveClaim::relationship("PART-OF-SET", "ml/scorers"),
+        CaveClaim::attribute("speed", "1")});
+    Outline* o = semantics.getOntology();
+    ASSERT_NE(nullptr, o);
+    Note* metric = o->getNoteByName("metric");
+    vector<CaveClaim> claims = metric->getSemantics().claims;
+    claims.push_back(CaveClaim::relationship("EXTENDS", "measure"));
+    claims.push_back(CaveClaim::relationship("EXPECTS", "speed"));
+    rememberClaims(*mind, metric, claims);
+    ASSERT_NE(nullptr, o->getNoteByName("measure"));
+    o->getNoteByName("PART-OF-SET")->getSemantics().claims.push_back(
+        CaveClaim::attribute("reverse", "SET-OF"));
+    rememberClaims(*mind, rmse, {CaveClaim::relationship("SET-OF", "ml/mae")});
+
+    // WHEN their definitions are to be deleted THEN every user is counted just once
+    EXPECT_EQ((map<string,size_t>{{"measure", 1}}), usedDefinitions(semantics, o->getNoteByName("measure")));
+    EXPECT_EQ((map<string,size_t>{{"speed", 1}}), usedDefinitions(semantics, o->getNoteByName("speed")));
+    EXPECT_EQ((map<string,size_t>{{"PART-OF-SET", 1}}), usedDefinitions(semantics, o->getNoteByName("PART-OF-SET")));
+
+    // WHEN the only user is deleted too THEN there is nothing to protect
+    EXPECT_TRUE(usedDefinitions(semantics, o->getNoteByName(Semantics::SECTION_CLASSES)).empty());
+}
+
 TEST(CaveTestCase, CustomizeStandardTerm)
 {
     // GIVEN standard terms

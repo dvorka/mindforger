@@ -6,8 +6,23 @@
     * Enhancement: View/Tags has a new shortcut Ctrl+Shift+T, Ctrl+Shift+G opens
       View/Ontology; Knowledge Graph Navigator has a new menu icon and
       Wingman LLM menu icons are gray as all others.
+    * Enhancement: main toolbar has Ontology button and Knowledge Graph Navigator
+      button has the same icon as its menu item.
+    * Feature: Mind/Semantics shows/hides Relationships and Attributes tabs when
+      viewing and editing Notebooks and Notes.
+    * Feature: Ctrl+Shift+J shows the next tab: Associations, Relationships and Attributes
+      when viewing, Description, Relationships and Attributes when editing a Notebook
+      or Note.
+    * Enhancement: Recall by Semantics has Help tab w/ query examples and the meaning of
+      icons; Group by and Copy as Markdown buttons are shown only if there are results.
+    * Feature: Ontology integrity protection - deletion of a Note which defines used
+      relationship, attribute or class shows a warning with the terms and their uses.
+    * Cleanup: removed Advanced tab from Edit Note and Edit Notebook dialogs - created,
+      modified, read, ... and path are shown among generated Attributes.
+    * Feature: Copy Value in the context menu of attributes copies the value only
+      e.g. path of the Notebook file (mf/path).
     * Feature: semantic memory inspired by CAVE - Notebook and Note editors have
-      Description, Attributes (price: 10000 CZK) and Relationships (DEPRECATES ml/mse)
+      Description, Relationships (DEPRECATES ml/mse) and Attributes (price: 10000 CZK)
       tabs, attributes and relationships (custom, incoming and generated ones)
       are shown next to associations in the view mode and are stored in the .cave
       file next to the Notebook's Markdown file (ml.md > ml.cave). New verbs,

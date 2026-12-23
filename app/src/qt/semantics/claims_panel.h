@@ -146,6 +146,13 @@ public:
      * @brief Explanation of the counts in the tab label.
      */
     QString getTabToolTip() const;
+    /**
+     * @brief Shortcut which rotates tabs - for tooltips of all tabs in the view and editor.
+     */
+    static QKeySequence nextTabShortcut() {
+        return QKeySequence{Qt::CTRL + Qt::SHIFT + Qt::Key_J};
+    }
+    static QString nextTabHint();
 
     void focusQuickAdd();
     /**

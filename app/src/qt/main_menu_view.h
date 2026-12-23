@@ -77,6 +77,7 @@ public:
     RecentFilesMenu* submenuMindRelearn;
     QAction* actionMindRemember;
     QAction* actionMindThink;
+    QAction* actionMindSemantics;
     QAction* actionMindAutolink;
 #ifdef MF_WIP
 #endif
@@ -332,6 +333,8 @@ public:
 
     void showFacetMindThink();
     void showFacetMindSleep();
+
+    void showFacetMindSemantics(bool enabled);
 
     void showFacetMindAutolink(bool enabled);
 

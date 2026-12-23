@@ -100,6 +100,12 @@ MainMenuView::MainMenuView(MainWindowView& mainWindowView)
     actionMindThink->setCheckable(true);
     actionMindThink->setStatusTip(tr("Think to suggest matching, similar and associated Notes while searching, reading and writing"));
 
+    // semantics ... toggle visibility of the semantic memory in O/N view and editor
+    actionMindSemantics = new QAction(QIcon(":/menu-icons/ontology.svg"), tr("&Semantics"), mainWindow);
+    actionMindSemantics->setCheckable(true);
+    actionMindSemantics->setStatusTip(
+        tr("Show relationships and attributes when viewing and editing Notebooks and Notes"));
+
     // think ... toggle mental processes ~ enable associations/similarity/search based suggestions on searching/reading/writing notes
     actionMindAutolink = new QAction(QIcon(":/menu-icons/link.svg"), tr("&Autolink"), mainWindow);
 #ifdef MF_MD_2_HTML_CMARK
@@ -205,6 +211,7 @@ MainMenuView::MainMenuView(MainWindowView& mainWindowView)
 #endif
     menuMind->addSeparator();
     menuMind->addAction(actionMindThink);
+    menuMind->addAction(actionMindSemantics);
     menuMind->addAction(actionMindAutolink);
     menuMind->addAction(actionMindWingman);
     menuMind->addAction(actionMindScope);
@@ -1585,6 +1592,11 @@ void MainMenuView::showFacetMindThink()
 void MainMenuView::showFacetMindSleep()
 {
     actionMindThink->setChecked(false);
+}
+
+void MainMenuView::showFacetMindSemantics(bool enabled)
+{
+    actionMindSemantics->setChecked(enabled);
 }
 
 void MainMenuView::showFacetMindAutolink(bool enabled)

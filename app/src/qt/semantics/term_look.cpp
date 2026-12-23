@@ -195,6 +195,25 @@ QString TermLook::kindIcon(ThingKind kind)
     }
 }
 
+QString TermLook::usedDefinitions(const vector<SemanticTermUse>& used)
+{
+    // section of the Ontology might define many terms
+    const size_t MAX_TERMS{10};
+    QStringList lines{};
+    for(size_t i=0; i<used.size() && i<MAX_TERMS; i++) {
+        const TermId& term = used[i].term;
+        lines << kindIcon(term.kind) + " " + QObject::tr("%1 %2 - used by %3").arg(
+            kindName(term.kind), QString::fromStdString(term.name)).arg(used[i].uses);
+    }
+    if(used.size() > MAX_TERMS) {
+        lines << QObject::tr("... and %1 more").arg(used.size() - MAX_TERMS);
+    }
+    return QObject::tr("You are about to delete Ontology terms which are used:")
+        + "\n\n" + lines.join("\n") + "\n\n"
+        + QObject::tr("Attributes and relationships which use them are kept, but labels, icons, colors, "
+            "templates and descriptions of these terms will be lost.");
+}
+
 QString TermLook::kindName(ThingKind kind)
 {
     switch(kind) {
@@ -280,9 +299,9 @@ QString TermLook::thingTooltip(Semantics& semantics, const string& id)
     return html;
 }
 
-QLabel* TermLook::legend(QWidget* parent)
+vector<pair<ThingKind,QString>> TermLook::explainedKinds()
 {
-    const vector<pair<ThingKind,QString>> kinds{
+    return {
         {ThingKind::NOTEBOOK, QObject::tr("a Notebook, e.g. <code>ml</code>")},
         {ThingKind::NOTE, QObject::tr("a Note, e.g. <code>ml/rmse</code>")},
         {ThingKind::CLASS, QObject::tr("a kind of things, e.g. <code>cls/laptop</code>")},
@@ -291,18 +310,29 @@ QLabel* TermLook::legend(QWidget* parent)
             "exists in claims only, e.g. <code>person/alice</code> - neither a Notebook nor a Note")},
         {ThingKind::MISSING, QObject::tr("the Notebook exists, but it has no such Note")},
         {ThingKind::AMBIGUOUS, QObject::tr("more Notebooks or Notes have the same ID, e.g. copied files")}};
-    QStringList items{}, details{};
-    for(const auto& k:kinds) {
-        QString item = kindIcon(k.first) + " " + kindName(k.first);
-        items << item;
-        details << item + " - " + k.second;
+}
+
+QString TermLook::legendDetails()
+{
+    QStringList details{};
+    for(const auto& k:explainedKinds()) {
+        details << kindIcon(k.first) + " " + kindName(k.first) + " - " + k.second;
     }
     details << QObject::tr(
         "The second icon (if any) is the icon of the class from the Ontology. "
         "The text after · is the ID which is written to the .cave file.");
+    return details.join("<br/>");
+}
+
+QLabel* TermLook::legend(QWidget* parent)
+{
+    QStringList items{};
+    for(const auto& k:explainedKinds()) {
+        items << kindIcon(k.first) + " " + kindName(k.first);
+    }
     QLabel* label = new QLabel{items.join("    "), parent};
     label->setWordWrap(true);
-    label->setToolTip(details.join("<br/>"));
+    label->setToolTip(legendDetails());
     return label;
 }
 

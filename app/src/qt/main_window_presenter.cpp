@@ -254,6 +254,7 @@ MainWindowPresenter::MainWindowPresenter(MainWindowView& view)
     QObject::connect(view.getToolBar()->actionViewOutlines, SIGNAL(triggered()), this, SLOT(doActionViewOutlines()));
     QObject::connect(view.getToolBar()->actionViewShelves, SIGNAL(triggered()), this, SLOT(doActionViewNotebookTrees()));
     QObject::connect(view.getToolBar()->actionViewNavigator, SIGNAL(triggered()), this, SLOT(doActionViewKnowledgeGraphNavigator()));
+    QObject::connect(view.getToolBar()->actionViewOntology, SIGNAL(triggered()), this, SLOT(doActionViewOntology()));
     QObject::connect(view.getToolBar()->actionViewTags, SIGNAL(triggered()), this, SLOT(doActionViewTagCloud()));
     QObject::connect(view.getToolBar()->actionViewRecentNotes, SIGNAL(triggered()), this, SLOT(doActionViewRecentNotes()));
     QObject::connect(view.getToolBar()->actionHomeOutline, SIGNAL(triggered()), this, SLOT(doActionViewHome()));
@@ -394,6 +395,11 @@ void MainWindowPresenter::showInitialView()
     );
 
     // config > menu
+    // not a menu action: View menu (and shortcuts of its actions) is disabled in the editor
+    QObject::connect(
+        new QShortcut{ClaimsPanel::nextTabShortcut(), &view}, SIGNAL(activated()),
+        this, SLOT(doActionShowNextTab()));
+    mainMenu->showFacetMindSemantics(config.isUiShowSemantics());
     mainMenu->showFacetMindAutolink(config.isAutolinking());
     statusBar->showIndicators();
     mainMenu->showFacetLiveNotePreview(config.isUiLiveNotePreview());
@@ -732,6 +738,34 @@ void MainWindowPresenter::doActionMindToggleThink()
         doActionMindSleep();
     } else {
         doActionMindThink();
+    }
+}
+
+void MainWindowPresenter::doActionMindToggleSemantics()
+{
+    config.setUiShowSemantics(!config.isUiShowSemantics());
+    mainMenu->showFacetMindSemantics(config.isUiShowSemantics());
+    mdConfigRepresentation->save(config);
+
+    // tabs only - edited description, attributes and relationships are kept
+    orloj->getNoteEdit()->getView()->getSemanticTabs()->refreshSemanticsVisibility();
+    orloj->getOutlineHeaderEdit()->getView()->getSemanticTabs()->refreshSemanticsVisibility();
+    OutlineViewSplitter* outlineView = orloj->getView()->getOutlineView();
+    outlineView->refreshSemanticsVisibility();
+    // the bottom panel is always hidden when N is edited
+    if(orloj->isFacetActive(OrlojPresenterFacets::FACET_EDIT_NOTE)) {
+        outlineView->setBottomPanelVisible(false);
+    }
+}
+
+void MainWindowPresenter::doActionShowNextTab()
+{
+    if(orloj->isFacetActive(OrlojPresenterFacets::FACET_EDIT_NOTE)) {
+        orloj->getNoteEdit()->getView()->getSemanticTabs()->slotNextTab();
+    } else if(orloj->isFacetActive(OrlojPresenterFacets::FACET_EDIT_OUTLINE_HEADER)) {
+        orloj->getOutlineHeaderEdit()->getView()->getSemanticTabs()->slotNextTab();
+    } else if(orloj->isFacetActiveOutlineOrNoteView()) {
+        orloj->getView()->getOutlineView()->showNextTab();
     }
 }
 
@@ -3533,14 +3567,20 @@ void MainWindowPresenter::doActionNoteForget()
 #ifdef __APPLE__
             yes->setShortcut(QKeySequence(Qt::CTRL+Qt::Key_Y));
             yes->setToolTip("⌘Y");
-
-            QPushButton* no =
 #endif
-            msgBox.addButton("&No", QMessageBox::NoRole);
+            QPushButton* no = msgBox.addButton("&No", QMessageBox::NoRole);
 #ifdef __APPLE__
             no->setShortcut(QKeySequence(Qt::CTRL+Qt::Key_N));
             no->setToolTip("⌘N");
 #endif
+            // protect integrity of the Ontology
+            const vector<SemanticTermUse> usedTerms
+                = mind->remind().getSemantics().getUsedDefinitions(note);
+            if(!usedTerms.empty()) {
+                msgBox.setIcon(QMessageBox::Warning);
+                msgBox.setInformativeText(TermLook::usedDefinitions(usedTerms));
+                msgBox.setDefaultButton(no);
+            }
             msgBox.exec();
 
             QAbstractButton* choosen = msgBox.clickedButton();

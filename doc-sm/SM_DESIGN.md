@@ -638,6 +638,13 @@ vision of later versions are consolidated in the [backlog](README.md#backlog-ope
 | D40 | 2026-12-22 | Every Wingman request can be stopped; Ask keeps running when its dialog is closed, everything else is modal; no timeout of requests as a slow local LLM is not a failure | §18.6, author's request |
 | D41 | 2026-12-22 | *Find Uses* in *Ontology > Terms* opens the query of the term; an empty result names the unknown term | §22, author's request |
 | D42 | 2026-12-22 | Completion is given by the position in a claim or query only, nothing is written until the user picks it; upper case is made only for finished `HAS`, `NOT` and known relationships; new terms are announced in the row | §23, author's request |
+| D43 | 2026-12-23 | Tabs are Relationships first, Attributes second (view and editor) as the semantic memory is relationship centric; supersedes the order of D3 | author's call |
+| D44 | 2026-12-23 | *Mind > Semantics* (*Knowledge > Semantics* in the normal UI) shows/hides both tabs in the view and editor; it is a UI setting only - claims are kept, unsaved ones are saved by *Remember* | author's request |
+| D45 | 2026-12-23 | *Copy Value* in the context menu of attributes; *Ontology* button in the main toolbar | author's request |
+| D46 | 2026-12-23 | Deletion of a Note (w/ its children) of the Ontology Notebook which defines used terms shows a warning w/ the terms and the number of things which use them, *No* is the default; it is not forbidden. Parent classes, templates (`EXPECTS`) and reverse relationships are uses too | author's request |
+| D47 | 2026-12-23 | No *Advanced* tab in the *Edit Note* and *Edit Notebook* dialogs - it duplicated generated attributes | author's request |
+| D48 | 2026-12-23 | *Recall by Semantics* has a *Help* tab: how to ask and query, examples, what is sent to Wingman and the meaning of icons; the legend is not repeated in its *Ask* and *Query* tabs (tooltips stay) - narrows D31 | author's request |
+| D49 | 2026-12-23 | `Ctrl+Shift+J` shows the next tab in the view and in the editor, it is in the tooltip of every tab; `Ctrl+PgUp/PgDn` still work in the editor. It is a shortcut of the main window, not a menu action, as the *View* menu is disabled in the editor | author's request |
 | D43 | 2026-12-22 | Save defines only terms which nobody has used yet; a term which is used, but not defined, is never defined silently, as its definition might only be missing | §23, author's request |
 
 ---
@@ -971,13 +978,13 @@ the semantics. The look is shown wherever the term appears; files, claims and qu
 
 ## 18. v1.4: Ask - questions in natural language
 
-*Recall by Semantics* (normal wording *Find by Semantics*, `Ctrl+Shift+Q`) has two tabs: **Ask** for a question in
-natural language and **Query** for CAVE-Q. Ask is what most people use; Query is where an answer is checked, refined,
+*Recall by Semantics* (normal wording *Find by Semantics*, `Ctrl+Shift+Q`) has three tabs: **Ask** for a question in
+natural language, **Query** for CAVE-Q and **Help**. Ask is what most people use; Query is where an answer is checked, refined,
 grouped and copied.
 
 ```
 ┌ Find by Semantics ────────────────────────────────────────────────┐
-│ ╭ Ask ╮╭ Query ╮                                                   │
+│ ╭ Ask ╮╭ Query ╮╭ Help ╮                                           │
 │ You: Which metrics should I minimize for regression?              │
 │ Wingman: 1 query                                                   │
 │   ?x IS objective-metric, ?x USED-FOR ml/regression-problems       │
@@ -1109,8 +1116,8 @@ Every thing is shown as `<kind icon> <class icon, if any> <name> · <ID>`:
 | ⚠ | missing Note - the Notebook exists, the Note does not | `⚠ ml/gone` |
 | ❓ | shared ID - more Notebooks or Notes have it (§21) | `❓ ml/rmse` |
 
-* The **legend** (icon + word) is always visible below the list: Relationships tab (view and edit), Recall by
-  Semantics (Ask, Query) and the Suggestions tab. Its tooltip explains every kind w/ an example.
+* The **legend** (icon + word) is always visible below the list: Relationships tab (view and edit) and the
+  Suggestions tab; Recall by Semantics has it in the Help tab (D48). Its tooltip explains every kind w/ an example.
 * The **tooltip** of every thing says its kind, name, Notebook and the meaning of the class icon in words.
 * Attribute values are shown as they are - the text `laptop` in a query result never looks like a Notebook.
 

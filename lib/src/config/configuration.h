@@ -370,6 +370,7 @@ public:
     static constexpr const bool DEFAULT_OS_TABLE_SORT_ORDER = false;
     static constexpr const bool DEFAULT_CLICK_NOTE_VIEW_TO_EDIT = true;
     static constexpr const bool DEFAULT_UI_SEMANTIC_FACT_LINE = false;
+    static constexpr const bool DEFAULT_UI_SHOW_SEMANTICS = true;
     static constexpr const bool DEFAULT_RECENT_NOTES_EDITED_ONLY = false;
 
     static constexpr int EDITOR_MAX_AUTOCOMPLETE_LINES = 1000;
@@ -473,6 +474,8 @@ private:
     bool uiDoubleClickNoteViewToEdit;
     // show O/N attributes in the HTML view (one line under the title)
     bool uiSemanticFactLine;
+    // show attributes and relationships in O/N view and editor
+    bool uiShowSemantics;
     bool uiRecentNotesEditedOnly; // true if edited Ns only, else viewed or edited Ns
 
     // organizers
@@ -801,6 +804,8 @@ public:
     void setUiDoubleClickNoteViewToEdit(bool enable) { this->uiDoubleClickNoteViewToEdit = enable; }
     bool isUiSemanticFactLine() const { return this->uiSemanticFactLine; }
     void setUiSemanticFactLine(bool enable) { this->uiSemanticFactLine = enable; }
+    bool isUiShowSemantics() const { return this->uiShowSemantics; }
+    void setUiShowSemantics(bool show) { this->uiShowSemantics = show; }
     bool isUiRecentNotesEditedOnly() const { return this->uiRecentNotesEditedOnly; }
     void setUiRecentNotesEditedOnly(bool editedOnly) { this->uiRecentNotesEditedOnly = editedOnly; }
 };

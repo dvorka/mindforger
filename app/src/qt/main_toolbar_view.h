@@ -45,6 +45,7 @@ public:
     QAction* actionViewShelves;
     QAction* actionViewOrganizers;
     QAction* actionViewNavigator;
+    QAction* actionViewOntology;
     QAction* actionViewTags;
     QAction* actionViewRecentNotes;
     QAction* actionHomeOutline;

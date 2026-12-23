@@ -27,7 +27,6 @@
 
 #include "../model_meta_definitions.h"
 #include "../widgets/edit_tags_panel.h"
-#include "../widgets/labeled_edit_line_panel.h"
 #include "../gear/qutils.h"
 
 namespace m8r {
@@ -37,15 +36,12 @@ class NoteEditDialog : public QDialog
     Q_OBJECT
 
     class GeneralTab;
-    class AdvancedTab;
 
 private:
     Note* currentNote;
     Ontology& ontology;
 
-    QTabWidget* tabWidget;
     GeneralTab* generalTab;
-    AdvancedTab* advancedTab;
 
     QDialogButtonBox *buttonBox;
 
@@ -60,7 +56,7 @@ public:
     void setNote(Note* note) { currentNote = note; }
     void toNote();
 
-    void show(Repository::RepositoryType repositoryType);
+    void show();
 
 signals:
     void acceptedSignal();
@@ -72,7 +68,7 @@ private slots:
 };
 
 /**
- * @brief General tab of edit Note dialog.
+ * @brief Properties edited by the Note dialog.
  */
 class NoteEditDialog::GeneralTab : public QWidget
 {
@@ -100,32 +96,6 @@ public:
 
 private slots:
     void handleDeadlineCheck(int state);
-};
-
-/**
- * @brief Advanced tab of edit Note dialog.
- */
-class NoteEditDialog::AdvancedTab : public QWidget
-{
-    Q_OBJECT
-
-    friend class NoteEditDialog;
-
-private:
-    QLabel* createdLabel;
-    QLineEdit* createdLine;
-    LabeledEditLinePanel* modifiedPanel;
-    LabeledEditLinePanel* readPanel;
-    LabeledEditLinePanel* readsPanel;
-    LabeledEditLinePanel* writesPanel;
-    QLineEdit* writesLine;
-    QLabel* fileLabel;
-    QLineEdit* fileLine;
-
-public:
-    explicit AdvancedTab(QWidget* parent);
-    void refreshPath(const QString &path);
-    ~AdvancedTab();
 };
 
 }

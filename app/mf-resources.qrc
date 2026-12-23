@@ -12,6 +12,7 @@
         <file alias="view-shelves.svg">resources/icons/flat-view-shelves.svg</file>
         <file alias="dashboard.svg">resources/icons/flat-dashboard.svg</file>
         <file alias="view-navigator.svg">resources/icons/flat-view-navigator.svg</file>
+        <file alias="view-ontology.svg">resources/icons/flat-view-ontology.svg</file>
         <file alias="view-recent-notes.svg">resources/icons/flat-view-recent-notes.svg</file>
         <file alias="view-tags.svg">resources/icons/flat-view-tags.svg</file>
         <file alias="find-fts.svg">resources/icons/flat-find-fts.svg</file>

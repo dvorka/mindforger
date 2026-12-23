@@ -752,7 +752,12 @@ QString ClaimsPanel::getTabToolTip() const
         : tr("Relationships: %1 custom / %2 generated / %3 incoming")
             .arg(getCustomCount()).arg(getSystemCount()).arg(getIncomingCount());
     if(dirty) toolTip += "\n" + tr("● = there are unsaved changes");
-    return toolTip;
+    return toolTip + "\n" + nextTabHint();
+}
+
+QString ClaimsPanel::nextTabHint()
+{
+    return tr("%1 shows the next tab").arg(nextTabShortcut().toString(QKeySequence::NativeText));
 }
 
 int ClaimsPanel::getMissingCount() const
@@ -1146,6 +1151,11 @@ void ClaimsPanel::slotContextMenu(const QPoint& pos)
     QString query = getSimilarQuery(index);
     QAction* find = menu.addAction(QIcon(":/menu-icons/find.svg"), tr("Find Similar: %1").arg(query));
     QAction* copy = menu.addAction(tr("Copy as CAVE"));
+    QAction* copyValue{nullptr};
+    const QString value = QString::fromStdString(claimAt(index).value);
+    if(isAttributes() && !value.isEmpty()) {
+        copyValue = menu.addAction(QIcon(":/menu-icons/copy.svg"), tr("Copy Value"));
+    }
     QAction* accept{nullptr};
     QAction* reject{nullptr};
     if(editable && customGroup && index.parent() == customGroup->index() && claimAt(index).isSuggested()) {
@@ -1161,6 +1171,8 @@ void ClaimsPanel::slotContextMenu(const QPoint& pos)
     } else if(chosen == copy) {
         string subject = semantics ? semantics->getId(target) : string{};
         QApplication::clipboard()->setText(QString::fromStdString(CaveWriter::toLine(subject, claimAt(index))));
+    } else if(chosen && chosen == copyValue) {
+        QApplication::clipboard()->setText(value);
     }
 }
 

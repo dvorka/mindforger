@@ -215,6 +215,8 @@ public slots:
     void doActionMindThink();
     void doActionMindSleep();
     void doActionMindToggleThink();
+    void doActionMindToggleSemantics();
+    void doActionShowNextTab();
     void doActionMindToggleAutolink();
     void doActionMindLearnRepository();
     void doActionMindLearnFile();

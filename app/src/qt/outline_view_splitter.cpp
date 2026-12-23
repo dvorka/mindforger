@@ -32,8 +32,7 @@ OutlineViewSplitter::OutlineViewSplitter(QWidget* parent)
     attributesView = new ClaimsPanel{ClaimsPanel::Kind::ATTRIBUTES, false, bottomTabs};
     relationshipsView = new ClaimsPanel{ClaimsPanel::Kind::RELATIONSHIPS, false, bottomTabs};
     bottomTabs->addTab(assocLeaderboardView, tr("Associations"));
-    bottomTabs->addTab(attributesView, tr("Attributes"));
-    bottomTabs->addTab(relationshipsView, tr("Relationships"));
+    refreshClaimsTabs();
     addWidget(bottomTabs);
 
     bottomTabs->setVisible(false);
@@ -58,23 +57,57 @@ void OutlineViewSplitter::refreshAssociationsTab()
     } else if(!thinking && index >= 0) {
         bottomTabs->removeTab(index);
     }
+    if(thinking) {
+        bottomTabs->setTabToolTip(
+            bottomTabs->indexOf(assocLeaderboardView), ClaimsPanel::nextTabHint());
+    }
+}
+
+void OutlineViewSplitter::showNextTab()
+{
+    if(bottomTabs->isHidden()) {
+        setBottomPanelVisible(true);
+    } else if(bottomTabs->count()) {
+        bottomTabs->setCurrentIndex((bottomTabs->currentIndex() + 1) % bottomTabs->count());
+    }
 }
 
 void OutlineViewSplitter::onMindSleep()
 {
     refreshAssociationsTab();
-    if(!hasUserClaims()) {
+    if(!hasVisibleUserClaims()) {
         setBottomPanelVisible(false);
     }
 }
 
 void OutlineViewSplitter::refreshClaimsTabs()
 {
-    for(ClaimsPanel* panel:{attributesView, relationshipsView}) {
+    bool show = Configuration::getInstance().isUiShowSemantics();
+    for(ClaimsPanel* panel:{relationshipsView, attributesView}) {
         int index = bottomTabs->indexOf(panel);
+        // QTabWidget::setTabVisible() is not available in Qt < 5.15
+        if(!show) {
+            if(index >= 0) bottomTabs->removeTab(index);
+            // child widget which is not in a tab would be painted over the tabs
+            panel->hide();
+            continue;
+        }
+        if(index < 0) {
+            index = bottomTabs->addTab(panel, QString{});
+        }
         bottomTabs->setTabText(index, panel->getTabLabel());
         bottomTabs->setTabToolTip(index, panel->getTabToolTip());
     }
+}
+
+void OutlineViewSplitter::refreshSemanticsVisibility()
+{
+    refreshAssociationsTab();
+    refreshClaimsTabs();
+
+    // keep the panel if there is anything to show: associations or claims
+    setBottomPanelVisible(
+        hasVisibleUserClaims() || bottomTabs->indexOf(assocLeaderboardView) >= 0);
 }
 
 void OutlineViewSplitter::refreshSemantics(Semantics& semantics, const SemanticTarget& target)
@@ -85,7 +118,7 @@ void OutlineViewSplitter::refreshSemantics(Semantics& semantics, const SemanticT
     refreshAssociationsTab();
     refreshClaimsTabs();
 
-    if(hasUserClaims()) {
+    if(hasVisibleUserClaims()) {
         setBottomPanelVisible(true);
     }
 }

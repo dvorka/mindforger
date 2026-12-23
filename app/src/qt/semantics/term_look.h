@@ -79,6 +79,10 @@ public:
      * @brief Why terms can't be defined - empty if they can.
      */
     static QString ontologyProblem(const Semantics& semantics);
+    /**
+     * @brief Warning that definitions of used terms are going to be deleted.
+     */
+    static QString usedDefinitions(const std::vector<SemanticTermUse>& used);
 
     /**
      * @brief Icon of the kind of thing - explained by legend().
@@ -100,6 +104,10 @@ public:
      * @brief Visible legend of the kind icons - to be placed next to every list of things.
      */
     static QLabel* legend(QWidget* parent);
+    /**
+     * @brief Rich text which explains the kind icons in words.
+     */
+    static QString legendDetails();
 
 private:
     /**
@@ -107,6 +115,10 @@ private:
      */
     static const ClassTerm* iconClass(Semantics& semantics, const std::string& id);
     static QString tooltip(const SemanticTerm* term, const std::string& name, const QStringList& details);
+    /**
+     * @brief Kinds of things and their explanation in the order of the legend.
+     */
+    static std::vector<std::pair<ThingKind,QString>> explainedKinds();
 };
 
 }

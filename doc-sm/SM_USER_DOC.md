@@ -68,6 +68,9 @@ never written to files, so they cannot go stale. Only your decisions are stored,
 * **Wingman (optional, only step 6):** in *Mind > Adapt > Wingman*, choose an `ollama` provider with a local model, for example
   `qwen3.5:2b` (CPU only, about 15 s per Note). Cloud providers work too, and MindForger asks once per session before sending any
   text out.
+* **Show or hide it:** *Mind > Semantics* shows or hides the **Relationships** and **Attributes** tabs when you view and edit
+  Notebooks and Notes. Nothing is deleted when they are hidden.
+* **Keyboard:** `Ctrl+Shift+J` shows the next tab, both when you view and edit a Notebook or Note.
 * **Where claims are entered:** edit a Notebook or Note. The **Attributes** tab takes `attribute: value` (`price: 10000 CZK`); the
   **Relationships** tab takes `RELATIONSHIP target` (`USES ml/mse`). Type into the quick-add line and press Enter, then click
   *Remember*. *Pick Note...* and *Pick Class...* find the target for you - the latter shows
@@ -78,7 +81,7 @@ never written to files, so they cannot go stale. Only your decisions are stored,
 ### What the icons mean
 
 Every Notebook, Note, class or other thing in the Relationships tab, *Recall by Semantics* and *View > Ontology > Suggestions* is
-shown as **icon, name · ID**, for example `📝 RMSE · ml/rmse`. The same legend is below each of these lists, and the tooltip of
+shown as **icon, name · ID**, for example `📝 RMSE · ml/rmse`. The legend is below the lists (in *Recall by Semantics* it is in the *Help* tab), and the tooltip of
 every row says it in words.
 
 | Icon | Means | Example of an ID |
@@ -119,6 +122,9 @@ away. Anywhere else `laptop` is the Notebook (or a free entity) and `cls/laptop`
 
 You can rename the Ontology Notebook and its file as you like - MindForger knows it by the tag. There must be exactly one: if
 there are more, MindForger asks you to choose and does not define new terms until you do. Your claims are saved anyway.
+
+When you delete a Note which defines a term that is still used, MindForger warns you and shows how many things use it. Claims
+are kept if you delete it anyway, only the look, description and template of the term are lost.
 
 ### When MindForger asks which one you mean
 

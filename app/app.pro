@@ -285,7 +285,6 @@ HEADERS += \
     ./src/qt/semantics/ontology_references_tab.h \
     ./src/qt/semantics/ontology_suggestions_tab.h \
     ./src/qt/semantics/term_look.h \
-    ./src/qt/widgets/labeled_edit_line_panel.h \
     ./src/qt/widgets/line_number_panel.h \
     ./src/qt/widgets/minimap_panel.h \
     ./src/qt/dialogs/outline_header_edit_dialog.h \
@@ -431,7 +430,6 @@ SOURCES += \
     ./src/qt/semantics/ontology_references_tab.cpp \
     ./src/qt/semantics/ontology_suggestions_tab.cpp \
     ./src/qt/semantics/term_look.cpp \
-    ./src/qt/widgets/labeled_edit_line_panel.cpp \
     ./src/qt/widgets/line_number_panel.cpp \
     ./src/qt/widgets/minimap_panel.cpp \
     ./src/qt/dialogs/outline_header_edit_dialog.cpp \

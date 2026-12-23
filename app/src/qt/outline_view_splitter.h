@@ -71,7 +71,9 @@ public:
     /**
      * @brief Show/hide the bottom panel w/ associations, attributes and relationships.
      */
-    void setBottomPanelVisible(bool visible) { bottomTabs->setVisible(visible); }
+    void setBottomPanelVisible(bool visible) {
+        bottomTabs->setVisible(visible && bottomTabs->count());
+    }
 
     /**
      * @brief Show/hide associations tab - there are no associations unless Mind thinks.
@@ -88,9 +90,20 @@ public:
      */
     void refreshSemantics(Semantics& semantics, const SemanticTarget& target);
 
+    /**
+     * @brief Show/hide attributes and relationships tabs as configured by the user.
+     */
+    void refreshSemanticsVisibility();
+
+    /**
+     * @brief Show the next tab of the bottom panel, or the panel itself if it is hidden.
+     */
+    void showNextTab();
+
 private:
-    bool hasUserClaims() const {
-        return attributesView->hasUserRows() || relationshipsView->hasUserRows();
+    bool hasVisibleUserClaims() const {
+        return Configuration::getInstance().isUiShowSemantics()
+            && (attributesView->hasUserRows() || relationshipsView->hasUserRows());
     }
     void refreshClaimsTabs();
 };

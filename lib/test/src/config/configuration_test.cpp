@@ -27,7 +27,31 @@ extern char* getMindforgerGitHomePath();
 
 using namespace std;
 
-TEST(ConfigurationTestCase, FromConstructor)
+/**
+ * @brief Configuration can be saved only if there is an active repository.
+ *
+ * Every test gets its own one, so that it does not depend on the tests run before it.
+ */
+class ConfigurationTestCase : public testing::Test
+{
+protected:
+    void SetUp() override
+    {
+        // sandbox - repository configuration is written, fixtures must not be changed
+        m8r::TestSandbox box{"", true};
+        m8r::MarkdownRepositoryConfigurationRepresentation repositoryConfigRepresentation{};
+        m8r::Configuration& config = m8r::Configuration::getInstance();
+        config.clear();
+        config.setConfigFilePath("/tmp/cfg-ctc-setup.md");
+        config.setActiveRepository(
+            config.addRepository(
+                m8r::RepositoryIndexer::getRepositoryForPath(box.repositoryPath)),
+            repositoryConfigRepresentation
+        );
+    }
+};
+
+TEST_F(ConfigurationTestCase, FromConstructor)
 {
     string repositoryPath{"/lib/test/resources/basic-repository"};
     repositoryPath.insert(0, getMindforgerGitHomePath());
@@ -51,7 +75,7 @@ TEST(ConfigurationTestCase, FromConstructor)
     EXPECT_GE(config.getRepositories().size(), 1);
 }
 
-TEST(ConfigurationTestCase, FromEnvironment)
+TEST_F(ConfigurationTestCase, FromEnvironment)
 {
     // set MINDFORGER_REPOSITORY environment variable
     const char* envVarName = "MINDFORGER_REPOSITORY";
@@ -100,7 +124,7 @@ TEST(ConfigurationTestCase, FromEnvironment)
     delete[] envVar;
 }
 
-TEST(ConfigurationTestCase, SaveDefaultConfig)
+TEST_F(ConfigurationTestCase, SaveDefaultConfig)
 {
     // GIVEN
     m8r::filesystem::File file{"/tmp/.mindforger.md.default"};
@@ -126,7 +150,7 @@ TEST(ConfigurationTestCase, SaveDefaultConfig)
     delete asString;
 }
 
-TEST(ConfigurationTestCase, FreshConfigThinksAutolinksAndMath)
+TEST_F(ConfigurationTestCase, FreshConfigThinksAutolinksAndMath)
 {
     // GIVEN: snapshot of the current configuration to be restored after the test
     string snapshotConfigPath{"/tmp/cfg-ctc-fresh-snapshot.md"};
@@ -154,7 +178,7 @@ TEST(ConfigurationTestCase, FreshConfigThinksAutolinksAndMath)
     c.setConfigFilePath(backupConfigPath);
 }
 
-TEST(ConfigurationTestCase, SaveAndLoad)
+TEST_F(ConfigurationTestCase, SaveAndLoad)
 {
     // GIVEN
     m8r::TestSandbox box{"", true};
@@ -279,7 +303,7 @@ TEST(ConfigurationTestCase, SaveAndLoad)
     }
 }
 
-TEST(ConfigurationTestCase, MathSupportSaveAndLoad)
+TEST_F(ConfigurationTestCase, MathSupportSaveAndLoad)
 {
     // GIVEN
     string configPath{"/tmp/cfg-math-save-and-load.md"};
@@ -314,7 +338,7 @@ TEST(ConfigurationTestCase, MathSupportSaveAndLoad)
     c.setUiEnableMathInMd(backupMath);
 }
 
-TEST(ConfigurationTestCase, UiLocaleSaveAndLoad)
+TEST_F(ConfigurationTestCase, UiLocaleSaveAndLoad)
 {
     // GIVEN
     string configPath{"/tmp/cfg-ui-locale-save-and-load.md"};
@@ -352,7 +376,7 @@ TEST(ConfigurationTestCase, UiLocaleSaveAndLoad)
     c.setUiLocale(backupLocale);
 }
 
-TEST(ConfigurationTestCase, RecentNotesEditedOnlySaveAndLoad)
+TEST_F(ConfigurationTestCase, RecentNotesEditedOnlySaveAndLoad)
 {
     // GIVEN
     string configPath{"/tmp/cfg-recent-notes-edited-only-save-and-load.md"};
@@ -383,7 +407,38 @@ TEST(ConfigurationTestCase, RecentNotesEditedOnlySaveAndLoad)
     c.setUiRecentNotesEditedOnly(backupEditedOnly);
 }
 
-TEST(ConfigurationTestCase, EditorLineNumbersAndMinimapSaveAndLoad)
+TEST_F(ConfigurationTestCase, ShowSemanticsSaveAndLoad)
+{
+    // GIVEN
+    string configPath{"/tmp/cfg-show-semantics-save-and-load.md"};
+    m8r::MarkdownConfigurationRepresentation configRepresentation{};
+    m8r::Configuration& c = m8r::Configuration::getInstance();
+    string backupConfigPath = c.getConfigFilePath();
+    bool backupShowSemantics = c.isUiShowSemantics();
+    c.setConfigFilePath(configPath);
+
+    for(bool showSemantics: {true, false}) {
+        // WHEN: semantics is shown/hidden, saved and reloaded
+        c.setUiShowSemantics(showSemantics);
+        configRepresentation.save(c);
+        std::unique_ptr<string> asString{m8r::fileToString(c.getConfigFilePath())};
+        c.setUiShowSemantics(!showSemantics);
+        bool loaded = configRepresentation.load(c);
+
+        // THEN
+        EXPECT_NE(
+            std::string::npos,
+            asString.get()->find(string{"Show semantics: "} + (showSemantics?"yes":"no")));
+        ASSERT_TRUE(loaded);
+        EXPECT_EQ(showSemantics, c.isUiShowSemantics());
+    }
+
+    // cleanup
+    c.setConfigFilePath(backupConfigPath);
+    c.setUiShowSemantics(backupShowSemantics);
+}
+
+TEST_F(ConfigurationTestCase, EditorLineNumbersAndMinimapSaveAndLoad)
 {
     // GIVEN
     string configPath{"/tmp/cfg-editor-line-numbers-and-minimap-save-and-load.md"};
@@ -425,7 +480,7 @@ TEST(ConfigurationTestCase, EditorLineNumbersAndMinimapSaveAndLoad)
     c.setUiEditorShowMinimap(backupShowMinimap);
 }
 
-TEST(ConfigurationTestCase, MathSupportBackwardCompatibleYes)
+TEST_F(ConfigurationTestCase, MathSupportBackwardCompatibleYes)
 {
     // GIVEN: a config file written in the deprecated boolean "yes"/"no" format
     // (as produced by MindForger versions before the KaTeX/MathJax tri-state switch)
@@ -458,7 +513,7 @@ TEST(ConfigurationTestCase, MathSupportBackwardCompatibleYes)
     c.setUiEnableMathInMd(backupMath);
 }
 
-TEST(ConfigurationTestCase, DiagramSupportOnlineMigratesToOffline)
+TEST_F(ConfigurationTestCase, DiagramSupportOnlineMigratesToOffline)
 {
     // GIVEN: a config file with the deprecated "online" diagram JS lib setting
     // (the Preferences UI no longer offers "online" - no CDN dependency for diagrams)
@@ -491,7 +546,7 @@ TEST(ConfigurationTestCase, DiagramSupportOnlineMigratesToOffline)
     c.setUiEnableDiagramsInMd(backupDiagram);
 }
 
-TEST(ConfigurationTestCase, HtmlRenderingWebEngineBackendCanBeToggled)
+TEST_F(ConfigurationTestCase, HtmlRenderingWebEngineBackendCanBeToggled)
 {
     // GIVEN: a configuration instance
     m8r::Configuration& c = m8r::Configuration::getInstance();

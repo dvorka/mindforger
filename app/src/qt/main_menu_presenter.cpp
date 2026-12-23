@@ -43,6 +43,9 @@ MainMenuPresenter::MainMenuPresenter(MainWindowPresenter* mwp)
         view->actionMindThink, SIGNAL(triggered()),
         mwp, SLOT(doActionMindToggleThink()));
     QObject::connect(
+        view->actionMindSemantics, SIGNAL(triggered()),
+        mwp, SLOT(doActionMindToggleSemantics()));
+    QObject::connect(
         view->actionMindAutolink, SIGNAL(triggered()),
         mwp, SLOT(doActionMindToggleAutolink()));
     QObject::connect(
@@ -483,6 +486,11 @@ void MainMenuPresenter::showFacetMindThink()
 void MainMenuPresenter::showFacetMindSleep()
 {
     view->showFacetMindSleep();
+}
+
+void MainMenuPresenter::showFacetMindSemantics(bool enabled)
+{
+    view->showFacetMindSemantics(enabled);
 }
 
 void MainMenuPresenter::showFacetMindAutolink(bool enabled)

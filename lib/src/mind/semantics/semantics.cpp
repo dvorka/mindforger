@@ -1520,6 +1520,69 @@ SemanticUses Semantics::getUses()
     return uses;
 }
 
+bool Semantics::isUse(const SemanticFact& f, const TermId& term) const
+{
+    if(term.kind == TermKind::CLASS) {
+        bool refersToClass = f.key.empty()
+            ? CaveId::isClassVerb(f.verb)
+            : f.key == KEY_CHILDREN_ARE || f.key == KEY_ITEM_CLASS
+                || f.key == SemanticVocabulary::KEY_SUBJECT_CLASS
+                || f.key == SemanticVocabulary::KEY_OBJECT_CLASS;
+        return refersToClass && CaveId::className(f.value) == term.name;
+    }
+    if(f.key.empty() && f.verb == VERB_EXPECTS && f.value == term.name) {
+        return true;
+    }
+    if(term.kind == TermKind::ATTRIBUTE) {
+        return f.key == term.name;
+    }
+    // the reverse relationship is defined by the same N
+    const VerbTerm* verb = vocabulary.getVerb(term.name);
+    return f.key.empty()
+        && (f.verb == term.name || (verb && !verb->reverse.empty() && f.verb == verb->reverse));
+}
+
+vector<SemanticTermUse> Semantics::getUsedDefinitions(Note* note)
+{
+    vector<SemanticTermUse> used{};
+    if(!note || !note->getOutline() || !note->getOutline()->isOntology()) {
+        return used;
+    }
+    refresh();
+
+    vector<Note*> deleted{note};
+    note->getOutline()->getAllNoteChildren(note, &deleted);
+    set<string> deletedIds{};
+    vector<TermId> terms{};
+    for(Note* n:deleted) {
+        deletedIds.insert(getId(SemanticTarget::of(n)));
+        for(const TermId& id:SemanticVocabulary::definedTerms(n->getSemantics())) {
+            // duplicate definition is not the one which is in effect
+            const SemanticTerm* term = vocabulary.getTerm(id);
+            if(term && term->definition == n) terms.push_back(id);
+        }
+    }
+    if(terms.empty()) {
+        return used;
+    }
+
+    getFacts();
+    for(const TermId& term:terms) {
+        set<string> users{};
+        for(const SemanticFact& f:facts) {
+            if(!isUse(f, term)) continue;
+            // class and its definition N are the same user
+            const ClassTerm* c
+                = CaveId::isClassId(f.subject) ? vocabulary.getClass(f.subject) : nullptr;
+            auto definition = c ? ids.find(c->definition) : ids.end();
+            const string& user = definition == ids.end() ? f.subject : definition->second;
+            if(!deletedIds.count(user)) users.insert(user);
+        }
+        if(!users.empty()) used.push_back({term, users.size()});
+    }
+    return used;
+}
+
 vector<string> Semantics::getParentClasses(const string& clazz)
 {
     refreshFacts(FactsLevel::CUSTOM);

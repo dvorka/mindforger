@@ -38,8 +38,6 @@ class SemanticEditTabs : public QTabWidget
 
 public:
     static constexpr int TAB_DESCRIPTION = 0;
-    static constexpr int TAB_ATTRIBUTES = 1;
-    static constexpr int TAB_RELATIONSHIPS = 2;
 
 private:
     ClaimsPanel* attributesPanel;
@@ -64,6 +62,13 @@ public:
     void setTarget(Mind* mind, const SemanticTarget& target);
 
     /**
+     * @brief Show/hide relationships and attributes tabs as configured by the user.
+     *
+     * Edited claims are kept (and saved) even if the tabs are hidden.
+     */
+    void refreshSemanticsVisibility();
+
+    /**
      * @brief Set edited claims to O/N, remember other changed Os (objects, Ontology).
      *
      * Owner's O is NOT remembered - it is remembered by the caller w/ the description.
@@ -76,6 +81,11 @@ signals:
 private:
     void rememberOutlines(const std::set<Outline*>& outlines);
     QStringList getClasses() const;
+    void rotateTabs(int offset);
+
+public slots:
+    void slotPreviousTab();
+    void slotNextTab();
 
 private slots:
     /**
@@ -84,8 +94,6 @@ private slots:
     void slotRefreshExpectations();
     void slotMakeTemplate();
     void slotRefreshLabels();
-    void slotPreviousTab();
-    void slotNextTab();
 };
 
 }
