@@ -160,7 +160,7 @@ The ML Notebook's headers already follow a convention, and MindForger now reads 
 | --- | --- |
 | `RMSE: Root Mean Squared Error` | `abbreviation: RMSE`, `expansion: Root Mean Squared Error` (only if the letters really are an acronym) |
 | `[methodology] ML pipeline \| Model pipeline` | `alias: Model pipeline` |
-| `vLLM >>>` | `ALIAS` → the Note where vLLM is described (a pointer, not a second copy) |
+| `vLLM >>>` | `POINTS-TO` → the Note where vLLM is described (a pointer, not a second copy; works w/o this switch), `ALIAS` if it has the same name |
 
 Link facts (`mf/domain`, `mf/attachment`, `mf/broken-link`) work in every Notebook without this switch.
 
@@ -173,7 +173,7 @@ Link facts (`mf/domain`, `mf/attachment`, `mf/broken-link`) work in every Notebo
 next to the name in Relationships).
 
 **2b. Anchor.** Many Notes are just grouping Notes: *[Scorers] regression*, *[Loss] binomial*, *Encoder*... Select one in the
-Notebook tree, then choose *Note > Classify Children As...* and pick or type a class. A new class is added to the Ontology
+Notebook tree, then choose *Note > Semantics > Classify Children As...* and pick or type a class. A new class is added to the Ontology
 automatically. To say more about all the children, add a `children-claim` in the anchor's **Attributes**:
 
 | Anchor Note | `children-are` | `children-claim` |
@@ -193,7 +193,7 @@ automatically. To say more about all the children, add a `children-claim` in the
 Rules worth knowing:
 * The anchor covers **all descendants**, so Notes added later are classified for free. The nearest anchor wins.
 * `children-claim` values **accumulate** down the tree.
-* Pointer Notes (`Recall >>>`) are skipped, because they are aliases, not instances.
+* Pointer Notes (`Recall >>>`) are skipped, because they are described elsewhere, they are not instances.
 
 **Check:** *Recall > Recall by Semantics* → `?x IS objective-metric`.
 
@@ -239,6 +239,9 @@ quick-add line quote colors: `color: "#2e7d32"` (`#` starts a CAVE tag).
 *View > Ontology* lists all terms with their descriptions and uses. *No description* tells you what to describe
 next, *Unused* what to delete.
 
+**Rename a class** by renaming its Note (or its attribute `class`): MindForger offers to use the new name in all Notebooks. **Add a
+class** by hand: create a Note under *Classes* and add `IS mf/class` - its name becomes the name of the class.
+
 Shortcut: fill one real Note completely, then use *Make Template* in its Attributes tab to turn its attributes into the `EXPECTS`
 claims of its class.
 
@@ -272,6 +275,8 @@ suggestions to be right with a 2B model, so do review them.
 | ask in your words | *Recall > Recall by Semantics* → **Ask**: "Which metrics should I minimize for regression?" - Wingman writes the query, MindForger runs it; *Open in Query* shows the whole table |
 | find what uses a term | *View > Ontology > Terms*, select it (for example `mf/broken-link`), *Find Uses* - or right click it |
 | find broken links | `?x HAS mf/broken-link: ?link` - it is among the suggested queries |
+| point to a Note described elsewhere | *Note > New*: name it `X >>>` (or check *Pointer Note >>>*) and *Choose Target...*, the link is added; *Go to Pointer Target* (`Alt+Right`) opens it |
+| fix pointers | `?x HAS mf/broken-pointer: ?why` - all of them: `?x IS mf/pointer-note` |
 | answer a question exactly | the **Query** tab (it suggests queries, and a double click opens the Note) |
 | count things | *Group by...* a column, for example metrics per task |
 | see what uses a task | open *Regression problems* → Relationships → **Incoming**: 14 metrics and losses (`EMPLOYS`) |

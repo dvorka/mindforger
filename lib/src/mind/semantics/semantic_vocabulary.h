@@ -167,6 +167,11 @@ public:
     static std::string defaultColor(const std::string& name);
     static bool isSystemName(const std::string& name);
     /**
+     * @brief Generated class which is given by the user to define a term: IS mf/class, mf/attribute, mf/verb.
+     */
+    static bool isDefinitionClass(const std::string& name);
+    void addSystemClass(const std::string& name, const std::string& description);
+    /**
      * @brief Comma separated list (values: a, b, c), items trimmed.
      */
     static std::vector<std::string> splitList(const std::string& list);

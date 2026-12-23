@@ -645,6 +645,13 @@ vision of later versions are consolidated in the [backlog](README.md#backlog-ope
 | D47 | 2026-12-23 | No *Advanced* tab in the *Edit Note* and *Edit Notebook* dialogs - it duplicated generated attributes | author's request |
 | D48 | 2026-12-23 | *Recall by Semantics* has a *Help* tab: how to ask and query, examples, what is sent to Wingman and the meaning of icons; the legend is not repeated in its *Ask* and *Query* tabs (tooltips stay) - narrows D31 | author's request |
 | D49 | 2026-12-23 | `Ctrl+Shift+J` shows the next tab in the view and in the editor, it is in the tooltip of every tab; `Ctrl+PgUp/PgDn` still work in the editor. It is a shortcut of the main window, not a menu action, as the *View* menu is disabled in the editor | author's request |
+| D50 | 2026-12-23 | **Pointer Note** `X >>>`: X is described elsewhere. Target = `POINTS-TO` claim (ID, survives renames), else the first link to a Notebook / Note, else a Note of the same name (`extract: headers`). `POINTS-TO` / `POINTED-FROM` and `IS mf/pointer-note` are derived; `ALIAS` only if the target has the same name; `^^^` is left as it was. Hidden in Note pickers unless *include >>>* is checked | author's call; in real data most pointers link to a target with another name |
+| D51 | 2026-12-23 | Ask sends all generated classes, attributes and relationships w/ descriptions, before the terms of the user; `num_ctx` is requested when the prompt does not fit the default context of Ollama (4096) | "Notes w/ broken links?" was answered by `mf/missing`: Wingman did not know `mf/broken-link` |
+| D52 | 2026-12-23 | Queries: `,` is AND (as in CAVE-Q). `NOT` is a MindForger extension - CAVE-Q has no negation as failure. CAVE-Q has OR for relationships only (`(A\|B)`), it is not implemented | CAVE book §9.4, §9.5 |
+| D53 | 2026-12-23 | Pointer Note is created by the *New Note* dialog (check box = `>>>` suffix, target), not by a menu item. `mf/pointer-note` is not `mf-type/pointer`: `mf-type/*` mirrors the *Type* chosen by the user (exactly one per Note), a pointer is found by its name | author's call |
+| D54 | 2026-12-23 | `mf/path` of a Note is its locator: file path + `#section`; no *Advanced* tab in the *New Note* and *New Notebook* dialogs, the path is in the tooltip of the name | author's request |
+| D55 | 2026-12-23 | Rename of a class definition (`class:` or the Note name if they were the same) offers to rename the class in all claims; `IS mf/class`, `mf/attribute`, `mf/verb` can be claimed, the key of the term is filled in from the Note name | an orphaned `MAPE IS metrics` had to be fixed by hand |
+| D56 | 2026-12-23 | The index is rebuilt once per save, parsed links of a text are reused until the text is changed (hash) | save was 2 rebuilds, 3/4 of each was parsing of links of unchanged Notes |
 | D43 | 2026-12-22 | Save defines only terms which nobody has used yet; a term which is used, but not defined, is never defined silently, as its definition might only be missing | §23, author's request |
 
 ---
@@ -728,7 +735,7 @@ Legend: `[x]` done, `[ ]` to do. Keep this up to date so the work can resume aft
 - [x] suggestion lifecycle: `#suggested` not a fact (queries, templates, incoming), accept, reject = negation, any source
 - [x] link classifier: `mf/domain`, `mf/attachment`, `mf/broken-link`; memory-root relative links; percent-decoded paths
 - [x] header grammar (`extract: headers`): abbreviation + acronym validator, expansion, aliases, `X >>>` -> `ALIAS`
-- [x] anchors: `children-are` (nearest wins), `children-claim` (quick-add syntax), `EXCLUDES`; Note > Classify Children As...
+- [x] anchors: `children-are` (nearest wins), `children-claim` (quick-add syntax), `EXCLUDES`; Note > Semantics > Classify Children As...
 - [x] list items (`extract: list-items`, `item-class`): checkbox entities, status, domains, keyword categories, anchors
 - [x] aliases in query constants, `groupCounts` + Group by, Include suggested
 - [x] Wingman: system prompt + JSON schema structured output (Ollama, OpenAI, OpenRouter)
@@ -830,7 +837,7 @@ NOT ?x HAS price                  ; negation as failure
   `mf/missing`. So queries mix what the user wrote with what MindForger knows.
 * Values: numbers w/ units compare numerically, units must match (no conversion, CAVE book §5.2);
   ISO dates compare w/ the precision of the operand (`2026-12` matches the whole month); otherwise text.
-* Departures from CAVE-Q: no `WHERE`/`ORDER BY`/`OPTIONAL`/verb alternation (YAGNI - the table sorts,
+* Departures from CAVE-Q: `NOT` is added, no `WHERE`/`ORDER BY`/`OPTIONAL`/verb alternation (YAGNI - the table sorts,
   filters are premises), inline comparison `?x HAS price < 1000` is a MindForger shorthand.
 
 ### 15.3 Class templates: `EXPECTS`

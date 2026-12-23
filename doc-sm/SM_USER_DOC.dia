@@ -146,7 +146,7 @@ extract: headers#</dia:string></dia:attribute>
 <dia:attribute name="padding"><dia:real val="0.25"/></dia:attribute>
 <dia:attribute name="text"><dia:composite type="text">
 <dia:attribute name="string"><dia:string>#2  Mark tasks (IS ml-task), then anchors:
-Note &gt; Classify Children As... + children-claim#</dia:string></dia:attribute>
+Note &gt; Semantics &gt; Classify Children As... + children-claim#</dia:string></dia:attribute>
 <dia:attribute name="font"><dia:font family="sans" style="0" name="Helvetica"/></dia:attribute>
 <dia:attribute name="height"><dia:real val="0.7"/></dia:attribute>
 <dia:attribute name="pos"><dia:point val="9.5,10.790000000000001"/></dia:attribute>

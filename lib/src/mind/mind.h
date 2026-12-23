@@ -642,6 +642,20 @@ public:
             Stencil* noteStencil = nullptr);
 
     /**
+     * @brief Make the Pointer Note ("X >>>") point to the Notebook or Note where X is described.
+     *
+     * Link is added to its text (for people), POINTS-TO claim w/ ID of the target survives renames.
+     */
+    void notePointTo(Note* note, const SemanticTarget& target);
+
+    /**
+     * @brief Replace broken link of the Pointer Note by the link to its target (which was renamed or moved).
+     *
+     * @return false if there is nothing to repair, or the target is not known.
+     */
+    bool notePointerRepair(Note* note);
+
+    /**
      * @brief Clone Note.
      *
      * Cloned Note is stored below the original note on the same level of depth.
@@ -754,6 +768,11 @@ public:
     MindStatistics* getStatistics();
 
 private:
+    /**
+     * @brief Relative Markdown link from O to O/N.
+     */
+    std::string getLinkTo(const SemanticTarget& target, const Outline* from) const;
+
     /**
      * @brief Dream to reset, detox, optimize, check/clean up mind/memory and prepare to think.
      *

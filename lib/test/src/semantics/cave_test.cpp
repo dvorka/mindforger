@@ -1028,7 +1028,12 @@ TEST(CaveTestCase, AnchorsClassifyChildren)
     // derived, not persisted: the .cave holds only the human decision
     EXPECT_EQ(string::npos, fileText(ML_CAVE).find("ml/rmse IS objective-metric"));
 
-    // a pointer N (header grammar) is an ALIAS, not another instance
+    // a Pointer N is described elsewhere, it is not another instance - w/ or w/o the header grammar
+    rmse->setName("RMSE >>>");
+    semantics.invalidate();
+    EXPECT_TRUE(semantics.getAnchorClaims(rmse).empty());
+    rmse->setName("RMSE");
+    semantics.invalidate();
     for(Outline* o:semantics.commit(SemanticTarget::of(ml), {CaveClaim::attribute(Semantics::KEY_EXTRACT, Semantics::EXTRACT_HEADERS)})) mind->remind().remember(o);
     mind->remind().remember(ml);
     rmse->setName("RMSE >>>");
@@ -1380,6 +1385,12 @@ TEST(CaveTestCase, HtmlFactLineOfDefinition)
  */
 
 const string ONTOLOGY_MD{REPOSITORY_DIR + "/memory/mindforger-ontology.md"};
+
+Note* noteNamed(const Outline* o, const string& name)
+{
+    for(Note* n:o->getNotes()) if(n->getName() == name) return n;
+    return nullptr;
+}
 
 void rememberClaims(Mind& mind, Note* note, const vector<CaveClaim>& claims)
 {
@@ -2163,9 +2174,20 @@ TEST(CaveTestCase, QuestionsToQueries)
     // the request: Ontology, targets (the IDs Wingman can't know), examples - no Note text
     CommandWingmanChat request = SemanticSuggester::questionRequest(semantics, "Which metrics do I know?");
     EXPECT_NE(string::npos, request.prompt.find("- objective-metric"));
+    // small models copy the syntax: real terms, no placeholders
+    EXPECT_NE(string::npos, request.prompt.find("?x IS objective-metric - things of the class"));
+    EXPECT_EQ(string::npos, request.prompt.find("<class>"));
     EXPECT_NE(string::npos, request.prompt.find("- ml/mae: MAE"));
     EXPECT_NE(string::npos, request.prompt.find("Question: Which metrics do I know?"));
     EXPECT_NO_THROW(nlohmann::json::parse(request.formatSchema));
+    // generated terms are known too - otherwise a similar one is guessed
+    for(const auto& t:semantics.getVocabulary().getAttributes()) {
+        if(t.second.origin != TermOrigin::SYSTEM) continue;
+        EXPECT_NE(string::npos, request.prompt.find("- " + t.first + ": ")) << t.first;
+    }
+    EXPECT_NE(string::npos, request.prompt.find("- LINKS-TO: "));
+    EXPECT_NE(string::npos, request.prompt.find("- mf/pointer-note: "));
+    EXPECT_NE(string::npos, request.prompt.find("?x HAS mf/broken-link: ?link"));
 
     // the answer: queries run by MindForger, a broken one says why
     CommandWingmanChat answer = request;
@@ -2299,7 +2321,7 @@ TEST(CaveTestCase, CompletionProposals)
     // HAS and generated terms can be queried, but not claimed
     EXPECT_EQ("HAS", propose("?x ha", Syntax::QUERY)[0]);
     EXPECT_FALSE(has(propose("ha", Syntax::RELATIONSHIP), "HAS"));
-    EXPECT_EQ((vector<string>{"mf/broken-link"}), propose("?x HAS broken", Syntax::QUERY));
+    EXPECT_EQ((vector<string>{"mf/broken-link", "mf/broken-pointer"}), propose("?x HAS broken", Syntax::QUERY));
     EXPECT_TRUE(propose("broken", Syntax::ATTRIBUTE).empty());
     // values
     EXPECT_EQ((vector<string>{"headers", "list-items"}), propose("extract: ", Syntax::ATTRIBUTE));
@@ -2339,6 +2361,143 @@ TEST(CaveTestCase, CompletionUppercase)
     }
     EXPECT_EQ("USES ml/uses", SemanticCompletion::uppercaseKeywords(vocabulary, "uses ml/uses", Syntax::RELATIONSHIP));
     EXPECT_EQ("uses it: x", SemanticCompletion::uppercaseKeywords(vocabulary, "uses it: x", Syntax::ATTRIBUTE));
+}
+
+TEST(CaveTestCase, ClassIsDefinedByNote)
+{
+    // GIVEN Ontology w/ N which has no claims
+    createRepository();
+    unique_ptr<Mind> mind = learnRepository();
+    Semantics& semantics = mind->remind().getSemantics();
+    rememberClaims(*mind, noteNamed(outlineByKey(*mind, ML_MD), "RMSE"), {CaveClaim::relationship("IS", "metric")});
+    Outline* o = semantics.getOntology();
+    ASSERT_NE(nullptr, o);
+    const string name{"Binomial Problem"};
+    Note* n = mind->noteNew(o->getKey(), 1, &name, nullptr, 1);
+
+    // WHEN the user says that it is a class
+    rememberClaims(*mind, n, {CaveClaim::relationship("IS", "mf/class")});
+
+    // THEN it is defined and named by N
+    const ClassTerm* clazz = semantics.getVocabulary().getClass("binomial-problem");
+    ASSERT_NE(nullptr, clazz);
+    EXPECT_EQ(n, clazz->definition);
+    EXPECT_TRUE(semantics.checkOntology().empty());
+    // AND the same works for other terms, a given name is kept
+    rememberClaims(*mind, n, {CaveClaim::relationship("IS", "mf/attribute"), CaveClaim::attribute("key", "odds")});
+    EXPECT_NE(nullptr, semantics.getVocabulary().getAttribute("odds"));
+    rememberClaims(*mind, n, {CaveClaim::relationship("IS", "mf/verb")});
+    EXPECT_NE(nullptr, semantics.getVocabulary().getVerb("BINOMIAL-PROBLEM"));
+
+    // AND only classes which define terms are proposed, types of Ns are known
+    set<string> proposed{};
+    const auto syntax = SemanticCompletion::Syntax::RELATIONSHIP;
+    const SemanticCompletion::Context context = SemanticCompletion::at("IS mf/", syntax);
+    for(const auto& p:SemanticCompletion::match(SemanticCompletion::candidates(semantics, context, syntax), context)) {
+        proposed.insert(p.text);
+    }
+    EXPECT_EQ((set<string>{"mf/attribute", "mf/class", "mf/verb"}), proposed);
+    ASSERT_NE(nullptr, semantics.getVocabulary().getClass("mf-type/note"));
+    EXPECT_EQ(TermOrigin::SYSTEM, semantics.getVocabulary().getClass("mf-type/note")->origin);
+}
+
+TEST(CaveTestCase, RenamedClassIsRenamedInClaims)
+{
+    // GIVEN class used by instances, anchor, sub class and template
+    createRepository();
+    unique_ptr<Mind> mind = learnRepository();
+    Semantics& semantics = mind->remind().getSemantics();
+    Outline* ml = outlineByKey(*mind, ML_MD);
+    Note* rmse = noteNamed(ml, "RMSE");
+    Note* mae = noteNamed(ml, "MAE");
+    rememberClaims(*mind, rmse, {
+        CaveClaim::relationship("IS", "metrics"), CaveClaim::attribute("children-are", "metrics")});
+    rememberClaims(*mind, mae, {
+        CaveClaim::relationship("IS", "metrics"),
+        CaveClaim::relationship("IS", "metric"),
+        CaveClaim::attribute("children-claim", "IS cls/metrics"),
+        CaveClaim::attribute("brief", "metrics")});
+    Outline* o = semantics.getOntology();
+    ASSERT_NE(nullptr, o);
+    o->forgetNote(noteNamed(o, "metric"));
+    Note* definition = noteNamed(o, "metrics");
+    rememberClaims(*mind, definition, definition->getSemantics().claims);
+    EXPECT_EQ((map<Outline*,size_t>{{ml, 4u}}), semantics.getClassClaims("metrics"));
+
+    // WHEN N is not renamed / its name was never the name of the class
+    EXPECT_EQ("", Semantics::renamedClass(definition, "metrics", "metrics"));
+    EXPECT_EQ("", Semantics::renamedClass(definition, "metrics", ""));
+    definition->setName("metric");
+    EXPECT_EQ("", Semantics::renamedClass(definition, "Measures", "metrics"));
+    // WHEN the definition is renamed
+    ASSERT_EQ("metric", Semantics::renamedClass(definition, "metrics", "metrics"));
+    set<Outline*> changed = semantics.renameClass("metrics", "metric");
+
+    // THEN everything uses the new name
+    EXPECT_EQ((set<Outline*>{ml, o}), changed);
+    EXPECT_EQ("metric", Semantics::definedClass(definition->getSemantics()));
+    EXPECT_EQ("cls/metric", rmse->getSemantics().claims[0].value);
+    EXPECT_EQ("metric", rmse->getSemantics().claims[1].value);
+    // AND duplicates are not created, other values are not touched
+    ASSERT_EQ(3u, mae->getSemantics().claims.size());
+    EXPECT_EQ("cls/metric", mae->getSemantics().claims[0].value);
+    EXPECT_EQ("IS cls/metric", mae->getSemantics().claims[1].value);
+    EXPECT_EQ("metrics", mae->getSemantics().claims[2].value);
+    EXPECT_EQ(nullptr, semantics.getVocabulary().getClass("metrics"));
+    ASSERT_NE(nullptr, semantics.getVocabulary().getClass("metric"));
+    EXPECT_EQ(definition, semantics.getVocabulary().getClass("metric")->definition);
+    // AND read only Os stay as they are
+    ml->setReadOnly(true);
+    EXPECT_TRUE(semantics.getClassClaims("metric").empty());
+    ml->setReadOnly(false);
+}
+
+TEST(CaveTestCase, IndexIsValidAfterSave)
+{
+    // GIVEN N w/ a link
+    createRepository();
+    unique_ptr<Mind> mind = learnRepository();
+    Semantics& semantics = mind->remind().getSemantics();
+    Outline* ml = outlineByKey(*mind, ML_MD);
+    Note* rmse = noteNamed(ml, "RMSE");
+    Note* mae = noteNamed(ml, "MAE");
+    auto broken = [&]() {
+        for(const SemanticRow& r:semantics.getSystemRows(SemanticTarget::of(mae), true)) {
+            if(r.claim.key == "mf/broken-link") return r.claim.value;
+        }
+        return string{};
+    };
+    mae->setDescription({new string{"See [RMSE](#rmse)."}});
+    mind->remember(ML_MD);
+    EXPECT_EQ("", broken());
+
+    // WHEN the target is renamed, the text w/ the link is not changed
+    rmse->setName("Root");
+    mind->remember(ML_MD);
+    // THEN the link is broken
+    EXPECT_EQ("#rmse", broken());
+
+    // WHEN the line is changed in place
+    *mae->getDescription()[0] = "See [Root](#root).";
+    mind->remember(ML_MD);
+    // THEN the change is found
+    EXPECT_EQ("", broken());
+    // AND backlink and the new ID are known w/o another refresh
+    bool linked{false};
+    for(const SemanticRow& r:semantics.getIncomingRows(SemanticTarget::of(rmse))) linked |= r.target.note == mae;
+    EXPECT_TRUE(linked);
+
+    // WHEN plain text and metadata are changed (the index is kept)
+    mae->setDescription({new string{"See [Root](#root)!"}});
+    mae->setProgress(42);
+    mind->remember(ML_MD);
+    // THEN queries know it
+    EXPECT_EQ(1u, SemanticQuery::run(semantics, "?x HAS mf/progress: 42%").rows.size());
+    // AND change of claims made w/o commit() is found too
+    mae->getSemantics().claims.push_back(CaveClaim::attribute("speed", "1"));
+    mind->remember(ML_MD);
+    EXPECT_EQ(1u, SemanticQuery::run(semantics, "?x HAS speed: 1").rows.size());
+    EXPECT_NE(nullptr, semantics.getVocabulary().getAttribute("speed"));
 }
 
 TEST(CaveTestCase, ClassTree)
@@ -2463,4 +2622,198 @@ TEST(CaveTestCase, MissingDefinitionIsNotReplaced)
         if(f.problem == OntologyFinding::Problem::UNDEFINED) undefined.insert(f.term.name);
     }
     EXPECT_EQ((set<string>{"MEASURES", "evaluation-metric", "quality"}), undefined);
+}
+
+namespace {
+
+string noteSection(const string& name, const string& text)
+{
+    return "## " + name + " <!-- Metadata: type: Note; created: 2026-12-20 06:43:00; reads: 1; "
+        "read: 2026-12-20 06:43:00; revision: 1; modified: 2026-12-20 06:43:00; -->\n" + text + "\n";
+}
+
+Note* newPointer(Mind& mind, u_int16_t depth, const string& name, const SemanticTarget& target)
+{
+    Note* n = mind.noteNew(ML_MD, 1, &name, nullptr, depth);
+    mind.notePointTo(n, target);
+    return n;
+}
+
+set<string> namesOf(const vector<Note*>& notes)
+{
+    set<string> names{};
+    for(Note* n:notes) names.insert(n->getName());
+    return names;
+}
+
+} // anonymous namespace
+
+TEST(CaveTestCase, PointerNoteTargets)
+{
+    // GIVEN Pointer Ns w/ all kinds of (missing) links - "RMSE >>>" has the same anchor as "RMSE"
+    createRepository();
+    stringToFile(ML_MD,
+        "# Machine Learning\nML notebook.\n"
+        + noteSection("RMSE >>>", "[RMSE](#rmse)")
+        + noteSection("RMSE", "Root mean squared error.")
+        + noteSection("Agent guide >>>", "See https://mindforger.com and [agents](ai.md#agents).")
+        + noteSection("AI >>>", "[AI](ai.md)")
+        + noteSection("Renamed >>>", "[old](ai.md#old-name)")
+        + noteSection("Lost >>>", "Text only.")
+        + noteSection("Up ^^^", "[AI](ai.md)")
+        + noteSection(">>> not a suffix", "[AI](ai.md)"));
+    unique_ptr<Mind> mind = learnRepository();
+    Semantics& semantics = mind->remind().getSemantics();
+    Outline* ml = outlineByKey(*mind, ML_MD);
+    Outline* ai = outlineByKey(*mind, AI_MD);
+    auto target = [&](const string& name) {
+        Note* n = noteNamed(ml, name);
+        EXPECT_NE(nullptr, n) << name;
+        return semantics.getPointerTarget(n);
+    };
+
+    // WHEN targets are resolved THEN the link of the N is used
+    EXPECT_EQ(SemanticTarget::of(noteNamed(ml, "RMSE")), target("RMSE >>>"));
+    EXPECT_EQ(SemanticTarget::of(noteNamed(ai, "Agents")), target("Agent guide >>>"));
+    EXPECT_EQ(SemanticTarget::of(ai), target("Renamed >>>"));
+    EXPECT_FALSE(target("Lost >>>").isValid());
+    // AND other Ns are not pointers
+    EXPECT_FALSE(target("RMSE").isValid());
+    EXPECT_FALSE(target("Up ^^^").isValid());
+    EXPECT_FALSE(target(">>> not a suffix").isValid());
+    EXPECT_FALSE(semantics.getPointerTarget(nullptr).isValid());
+
+    // AND pointers can be queried from both sides
+    using Rows = vector<vector<string>>;
+    EXPECT_EQ((Rows{{"ai/agents"}}), SemanticQuery::run(semantics, "ml/agent-guide POINTS-TO ?x").rows);
+    EXPECT_EQ((Rows{{"ml/agent-guide"}}), SemanticQuery::run(semantics, "ai/agents POINTED-FROM ?x").rows);
+    size_t pointedFrom{0};
+    for(const SemanticRow& r:semantics.getIncomingRows(target("Agent guide >>>"))) {
+        if(r.claim.verb == Semantics::VERB_POINTED_FROM) pointedFrom++;
+    }
+    EXPECT_EQ(1u, pointedFrom);
+    // AND they are a class - w/ or w/o a target
+    EXPECT_EQ(
+        (Rows{{"ml/rmse"}, {"ml/agent-guide"}, {"ml/ai"}, {"ml/renamed"}, {"ml/lost"}}),
+        SemanticQuery::run(semantics, "?x IS mf/pointer-note").rows);
+    // AND the ones to be fixed are found and suggested
+    EXPECT_EQ(
+        (Rows{{"ml/renamed", "ai.md#old-name"}, {"ml/lost", "no target"}}),
+        SemanticQuery::run(semantics, "?x HAS mf/broken-pointer: ?why").rows);
+    bool suggested{false};
+    for(const auto& s:SemanticQuery::suggestions(semantics)) {
+        suggested |= s.second == "?x HAS mf/broken-pointer: ?why";
+    }
+    EXPECT_TRUE(suggested);
+    // AND N has a locator
+    EXPECT_EQ(
+        (Rows{{ML_MD + "#agent-guide"}}),
+        SemanticQuery::run(semantics, "ml/agent-guide HAS mf/path: ?p").rows);
+}
+
+TEST(CaveTestCase, PointerNoteIsAliasOnlyOfTheSameThing)
+{
+    // GIVEN header grammar and pointers to N w/ the same and w/ another name
+    createRepository();
+    stringToFile(ML_MD,
+        "# Machine Learning\nML notebook.\n"
+        + noteSection("RMSE: Root Mean Squared Error", "Metric.")
+        + noteSection("RMSE >>>", "[RMSE](#rmse--root-mean-squared-error)")
+        + noteSection("Agents >>>", "[metric](#rmse--root-mean-squared-error)")
+        + noteSection("RMSE | error >>>", "No link."));
+    unique_ptr<Mind> mind = learnRepository();
+    Semantics& semantics = mind->remind().getSemantics();
+    Outline* ml = outlineByKey(*mind, ML_MD);
+    semantics.commit(
+        SemanticTarget::of(ml),
+        {CaveClaim::attribute(Semantics::KEY_EXTRACT, Semantics::EXTRACT_HEADERS)});
+    auto aliases = [&](const string& name) {
+        size_t count{0};
+        for(const SemanticRow& r:semantics.getSystemRows(SemanticTarget::of(noteNamed(ml, name)), false)) {
+            if(r.claim.verb == Semantics::VERB_ALIAS) count++;
+        }
+        return count;
+    };
+
+    // WHEN relationships are derived THEN ALIAS means the same name, the link wins over the name
+    EXPECT_EQ(1u, aliases("RMSE >>>"));
+    EXPECT_EQ(0u, aliases("Agents >>>"));
+    // AND the name is used if there is no link
+    EXPECT_EQ(1u, aliases("RMSE | error >>>"));
+    EXPECT_EQ(
+        SemanticTarget::of(noteNamed(ml, "RMSE: Root Mean Squared Error")),
+        semantics.getPointerTarget(noteNamed(ml, "RMSE | error >>>")));
+}
+
+TEST(CaveTestCase, PointerNoteSurvivesRenameOfItsTarget)
+{
+    // GIVEN Pointer Ns to N and to O created by MindForger
+    createRepository();
+    unique_ptr<Mind> mind = learnRepository();
+    Outline* ml = outlineByKey(*mind, ML_MD);
+    Outline* ai = outlineByKey(*mind, AI_MD);
+    Note* agents = noteNamed(ai, "Agents");
+    Note* pointer = newPointer(*mind, 1, "Agents >>>", SemanticTarget::of(agents));
+    Note* toNotebook = newPointer(*mind, 1, "AI >>>", SemanticTarget::of(ai));
+    // AND pointer w/o target and pointer w/ own text (stencil)
+    Note* lost = newPointer(*mind, 1, "Lost >>>", SemanticTarget{});
+    EXPECT_EQ(string::npos, lost->getDescriptionAsString().find("]("));
+    Note* mae = noteNamed(ml, "MAE");
+    mind->notePointTo(mae, SemanticTarget::of(ai));
+    EXPECT_EQ(
+        "[Artificial Intelligence](ai.md)\n\nMean absolute error.\n",
+        mae->getDescriptionAsString());
+    EXPECT_EQ("[Agents](ai.md#agents)\n\n", pointer->getDescriptionAsString());
+    EXPECT_EQ("[Artificial Intelligence](ai.md)\n\n", toNotebook->getDescriptionAsString());
+    EXPECT_NE(string::npos, fileText(ML_CAVE).find("POINTS-TO ai/agents"));
+    EXPECT_FALSE(mind->notePointerRepair(pointer));
+
+    // WHEN the target is renamed and everything is loaded from files again
+    agents->setName("LLM (agents)");
+    mind->remember(AI_MD);
+    mind = learnRepository();
+    Semantics& semantics = mind->remind().getSemantics();
+    ml = outlineByKey(*mind, ML_MD);
+    agents = noteNamed(outlineByKey(*mind, AI_MD), "LLM (agents)");
+    ASSERT_NE(nullptr, agents);
+    pointer = noteNamed(ml, "Agents >>>");
+    ASSERT_NE(nullptr, pointer);
+
+    // THEN the target is still known and the broken link can be repaired - once
+    EXPECT_EQ(SemanticTarget::of(agents), semantics.getPointerTarget(pointer));
+    EXPECT_EQ("ai.md#agents", semantics.getRepairablePointerLink(pointer));
+    EXPECT_TRUE(mind->notePointerRepair(pointer));
+    EXPECT_NE(string::npos, fileText(ML_MD).find("[Agents](ai.md#" + agents->getMangledName() + ")"));
+    EXPECT_EQ("", semantics.getRepairablePointerLink(pointer));
+    EXPECT_FALSE(mind->notePointerRepair(pointer));
+}
+
+TEST(CaveTestCase, PointerNotesOfDeletedTargets)
+{
+    // GIVEN pointers to a child N, to its O and between Ns of the same section
+    createRepository();
+    stringToFile(AI_MD,
+        "# Artificial Intelligence\nAI notebook.\n"
+        + noteSection("RMSE >>>", "[RMSE](ml.md#rmse)")
+        + noteSection("ML >>>", "[ML](ml.md)"));
+    unique_ptr<Mind> mind = learnRepository();
+    Semantics& semantics = mind->remind().getSemantics();
+    Outline* ml = outlineByKey(*mind, ML_MD);
+    newPointer(*mind, 2, "MAE >>>", SemanticTarget::of(noteNamed(ml, "MAE")));
+
+    // WHEN N, its parent, or O is to be deleted THEN pointers which stay are known
+    EXPECT_EQ((set<string>{"RMSE >>>"}), namesOf(semantics.getPointersTo(SemanticTarget::of(noteNamed(ml, "RMSE")))));
+    EXPECT_EQ((set<string>{"MAE >>>"}), namesOf(semantics.getPointersTo(SemanticTarget::of(noteNamed(ml, "MAE")))));
+    EXPECT_EQ((set<string>{"RMSE >>>"}), namesOf(semantics.getPointersTo(SemanticTarget::of(noteNamed(ml, "Scorers")))));
+    EXPECT_EQ((set<string>{"RMSE >>>", "ML >>>"}), namesOf(semantics.getPointersTo(SemanticTarget::of(ml))));
+    EXPECT_TRUE(semantics.getPointersTo(SemanticTarget{}).empty());
+}
+
+TEST(CaveTestCase, OllamaContextFitsThePrompt)
+{
+    // GIVEN prompts of different sizes WHEN the context is requested THEN long prompts are not cut
+    EXPECT_EQ(0, OllamaWingman::contextSizeFor(0));
+    EXPECT_EQ(0, OllamaWingman::contextSizeFor(9000));
+    EXPECT_EQ(8192, OllamaWingman::contextSizeFor(12000));
+    EXPECT_EQ(16384, OllamaWingman::contextSizeFor(30000));
 }

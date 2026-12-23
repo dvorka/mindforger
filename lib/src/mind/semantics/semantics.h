@@ -23,6 +23,7 @@
 #include <map>
 #include <set>
 #include <string>
+#include <unordered_map>
 #include <utility>
 #include <vector>
 
@@ -287,6 +288,11 @@ public:
     static constexpr const char* VERB_EXCLUDES = "EXCLUDES";
     static constexpr const char* VERB_MENTIONS = "MENTIONS";
     static constexpr const char* VERB_ALIAS = "ALIAS";
+    // Pointer Ns: "X >>>"
+    static constexpr const char* VERB_POINTS_TO = "POINTS-TO";
+    static constexpr const char* VERB_POINTED_FROM = "POINTED-FROM";
+    static constexpr const char* KEY_BROKEN_POINTER = "mf/broken-pointer";
+    static constexpr const char* POINTER_WITHOUT_TARGET = "no target";
     // O opt-in of deterministic extraction rules: extract: headers | list-items
     static constexpr const char* KEY_EXTRACT = "extract";
     static constexpr const char* EXTRACT_HEADERS = "headers";
@@ -307,7 +313,7 @@ private:
     SemanticVocabulary vocabulary;
     bool dirty;
     std::map<std::string,SemanticTarget> targets;
-    std::map<const void*,std::string> ids;
+    std::unordered_map<const void*,std::string> ids;
     // ID used by claims or foreign frames > Os which use it
     std::map<std::string,std::set<Outline*>> references;
     // ID > O/Ns which have it - never resolved until the user chooses one
@@ -321,10 +327,26 @@ private:
     std::map<std::string,Outline*> outlinesByKey;
     std::map<std::string,std::vector<SemanticRow>> incoming;
     std::vector<std::string> foreignSubjects;
+    /**
+     * @brief Links found in a text - kept until the text is changed, parsing of all texts is slow.
+     */
+    // web domains (true) and paths of the other links in the order of the text
+    typedef std::vector<std::pair<bool,std::string>> Links;
+    struct TextLinks
+    {
+        size_t textHash;
+        Links links;
+    };
+    std::unordered_map<const void*,TextLinks> textLinks;
+    std::unordered_map<const void*,TextLinks> previousTextLinks;
+    // fingerprints of Os when they were indexed - save of an O which has the same one keeps the index
+    std::unordered_map<const Outline*,size_t> indexedOutlines;
+    // O > anchor > N
+    std::map<const Outline*,std::unordered_map<std::string,Note*>> anchors;
     // O/N > O/Ns linked from its description
-    std::map<const void*,std::vector<SemanticTarget>> links;
+    std::unordered_map<const void*,std::vector<SemanticTarget>> links;
     // O/N > generated attributes derived from its description (web domains, attachments, broken links)
-    std::map<const void*,std::vector<CaveClaim>> linkClaims;
+    std::unordered_map<const void*,std::vector<CaveClaim>> linkClaims;
     // Os w/ anchor claims - other Os skip the (linear) ancestor walk
     std::set<const Outline*> anchoredOutlines;
     // keyword > class (dictionaries of class definitions)
@@ -395,6 +417,20 @@ public:
      * @brief Claims derived by anchors of the N's ancestors (children-are, children-claim, EXCLUDES).
      */
     std::vector<CaveClaim> getAnchorClaims(const Note* note);
+    /**
+     * @brief Where is the subject of the Pointer N ("X >>>") described?
+     *
+     * POINTS-TO claim (survives renames), the first link to O/N, or N of the same name (extract: headers).
+     */
+    SemanticTarget getPointerTarget(const Note* note);
+    /**
+     * @brief Broken link of the Pointer N which can be repaired as its target is known, empty otherwise.
+     */
+    std::string getRepairablePointerLink(const Note* note);
+    /**
+     * @brief Pointer Ns which lose their target when O, or N w/ its children, is deleted.
+     */
+    std::vector<Note*> getPointersTo(const SemanticTarget& target);
     /**
      * @brief List items of the Os which opted in (extract: list-items) w/ their derived claims.
      */
@@ -531,6 +567,28 @@ public:
     void assignIdentities(Outline* outline);
 
     /**
+     * @brief Class defined by the frame (IS mf/class + class: name), empty if it is not a definition.
+     */
+    static std::string definedClass(const SemanticFrame& frame);
+    /**
+     * @brief New name of the class whose definition N was changed, empty if it was not renamed.
+     *
+     * The class is renamed by its attribute (class: name), or by the name of N if they were the same.
+     */
+    static std::string renamedClass(
+        const Note* definition, const std::string& oldNoteName, const std::string& oldClass);
+    /**
+     * @brief Number of claims which refer to the class by O.
+     */
+    std::map<Outline*,size_t> getClassClaims(const std::string& clazz);
+    /**
+     * @brief Rename the class in its definition and in all claims which refer to it.
+     *
+     * @return Os which must be remembered.
+     */
+    std::set<Outline*> renameClass(const std::string& from, const std::string& to);
+
+    /**
      * @brief Set custom claims of O/N.
      *
      * Normalizes claims, gives identity to O/Ns which are objects of relationships
@@ -549,9 +607,13 @@ private:
     void refresh();
     void refreshFacts(FactsLevel level);
     /**
-     * @brief Class defined by the frame (IS mf/class + class: name), empty if it is not a definition.
+     * @brief Visit claims which refer to the class (its definition does not) - Os which can be changed only.
+     *
+     * @param visit gets the claim and position of the class (w/ or w/o prefix) in its value.
      */
-    static std::string definedClass(const SemanticFrame& frame);
+    void eachClassUse(
+        const std::string& clazz,
+        const std::function<void(Outline*, SemanticFrame&, CaveClaim&, size_t)>& visit) const;
     /**
      * @brief Does the fact use the term, its reverse relationship or expect it (template)?
      */
@@ -582,10 +644,27 @@ private:
     void findLostFiles();
     std::vector<std::string> claimsWith(const std::string& id);
     std::string uniqueNoteId(const Outline* outline) const;
-    std::vector<SemanticTarget> scanLinks(const std::vector<std::string*>& description, Outline* outline, std::vector<CaveClaim>& claims);
+    static Links findLinks(const std::vector<std::string*>& text);
+    /**
+     * @brief Hash of everything in O what the index depends on: structure, names, IDs, claims, links.
+     *
+     * Metadata like timestamps, progress or tags are not indexed, generated claims read them from O/N.
+     */
+    size_t fingerprint(
+        Outline* outline,
+        const std::function<const Links&(const void*, const std::vector<std::string*>&)>& linksOf) const;
+    const TextLinks& getTextLinks(const void* owner, const std::vector<std::string*>& text);
+    Note* getNoteByAnchor(const Outline* outline, const std::string& anchor);
+    std::vector<SemanticTarget> scanLinks(const SemanticTarget& source, const std::vector<std::string*>& description, std::vector<CaveClaim>& claims);
     std::string resolveLinkPath(const std::string& path, const std::string& directory) const;
     std::vector<CaveClaim> anchorClaims(const std::vector<Note*>& ancestors, const std::string& subject, const SemanticFrame* own);
     std::vector<CaveClaim> headerRows(const SemanticTarget& target);
+    static const CaveClaim* pointerClaim(const Note* note);
+    SemanticTarget linkedPointerTarget(const Note* note) const;
+    /**
+     * @brief The first broken link to O/N in the text of N, empty if there is none.
+     */
+    std::string brokenNoteLink(const Note* note) const;
     bool isExtracting(const Outline* outline, const char* rule) const;
     void addDerivedFact(const std::string& subject, const CaveClaim& claim);
     /**

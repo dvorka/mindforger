@@ -481,7 +481,7 @@ opened during the run - an editor's save would otherwise overwrite the decisions
 
 | Menu | Action |
 | --- | --- |
-| Note | *Classify Children As...* (anchor: pick or type a class) |
+| Note | *Semantics > Classify Children As...* (anchor: pick or type a class) |
 | Note > Wingman LLM | *Suggest Missing Values* |
 | Notebook > Wingman LLM | *Suggest Missing Values* (every incomplete N, progress + Stop, then Review) · *Classify List Items* |
 | Recall | *Recall by Semantics* (Ctrl+Shift+Q, w/ *Include suggested* + *Group by*) |

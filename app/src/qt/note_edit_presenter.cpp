@@ -97,6 +97,8 @@ void NoteEditPresenter::slotSaveNote()
         // ensure autolinking indices are updated on N rename
         mwp->getMind()->autolinkUpdate(currentNote->getName(), view->getName().toStdString());
 
+        const string oldName{currentNote->getName()};
+        const string oldClass{Semantics::definedClass(currentNote->getSemantics())};
         currentNote->setName(name);
 
         if(!view->isDescriptionEmpty()) {
@@ -116,6 +118,7 @@ void NoteEditPresenter::slotSaveNote()
 
         // semantics (attributes and relationships)
         view->getSemanticTabs()->commit();
+        renameClass(oldName, oldClass);
 
         // remember
         mwp->getMind()->remember(currentNote->getOutlineKey());
@@ -123,6 +126,38 @@ void NoteEditPresenter::slotSaveNote()
     } else {
         mwp->getStatusBar()->showError(tr("Attempt to save data from UI to Note, but no Note is set."));
     }
+}
+
+void NoteEditPresenter::renameClass(const string& oldNoteName, const string& oldClass)
+{
+    const string newClass = Semantics::renamedClass(currentNote, oldNoteName, oldClass);
+    if(newClass.empty()) {
+        return;
+    }
+    Semantics& semantics = mwp->getMind()->remind().getSemantics();
+    semantics.invalidate();
+    size_t claims{0};
+    const map<Outline*,size_t> uses = semantics.getClassClaims(oldClass);
+    for(const auto& u:uses) claims += u.second;
+    // nothing refers to the old name and the definition has the new one already
+    if(!claims && Semantics::definedClass(currentNote->getSemantics()) == newClass) {
+        return;
+    }
+    if(QMessageBox::question(
+        view, tr("Rename Class"),
+        tr("Do you want to rename class '%1' to '%2' everywhere?\n\n"
+           "The old name is used by %3 claim(s) in %4 Notebook(s).").arg(
+            QString::fromStdString(oldClass), QString::fromStdString(newClass),
+            QString::number(claims), QString::number(uses.size())),
+        QMessageBox::Yes | QMessageBox::No, QMessageBox::Yes) != QMessageBox::Yes)
+    {
+        return;
+    }
+    for(Outline* o:semantics.renameClass(oldClass, newClass)) {
+        // O of the edited N is remembered by the caller
+        if(o != currentNote->getOutline()) mwp->getMind()->remember(o);
+    }
+    view->getSemanticTabs()->reload();
 }
 
 } // namespace m8r

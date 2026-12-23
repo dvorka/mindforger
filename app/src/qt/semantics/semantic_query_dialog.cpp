@@ -236,16 +236,25 @@ void SemanticQueryDialog::show(Semantics* semantics, const QString& query)
 QString SemanticQueryDialog::helpHtml() const
 {
     // query > what it finds
-    const vector<pair<QString,QString>> examples{
-        {"?x IS cls/book", tr("instances of the class and its sub classes (cls/ is optional)")},
-        {"?x USES ml", tr("things with the relationship, reverse relationships are searched too")},
-        {"?x USES+ ml", tr("the same over one or more hops")},
-        {"?x HAS price: ?p", tr("things with the attribute and its value")},
-        {"?x HAS price < 1000", tr("compare the value: < <= > >= = and ~ (contains)")},
-        {"?x HAS price: ?p, ?p >= 10 CZK", tr("comma means and - all conditions must be met")},
-        {"?x IS cls/book, NOT ?x HAS price", tr("negation - books without a price")},
-        {"?x HAS mf/broken-link: ?link", tr(
-            "generated attributes and relationships can be queried too: tag, IN, LINKS-TO, ...")}};
+    using Examples = vector<pair<QString,QString>>;
+    const vector<pair<QString,Examples>> sections{
+        {tr("Relationships"), {
+            {"?x IS cls/book", tr("instances of the class and its sub classes (cls/ is optional)")},
+            {"?x USES ml", tr("things with the relationship, reverse relationships are searched too")},
+            {"?x USES+ ml", tr("the same over one or more hops")},
+            {"?x IS mf/pointer-note", tr("Pointer Notes (X >>>) - X is described elsewhere")},
+            {"?x LINKS-TO ml", tr("generated relationships: IN, CHILD-OF, LINKS-TO, ...")}}},
+        {tr("Attributes"), {
+            {"?x HAS price: ?p", tr("things with the attribute and its value")},
+            {"?x HAS price < 1000", tr("compare the value: < <= > >= = != and ~ (contains)")},
+            {"?x HAS mf/broken-link: ?link", tr("generated attributes: tag, mf/name, mf/modified, ...")},
+            {"?x HAS mf/broken-pointer: ?why", tr(
+                "Pointer Notes (X >>>) without a target or with a broken link")}}},
+        {tr("Combine conditions"), {
+            {"?x IS cls/book, ?x HAS price < 1000", tr(
+                "comma means AND - each condition filters what the previous ones found")},
+            {"?x HAS price: ?p, ?p >= 10 CZK, ?p < 20 CZK", tr("more conditions for the same value")},
+            {"?x IS cls/book, NOT ?x HAS price", tr("NOT - books without a price")}}}};
 
     QString html = "<h3>" + tr("Ask") + "</h3><p>"
         + tr("Type a question in your own words and hit Enter. Wingman (LLM) turns it into queries, "
@@ -259,10 +268,14 @@ QString SemanticQueryDialog::helpHtml() const
              "any name with the question mark can be used.")
         + "</p>";
     const QString color = palette().color(QPalette::Link).name();
-    for(const auto& e:examples) {
-        html += "<p style='margin: 4px 0px 4px 16px;'><b><font color='" + color + "'>"
-            + e.first.toHtmlEscaped() + "</font></b><br/>" + e.second.toHtmlEscaped() + "</p>";
+    for(const auto& section:sections) {
+        html += "<h4>" + section.first + "</h4>";
+        for(const auto& e:section.second) {
+            html += "<p style='margin: 4px 0px 4px 16px;'><b><font color='" + color + "'>"
+                + e.first.toHtmlEscaped() + "</font></b><br/>" + e.second.toHtmlEscaped() + "</p>";
+        }
     }
+    html += "<p>" + tr("There is no OR - run a query for each alternative.") + "</p>";
     html += "<p>"
         + tr("Double click a result (or hit Enter) to open the Notebook or Note. <i>Group by...</i> counts results "
              "per value of a column, <i>Copy as Markdown</i> copies them as a table for your Note.")
@@ -547,7 +560,7 @@ void SemanticQueryDialog::slotRun()
         : QString{};
     QString status = result.rows.empty()
         ? tr("Nothing found") + (unknown.isEmpty() ? QString{} : ": " + unknown.toHtmlEscaped())
-        : tr("%1 result(s) in %2 ms - double click (or Enter) opens the Notebook or Note")
+        : tr("%1 result(s) in %2 ms")
               .arg(result.rows.size()).arg(timer.elapsed());
     if(result.truncated) status += " " + tr("(truncated)");
     statusLabel->setText(status);

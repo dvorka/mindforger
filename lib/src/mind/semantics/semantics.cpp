@@ -135,6 +135,18 @@ set<string> detachedNoteIds(const Outline* o)
     return result;
 }
 
+size_t hashOf(const string& s)
+{
+    return std::hash<string>{}(s);
+}
+
+size_t hashOf(const vector<string*>& text)
+{
+    size_t hash{text.size()};
+    for(const string* line:text) hash = hash*31 + hashOf(*line);
+    return hash;
+}
+
 // order of the sections in the Ontology O
 const vector<TermKind> TERM_KINDS{TermKind::VERB, TermKind::CLASS, TermKind::ATTRIBUTE};
 
@@ -195,6 +207,10 @@ void Semantics::refresh()
     foreignSubjects.clear();
     links.clear();
     linkClaims.clear();
+    // texts of forgotten O/Ns are not kept
+    previousTextLinks.swap(textLinks);
+    textLinks.clear();
+    anchors.clear();
     anchoredOutlines.clear();
     keywordClasses.clear();
     foreignFrames.clear();
@@ -203,6 +219,15 @@ void Semantics::refresh()
     itemIdsReady = false;
     headerCache.clear();
     vocabulary.reset();
+    auto addTypes = [this](auto& types, const string& things) {
+        for(const auto* t:types.values()) {
+            vocabulary.addSystemClass(
+                SemanticVocabulary::SYSTEM_TYPE_PREFIX + CaveId::slug(t->getName()),
+                things + " of type " + t->getName());
+        }
+    };
+    addTypes(ontology.getOutlineTypes(), "Notebooks");
+    addTypes(ontology.getNoteTypes(), "Notes");
 
     // vocabulary: definitions first, then terms used in claims (below)
     forEachFrame([this](const SemanticFrame& f, const SemanticTarget& owner) {
@@ -316,8 +341,10 @@ void Semantics::refresh()
 
     // incoming relationships
     auto addIncoming = [this](const SemanticTarget& source) {
+        const bool anchored = source.isNote() && anchoredOutlines.count(source.outline);
+        if(!anchored && source.getFrame().claims.empty()) return;
         vector<CaveClaim> claims = source.getFrame().claims;
-        if(source.isNote()) for(const CaveClaim& c:getAnchorClaims(source.note)) claims.push_back(c);
+        if(anchored) for(const CaveClaim& c:getAnchorClaims(source.note)) claims.push_back(c);
         for(const CaveClaim& c:claims) {
             if(!c.isAttribute() && targets.count(c.value)) {
                 SemanticRow row{};
@@ -332,8 +359,11 @@ void Semantics::refresh()
     };
     // links (O/N descriptions) and backlinks
     auto addLinks = [this](const SemanticTarget& source, const vector<string*>& description) {
-        vector<SemanticTarget>& targetsOfSource = links[source.identity()];
-        targetsOfSource = scanLinks(description, source.outline, linkClaims[source.identity()]);
+        vector<CaveClaim> claims{};
+        const vector<SemanticTarget> targetsOfSource = scanLinks(source, description, claims);
+        // most of O/Ns have no links
+        if(!claims.empty()) linkClaims[source.identity()] = claims;
+        if(!targetsOfSource.empty()) links[source.identity()] = targetsOfSource;
         for(const SemanticTarget& t:targetsOfSource) {
             if(t != source) {
                 SemanticRow row{CaveClaim::relationship(VERB_LINKED_FROM, ids[source.identity()]), source};
@@ -347,7 +377,22 @@ void Semantics::refresh()
         for(Note* n:o->getNotes()) {
             addIncoming(SemanticTarget::of(n));
             addLinks(SemanticTarget::of(n), n->getDescription());
+            // POINTS-TO claim is among incoming relationships already
+            if(n->isPointer() && !pointerClaim(n)) {
+                SemanticTarget t = linkedPointerTarget(n);
+                if(t.isValid()) {
+                    incoming[ids[t.identity()]].push_back(SemanticRow{
+                        CaveClaim::relationship(VERB_POINTED_FROM, ids[n]), SemanticTarget::of(n)});
+                }
+            }
         }
+    }
+
+    indexedOutlines.clear();
+    for(Outline* o:outlines) {
+        indexedOutlines[o] = fingerprint(o, [this](const void* owner, const vector<string*>&) -> const Links& {
+            return textLinks[owner].links;
+        });
     }
 }
 
@@ -501,10 +546,17 @@ vector<SemanticRow> Semantics::systemRows(const SemanticTarget& target, bool att
             attr("mf/revision", to_string(n->getRevision()));
             if(n->getProgress()) attr("mf/progress", percent(n->getProgress()));
             if(n->getDeadline()) attr("mf/deadline", datetimeToString(n->getDeadline()));
+            attr("mf/path", n->getKey());
             attr("mf/description-length", to_string(n->getDescriptionSize()));
             tags(n->getTags());
+            if(n->isPointer()) {
+                string broken = brokenNoteLink(n);
+                if(broken.empty() && !getPointerTarget(n).isValid()) broken = POINTER_WITHOUT_TARGET;
+                if(!broken.empty()) attr(KEY_BROKEN_POINTER, broken);
+            }
         } else {
             relTo(CAVE_VERB_IS, CAVE_CLASS_NOTE);
+            if(n->isPointer()) relTo(CAVE_VERB_IS, CAVE_CLASS_POINTER_NOTE);
             if(n->getType()) relTo(CAVE_VERB_IS, string{SemanticVocabulary::SYSTEM_TYPE_PREFIX} + CaveId::slug(n->getType()->getName()));
             rel("IN", SemanticTarget::of(target.outline));
             NoteNeighbours nn{target.outline->getNotes(), n};
@@ -513,6 +565,10 @@ vector<SemanticRow> Semantics::systemRows(const SemanticTarget& target, bool att
             if(nn.previous) rel("PREVIOUS", SemanticTarget::of(nn.previous));
             if(nn.next) rel("NEXT", SemanticTarget::of(nn.next));
             for(const SemanticTarget& t:links[n]) rel(VERB_LINKS_TO, t);
+            if(n->isPointer() && !pointerClaim(n)) {
+                SemanticTarget t = linkedPointerTarget(n);
+                if(t.isValid()) rel(VERB_POINTS_TO, t);
+            }
         }
         // derived by rules: link classifier, header grammar, anchors
         auto l = linkClaims.find(n);
@@ -597,16 +653,11 @@ string Semantics::resolveLinkPath(const string& path, const string& directory) c
     return normalizePath(path[0]=='/' ? path : directory + "/" + path);
 }
 
-vector<SemanticTarget> Semantics::scanLinks(const vector<string*>& description, Outline* outline, vector<CaveClaim>& claims)
+Semantics::Links Semantics::findLinks(const vector<string*>& text)
 {
-    vector<SemanticTarget> result{};
-    string directory = directoryOf(outline->getKey());
-    auto attr = [&claims](const char* key, const string& value) {
-        for(const CaveClaim& c:claims) if(c.key == key && c.value == value) return;
-        claims.push_back(CaveClaim::attribute(key, value));
-    };
-    for(const string* line:description) {
-        for(const string& d:SemanticRules::webDomains(*line)) attr(KEY_DOMAIN, d);
+    Links links{};
+    for(const string* line:text) {
+        for(const string& d:SemanticRules::webDomains(*line)) links.push_back({true, d});
 
         size_t pos{0}, p;
         while((p = line->find("](", pos)) != string::npos) {
@@ -615,37 +666,116 @@ vector<SemanticTarget> Semantics::scanLinks(const vector<string*>& description, 
             pos = e;
             string url = line->substr(p+2, e-p-2);
             url = url.substr(0, url.find(' '));
-            if(url.empty() || url.find("://") != string::npos || url.compare(0, 7, "mailto:") == 0) {
+            if(!url.empty() && url.find("://") == string::npos && url.compare(0, 7, "mailto:") != 0) {
+                links.push_back({false, url});
+            }
+        }
+    }
+    return links;
+}
+
+const Semantics::TextLinks& Semantics::getTextLinks(const void* owner, const vector<string*>& text)
+{
+    const size_t hash = hashOf(text);
+    TextLinks& result = textLinks[owner];
+    auto previous = previousTextLinks.find(owner);
+    if(previous != previousTextLinks.end() && previous->second.textHash == hash) {
+        result = move(previous->second);
+        return result;
+    }
+    result.textHash = hash;
+    result.links = findLinks(text);
+    return result;
+}
+
+size_t Semantics::fingerprint(
+    Outline* outline, const function<const Links&(const void*, const vector<string*>&)>& linksOf) const
+{
+    size_t hash = hashOf(outline->getKey());
+    auto add = [&hash](size_t h) { hash = hash*31 + h; };
+    // things made of the text: items of lists, documentation of terms
+    const bool items = isExtracting(outline, EXTRACT_LIST_ITEMS);
+    auto addText = [&](const void* owner, const SemanticFrame& frame, const vector<string*>& text) {
+        for(const auto& link:linksOf(owner, text)) add(hashOf(link.second) + link.first);
+        if(items || frame.isDefinition()) add(hashOf(text));
+    };
+    add(outline->isOntology());
+    addText(outline, outline->getSemantics(), outline->getDescription());
+    for(const Note* n:outline->getNotes()) {
+        add(std::hash<const Note*>{}(n));
+        add(n->getDepth());
+        add(hashOf(n->getName()));
+        add(hashOf(n->getId()));
+        addText(n, n->getSemantics(), n->getDescription());
+    }
+    eachFrame(outline, [&](const SemanticFrame& f, const SemanticTarget&) {
+        add(hashOf(f.subject));
+        for(const CaveClaim& c:f.claims) add(hashOf(CaveWriter::toPayload(c)));
+    });
+    return hash;
+}
+
+Note* Semantics::getNoteByAnchor(const Outline* outline, const string& anchor)
+{
+    auto i = anchors.find(outline);
+    if(i == anchors.end()) {
+        i = anchors.insert({outline, {}}).first;
+        for(Note* n:outline->getNotes()) {
+            // the same choice as Outline::getNoteByMangledName(): "X" is preferred to "X >>>"
+            Note*& known = i->second[n->getMangledName()];
+            if(!known || (known->isPointer() && !n->isPointer())) known = n;
+        }
+    }
+    auto n = i->second.find(anchor);
+    return n == i->second.end() ? nullptr : n->second;
+}
+
+vector<SemanticTarget> Semantics::scanLinks(
+    const SemanticTarget& source, const vector<string*>& description, vector<CaveClaim>& claims)
+{
+    vector<SemanticTarget> result{};
+    const TextLinks& text = getTextLinks(source.identity(), description);
+    if(text.links.empty()) {
+        return result;
+    }
+    string directory = directoryOf(source.outline->getKey());
+    auto attr = [&claims](const char* key, const string& value) {
+        for(const CaveClaim& c:claims) if(c.key == key && c.value == value) return;
+        claims.push_back(CaveClaim::attribute(key, value));
+    };
+    for(const auto& link:text.links) {
+        const string& url = link.second;
+        if(link.first) {
+            attr(KEY_DOMAIN, url);
+            continue;
+        }
+        size_t hash = url.find('#');
+        string path = percentDecode(url.substr(0, hash));
+        string anchor = hash == string::npos ? string{} : url.substr(hash+1);
+
+        Outline* o = source.outline;
+        if(!path.empty()) {
+            if(path.size() < 3 || path.compare(path.size()-3, 3, ".md") != 0) {
+                // attachment: image, PDF, ... next to the Markdown
+                attr(isFile(resolveLinkPath(path, directory).c_str()) ? KEY_ATTACHMENT : KEY_BROKEN_LINK, path);
                 continue;
             }
-            size_t hash = url.find('#');
-            string path = percentDecode(url.substr(0, hash));
-            string anchor = hash == string::npos ? string{} : url.substr(hash+1);
-
-            Outline* o = outline;
-            if(!path.empty()) {
-                if(path.size() < 3 || path.compare(path.size()-3, 3, ".md") != 0) {
-                    // attachment: image, PDF, ... next to the Markdown
-                    attr(isFile(resolveLinkPath(path, directory).c_str()) ? KEY_ATTACHMENT : KEY_BROKEN_LINK, path);
-                    continue;
-                }
-                auto i = outlinesByKey.find(resolveLinkPath(path, directory));
-                // memory-root relative links (ai/ai.md from ai/ml.md) are resolved as a fallback
-                if(i == outlinesByKey.end() && !memoryPath.empty()) {
-                    i = outlinesByKey.find(resolveLinkPath(path, memoryPath));
-                }
-                if(i == outlinesByKey.end()) {
-                    attr(KEY_BROKEN_LINK, url);
-                    continue;
-                }
-                o = i->second;
+            auto i = outlinesByKey.find(resolveLinkPath(path, directory));
+            // memory-root relative links (ai/ai.md from ai/ml.md) are resolved as a fallback
+            if(i == outlinesByKey.end() && !memoryPath.empty()) {
+                i = outlinesByKey.find(resolveLinkPath(path, memoryPath));
             }
-            Note* n = anchor.empty() ? nullptr : o->getNoteByMangledName(anchor);
-            if(!anchor.empty() && !n) attr(KEY_BROKEN_LINK, url);
-            SemanticTarget t = n ? SemanticTarget::of(n) : SemanticTarget::of(o);
-            if(find(result.begin(), result.end(), t) == result.end()) {
-                result.push_back(t);
+            if(i == outlinesByKey.end()) {
+                attr(KEY_BROKEN_LINK, url);
+                continue;
             }
+            o = i->second;
+        }
+        Note* n = anchor.empty() ? nullptr : getNoteByAnchor(o, anchor);
+        if(!anchor.empty() && !n) attr(KEY_BROKEN_LINK, url);
+        SemanticTarget t = n ? SemanticTarget::of(n) : SemanticTarget::of(o);
+        if(find(result.begin(), result.end(), t) == result.end()) {
+            result.push_back(t);
         }
     }
     return result;
@@ -747,9 +877,22 @@ string Semantics::secureReference(const string& id, set<Outline*>& changed)
 
 void Semantics::assignIdentities(Outline* outline)
 {
-    invalidate();
-    refresh();
+    // most saves change the text only: rebuilding the index of all Os would be slow and useless
+    Links links{};
+    auto indexed = indexedOutlines.find(outline);
+    if(dirty || indexed == indexedOutlines.end()
+       || indexed->second != fingerprint(outline, [&links](const void*, const vector<string*>& text) -> const Links& {
+            links = findLinks(text);
+            return links;
+        }))
+    {
+        invalidate();
+        refresh();
+    }
+    // facts have metadata of O/Ns (modified, progress, ...)
+    factsLevel = FactsLevel::NONE;
 
+    bool changed{false};
     // N ids must be unique within O (Ns might come from another O on refactoring)
     map<string,vector<Note*>> notesById{};
     for(Note* n:outline->getNotes()) {
@@ -766,7 +909,10 @@ void Semantics::assignIdentities(Outline* outline)
         });
         if(keeper == same.second.end() && !detached.count(same.first)) keeper = same.second.begin();
         for(auto n=same.second.begin(); n!=same.second.end(); ++n) {
-            if(n != keeper) (*n)->setId(uniqueNoteId(outline));
+            if(n != keeper) {
+                (*n)->setId(uniqueNoteId(outline));
+                changed = true;
+            }
         }
     }
 
@@ -777,14 +923,17 @@ void Semantics::assignIdentities(Outline* outline)
     }
     for(Note* n:outline->getNotes()) {
         if(n->getSemantics().hasContent() || !n->getSemantics().subject.empty()) {
-            ensureIdentity(SemanticTarget::of(n));
+            changed |= ensureIdentity(SemanticTarget::of(n));
             needed = true;
         }
     }
     if(needed) {
-        ensureIdentity(SemanticTarget::of(outline));
+        changed |= ensureIdentity(SemanticTarget::of(outline));
     }
-    invalidate();
+    // the index is valid for the saved O - rebuilding it once more would double the time of save
+    if(changed) {
+        invalidate();
+    }
 }
 
 set<Outline*> Semantics::commit(
@@ -814,6 +963,21 @@ set<Outline*> Semantics::commit(
         visitReferences(c, [this, &changed](string& id) { id = secureReference(id, changed); });
         // identical claims say nothing new, claims w/ other qualifiers or comments are up to the user
         if(find(normalized.begin(), normalized.end(), c) == normalized.end()) normalized.push_back(c);
+    }
+    if(owner.isNote()) {
+        // IS mf/class says that N defines a term: its name is the name of N unless the user gives another
+        SemanticFrame frame{};
+        frame.claims = normalized;
+        for(const TermId& id:SemanticVocabulary::definedTerms(frame)) {
+            const string name = CaveId::slug(owner.note->getName());
+            if(id.name.empty()) {
+                normalized.push_back(id.kind == TermKind::CLASS
+                    ? CaveClaim::attribute(SemanticVocabulary::KEY_CLASS, name)
+                    : id.kind == TermKind::ATTRIBUTE
+                        ? CaveClaim::attribute(SemanticVocabulary::KEY_KEY, CaveId::normalizeKey(name))
+                        : CaveClaim::attribute(SemanticVocabulary::KEY_VERB, CaveId::normalizeVerb(name)));
+            }
+        }
     }
     owner.getFrame().claims = normalized;
     if(!normalized.empty()) {
@@ -1171,7 +1335,10 @@ vector<CaveClaim> Semantics::getAnchorClaims(const Note* note)
     if(!note || !anchoredOutlines.count(note->getOutline())) {
         return vector<CaveClaim>{};
     }
-    // a pointer N ("X >>>") is described elsewhere - it is an ALIAS, not another instance
+    // a Pointer N ("X >>>") is described elsewhere - it is not another instance
+    if(note->isPointer()) {
+        return vector<CaveClaim>{};
+    }
     if(isExtracting(note->getOutline(), EXTRACT_HEADERS)) {
         bool pointer;
         string base;
@@ -1199,9 +1366,9 @@ vector<CaveClaim> Semantics::headerRows(const SemanticTarget& target)
     claims = SemanticRules::headerClaims(target.note->getName(), pointer, base);
     if(pointer) {
         // "X >>>" is the user's own "same as": canonical N by abbreviation, alias or name - in the O first
-        auto names = [](const Note* n, string& b) {
+        auto names = [](const string& name, string& b) {
             bool p;
-            vector<CaveClaim> cs = SemanticRules::headerClaims(n->getName(), p, b);
+            vector<CaveClaim> cs = SemanticRules::headerClaims(name, p, b);
             vector<string> result{p ? string{} : b};
             for(const CaveClaim& c:cs) if(c.key == "alias" && !p) result.push_back(c.value);
             return result;
@@ -1211,13 +1378,28 @@ vector<CaveClaim> Semantics::headerRows(const SemanticTarget& target)
             transform(b.begin(), b.end(), b.begin(), ::tolower);
             return a == b;
         };
+        auto isNamed = [&](const string& thing) {
+            string b;
+            for(const string& name:names(thing, b)) {
+                if(!name.empty() && lowerEq(name, base)) return true;
+            }
+            return false;
+        };
+        // the link says more than the name: the target w/ another name is not the same thing
+        if(target.note->isPointer() && brokenNoteLink(target.note).empty()) {
+            SemanticTarget linked = linkedPointerTarget(target.note);
+            if(linked.isValid()) {
+                if(isNamed(linked.getName())) claims.push_back(CaveClaim::relationship(VERB_ALIAS, getId(linked)));
+                headerCache[target.note] = claims;
+                return claims;
+            }
+        }
         Note* canonical{nullptr};
         for(Note* n:target.outline->getNotes()) {
-            string b;
-            for(const string& name:names(n, b)) {
-                if(n != target.note && !name.empty() && lowerEq(name, base)) canonical = n;
+            if(n != target.note && isNamed(n->getName())) {
+                canonical = n;
+                break;
             }
-            if(canonical) break;
         }
         for(size_t i=0; !canonical && i<outlines.size(); i++) {
             for(Note* n:outlines[i]->getNotes()) {
@@ -1228,6 +1410,97 @@ vector<CaveClaim> Semantics::headerRows(const SemanticTarget& target)
     }
     headerCache[target.note] = claims;
     return claims;
+}
+
+const CaveClaim* Semantics::pointerClaim(const Note* note)
+{
+    for(const CaveClaim& c:note->getSemantics().claims) {
+        if(c.verb == VERB_POINTS_TO && !c.negated && !c.isSuggested()) return &c;
+    }
+    return nullptr;
+}
+
+SemanticTarget Semantics::linkedPointerTarget(const Note* note) const
+{
+    if(const CaveClaim* c = pointerClaim(note)) {
+        auto t = targets.find(c->value);
+        if(t != targets.end()) return t->second;
+    }
+    auto l = links.find(note);
+    if(l != links.end()) {
+        for(const SemanticTarget& t:l->second) if(t.identity() != note) return t;
+    }
+    return SemanticTarget{};
+}
+
+string Semantics::brokenNoteLink(const Note* note) const
+{
+    auto l = linkClaims.find(note);
+    if(l != linkClaims.end()) {
+        for(const CaveClaim& c:l->second) {
+            const string path = c.value.substr(0, c.value.find('#'));
+            if(c.key == KEY_BROKEN_LINK && (path.empty() || stringEndsWith(path, ".md"))) return c.value;
+        }
+    }
+    return string{};
+}
+
+SemanticTarget Semantics::getPointerTarget(const Note* note)
+{
+    if(!note || !note->isPointer()) {
+        return SemanticTarget{};
+    }
+    refresh();
+    SemanticTarget linked = linkedPointerTarget(note);
+    // a link w/ broken anchor leads to O only - N of the same name is better
+    if(!linked.isValid() || (!linked.isNote() && !brokenNoteLink(note).empty())) {
+        for(const CaveClaim& c:headerRows(SemanticTarget::of(const_cast<Note*>(note)))) {
+            if(c.verb == VERB_ALIAS) return resolve(c.value);
+        }
+    }
+    return linked;
+}
+
+string Semantics::getRepairablePointerLink(const Note* note)
+{
+    if(!note || !note->isPointer()) {
+        return string{};
+    }
+    refresh();
+    const CaveClaim* c = pointerClaim(note);
+    return c && resolve(c->value).isValid() ? brokenNoteLink(note) : string{};
+}
+
+vector<Note*> Semantics::getPointersTo(const SemanticTarget& target)
+{
+    vector<Note*> pointers{};
+    if(!target.isValid()) {
+        return pointers;
+    }
+    refresh();
+    vector<Note*> notes{};
+    if(target.isNote()) {
+        notes.push_back(target.note);
+        target.outline->getAllNoteChildren(target.note, &notes);
+    } else {
+        notes = target.outline->getNotes();
+    }
+    const set<const Note*> deleted{notes.begin(), notes.end()};
+    vector<SemanticTarget> deletedTargets{target};
+    for(Note* n:notes) deletedTargets.push_back(SemanticTarget::of(n));
+    for(const SemanticTarget& t:deletedTargets) {
+        auto rows = incoming.find(getId(t));
+        if(rows == incoming.end()) continue;
+        for(const SemanticRow& r:rows->second) {
+            Note* n = r.target.note;
+            if(r.claim.verb == VERB_POINTED_FROM && n && n->isPointer() && !deleted.count(n)
+               && find(pointers.begin(), pointers.end(), n) == pointers.end())
+            {
+                pointers.push_back(n);
+            }
+        }
+    }
+    return pointers;
 }
 
 vector<SemanticItem> Semantics::getItems(Outline* outline)
@@ -1397,6 +1670,101 @@ void Semantics::addDerivedFact(const string& subject, const CaveClaim& c)
     if(i == foreignFrames.end() || !i->second->rejects(c)) {
         addFact(subject, c);
     }
+}
+
+string Semantics::renamedClass(const Note* definition, const string& oldNoteName, const string& oldClass)
+{
+    const string clazz = definedClass(definition->getSemantics());
+    if(oldClass.empty() || clazz.empty()) {
+        return string{};
+    }
+    if(clazz != oldClass) {
+        return clazz;
+    }
+    const string name = CaveId::slug(definition->getName());
+    const bool sameNames = CaveId::slug(oldNoteName) == CaveId::slug(oldClass);
+    return sameNames && name != CaveId::slug(oldClass) ? name : string{};
+}
+
+void Semantics::eachClassUse(
+    const string& clazz, const function<void(Outline*, SemanticFrame&, CaveClaim&, size_t)>& visit) const
+{
+    auto isClass = [&clazz](const string& value) { return CaveId::className(value) == clazz; };
+    for(Outline* o:outlines) {
+        if(o->isReadOnly()) continue;
+        eachFrame(o, [&](SemanticFrame& f, const SemanticTarget&) {
+            for(CaveClaim& c:f.claims) {
+                if(!c.isAttribute()) {
+                    if(CaveId::isClassVerb(c.verb) && isClass(c.value)) visit(o, f, c, 0);
+                } else if(c.key == KEY_CHILDREN_CLAIM) {
+                    // IS class
+                    size_t object = c.value.find(' ');
+                    if(object != string::npos && CaveId::isClassVerb(c.value.substr(0, object))
+                       && isClass(c.value.substr(object+1)))
+                    {
+                        visit(o, f, c, object+1);
+                    }
+                } else if(const AttributeTerm* a = vocabulary.getAttribute(c.key)) {
+                    if(a->datatype == SemanticVocabulary::DATATYPE_CLASS && isClass(c.value)) visit(o, f, c, 0);
+                }
+            }
+        });
+    }
+}
+
+map<Outline*,size_t> Semantics::getClassClaims(const string& clazz)
+{
+    refresh();
+    map<Outline*,size_t> result{};
+    eachClassUse(clazz, [&result](Outline* o, SemanticFrame&, CaveClaim&, size_t) { result[o]++; });
+    return result;
+}
+
+set<Outline*> Semantics::renameClass(const string& from, const string& to)
+{
+    set<Outline*> changed{};
+    if(from.empty() || to.empty() || from == to) {
+        return changed;
+    }
+    refresh();
+    set<SemanticFrame*> frames{};
+    eachClassUse(from, [&](Outline* o, SemanticFrame& f, CaveClaim& c, size_t position) {
+        const bool prefixed = CaveId::isClassId(c.value.substr(position));
+        c.value.replace(position, string::npos, prefixed ? CaveId::classId(to) : to);
+        changed.insert(o);
+        frames.insert(&f);
+    });
+    // it might be an instance of the new class already
+    for(SemanticFrame* f:frames) {
+        vector<CaveClaim> unique{};
+        for(const CaveClaim& c:f->claims) {
+            if(find(unique.begin(), unique.end(), c) == unique.end()) unique.push_back(c);
+        }
+        f->claims = unique;
+    }
+    // definition and claims about the class itself
+    const string example = " " + CaveId::classId(from);
+    for(Outline* o:outlines) {
+        if(o->isReadOnly()) continue;
+        eachFrame(o, [&](SemanticFrame& f, const SemanticTarget&) {
+            if(f.subject == CaveId::classId(from)) {
+                f.subject = CaveId::classId(to);
+                changed.insert(o);
+            }
+            const bool definition = definedClass(f) == from;
+            for(CaveClaim& c:f.claims) {
+                if(definition && c.key == SemanticVocabulary::KEY_CLASS) {
+                    c.value = to;
+                    changed.insert(o);
+                } else if(c.key == SemanticVocabulary::KEY_EXAMPLE && stringEndsWith(c.value, example)) {
+                    c.value.replace(c.value.size()-example.size(), string::npos, " " + CaveId::classId(to));
+                    changed.insert(o);
+                }
+            }
+        });
+    }
+    invalidate();
+    return changed;
 }
 
 string Semantics::definedClass(const SemanticFrame& frame)

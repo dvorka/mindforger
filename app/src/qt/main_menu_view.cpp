@@ -718,6 +718,12 @@ MainMenuView::MainMenuView(MainWindowView& mainWindowView)
 #endif
     actionNoteNew->setStatusTip(tr("Create new Note to form new ideas, principles, combinations and applications"));
 
+    actionNotePointerTarget = new QAction(
+        QIcon(":/menu-icons/link.svg"), tr("&Go to Pointer Target"), mainWindow);
+    actionNotePointerTarget->setShortcut(QKeySequence(Qt::ALT+Qt::Key_Right));
+    actionNotePointerTarget->setStatusTip(
+        tr("Open the Notebook or Note where the subject of the Pointer Note 'X >>>' is described"));
+
 #ifdef __APPLE__
     actionNoteEdit = new QAction(QIcon(":/menu-icons/edit.svg"), tr("&Edit"), mainWindow);
     actionNoteEdit->setShortcut(QKeySequence(Qt::CTRL+Qt::Key_E));
@@ -827,6 +833,7 @@ MainMenuView::MainMenuView(MainWindowView& mainWindowView)
     submenuNoteWingman->addAction(actionNoteWingmanMore);
 
     menuNote->addAction(actionNoteNew);
+    menuNote->addAction(actionNotePointerTarget);
     menuNote->addAction(actionNoteEdit);
     menuNote->addAction(actionNoteExternalEdit);
     menuNote->addAction(actionNoteSave);
@@ -842,10 +849,12 @@ MainMenuView::MainMenuView(MainWindowView& mainWindowView)
     menuNote->addAction(actionNoteDown);
     menuNote->addAction(actionNoteLast);
     menuNote->addSeparator();
-    actionNoteClassifyChildren = new QAction(tr("Classify C&hildren As..."), mainWindow);
+    actionNoteClassifyChildren = new QAction(tr("&Classify Children As..."), mainWindow);
     actionNoteClassifyChildren->setStatusTip(
         tr("All descendants of the Note (and its list items) will be instances of a class - e.g. children of 'Scorers' are metrics"));
-    menuNote->addAction(actionNoteClassifyChildren);
+    submenuNoteSemantics = menuNote->addMenu(
+        QIcon(":/menu-icons/ontology.svg"), tr("Sem&antics"));
+    submenuNoteSemantics->addAction(actionNoteClassifyChildren);
     menuNote->addMenu(submenuNoteWingman);
     menuNote->addAction(actionNoteClone);
     menuNote->addAction(actionNoteRefactor);

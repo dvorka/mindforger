@@ -34,7 +34,8 @@ PickClassDialog::PickClassDialog(Semantics& semantics, const string& clazz, QWid
 
     QLabel* help = new QLabel{
         tr("A class says what a thing is. A child class is a special case of its parent - "
-           "queries for the parent find instances of its children too."), this};
+           "queries for the parent find instances of its children too. "
+           "Choose mf/class to define a class by this Note. Other mf classes are generated."), this};
     help->setWordWrap(true);
     help->setEnabled(false);
     nameLine = new QLineEdit{this};
@@ -139,6 +140,19 @@ void PickClassDialog::fill()
         if(parentCombo->findData(name) < 0) {
             parentCombo->addItem(TermLook::term(TermKind::CLASS, c), name);
         }
+    }
+    // generated classes which say that the Note is a definition of a term
+    for(const auto& c:vocabulary.getClasses()) {
+        if(!SemanticVocabulary::isDefinitionClass(c.first)) continue;
+        const QString name = QString::fromStdString(c.first);
+        const QString text = TermLook::kindIcon(TermKind::CLASS) + " " + name;
+        QStandardItem* item = new QStandardItem{text};
+        item->setData(text, Qt::UserRole);
+        item->setData(name, ROLE_CLASS);
+        QStandardItem* usesItem = new QStandardItem{};
+        auto u = uses.classes.find(c.first);
+        usesItem->setData(static_cast<qulonglong>(u == uses.classes.end() ? 0 : u->second), Qt::DisplayRole);
+        model->appendRow({item, new QStandardItem{QString::fromStdString(c.second.description)}, usesItem});
     }
     proxy->setFilterRole(Qt::UserRole);
 }

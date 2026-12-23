@@ -287,7 +287,7 @@ set<Outline*> Semantics::resolveReference(
         }
         const bool copied = finding.outlines.size() == finding.candidates.size();
         // IDs change below
-        const map<const void*,string> substitutes = ids;
+        const unordered_map<const void*,string> substitutes = ids;
         for(const string& id:finding.claims) {
             auto shared = sharedIds.find(id);
             if(shared == sharedIds.end()) {

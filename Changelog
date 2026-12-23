@@ -13,12 +13,27 @@
     * Feature: Ctrl+Shift+J shows the next tab: Associations, Relationships and Attributes
       when viewing, Description, Relationships and Attributes when editing a Notebook
       or Note.
+    * Feature: Pointer Notes - a Note 'X >>>' says that X is described elsewhere. The link
+      in its text is used to derive relationship POINTS-TO (POINTED-FROM), it is an
+      instance of mf/pointer-note. New Note dialog has Pointer Note >>> check box (it is
+      checked when >>> is typed) which allows to choose the target, Note/Go to Pointer Target (Alt+Right) opens the target and offers
+      to repair the link if the target was renamed. Deletion of a Notebook or Note shows
+      Pointer Notes which would lose their target, pointers without target are found by
+      ?x HAS mf/broken-pointer: ?why
+    * Enhancement: Find Note by Name, Insert Link and Pick Note dialogs hide Pointer Notes
+      unless 'include >>>' is checked.
+    * Fix: link to a section opens the Note X, not the Pointer Note 'X >>>' above it.
+    * Enhancement: Ask in Recall by Semantics tells Wingman about all generated attributes
+      and relationships (broken links, deadlines, attachments, ...), long requests are
+      no longer cut by the default context size of Ollama.
     * Enhancement: Recall by Semantics has Help tab w/ query examples and the meaning of
       icons; Group by and Copy as Markdown buttons are shown only if there are results.
     * Feature: Ontology integrity protection - deletion of a Note which defines used
       relationship, attribute or class shows a warning with the terms and their uses.
-    * Cleanup: removed Advanced tab from Edit Note and Edit Notebook dialogs - created,
-      modified, read, ... and path are shown among generated Attributes.
+    * Cleanup: removed Advanced tab from New and Edit dialogs of Notebooks and Notes -
+      created, modified, read, ... and path (mf/path, a Note has #section in it) are shown
+      among generated Attributes; path of the new Notebook/Note is in the tooltip of its
+      name.
     * Feature: Copy Value in the context menu of attributes copies the value only
       e.g. path of the Notebook file (mf/path).
     * Feature: semantic memory inspired by CAVE - Notebook and Note editors have
@@ -38,12 +53,17 @@
       every Note of its class (IS laptop) is offered to fill in, missing values are
       shown in the view and found by ?x HAS mf/missing: ?what. Class definitions in
       the Ontology list their instances.
+    * Feature: rename of a class - when the definition of a class is renamed, MindForger
+      offers to use the new name in all Notebooks. A class is defined by any Note of the
+      Ontology w/ relationship IS mf/class (Pick Class..., completion).
+    * Enhancement: Help tab in the Notebook and Note editor - tips and explained icons.
+    * Performance: save of a Notebook/Note no longer reads links of all Notes again.
     * Feature: backlinks - Notebooks and Notes linking to the current one are shown
       as LINKED-FROM incoming relationships.
     * Feature: semantic memory extraction rules (no AI) - web domains, attachments and
       broken links of every Note, header grammar (extract: headers) turns 'RMSE: Root
       Mean Squared Error | alias' into abbreviation, expansion and aliases, anchors
-      (Note/Classify Children As..., children-claim, EXCLUDES) classify whole subtrees
+      (Note/Semantics/Classify Children As..., children-claim, EXCLUDES) classify whole subtrees
       and checkbox list items become things (extract: list-items) - derived on the
       fly, so they are never stale. Incoming relationships and class instances include
       what anchors derive.

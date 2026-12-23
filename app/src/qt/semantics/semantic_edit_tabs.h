@@ -28,7 +28,7 @@ namespace m8r {
 class Mind;
 
 /**
- * @brief Description | Attributes | Relationships tabs of O/N editor.
+ * @brief Description | Relationships | Attributes | Help tabs of O/N editor.
  *
  * See doc-sm/SM_DESIGN.md §7.1.
  */
@@ -42,6 +42,7 @@ public:
 private:
     ClaimsPanel* attributesPanel;
     ClaimsPanel* relationshipsPanel;
+    QTextBrowser* helpPanel;
     Mind* mind;
     SemanticTarget target;
 
@@ -69,6 +70,11 @@ public:
     void refreshSemanticsVisibility();
 
     /**
+     * @brief Load claims of O/N again (they were changed elsewhere) and keep the tab.
+     */
+    void reload();
+
+    /**
      * @brief Set edited claims to O/N, remember other changed Os (objects, Ontology).
      *
      * Owner's O is NOT remembered - it is remembered by the caller w/ the description.
@@ -82,6 +88,7 @@ private:
     void rememberOutlines(const std::set<Outline*>& outlines);
     QStringList getClasses() const;
     void rotateTabs(int offset);
+    QString helpHtml() const;
 
 public slots:
     void slotPreviousTab();

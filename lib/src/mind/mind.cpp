@@ -1387,6 +1387,74 @@ Note* Mind::noteNew(
     }
 }
 
+string Mind::getLinkTo(const SemanticTarget& target, const Outline* from) const
+{
+    string path{target.outline->getKey()};
+    if(target.isNote()) {
+        path += "#" + target.note->getMangledName();
+    }
+    string link = RepositoryIndexer::makePathRelative(
+        config.getActiveRepository(), const_cast<Outline*>(from)->getKey(), path);
+    pathToLinuxDelimiters(link, link);
+    // characters which would end the link
+    string encoded{};
+    for(char c:link) {
+        switch(c) {
+        case ' ': encoded += "%20"; break;
+        case '(': encoded += "%28"; break;
+        case ')': encoded += "%29"; break;
+        default: encoded += c;
+        }
+    }
+    return encoded;
+}
+
+void Mind::notePointTo(Note* note, const SemanticTarget& target)
+{
+    if(!note || !target.isValid()) {
+        return;
+    }
+    vector<string*> text{
+        new string{"[" + target.getName() + "](" + getLinkTo(target, note->getOutline()) + ")"},
+        new string{}};
+    // text of the stencil is kept below the link
+    if(note->getDescriptionAsString().find_first_not_of(" \n") != string::npos) {
+        text.insert(text.end(), note->getDescription().begin(), note->getDescription().end());
+    }
+    note->setDescription(text);
+
+    Semantics& semantics = memory.getSemantics();
+    semantics.invalidate();
+    vector<CaveClaim> claims = note->getSemantics().claims;
+    claims.push_back(
+        CaveClaim::relationship(Semantics::VERB_POINTS_TO, semantics.getId(target)));
+    for(Outline* o:semantics.commit(SemanticTarget::of(note), claims)) {
+        memory.remember(o);
+    }
+    memory.remember(note->getOutline());
+}
+
+bool Mind::notePointerRepair(Note* note)
+{
+    Semantics& semantics = memory.getSemantics();
+    const string broken = semantics.getRepairablePointerLink(note);
+    if(broken.empty()) {
+        return false;
+    }
+    const string link = getLinkTo(semantics.getPointerTarget(note), note->getOutline());
+    for(string* line:note->getDescription()) {
+        size_t i = line->find("](" + broken);
+        if(i != string::npos) {
+            line->replace(i+2, broken.size(), link);
+            note->makeModified();
+            semantics.invalidate();
+            memory.remember(note->getOutline());
+            return true;
+        }
+    }
+    return false;
+}
+
 Note* Mind::noteClone(const string& outlineKey, const Note* newNote, const bool deep)
 {
     Outline* o = memory.getOutline(outlineKey);

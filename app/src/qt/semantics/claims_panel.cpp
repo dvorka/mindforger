@@ -160,7 +160,8 @@ ClaimsPanel::ClaimsPanel(Kind kind, bool editable, QWidget* parent)
     tree->setContextMenuPolicy(Qt::CustomContextMenu);
     QObject::connect(tree, SIGNAL(customContextMenuRequested(QPoint)), this, SLOT(slotContextMenu(QPoint)));
     layout->addWidget(tree);
-    if(!isAttributes()) layout->addWidget(TermLook::legend(this));
+    // the editor explains icons in its Help tab
+    if(!isAttributes() && !editable) layout->addWidget(TermLook::legend(this));
     problemLabel = new QLabel{this};
     problemLabel->setWordWrap(true);
     problemLabel->hide();
@@ -177,9 +178,6 @@ ClaimsPanel::ClaimsPanel(Kind kind, bool editable, QWidget* parent)
         advancedCheck->setToolTip(tr("Show context, tags and confidence columns"));
 
         QHBoxLayout* buttons = new QHBoxLayout{};
-        buttons->addWidget(removeButton);
-        buttons->addWidget(upButton);
-        buttons->addWidget(downButton);
         if(!isAttributes()) {
             pickNotebookButton = new QPushButton{tr("Pick Notebook..."), this};
             pickNoteButton = new QPushButton{tr("Pick Note..."), this};
@@ -198,11 +196,14 @@ ClaimsPanel::ClaimsPanel(Kind kind, bool editable, QWidget* parent)
         } else {
             templateButton = new QPushButton{tr("Make &Template..."), this};
             templateButton->setToolTip(tr(
-                "Make these attributes a template of the class of this Notebook/Note (IS class):\n"
-                "other things of the class will be offered them to fill in"));
+                "Use this Notebook/Note as an example of its class (IS class): choose which of its attributes\n"
+                "all things of the class should have - they will be offered to be filled in"));
             buttons->addWidget(templateButton);
             QObject::connect(templateButton, SIGNAL(clicked()), this, SIGNAL(signalMakeTemplate()));
         }
+        buttons->addWidget(upButton);
+        buttons->addWidget(downButton);
+        buttons->addWidget(removeButton);
         buttons->addStretch();
         buttons->addWidget(advancedCheck);
         layout->addLayout(buttons);
@@ -637,7 +638,10 @@ ClaimsPanel::AddResult ClaimsPanel::addCave(QString text)
         ? CaveParser::parseRelationship(text.toStdString(), claim)
         : CaveParser::parseAttribute(text.toStdString(), claim);
     // identity claims (IS mf/note, mf/name: ...) are generated
-    if(!parsed || SemanticVocabulary::isSystemName(relationship ? claim.value : claim.key)) {
+    const string& name = relationship ? claim.value : claim.key;
+    if(!parsed || (SemanticVocabulary::isSystemName(name)
+        && !(relationship && SemanticVocabulary::isDefinitionClass(name))))
+    {
         return AddResult::NOT_PARSED;
     }
     if(relationship != isAttributes()) {

@@ -61,6 +61,12 @@ public:
     int getHitCounter() const { return view->getNoteEditor()->getHitCounter(); }
     void clearHitCounter() { return view->getNoteEditor()->clearHitCounter(); }
 
+private:
+    /**
+     * @brief Definition of a class was renamed > offer to rename the class in claims of all Notebooks.
+     */
+    void renameClass(const std::string& oldNoteName, const std::string& oldClass);
+
 private slots:
     void slotKeyPressed();
 

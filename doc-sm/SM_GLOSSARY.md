@@ -105,7 +105,7 @@ MindForger specific: neither RDF / OWL nor CAVE has a counterpart, unless the me
 | **Anchor** | `children-are`, `children-claim` | a decision on a parent Note that classifies all its descendants | `children-are: loss-function` |
 | **Exclusion** | `EXCLUDES` | a descendant an anchor does not classify | `EXCLUDES ml/root-square-mean` |
 | **Header grammar** | `extract: headers` | headers like `RMSE: Root Mean Squared Error \| alias` give abbreviation, expansion, aliases | |
-| **Pointer Note** | `X >>>` | a Note saying "described elsewhere" - an alias (≈ `owl:sameAs`, CAVE `ALIAS`), not an instance | `vLLM >>>` |
+| **Pointer Note** | `X >>>` | a Note (`mf/pointer-note`) saying "described elsewhere": `POINTS-TO` its target; `ALIAS` (≈ `owl:sameAs`) only if the name is the same; never an instance | `vLLM >>>` |
 | **Link facts** | `mf/domain`, `mf/attachment`, `mf/broken-link` | what the links of a Note point to; `mf/domain` is a web domain, not `rdfs:domain` | `arxiv.org` |
 | **Ask** | `SemanticSuggester::questionRequest` | a question in natural language; Wingman writes queries, MindForger runs them (D28) | "Which encoder language models do I know?" |
 | **Wingman** | LLM provider | the (local or cloud) LLM that makes suggestions | Ollama `qwen3.5:2b` |

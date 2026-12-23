@@ -40,6 +40,23 @@ size_t ollamaCurlWriteCallback(void* contents, size_t size, size_t nmemb, std::s
  * Ollama Wingman class implementation.
  */
 
+int OllamaWingman::contextSizeFor(size_t promptBytes)
+{
+    // default of Ollama, a longer prompt is silently cut
+    const size_t DEFAULT_CONTEXT{4096};
+    const size_t ANSWER_TOKENS{1024};
+    // pessimistic estimate - IDs and non-English texts have short tokens
+    const size_t BYTES_PER_TOKEN{3};
+    size_t needed = promptBytes/BYTES_PER_TOKEN + ANSWER_TOKENS;
+    if(needed <= DEFAULT_CONTEXT) {
+        return 0;
+    }
+    size_t context{DEFAULT_CONTEXT};
+    // steps, so that Ollama does not reload the model for every prompt
+    while(context < needed) context *= 2;
+    return static_cast<int>(context);
+}
+
 OllamaWingman::OllamaWingman(const string& url)
     : Wingman(WingmanLlmProviders::WINGMAN_PROVIDER_OLLAMA),
       url{url},
@@ -201,6 +218,10 @@ void OllamaWingman::chatHttpPost(CommandWingmanChat& command) {
             requestJSon["format"] = nlohmann::json::parse(command.formatSchema);
             requestJSon["think"] = false;
             requestJSon["options"] = {{"temperature", 0}};
+            int contextSize = contextSizeFor(command.system.size() + command.prompt.size());
+            if(contextSize) {
+                requestJSon["options"]["num_ctx"] = contextSize;
+            }
         }
 
         string requestJSonStr = requestJSon.dump(4);

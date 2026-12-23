@@ -93,6 +93,9 @@ private:
     int aiAaMatrixIndex;
 
 public:
+    // suffix of Pointer Note name
+    static constexpr const char* POINTER_SUFFIX = ">>>";
+
     Note() = delete;
     explicit Note(const NoteType* type, Outline* outline);
     explicit Note(const Note&);
@@ -112,7 +115,13 @@ public:
      *
      * See also https://github.com/dvorka/trainer/blob/master/markdow/section-links-mangling.md
      */
-    std::string getMangledName() const;
+    std::string getMangledName() const { return mangleName(name); }
+    static std::string mangleName(const std::string& name);
+    /**
+     * @brief Is it a Pointer Note ("X >>>") i.e. is X described elsewhere?
+     */
+    bool isPointer() const { return isPointerName(name); }
+    static bool isPointerName(const std::string& name);
     time_t getDeadline() const;
     void setDeadline(time_t deadline);
     u_int16_t getDepth() const;

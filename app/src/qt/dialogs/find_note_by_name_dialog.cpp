@@ -23,11 +23,21 @@ namespace m8r {
 using namespace std;
 
 FindNoteByNameDialog::FindNoteByNameDialog(QWidget *parent)
-    : FindOutlineByNameDialog(parent)
+    : FindOutlineByNameDialog(parent),
+      scope{nullptr}
 {
     // widgets
     label->setText(tr("Note &name:"));
     findButton->setText(tr("&Open Note"));
+
+    // Pointer Notes are hidden by default: the Note which describes the thing is searched
+    pointersCheckBox = new QCheckBox{tr("inc&lude >>>"), this};
+    pointersCheckBox->setToolTip(tr("Pointer Notes (X >>>) - X is described elsewhere"));
+    pointersCheckBox->setVisible(false);
+    QBoxLayout* boxLayout = static_cast<QBoxLayout*>(layout());
+    boxLayout->insertWidget(boxLayout->indexOf(scopeCheckBox)+1, pointersCheckBox);
+    setTabOrder(scopeCheckBox, pointersCheckBox);
+    QObject::connect(pointersCheckBox, SIGNAL(toggled(bool)), this, SLOT(slotIncludePointers()));
 
     // dialog
     setWindowTitle(tr("Find Note by Name"));
@@ -37,30 +47,43 @@ FindNoteByNameDialog::~FindNoteByNameDialog()
 {
 }
 
-void FindNoteByNameDialog::show(vector<Note*>& notes)
+void FindNoteByNameDialog::show(const vector<Note*>& notes, const vector<Outline*>& outlines)
+{
+    this->notes = notes;
+    this->outlines = outlines;
+    pointersCheckBox->setVisible(true);
+    if(!outlines.empty()) {
+        label->setText(tr("Notebook or Note &name:"));
+    }
+    showThings(true);
+}
+
+void FindNoteByNameDialog::slotIncludePointers()
+{
+    showThings(false);
+}
+
+void FindNoteByNameDialog::showThings(bool init)
 {
     // use parent dialog to handle names + keep shadow vector of (filtered) Notes in here for choice
     // IMPROVE performance - consider pointer instead of string copy
-    vector<string> noteNames{};
-    if(notes.size()) {
-        if(!scope) {
-            for(Note* n:notes) {
-                // IMPROVE make this Note's method: getScopedName()
-                string s{n->getName()};
-                s += " (";
-                s += n->getOutline()->getName();
-                s += ")";
-                noteNames.push_back(s);
-            }
-        } else {
-            for(Note* n:notes) {
-                noteNames.push_back(n->getName());
-            }
+    vector<Thing*> things{};
+    vector<string> names{};
+    for(Outline* o:outlines) {
+        things.push_back(o);
+        names.push_back(o->getName() + " (" + tr("Notebook").toStdString() + ")");
+    }
+    for(Note* n:notes) {
+        if(n->isPointer() && !pointersCheckBox->isChecked()) {
+            continue;
         }
+        things.push_back(n);
+        // IMPROVE make this Note's method: getScopedName()
+        names.push_back(
+            scope ? n->getName() : n->getName() + " (" + n->getOutline()->getName() + ")");
     }
 
-    vector<Thing*> es{notes.begin(), notes.end()};
-    FindOutlineByNameDialog::show(es, &noteNames, scope!=nullptr);
+    FindOutlineByNameDialog::show(things, &names, scope!=nullptr, init);
 }
 
 } // m8r namespace

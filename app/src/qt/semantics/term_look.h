@@ -83,6 +83,10 @@ public:
      * @brief Warning that definitions of used terms are going to be deleted.
      */
     static QString usedDefinitions(const std::vector<SemanticTermUse>& used);
+    /**
+     * @brief Warning that Pointer Notes are going to lose their target.
+     */
+    static QString lostPointers(const std::vector<Note*>& pointers);
 
     /**
      * @brief Icon of the kind of thing - explained by legend().

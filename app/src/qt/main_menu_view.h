@@ -192,6 +192,7 @@ public:
 
     // menu: Note
     QAction* actionNoteNew;
+    QAction* actionNotePointerTarget;
     QAction* actionViewHoist;
     QAction* actionNoteEdit;
     QAction* actionNoteExternalEdit;
@@ -211,6 +212,7 @@ public:
     QAction* actionNoteClone;
     QAction* actionNoteExport;
     QAction* actionNoteImport;
+    QMenu* submenuNoteSemantics;
     QMenu* submenuNoteWingman;
     QAction* actionNoteWingmanSummarize;
     QAction* actionNoteWingmanFixGrammar;

@@ -249,8 +249,9 @@ void Memory::remember(Outline* outline)
     if(!getOutline(outline->getKey())) {
         outlines.push_back(outline);
         outlinesMap.insert(map<string,Outline*>::value_type(outline->getKey(), outline));
+        // new O was not in the index when it was saved
+        semantics.invalidate();
     }
-    semantics.invalidate();
 }
 
 Outline* Memory::learnFile(const string& path)
@@ -299,7 +300,6 @@ void Memory::rememberOutline(Outline* outline)
     set<Outline*> others = semantics.takeUnsavedIdentities();
     others.erase(outline);
     for(Outline* o:others) saveOutline(o);
-    semantics.invalidate();
 }
 
 void Memory::saveOutline(Outline* outline)

@@ -88,7 +88,16 @@ Note::~Note()
     }
 }
 
-string Note::getMangledName() const
+bool Note::isPointerName(const string& name)
+{
+    const string suffix{POINTER_SUFFIX};
+    size_t last = name.find_last_not_of(" \t");
+    return last != string::npos
+        && last >= suffix.size()
+        && name.compare(last+1-suffix.size(), suffix.size(), suffix) == 0;
+}
+
+string Note::mangleName(const string& name)
 {
     string result = name;
     if(result.size()) {

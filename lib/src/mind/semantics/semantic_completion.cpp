@@ -201,7 +201,7 @@ vector<Proposal> SemanticCompletion::candidates(Semantics& semantics, const Cont
             bool system = kind == Expected::CLASS
                 ? SemanticVocabulary::isSystemName(t.first)
                 : t.second.origin == TermOrigin::SYSTEM;
-            if(system && !generated) continue;
+            if(system && !generated && !SemanticVocabulary::isDefinitionClass(t.first)) continue;
             auto u = uses.find(t.first);
             result.push_back(Proposal{
                 kind, ids ? CaveId::classId(t.first) : t.first, t.second.label, u == uses.end() ? 0 : u->second, !system});

@@ -36,6 +36,21 @@ NoteNewDialog::GeneralTab::GeneralTab(Ontology& ontology, QWidget *parent)
 
     emojisButton = new QPushButton(tr("Emo&jis"), this);
 
+    // Pointer Note is given by the suffix of its name, so that it can be just typed
+    pointerCheck = new QCheckBox{tr("&Pointer Note >>>"), this};
+    pointerCheck->setToolTip(tr("The Note says that its subject is described elsewhere"));
+    targetPanel = new QWidget{this};
+    targetEdit = new QLineEdit{targetPanel};
+    targetEdit->setReadOnly(true);
+    targetEdit->setFocusPolicy(Qt::NoFocus);
+    targetEdit->setPlaceholderText(tr("Notebook or Note where it is described"));
+    targetButton = new QPushButton{tr("Choose &Target..."), targetPanel};
+    targetPanel->setVisible(false);
+    QObject::connect(
+        nameEdit, SIGNAL(textChanged(const QString&)),
+        this, SLOT(slotNameChanged(const QString&)));
+    QObject::connect(pointerCheck, SIGNAL(toggled(bool)), this, SLOT(slotPointerToggled(bool)));
+
     // moving edit tags to this position changes TAB ORDER ~ it's selected as 2nd field
     editTagsGroup = new EditTagsPanel{MfWidgetMode::CREATE_MODE, ontology, this};
     editTagsGroup->refreshOntologyTags();
@@ -66,6 +81,12 @@ NoteNewDialog::GeneralTab::GeneralTab(Ontology& ontology, QWidget *parent)
     nameLayout->addWidget(nameEdit);
     nameLayout->addWidget(emojisButton);
     basicLayout->addWidget(eji);
+
+    basicLayout->addWidget(pointerCheck);
+    QHBoxLayout* targetLayout = new QHBoxLayout{targetPanel};
+    targetLayout->addWidget(targetEdit);
+    targetLayout->addWidget(targetButton);
+    basicLayout->addWidget(targetPanel);
 
     basicLayout->addWidget(positionLabel);
     basicLayout->addWidget(positionCombo);
@@ -101,8 +122,53 @@ NoteNewDialog::GeneralTab::~GeneralTab()
     delete stencilCombo;
 }
 
-void NoteNewDialog::GeneralTab::clean()
+void NoteNewDialog::GeneralTab::slotNameChanged(const QString& name)
 {
+    pointerCheck->setChecked(Note::isPointerName(name.toStdString()));
+    // where the Note will be stored
+    nameEdit->setToolTip(
+        outlinePath + "#" + QString::fromStdString(Note::mangleName(name.toStdString())));
+}
+
+void NoteNewDialog::GeneralTab::slotPointerToggled(bool pointer)
+{
+    const QString suffix{Note::POINTER_SUFFIX};
+    QString name = nameEdit->text().trimmed();
+    if(pointer != Note::isPointerName(name.toStdString())) {
+        if(pointer) {
+            name += " " + suffix;
+        } else {
+            name.chop(suffix.size());
+        }
+        nameEdit->setText(name.trimmed());
+    }
+    targetPanel->setVisible(pointer);
+}
+
+void NoteNewDialog::GeneralTab::setPointerTarget(const SemanticTarget& target)
+{
+    pointerTarget = target;
+    const QString name = QString::fromStdString(target.getName());
+    targetEdit->setText(target.isNote()
+        ? name + " (" + QString::fromStdString(target.outline->getName()) + ")"
+        : name + " (" + tr("Notebook") + ")");
+    targetEdit->setCursorPosition(0);
+    // own name is kept - many pointers are not named as their targets
+    if(nameEdit->text() == suggestedName) {
+        suggestedName = Note::isPointerName(target.getName())
+            ? name : name + " " + Note::POINTER_SUFFIX;
+        nameEdit->setText(suggestedName);
+    }
+}
+
+void NoteNewDialog::GeneralTab::clean(const QString& path)
+{
+    outlinePath = path;
+    pointerTarget = SemanticTarget{};
+    targetEdit->clear();
+    suggestedName = tr("Note") + " " + Note::POINTER_SUFFIX;
+    // the text might be the same: the slot sets the tool tip
+    nameEdit->clear();
     nameEdit->setText(tr("Note"));
     nameEdit->selectAll();
     nameEdit->setFocus();
@@ -127,38 +193,6 @@ void NoteNewDialog::GeneralTab::showFacet(Repository::RepositoryType repositoryT
 }
 
 /*
- * Advanced tab.
- */
-
-NoteNewDialog::AdvancedTab::AdvancedTab(QWidget* parent)
-    : QWidget(parent)
-{
-    fileLabel = new QLabel{tr("File")+":", this};
-    fileLine = new QLineEdit{this};
-    fileLine->setEnabled(false);
-
-    QGroupBox* locationGroup = new QGroupBox{tr("Location"), this};
-    QVBoxLayout* locationLayout = new QVBoxLayout{this};
-    locationLayout->addWidget(fileLabel);
-    locationLayout->addWidget(fileLine);
-    locationGroup->setLayout(locationLayout);
-
-    QVBoxLayout *mainLayout = new QVBoxLayout;
-    mainLayout->addWidget(locationGroup);
-    mainLayout->addStretch();
-    setLayout(mainLayout);
-}
-
-void NoteNewDialog::AdvancedTab::refreshLocation(const QString& path)
-{
-    fileLine->setText(path);
-}
-
-NoteNewDialog::AdvancedTab::~AdvancedTab()
-{
-}
-
-/*
  * Dialog.
  */
 
@@ -168,8 +202,6 @@ NoteNewDialog::NoteNewDialog(
         QWidget* parent)
     : QDialog(parent), ontology(ontology)
 {
-    tabWidget = new QTabWidget;
-
     generalTab = new GeneralTab{ontology, this};
     if(ontology.getNoteTypes().size()) {
         QComboBox* combo=generalTab->getTypeCombo();
@@ -187,19 +219,18 @@ NoteNewDialog::NoteNewDialog(
     combo->addItem("Edit");
     combo->addItem("View");
     // stencils may be added/changed/removed - refreshed each time dialog is shown
-    tabWidget->addTab(generalTab, tr("General"));
-
-    advancedTab = new AdvancedTab{this};
-    tabWidget->addTab(advancedTab, tr("Advanced"));
 
     buttonBox = new QDialogButtonBox(QDialogButtonBox::Ok | QDialogButtonBox::Cancel);
 
     // signals
     QObject::connect(buttonBox, &QDialogButtonBox::accepted, this, &QDialog::accept);
     QObject::connect(buttonBox, &QDialogButtonBox::rejected, this, &QDialog::reject);
+    QObject::connect(
+        generalTab->getTargetButton(), SIGNAL(clicked()),
+        this, SIGNAL(signalChoosePointerTarget()));
 
     QVBoxLayout *mainLayout = new QVBoxLayout{this};
-    mainLayout->addWidget(tabWidget);
+    mainLayout->addWidget(generalTab);
     mainLayout->addWidget(buttonBox);
     setLayout(mainLayout);
 
@@ -211,7 +242,6 @@ NoteNewDialog::NoteNewDialog(
 NoteNewDialog::~NoteNewDialog()
 {
     if(generalTab) delete generalTab;
-    if(advancedTab) delete advancedTab;
 }
 
 QString NoteNewDialog::getNoteName() const
@@ -252,7 +282,7 @@ void NoteNewDialog::show(
     // try to remember previous stencil
     QString selectedStencil = generalTab->getStencilCombo()->currentText();
 
-    generalTab->clean();
+    generalTab->clean(path);
 
     // IMPROVE re-load only if stencils are dirty
     if(stencils.size()) {
@@ -270,12 +300,20 @@ void NoteNewDialog::show(
         generalTab->getStencilCombo()->setEnabled(false);
     }
 
-    advancedTab->refreshLocation(path);
-
     // widgets visibility: Markdown vs. MindForger (repository) mode
     generalTab->showFacet(repositoryType);
 
     QDialog::show();
+}
+
+SemanticTarget NoteNewDialog::getPointerTarget() const
+{
+    return generalTab->getPointerTarget();
+}
+
+void NoteNewDialog::setPointerTarget(const SemanticTarget& target)
+{
+    generalTab->setPointerTarget(target);
 }
 
 bool NoteNewDialog::isPositionBelow() const {

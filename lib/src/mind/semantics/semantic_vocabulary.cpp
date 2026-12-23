@@ -93,6 +93,20 @@ bool SemanticVocabulary::isSystemName(const string& name)
         || name.compare(0, string{SYSTEM_TYPE_PREFIX}.size(), SYSTEM_TYPE_PREFIX) == 0;
 }
 
+bool SemanticVocabulary::isDefinitionClass(const string& name)
+{
+    return name == CLASS_CLASS || name == CLASS_ATTRIBUTE || name == CLASS_VERB;
+}
+
+void SemanticVocabulary::addSystemClass(const string& name, const string& description)
+{
+    ClassTerm& t = classes[name];
+    // Notebooks and Notes might have a type of the same name
+    t.description = t.description.empty() ? description : t.description + ", " + description;
+    t.name = name;
+    t.origin = TermOrigin::SYSTEM;
+}
+
 string SemanticTerm::getDisplayName() const
 {
     return (icon.empty() ? string{} : icon + " ") + (label.empty() ? name : label);
@@ -186,6 +200,7 @@ void SemanticVocabulary::reset()
     addVerb("DEPRECATES", "DEPRECATED-BY", B, "makes the object obsolete");
     addVerb("OWNS", "OWNED-BY", B, "the subject owns the object");
     addVerb("MENTIONS", "MENTIONED-BY", B, "the text mentions the object");
+    addVerb("POINTS-TO", "POINTED-FROM", B, "Pointer Note (X >>>): X is described in the object");
     addVerb("EXCLUDES", "EXCLUDED-BY", B, "anchor: the named descendant is not classified by children-are and children-claim");
     addVerb("EXPECTS", "", B, "class template: instances of the class should have the attribute or relationship");
     // MindForger generated verbs
@@ -207,7 +222,7 @@ void SemanticVocabulary::reset()
     addAttribute("mf/description-length", DATATYPE_NUMBER, S, false, "length of the text in bytes");
     addAttribute("mf/progress", DATATYPE_QUANTITY, S, false, "progress in %");
     addAttribute("mf/deadline", DATATYPE_DATETIME, S, false, "deadline");
-    addAttribute("mf/path", DATATYPE_TEXT, S, false, "path of the Notebook file");
+    addAttribute("mf/path", DATATYPE_TEXT, S, false, "path of the Notebook file, #section is added for a Note");
     addAttribute(CAVE_KEY_ID, DATATYPE_TEXT, S, false, "stable identifier of the Note");
     addAttribute(CAVE_KEY_NAME, DATATYPE_TEXT, S, false, "name of the Notebook or Note");
     addAttribute(CAVE_KEY_DETACHED, DATATYPE_BOOL, S, false, "the Note with these claims was not found");
@@ -218,6 +233,7 @@ void SemanticVocabulary::reset()
     addAttribute("mf/domain", DATATYPE_TEXT, S, true, "web domain linked from the text");
     addAttribute("mf/attachment", DATATYPE_TEXT, S, true, "file linked from the text");
     addAttribute("mf/broken-link", DATATYPE_TEXT, S, true, "link to a file, Notebook or Note which does not exist");
+    addAttribute("mf/broken-pointer", DATATYPE_TEXT, S, false, "Pointer Note (X >>>) has no target, or its link is broken");
     // handy builtin attributes
     addAttribute("price", DATATYPE_MONEY, B, false, "price with currency e.g. 1000 CZK");
     addAttribute("cost", DATATYPE_MONEY, B, false, "cost with currency e.g. 1000 CZK");
@@ -261,11 +277,16 @@ void SemanticVocabulary::reset()
     addEnumAttribute(KEY_DATATYPE, datatypes(), false, "kind of the value - it decides the editor of the value");
 
     // MindForger generated classes
-    for(const char* c:{
-        CAVE_CLASS_NOTEBOOK, CAVE_CLASS_NOTE, CAVE_CLASS_ONTOLOGY, CLASS_VERB, CLASS_ATTRIBUTE, CLASS_CLASS}) {
-        ClassTerm& t = classes[c];
-        t.name = c;
-        t.origin = TermOrigin::SYSTEM;
+    const vector<pair<const char*,const char*>> systemClasses{
+        {CAVE_CLASS_NOTEBOOK, "every Notebook"},
+        {CAVE_CLASS_NOTE, "every Note"},
+        {CAVE_CLASS_POINTER_NOTE, "Pointer Note (X >>>): X is described elsewhere"},
+        {CAVE_CLASS_ONTOLOGY, "the Ontology Notebook"},
+        {CLASS_VERB, "definition of a relationship in the Ontology"},
+        {CLASS_ATTRIBUTE, "definition of an attribute in the Ontology"},
+        {CLASS_CLASS, "definition of a class in the Ontology"}};
+    for(const auto& c:systemClasses) {
+        addSystemClass(c.first, c.second);
     }
 }
 
