@@ -38,6 +38,9 @@ namespace m8r {
 class TermLook
 {
 public:
+    // O/N which does not exist (anymore)
+    static constexpr auto COLOR_MISSING = "#c62828";
+
     /**
      * @brief Small square of the color (#rrggbb), null icon for no/invalid color.
      */

@@ -69,7 +69,7 @@ never written to files, so they cannot go stale. Only your decisions are stored,
   `qwen3.5:2b` (CPU only, about 15 s per Note). Cloud providers work too, and MindForger asks once per session before sending any
   text out.
 * **Show or hide it:** *Mind > Semantics* shows or hides the **Relationships** and **Attributes** tabs when you view and edit
-  Notebooks and Notes. Nothing is deleted when they are hidden.
+  Notebooks and Notes, and the **Diagram** tab when you view them. Nothing is deleted when they are hidden.
 * **Keyboard:** `Ctrl+Shift+J` shows the next tab, both when you view and edit a Notebook or Note.
 * **Where claims are entered:** edit a Notebook or Note. The **Attributes** tab takes `attribute: value` (`price: 10000 CZK`); the
   **Relationships** tab takes `RELATIONSHIP target` (`USES ml/mse`). Type into the quick-add line and press Enter, then click
@@ -275,8 +275,9 @@ suggestions to be right with a 2B model, so do review them.
 | ask in your words | *Recall > Recall by Semantics* → **Ask**: "Which metrics should I minimize for regression?" - Wingman writes the query, MindForger runs it; *Open in Query* shows the whole table |
 | find what uses a term | *View > Ontology > Terms*, select it (for example `mf/broken-link`), *Find Uses* - or right click it |
 | find broken links | `?x HAS mf/broken-link: ?link` - it is among the suggested queries |
-| point to a Note described elsewhere | *Note > New*: name it `X >>>` (or check *Pointer Note >>>*) and *Choose Target...*, the link is added; *Go to Pointer Target* (`Alt+Right`) opens it |
+| point to a Note described elsewhere | *Note > New*: name it `X >>>` (or check *Pointer Note >>>*) and *Choose Target...*, the link is added; *Follow pointer Note* (`Alt+Right`) opens it |
 | fix pointers | `?x HAS mf/broken-pointer: ?why` - all of them: `?x IS mf/pointer-note` |
+| see a Note at a glance | **Diagram** tab: classes are above the Note, incoming relationships on the left, outgoing on the right. Click a Note to open it, a class or an attribute to find what shares it; *+ N generated* shows the rest, `Ctrl`+wheel zooms, drag moves it. Suggestions and negations are not shown |
 | answer a question exactly | the **Query** tab (it suggests queries, and a double click opens the Note) |
 | count things | *Group by...* a column, for example metrics per task |
 | see what uses a task | open *Regression problems* → Relationships → **Incoming**: 14 metrics and losses (`EMPLOYS`) |

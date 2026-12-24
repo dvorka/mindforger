@@ -209,6 +209,9 @@ OutlineNewDialog::OutlineNewDialog(
     mainLayout->addWidget(tabWidget);
     mainLayout->addWidget(buttonBox);
     setLayout(mainLayout);
+    // Enter creates it: Qt would choose the first button (Emojis) otherwise,
+    // the button must be in the dialog already to become its default
+    buttonBox->button(QDialogButtonBox::Ok)->setDefault(true);
 
     // dialog
     setWindowTitle(tr("New Notebook"));

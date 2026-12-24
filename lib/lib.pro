@@ -96,6 +96,7 @@ SOURCES += \
     ./src/mind/semantics/semantic_references.cpp \
     ./src/mind/semantics/semantic_completion.cpp \
     ./src/mind/semantics/semantic_query.cpp \
+    ./src/mind/semantics/semantic_diagram.cpp \
     ./src/mind/semantics/semantic_rules.cpp \
     ./src/mind/semantics/semantic_suggester.cpp \
     ./src/representations/cave/cave_parser.cpp \
@@ -216,6 +217,7 @@ HEADERS += \
     ./src/mind/semantics/semantics.h \
     ./src/mind/semantics/semantic_completion.h \
     ./src/mind/semantics/semantic_query.h \
+    ./src/mind/semantics/semantic_diagram.h \
     ./src/mind/semantics/semantic_rules.h \
     ./src/mind/semantics/semantic_suggester.h \
     ./src/representations/cave/cave_parser.h \

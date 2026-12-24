@@ -86,6 +86,10 @@ public:
      */
     static std::string usesOf(TermKind kind, const std::string& name);
     /**
+     * @brief Query which finds things w/ the same attribute value or relationship.
+     */
+    static std::string similarTo(const CaveClaim& claim);
+    /**
      * @brief Why the (valid) query finds nothing: the first term which is not in the Ontology, empty if all are.
      */
     static std::string unknownTerm(const SemanticVocabulary& vocabulary, const std::string& query);

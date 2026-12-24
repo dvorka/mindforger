@@ -8,15 +8,18 @@
       Wingman LLM menu icons are gray as all others.
     * Enhancement: main toolbar has Ontology button and Knowledge Graph Navigator
       button has the same icon as its menu item.
-    * Feature: Mind/Semantics shows/hides Relationships and Attributes tabs when
+    * Feature: Diagram tab shows the viewed Notebook or Note as UML like diagram - its
+      attributes, classes (IS), incoming and outgoing relationships. Click opens
+      the related Notebook or Note, or finds things which share the class or value.
+    * Feature: Mind/Semantics shows/hides Diagram, Relationships and Attributes tabs when
       viewing and editing Notebooks and Notes.
-    * Feature: Ctrl+Shift+J shows the next tab: Associations, Relationships and Attributes
-      when viewing, Description, Relationships and Attributes when editing a Notebook
+    * Feature: Ctrl+Shift+J shows the next tab: Associations, Diagram, Relationships
+      and Attributes when viewing, Description, Relationships and Attributes when editing a Notebook
       or Note.
     * Feature: Pointer Notes - a Note 'X >>>' says that X is described elsewhere. The link
       in its text is used to derive relationship POINTS-TO (POINTED-FROM), it is an
       instance of mf/pointer-note. New Note dialog has Pointer Note >>> check box (it is
-      checked when >>> is typed) which allows to choose the target, Note/Go to Pointer Target (Alt+Right) opens the target and offers
+      checked when >>> is typed) which allows to choose the target, Note/Follow pointer Note (Alt+Right) opens the target and offers
       to repair the link if the target was renamed. Deletion of a Notebook or Note shows
       Pointer Notes which would lose their target, pointers without target are found by
       ?x HAS mf/broken-pointer: ?why

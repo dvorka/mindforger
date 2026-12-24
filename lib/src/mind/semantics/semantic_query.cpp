@@ -514,6 +514,26 @@ string SemanticQuery::usesOf(TermKind kind, const string& name)
     }
 }
 
+string SemanticQuery::similarTo(const CaveClaim& claim)
+{
+    if(claim.isAttribute()) {
+        if(claim.value.empty()) return "?x HAS " + claim.key;
+        // quote values which would split the query
+        const bool quote = claim.value.find(',') != string::npos;
+        return "?x HAS " + claim.key + ": "
+            + (quote ? "\"" + claim.value + "\"" : claim.value);
+    }
+    if(claim.value.empty()) {
+        return "?x " + claim.verb + " ?y";
+    }
+    const string prefix{Semantics::INCOMING_PREFIX};
+    if(claim.verb.compare(0, prefix.size(), prefix) == 0) {
+        // incoming claim w/o reverse verb: source VERB this
+        return claim.value + " " + claim.verb.substr(prefix.size()) + " ?x";
+    }
+    return "?x " + claim.verb + " " + claim.value;
+}
+
 string SemanticQuery::unknownTerm(const SemanticVocabulary& vocabulary, const string& query)
 {
     const string notInOntology{" - it is not in the Ontology"};

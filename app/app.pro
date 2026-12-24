@@ -273,6 +273,7 @@ HEADERS += \
     ./src/qt/dialogs/configuration_dialog.h \
     ./src/qt/widgets/edit_tags_panel.h \
     ./src/qt/semantics/claims_panel.h \
+    ./src/qt/semantics/semantic_diagram_view.h \
     ./src/qt/semantics/claim_item_delegate.h \
     ./src/qt/semantics/semantic_edit_tabs.h \
     ./src/qt/semantics/pick_class_dialog.h \
@@ -418,6 +419,7 @@ SOURCES += \
     ./src/qt/dialogs/configuration_dialog.cpp \
     ./src/qt/widgets/edit_tags_panel.cpp \
     ./src/qt/semantics/claims_panel.cpp \
+    ./src/qt/semantics/semantic_diagram_view.cpp \
     ./src/qt/semantics/claim_item_delegate.cpp \
     ./src/qt/semantics/semantic_edit_tabs.cpp \
     ./src/qt/semantics/pick_class_dialog.cpp \

@@ -29,6 +29,7 @@ OutlineViewSplitter::OutlineViewSplitter(QWidget* parent)
     bottomTabs = new QTabWidget(this);
     bottomTabs->setDocumentMode(true);
     assocLeaderboardView = new AssocLeaderboardView(bottomTabs);
+    diagramView = new SemanticDiagramView{bottomTabs};
     attributesView = new ClaimsPanel{ClaimsPanel::Kind::ATTRIBUTES, false, bottomTabs};
     relationshipsView = new ClaimsPanel{ClaimsPanel::Kind::RELATIONSHIPS, false, bottomTabs};
     bottomTabs->addTab(assocLeaderboardView, tr("Associations"));
@@ -80,8 +81,27 @@ void OutlineViewSplitter::onMindSleep()
     }
 }
 
+void OutlineViewSplitter::refreshDiagramTab()
+{
+    int index = bottomTabs->indexOf(diagramView);
+    // QTabWidget::setTabVisible() is not available in Qt < 5.15
+    if(!Configuration::getInstance().isUiShowSemantics()) {
+        if(index >= 0) bottomTabs->removeTab(index);
+        // child widget which is not in a tab would be painted over the tabs
+        diagramView->hide();
+    } else if(index < 0) {
+        index = bottomTabs->insertTab(
+            bottomTabs->indexOf(assocLeaderboardView) + 1, diagramView, tr("Diagram"));
+        bottomTabs->setTabToolTip(
+            index,
+            tr("Attributes, classes and relationships - click a box to go there")
+            + "\n" + ClaimsPanel::nextTabHint());
+    }
+}
+
 void OutlineViewSplitter::refreshClaimsTabs()
 {
+    refreshDiagramTab();
     bool show = Configuration::getInstance().isUiShowSemantics();
     for(ClaimsPanel* panel:{relationshipsView, attributesView}) {
         int index = bottomTabs->indexOf(panel);
@@ -112,6 +132,7 @@ void OutlineViewSplitter::refreshSemanticsVisibility()
 
 void OutlineViewSplitter::refreshSemantics(Semantics& semantics, const SemanticTarget& target)
 {
+    diagramView->setTarget(&semantics, target);
     attributesView->setTarget(&semantics, target);
     relationshipsView->setTarget(&semantics, target);
 

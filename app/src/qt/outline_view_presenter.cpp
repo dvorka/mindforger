@@ -40,6 +40,12 @@ OutlineViewPresenter::OutlineViewPresenter(OutlineViewSplitter* view, OrlojPrese
 
     this->orloj = orloj;
     QObject::connect(
+        view->getDiagramView(), SIGNAL(signalNavigate(Outline*,Note*)),
+        this, SLOT(slotNavigate(Outline*,Note*)));
+    QObject::connect(
+        view->getDiagramView(), SIGNAL(signalQuery(QString)),
+        this, SLOT(slotQuery(QString)));
+    QObject::connect(
         view->getAttributesView(), SIGNAL(signalNavigate(Outline*,Note*)),
         this, SLOT(slotNavigate(Outline*,Note*)));
     QObject::connect(

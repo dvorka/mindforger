@@ -25,6 +25,7 @@
 #include "outline_tree_view.h"
 #include "assoc_leaderboard_view.h"
 #include "semantics/claims_panel.h"
+#include "semantics/semantic_diagram_view.h"
 
 namespace m8r {
 
@@ -36,8 +37,9 @@ namespace m8r {
  * |   OutlineLabel                                |
  * |   OutlineTreeView                             |
  * -------------------------------------------------
- * | Associations | Attributes | Relationships     |
- * |   AALeaderboardView or (read-only) ClaimsPanel|
+ * | Associations | Diagram | Relationships | Attributes |
+ * |   AALeaderboardView, SemanticDiagramView      |
+ * |   or (read-only) ClaimsPanel                  |
  * -------------------------------------------------
  *
  * Associations tab is present only if Mind is thinking.
@@ -50,6 +52,7 @@ private:
     OutlineView* outlineView;
     QTabWidget* bottomTabs;
     AssocLeaderboardView* assocLeaderboardView;
+    SemanticDiagramView* diagramView;
     ClaimsPanel* attributesView;
     ClaimsPanel* relationshipsView;
 
@@ -65,6 +68,7 @@ public:
     const QPushButton* getNameLabel() const { return outlineView->getNameLabel(); }
     OutlineTreeView* getOutlineTree() const { return outlineView->getOutlineTree(); }
     AssocLeaderboardView* getAssocLeaderboard() const { return assocLeaderboardView; }
+    SemanticDiagramView* getDiagramView() const { return diagramView; }
     ClaimsPanel* getAttributesView() const { return attributesView; }
     ClaimsPanel* getRelationshipsView() const { return relationshipsView; }
 
@@ -86,12 +90,12 @@ public:
     void onMindSleep();
 
     /**
-     * @brief Show (read-only) attributes and relationships of O/N.
+     * @brief Show diagram and (read-only) attributes and relationships of O/N.
      */
     void refreshSemantics(Semantics& semantics, const SemanticTarget& target);
 
     /**
-     * @brief Show/hide attributes and relationships tabs as configured by the user.
+     * @brief Show/hide diagram, attributes and relationships tabs as configured by the user.
      */
     void refreshSemanticsVisibility();
 
@@ -106,6 +110,7 @@ private:
             && (attributesView->hasUserRows() || relationshipsView->hasUserRows());
     }
     void refreshClaimsTabs();
+    void refreshDiagramTab();
 };
 
 }

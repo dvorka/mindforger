@@ -719,7 +719,7 @@ MainMenuView::MainMenuView(MainWindowView& mainWindowView)
     actionNoteNew->setStatusTip(tr("Create new Note to form new ideas, principles, combinations and applications"));
 
     actionNotePointerTarget = new QAction(
-        QIcon(":/menu-icons/link.svg"), tr("&Go to Pointer Target"), mainWindow);
+        QIcon(":/menu-icons/link.svg"), tr("F&ollow pointer Note"), mainWindow);
     actionNotePointerTarget->setShortcut(QKeySequence(Qt::ALT+Qt::Key_Right));
     actionNotePointerTarget->setStatusTip(
         tr("Open the Notebook or Note where the subject of the Pointer Note 'X >>>' is described"));
@@ -833,11 +833,11 @@ MainMenuView::MainMenuView(MainWindowView& mainWindowView)
     submenuNoteWingman->addAction(actionNoteWingmanMore);
 
     menuNote->addAction(actionNoteNew);
-    menuNote->addAction(actionNotePointerTarget);
     menuNote->addAction(actionNoteEdit);
     menuNote->addAction(actionNoteExternalEdit);
     menuNote->addAction(actionNoteSave);
     menuNote->addAction(actionNoteClose);
+    menuNote->addAction(actionNotePointerTarget);
     menuNote->addAction(actionNoteForget);
     menuNote->addSeparator();
     menuNote->addAction(actionNotePromote);

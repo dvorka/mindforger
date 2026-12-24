@@ -27,6 +27,7 @@
 #include "../../../src/mind/ai/llm/openai_wingman.h"
 #include "../../../src/mind/semantics/cave_id.h"
 #include "../../../src/mind/semantics/semantic_completion.h"
+#include "../../../src/mind/semantics/semantic_diagram.h"
 #include "../../../src/mind/semantics/semantic_query.h"
 #include "../../../src/mind/semantics/semantic_rules.h"
 #include "../../../src/mind/semantics/semantic_suggester.h"
@@ -2816,4 +2817,113 @@ TEST(CaveTestCase, OllamaContextFitsThePrompt)
     EXPECT_EQ(0, OllamaWingman::contextSizeFor(9000));
     EXPECT_EQ(8192, OllamaWingman::contextSizeFor(12000));
     EXPECT_EQ(16384, OllamaWingman::contextSizeFor(30000));
+}
+
+TEST(CaveTestCase, DiagramShowsClaimsOfUser)
+{
+    // GIVEN RMSE w/ a class, attribute and relationships, one of them claimed by MAE
+    createRepository();
+    unique_ptr<Mind> mind = learnRepository();
+    Semantics& semantics = mind->remind().getSemantics();
+    Outline* ml = outlineByKey(*mind, ML_MD);
+    Note* rmse = noteNamed(ml, "RMSE");
+    Note* mae = noteNamed(ml, "MAE");
+    const string agents = semantics.getId(
+        SemanticTarget::of(noteNamed(outlineByKey(*mind, AI_MD), "Agents")));
+    CaveClaim negated = CaveClaim::relationship("USES", "ruled-out");
+    negated.negated = true;
+    CaveClaim suggested = CaveClaim::attribute("cost", "1 CZK");
+    suggested.tags.push_back(CAVE_TAG_SUGGESTED);
+    rememberClaims(*mind, rmse, {
+        CaveClaim::relationship("IS", "metric"),
+        CaveClaim::attribute("price", "10 CZK"),
+        CaveClaim::relationship("USES", agents),
+        negated,
+        suggested});
+    rememberClaims(*mind, mae, {
+        CaveClaim::relationship("USES", semantics.getId(SemanticTarget::of(rmse)))});
+
+    // WHEN the diagram is made
+    SemanticDiagram d = SemanticDiagram::of(
+        semantics, SemanticTarget::of(rmse), false, false);
+
+    // THEN it has facts of the user only and incoming relationship is as it was claimed
+    ASSERT_EQ(1u, d.classes.size());
+    EXPECT_EQ("cls/metric", d.classes[0].claim.value);
+    ASSERT_EQ(1u, d.attributes.size());
+    EXPECT_EQ("price", d.attributes[0].claim.key);
+    ASSERT_EQ(2u, d.relationships.size());
+    EXPECT_EQ("USES", d.relationships[0].verb);
+    EXPECT_FALSE(d.relationships[0].incoming);
+    ASSERT_EQ(1u, d.relationships[0].things.size());
+    EXPECT_EQ("Agents", d.relationships[0].things[0].target.getName());
+    EXPECT_EQ("USES", d.relationships[1].verb);
+    EXPECT_TRUE(d.relationships[1].incoming);
+    ASSERT_EQ(1u, d.relationships[1].things.size());
+    EXPECT_EQ(mae, d.relationships[1].things[0].target.note);
+
+    // WHEN generated claims are shown THEN nothing is collapsed
+    SemanticDiagram g = SemanticDiagram::of(
+        semantics, SemanticTarget::of(rmse), true, true);
+    EXPECT_GT(d.generated, 0u);
+    EXPECT_EQ(d.generated, g.generated);
+    size_t shown = g.classes.size() + g.attributes.size();
+    for(const auto& r:g.relationships) shown += r.things.size();
+    EXPECT_EQ(4u + g.generated, shown);
+
+    // WHEN there is no O/N THEN the diagram is empty
+    SemanticDiagram e = SemanticDiagram::of(semantics, SemanticTarget{}, true, true);
+    EXPECT_TRUE(e.classes.empty() && e.attributes.empty() && e.relationships.empty());
+    EXPECT_EQ(0u, e.generated);
+}
+
+TEST(CaveTestCase, DiagramLimitsThings)
+{
+    // GIVEN a N w/ more classes and related things than it is readable
+    const size_t max = SemanticDiagram::MAX_THINGS;
+    createRepository();
+    unique_ptr<Mind> mind = learnRepository();
+    Note* rmse = noteNamed(outlineByKey(*mind, ML_MD), "RMSE");
+    vector<CaveClaim> claims{};
+    for(size_t i=0; i<max+2; i++) {
+        claims.push_back(CaveClaim::relationship("USES", "thing-" + to_string(i)));
+        claims.push_back(CaveClaim::relationship("IS", "class-" + to_string(i)));
+    }
+    rememberClaims(*mind, rmse, claims);
+    Semantics& semantics = mind->remind().getSemantics();
+
+    // WHEN the diagram is made w/ and w/o the limit
+    SemanticDiagram limited = SemanticDiagram::of(
+        semantics, SemanticTarget::of(rmse), false, false);
+    SemanticDiagram all = SemanticDiagram::of(
+        semantics, SemanticTarget::of(rmse), false, true);
+
+    // THEN things over the limit are counted
+    ASSERT_EQ(1u, limited.relationships.size());
+    EXPECT_EQ(max, limited.relationships[0].things.size());
+    EXPECT_EQ(2u, limited.relationships[0].more);
+    EXPECT_EQ(max, limited.classes.size());
+    EXPECT_EQ(2u, limited.moreClasses);
+    ASSERT_EQ(1u, all.relationships.size());
+    EXPECT_EQ(max + 2, all.relationships[0].things.size());
+    EXPECT_EQ(0u, all.relationships[0].more);
+    EXPECT_EQ(0u, all.moreClasses);
+}
+
+TEST(CaveTestCase, QueryOfSimilarThings)
+{
+    // GIVEN claims WHEN the query is made THEN it finds things which share them
+    EXPECT_EQ(
+        "?x HAS price: 10 CZK",
+        SemanticQuery::similarTo(CaveClaim::attribute("price", "10 CZK")));
+    EXPECT_EQ(
+        "?x HAS note: \"a, b\"",
+        SemanticQuery::similarTo(CaveClaim::attribute("note", "a, b")));
+    EXPECT_EQ("?x HAS price", SemanticQuery::similarTo(CaveClaim::attribute("price", "")));
+    EXPECT_EQ(
+        "?x USES core", SemanticQuery::similarTo(CaveClaim::relationship("USES", "core")));
+    EXPECT_EQ("?x USES ?y", SemanticQuery::similarTo(CaveClaim::relationship("USES", "")));
+    EXPECT_EQ(
+        "ml LEARNS ?x",
+        SemanticQuery::similarTo(CaveClaim::relationship("← LEARNS", "ml")));
 }

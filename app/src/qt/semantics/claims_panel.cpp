@@ -21,6 +21,7 @@
 #include "term_look.h"
 
 #include "../../lib/src/mind/semantics/cave_id.h"
+#include "../../lib/src/mind/semantics/semantic_query.h"
 #include "../../lib/src/representations/cave/cave_parser.h"
 #include "../../lib/src/representations/cave/cave_writer.h"
 #include "../dialogs/find_outline_by_name_dialog.h"
@@ -34,8 +35,6 @@ namespace m8r {
 using namespace std;
 
 namespace {
-
-constexpr auto COLOR_DANGLING = "#c62828";
 
 bool contains(const vector<string>& items, const string& item)
 {
@@ -369,7 +368,7 @@ void ClaimsPanel::decorateRow(int row)
         bool dangling = semantics->isDangling(object);
         // open world: a class which does not fit is a warning, not an error
         QString misfit = dangling ? QString{} : getClassMisfit(vocabulary.getVerb(name), object);
-        value->setForeground(dangling ? QColor(COLOR_DANGLING) : palette().color(QPalette::Text));
+        value->setForeground(dangling ? QColor(TermLook::COLOR_MISSING) : palette().color(QPalette::Text));
         value->setIcon(misfit.isEmpty() ? QIcon{} : style()->standardIcon(QStyle::SP_MessageBoxWarning));
         QString toolTip = TermLook::thingTooltip(*semantics, object);
         if(CaveId::isClassId(object) && !vocabulary.isKnownClass(object)) {
@@ -824,25 +823,7 @@ QString ClaimsPanel::getSimilarQuery(const QModelIndex& index) const
     if(!index.isValid() || !index.parent().isValid()) {
         return QString{};
     }
-    CaveClaim c = claimAt(index);
-    if(c.isAttribute()) {
-        // quote values which would split the query
-        QString value = QString::fromStdString(c.value);
-        if(value.contains(',')) value = "\"" + value + "\"";
-        return value.isEmpty()
-            ? QString("?x HAS %1").arg(QString::fromStdString(c.key))
-            : QString("?x HAS %1: %2").arg(QString::fromStdString(c.key), value);
-    }
-    QString verb = QString::fromStdString(c.verb);
-    QString object = QString::fromStdString(c.value);
-    if(object.isEmpty()) {
-        return QString("?x %1 ?y").arg(verb);
-    }
-    if(verb.startsWith(Semantics::INCOMING_PREFIX)) {
-        // incoming claim w/o reverse verb: source VERB this
-        return QString("%1 %2 ?x").arg(object, verb.mid(QString{Semantics::INCOMING_PREFIX}.size()));
-    }
-    return QString("?x %1 %2").arg(verb, object);
+    return QString::fromStdString(SemanticQuery::similarTo(claimAt(index)));
 }
 
 void ClaimsPanel::slotRemove()
