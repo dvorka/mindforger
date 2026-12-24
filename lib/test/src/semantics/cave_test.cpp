@@ -816,7 +816,7 @@ TEST(CaveTestCase, QueryAndTemplates)
     EXPECT_NE(string::npos, SemanticQuery::unknownTerm(vocabulary, "?x HAS prize").find("attribute 'prize'"));
     EXPECT_NE(string::npos, SemanticQuery::unknownTerm(vocabulary, "?x IS metrik").find("class 'metrik'"));
     EXPECT_NE(string::npos, SemanticQuery::unknownTerm(vocabulary, "?x price 10").find("is an attribute"));
-    EXPECT_NE(string::npos, SemanticQuery::unknownTerm(vocabulary, "?x EATS ?y").find("relationship 'EATS'"));
+    EXPECT_NE(string::npos, SemanticQuery::unknownTerm(vocabulary, "?x EATS ?y").find("relationship type 'EATS'"));
 
     // suggestions are derived from the repository
     vector<pair<string,string>> suggestions = SemanticQuery::suggestions(semantics);
@@ -2875,6 +2875,38 @@ TEST(CaveTestCase, DiagramShowsClaimsOfUser)
     SemanticDiagram e = SemanticDiagram::of(semantics, SemanticTarget{}, true, true);
     EXPECT_TRUE(e.classes.empty() && e.attributes.empty() && e.relationships.empty());
     EXPECT_EQ(0u, e.generated);
+}
+
+TEST(CaveTestCase, DiagramShowsMissingAttributes)
+{
+    // GIVEN a class which expects two attributes and a relationship
+    createRepository();
+    unique_ptr<Mind> mind = learnRepository();
+    Semantics& semantics = mind->remind().getSemantics();
+    Note* rmse = noteNamed(outlineByKey(*mind, ML_MD), "RMSE");
+    rememberClaims(*mind, rmse, {
+        CaveClaim::relationship("IS", "metric"),
+        CaveClaim::attribute("unit", "CZK")});
+    Outline* ontology = semantics.addExpectations("metric", {"unit", "direction", "USES"});
+    ASSERT_NE(nullptr, ontology);
+    mind->remind().remember(ontology);
+
+    // WHEN the diagram is made
+    SemanticDiagram d = SemanticDiagram::of(
+        semantics, SemanticTarget::of(rmse), false, false);
+
+    // THEN only the attribute which is not there is missing
+    ASSERT_EQ(1u, d.missing.size());
+    EXPECT_EQ("direction", d.missing[0].term);
+    EXPECT_EQ("metric", d.missing[0].clazz);
+
+    // WHEN the attribute is filled in THEN nothing is missing
+    rememberClaims(*mind, rmse, {
+        CaveClaim::relationship("IS", "metric"),
+        CaveClaim::attribute("unit", "CZK"),
+        CaveClaim::attribute("direction", "lower")});
+    EXPECT_TRUE(SemanticDiagram::of(
+        semantics, SemanticTarget::of(rmse), false, false).missing.empty());
 }
 
 TEST(CaveTestCase, DiagramLimitsThings)

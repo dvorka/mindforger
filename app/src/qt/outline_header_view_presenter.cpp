@@ -140,7 +140,7 @@ void OutlineHeaderViewPresenter::refresh(Outline* outline)
     orloj->getOutlineView()->refreshSemantics(SemanticTarget::of(outline));
 
     // leaderboard
-    orloj->getMind()->associate();
+    orloj->getOutlineView()->associate();
 }
 
 void OutlineHeaderViewPresenter::slotLinkClicked(const QUrl& url)

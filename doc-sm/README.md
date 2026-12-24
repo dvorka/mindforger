@@ -27,7 +27,7 @@ but no design is compromised for small CPU models.
 | [SM_RESEARCH.md](SM_RESEARCH.md) | the original research Notebook: goals, examples, CAVE notes, vision | you want the **vision** |
 | [SM_ONTO_MODELING.md](SM_ONTO_MODELING.md) | modeling methodology, case studies (anonymized), CPU-only measurements, automation tiers | you **model** a Notebook or automate extraction |
 | [SM_MODELING_INDATA_VS_ONTOLOGY.md](SM_MODELING_INDATA_VS_ONTOLOGY.md) | where to define classes: in the Notes, or in the Ontology - pros, cons, open questions | you **decide** the modeling strategy |
-| [cave/](cave/) | the CAVE book (PDF + text for grep) - local reference copy, see I31 | you need CAVE syntax |
+| [aac/cave/](../aac/cave/) | the CAVE book (PDF + text for grep) - local reference copy which is not in Git, see I31 | you need CAVE syntax |
 
 ## Backlog: open questions, pending work, vision
 
@@ -43,7 +43,7 @@ The single list of what is not done. The documents above keep the context; IDs p
 | I51 / O1 | Custom checkbox states (`[w]` planned) and status names (given/idea) for list items? | only when a second Notebook needs it: `status-<char>: <value>` on the O |
 | O2 | Re-attach human claims when a list item label is edited (the item ID changes)? | wait for real cases - the claims stay as a foreign frame, never lost |
 | I57 | Ontology overview inside the Ontology Notebook view instead of the *View > Ontology* dialog? | keep the dialog unless reading the Notebook is the common path |
-| I31 | The CAVE book (`doc-sm/cave/`, no license stated) was committed in `7942e8cd` (not pushed) - keep it in the repository? | remove it from the index and git-ignore it before pushing; link the public PDF |
+| I31 | The CAVE book (no license stated) was committed in `7942e8cd` - keep it in the repository? | no: moved to the git-ignored `aac/cave/`, the PR will be squashed |
 
 ### Pending work (planned)
 

@@ -99,7 +99,7 @@ QString SemanticEditTabs::helpHtml() const
             {"since: 2026-12-23", tr("dates and numbers can be compared by queries")}}},
         {tr("Ontology - your own terms"), {
             {tr("write a new term"), tr(
-                "a new class, relationship or attribute is added to the Ontology on save, describe it there")},
+                "a new class, relationship type or attribute is added to the Ontology on save, describe it there")},
             {"IS mf/class", tr("this Note of the Ontology defines a class - its name is the name of the Note")},
             {tr("rename the definition"), tr("you will be asked whether to use the new name everywhere")},
             {"Make Template...", tr(

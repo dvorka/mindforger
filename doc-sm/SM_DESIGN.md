@@ -8,7 +8,7 @@
   consolidated in the [backlog](README.md#backlog-open-questions-pending-work-vision))
 * Branch: `feat-1616/cave-semantics`
 * Input: [SM_RESEARCH.md](SM_RESEARCH.md)
-* Reference: [CAVE book](cave/cave-book.pdf) ([text version](cave/cave-book.txt) for grep),
+* Reference: [CAVE book](../aac/cave/cave-book.pdf) ([text version](../aac/cave/cave-book.txt) for grep),
   especially Chapter 30 (Syntax Card).
 * Principle: **CAVE is inspiration, not dogma.** We follow its syntax where it helps
   (Git-friendly plain text, hand-writable, CLI interop later) and depart from it where
@@ -652,7 +652,8 @@ vision of later versions are consolidated in the [backlog](README.md#backlog-ope
 | D54 | 2026-12-23 | `mf/path` of a Note is its locator: file path + `#section`; no *Advanced* tab in the *New Note* and *New Notebook* dialogs, the path is in the tooltip of the name | author's request |
 | D55 | 2026-12-23 | Rename of a class definition (`class:` or the Note name if they were the same) offers to rename the class in all claims; `IS mf/class`, `mf/attribute`, `mf/verb` can be claimed, the key of the term is filled in from the Note name | an orphaned `MAPE IS metrics` had to be fixed by hand |
 | D56 | 2026-12-23 | The index is rebuilt once per save, parsed links of a text are reused until the text is changed (hash) | save was 2 rebuilds, 3/4 of each was parsing of links of unchanged Notes |
-| D57 | 2026-12-24 | **Diagram** tab in the view (after *Associations*): `QGraphicsView` w/ a fixed layout, not HTML and not the force-directed graph of the Navigator, so that things are always at the same place. Facts only; claims w/ generated terms are collapsed; at most 5 things per relationship until asked for more; an incoming relationship is shown as it was claimed (`USES`, not `USED-BY`). lib: `SemanticDiagram`, app: `SemanticDiagramView` | reading lists of relationships and attributes is slow; a second web view is heavy |
+| D57 | 2026-12-24 | **Map** tab (UML like diagram) in the view (after *Associations*): `QGraphicsView` w/ a fixed layout, not HTML and not the force-directed graph of the Navigator, so that things are always at the same place. Facts only; claims w/ generated terms are collapsed; at most 5 things per relationship until asked for more; missing attributes (`EXPECTS`) are dimmed; an incoming relationship is shown as it was claimed (`USES`, not `USED-BY`). lib: `SemanticDiagram`, app: `SemanticDiagramView` | reading lists of relationships and attributes is slow; a second web view is heavy |
+| D58 | 2026-12-24 | **Relationship** is one connection (`RMSE USES core`), **relationship type** is its kind (`USES`) - in the Ontology dialog, notices of new terms, the column of the *Relationships* tab and errors of queries. *Relationships* section of the Ontology Notebook and `mf/verb` are data, they are not renamed - narrows D25 | one word for both was confusing (glossary T3) |
 | D43 | 2026-12-22 | Save defines only terms which nobody has used yet; a term which is used, but not defined, is never defined silently, as its definition might only be missing | §23, author's request |
 
 ---

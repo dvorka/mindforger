@@ -202,7 +202,7 @@ void SemanticVocabulary::reset()
     addVerb("MENTIONS", "MENTIONED-BY", B, "the text mentions the object");
     addVerb("POINTS-TO", "POINTED-FROM", B, "Pointer Note (X >>>): X is described in the object");
     addVerb("EXCLUDES", "EXCLUDED-BY", B, "anchor: the named descendant is not classified by children-are and children-claim");
-    addVerb("EXPECTS", "", B, "class template: instances of the class should have the attribute or relationship");
+    addVerb("EXPECTS", "", B, "class template: instances of the class should have the attribute or relationship type");
     // MindForger generated verbs
     const TermOrigin S = TermOrigin::SYSTEM;
     addVerb("IN", "HAS-NOTE", S, "the Note is in the Notebook");
@@ -228,7 +228,7 @@ void SemanticVocabulary::reset()
     addAttribute(CAVE_KEY_DETACHED, DATATYPE_BOOL, S, false, "the Note with these claims was not found");
     addAttribute(CAVE_KEY_OCCURRENCE, DATATYPE_TEXT, S, false, "position among Notes with the same name in a plain Markdown file");
     addAttribute("tag", DATATYPE_TEXT, S, true, "tag of the Notebook or Note");
-    addAttribute("mf/missing", DATATYPE_TEXT, S, true, "attribute or relationship expected by the class template, but missing");
+    addAttribute("mf/missing", DATATYPE_TEXT, S, true, "attribute or relationship type expected by the class template, but missing");
     // link classifier
     addAttribute("mf/domain", DATATYPE_TEXT, S, true, "web domain linked from the text");
     addAttribute("mf/attachment", DATATYPE_TEXT, S, true, "file linked from the text");
@@ -257,13 +257,13 @@ void SemanticVocabulary::reset()
         "Notebook opt-in: headers ('ABBR: Expansion | alias', 'X >>>') and checkbox list-items become semantic memory");
     addEnumAttribute("status", {SemanticRules::STATUS_TODO, SemanticRules::STATUS_DONE}, false, "state of a list item");
     // attributes of definition frames (Ontology)
-    addAttribute(KEY_VERB, DATATYPE_TEXT, B, false, "the relationship (CAVE verb) defined by this Note");
-    addAttribute(KEY_REVERSE, DATATYPE_TEXT, B, false, "reverse relationship used from the object's perspective e.g. USES > USED-BY");
-    addAttribute(KEY_REVERSE_LABEL, DATATYPE_TEXT, B, false, "display name of the reverse relationship e.g. used by");
-    addAttribute(KEY_SUBJECT_CLASS, DATATYPE_CLASS, B, false, "class of things which can be the subject of the relationship");
-    addAttribute(KEY_OBJECT_CLASS, DATATYPE_CLASS, B, false, "class of things which can be the object (target) of the relationship");
-    addAttribute(KEY_TRANSITIVE, DATATYPE_BOOL, B, false, "true: a query follows chains of the relationship (A PART-OF B PART-OF C > A PART-OF C)");
-    addAttribute(KEY_SYMMETRIC, DATATYPE_BOOL, B, false, "true: the relationship is its own reverse (A LIKE B > B LIKE A)");
+    addAttribute(KEY_VERB, DATATYPE_TEXT, B, false, "the relationship type (CAVE verb) defined by this Note");
+    addAttribute(KEY_REVERSE, DATATYPE_TEXT, B, false, "reverse relationship type used from the object's perspective e.g. USES > USED-BY");
+    addAttribute(KEY_REVERSE_LABEL, DATATYPE_TEXT, B, false, "display name of the reverse relationship type e.g. used by");
+    addAttribute(KEY_SUBJECT_CLASS, DATATYPE_CLASS, B, false, "class of things which can be the subject of relationships of this type");
+    addAttribute(KEY_OBJECT_CLASS, DATATYPE_CLASS, B, false, "class of things which can be the object (target) of relationships of this type");
+    addAttribute(KEY_TRANSITIVE, DATATYPE_BOOL, B, false, "true: a query follows chains of relationships of this type (A PART-OF B PART-OF C > A PART-OF C)");
+    addAttribute(KEY_SYMMETRIC, DATATYPE_BOOL, B, false, "true: the relationship type is its own reverse (A LIKE B > B LIKE A)");
     addAttribute(KEY_KEY, DATATYPE_TEXT, B, false, "the attribute key defined by this Note");
     addAttribute(KEY_UNIT, DATATYPE_TEXT, B, false, "default unit of the value e.g. CZK");
     addAttribute(KEY_VALUES, DATATYPE_TEXT, B, false, "comma separated values of an enum - describe them as '- value: description' lines in the text");
@@ -282,7 +282,7 @@ void SemanticVocabulary::reset()
         {CAVE_CLASS_NOTE, "every Note"},
         {CAVE_CLASS_POINTER_NOTE, "Pointer Note (X >>>): X is described elsewhere"},
         {CAVE_CLASS_ONTOLOGY, "the Ontology Notebook"},
-        {CLASS_VERB, "definition of a relationship in the Ontology"},
+        {CLASS_VERB, "definition of a relationship type in the Ontology"},
         {CLASS_ATTRIBUTE, "definition of an attribute in the Ontology"},
         {CLASS_CLASS, "definition of a class in the Ontology"}};
     for(const auto& c:systemClasses) {

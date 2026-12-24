@@ -240,10 +240,10 @@ QString SemanticQueryDialog::helpHtml() const
     const vector<pair<QString,Examples>> sections{
         {tr("Relationships"), {
             {"?x IS cls/book", tr("instances of the class and its sub classes (cls/ is optional)")},
-            {"?x USES ml", tr("things with the relationship, reverse relationships are searched too")},
+            {"?x USES ml", tr("things with a relationship of this type, the reverse type is searched too")},
             {"?x USES+ ml", tr("the same over one or more hops")},
             {"?x IS mf/pointer-note", tr("Pointer Notes (X >>>) - X is described elsewhere")},
-            {"?x LINKS-TO ml", tr("generated relationships: IN, CHILD-OF, LINKS-TO, ...")}}},
+            {"?x LINKS-TO ml", tr("generated relationship types: IN, CHILD-OF, LINKS-TO, ...")}}},
         {tr("Attributes"), {
             {"?x HAS price: ?p", tr("things with the attribute and its value")},
             {"?x HAS price < 1000", tr("compare the value: < <= > >= = != and ~ (contains)")},

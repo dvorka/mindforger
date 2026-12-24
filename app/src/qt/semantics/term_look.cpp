@@ -130,7 +130,7 @@ QString TermLook::valueTooltip(const AttributeTerm* attribute, const string& val
 QString TermLook::kindName(TermKind kind)
 {
     switch(kind) {
-    case TermKind::VERB: return QObject::tr("relationship");
+    case TermKind::VERB: return QObject::tr("relationship type");
     case TermKind::ATTRIBUTE: return QObject::tr("attribute");
     default: return QObject::tr("class");
     }

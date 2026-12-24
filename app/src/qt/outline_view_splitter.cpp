@@ -37,6 +37,9 @@ OutlineViewSplitter::OutlineViewSplitter(QWidget* parent)
     addWidget(bottomTabs);
 
     bottomTabs->setVisible(false);
+    QObject::connect(bottomTabs, &QTabWidget::currentChanged, this, [this]() {
+        if(isAssociationsTabSelected()) emit signalAssociationsTabSelected();
+    });
 
     // the first parameter is index
     setStretchFactor(0, 2);
@@ -91,7 +94,7 @@ void OutlineViewSplitter::refreshDiagramTab()
         diagramView->hide();
     } else if(index < 0) {
         index = bottomTabs->insertTab(
-            bottomTabs->indexOf(assocLeaderboardView) + 1, diagramView, tr("Diagram"));
+            bottomTabs->indexOf(assocLeaderboardView) + 1, diagramView, tr("Map"));
         bottomTabs->setTabToolTip(
             index,
             tr("Attributes, classes and relationships - click a box to go there")
@@ -127,7 +130,7 @@ void OutlineViewSplitter::refreshSemanticsVisibility()
 
     // keep the panel if there is anything to show: associations or claims
     setBottomPanelVisible(
-        hasVisibleUserClaims() || bottomTabs->indexOf(assocLeaderboardView) >= 0);
+        hasVisibleUserClaims() || isAssociationsTabPresent());
 }
 
 void OutlineViewSplitter::refreshSemantics(Semantics& semantics, const SemanticTarget& target)

@@ -142,7 +142,7 @@ void NoteViewPresenter::refresh(Note* note)
     orloj->getOutlineView()->refreshSemantics(SemanticTarget::of(note));
 
     // leaderboard
-    mind->associate();
+    orloj->getOutlineView()->associate();
 }
 
 void NoteViewPresenter::slotLinkClicked(const QUrl& url)

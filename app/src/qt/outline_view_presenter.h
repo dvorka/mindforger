@@ -67,8 +67,13 @@ public:
      * @brief Refresh (read-only) attributes and relationships of O/N in the bottom panel.
      */
     void refreshSemantics(const SemanticTarget& target);
+    /**
+     * @brief Find associations of the viewed O/N if the user can see them.
+     */
+    void associate();
 
 private slots:
+    void slotAssociationsTabSelected();
     void slotNavigate(Outline* outline, Note* note);
     void slotQuery(const QString& query);
 

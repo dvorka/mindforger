@@ -8,12 +8,16 @@
       Wingman LLM menu icons are gray as all others.
     * Enhancement: main toolbar has Ontology button and Knowledge Graph Navigator
       button has the same icon as its menu item.
-    * Feature: Diagram tab shows the viewed Notebook or Note as UML like diagram - its
+    * Feature: Map tab shows the viewed Notebook or Note as UML like diagram - its
       attributes, classes (IS), incoming and outgoing relationships. Click opens
       the related Notebook or Note, or finds things which share the class or value.
-    * Feature: Mind/Semantics shows/hides Diagram, Relationships and Attributes tabs when
+      Attributes which are expected by the class, but missing are dimmed (direction: ?).
+    * Enhancement: associations of the viewed Notebook or Note are searched for only if
+      Associations tab is selected.
+    * Fix: associations were deleted twice.
+    * Feature: Mind/Semantics shows/hides Map, Relationships and Attributes tabs when
       viewing and editing Notebooks and Notes.
-    * Feature: Ctrl+Shift+J shows the next tab: Associations, Diagram, Relationships
+    * Feature: Ctrl+Shift+J shows the next tab: Associations, Map, Relationships
       and Attributes when viewing, Description, Relationships and Attributes when editing a Notebook
       or Note.
     * Feature: Pointer Notes - a Note 'X >>>' says that X is described elsewhere. The link
@@ -32,7 +36,7 @@
     * Enhancement: Recall by Semantics has Help tab w/ query examples and the meaning of
       icons; Group by and Copy as Markdown buttons are shown only if there are results.
     * Feature: Ontology integrity protection - deletion of a Note which defines used
-      relationship, attribute or class shows a warning with the terms and their uses.
+      relationship type, attribute or class shows a warning with the terms and their uses.
     * Cleanup: removed Advanced tab from New and Edit dialogs of Notebooks and Notes -
       created, modified, read, ... and path (mf/path, a Note has #section in it) are shown
       among generated Attributes; path of the new Notebook/Note is in the tooltip of its
@@ -96,7 +100,7 @@
     * Enhancement: every Wingman request can be stopped, MindForger does not freeze when
       the LLM provider does not answer - closing Wingman Chat stops its request too.
     * Enhancement: View/Ontology/Terms has Find Uses (button and context menu) which finds
-      Notebooks and Notes using the selected relationship, attribute or class.
+      Notebooks and Notes using the selected relationship type, attribute or class.
     * Feature: Recall/Recall by Semantics has Include suggested and Group by, aliases can be used
       instead of IDs.
     * Feature: Ontology as documentation - every verb, attribute and class has a label,
@@ -106,7 +110,8 @@
       The look is shown in the claims panel, editors, queries and reviews.
       View/Ontology shows all terms with descriptions and uses - terms without
       description and unused terms tell what to polish. The UI uses one vocabulary:
-      relationships (CAVE verbs), attributes, classes.
+      relationship types (CAVE verbs), attributes, classes. Relationship is one
+      connection (RMSE USES core), relationship type is its kind (USES).
     * Feature: Ontology management in View/Ontology (Ctrl+Shift+G) - exactly one Ontology
       Notebook with any name, it is known by its mindforger-ontology tag (by default
       mindforger-ontology.md). It can be opened, created, changed (also by Notebook/Make

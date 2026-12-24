@@ -40,6 +40,9 @@ OutlineViewPresenter::OutlineViewPresenter(OutlineViewSplitter* view, OrlojPrese
 
     this->orloj = orloj;
     QObject::connect(
+        view, SIGNAL(signalAssociationsTabSelected()),
+        this, SLOT(slotAssociationsTabSelected()));
+    QObject::connect(
         view->getDiagramView(), SIGNAL(signalNavigate(Outline*,Note*)),
         this, SLOT(slotNavigate(Outline*,Note*)));
     QObject::connect(
@@ -62,6 +65,23 @@ OutlineViewPresenter::OutlineViewPresenter(OutlineViewSplitter* view, OrlojPrese
 void OutlineViewPresenter::refreshSemantics(const SemanticTarget& target)
 {
     view->refreshSemantics(orloj->getMind()->remind().getSemantics(), target);
+}
+
+void OutlineViewPresenter::associate()
+{
+    if(view->isAssociationsTabSelected()) {
+        orloj->getMind()->associate();
+    } else {
+        // the scan of all Notes is postponed until the tab is selected
+        assocLeaderboardPresenter->clear();
+        // associations open the panel when they are found
+        if(view->isAssociationsTabPresent()) view->setBottomPanelVisible(true);
+    }
+}
+
+void OutlineViewPresenter::slotAssociationsTabSelected()
+{
+    orloj->getMind()->associate();
 }
 
 void OutlineViewPresenter::slotNavigate(Outline* outline, Note* note)

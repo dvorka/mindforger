@@ -19,6 +19,7 @@
 .vibe/
 .vs/
 .vscode/
+aac/
 CC*.md
 CLAUDE.md
 Debug/

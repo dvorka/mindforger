@@ -43,9 +43,6 @@ private:
 
     OrlojPresenter* orloj;
 
-
-    AssociatedNotes* lastAssociations;
-
 public:
     explicit AssocLeaderboardPresenter(AssocLeaderboardView* view, OrlojPresenter* orloj);
     AssocLeaderboardPresenter(const AssocLeaderboardPresenter&) = delete;
@@ -54,7 +51,11 @@ public:
     AssocLeaderboardPresenter &operator=(const AssocLeaderboardPresenter&&) = delete;
     ~AssocLeaderboardPresenter();
 
+    /**
+     * @brief Show associations - they are not kept, the caller deletes them.
+     */
     void refresh(AssociatedNotes* associations);
+    void clear() { model->removeAllRows(); }
     AssocLeaderboardView* getView() const { return view; }
 
 public slots:

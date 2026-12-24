@@ -37,7 +37,7 @@ namespace m8r {
  * |   OutlineLabel                                |
  * |   OutlineTreeView                             |
  * -------------------------------------------------
- * | Associations | Diagram | Relationships | Attributes |
+ * | Associations | Map | Relationships | Attributes |
  * |   AALeaderboardView, SemanticDiagramView      |
  * |   or (read-only) ClaimsPanel                  |
  * -------------------------------------------------
@@ -84,18 +84,25 @@ public:
      */
     void refreshAssociationsTab();
 
+    bool isAssociationsTabPresent() const {
+        return bottomTabs->indexOf(assocLeaderboardView) >= 0;
+    }
+    bool isAssociationsTabSelected() const {
+        return bottomTabs->currentWidget() == assocLeaderboardView;
+    }
+
     /**
      * @brief Drop associations on Mind sleep, hide the bottom panel if nothing is left.
      */
     void onMindSleep();
 
     /**
-     * @brief Show diagram and (read-only) attributes and relationships of O/N.
+     * @brief Show map and (read-only) attributes and relationships of O/N.
      */
     void refreshSemantics(Semantics& semantics, const SemanticTarget& target);
 
     /**
-     * @brief Show/hide diagram, attributes and relationships tabs as configured by the user.
+     * @brief Show/hide map, attributes and relationships tabs as configured by the user.
      */
     void refreshSemanticsVisibility();
 
@@ -103,6 +110,9 @@ public:
      * @brief Show the next tab of the bottom panel, or the panel itself if it is hidden.
      */
     void showNextTab();
+
+signals:
+    void signalAssociationsTabSelected();
 
 private:
     bool hasVisibleUserClaims() const {

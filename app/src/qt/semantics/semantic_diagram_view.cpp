@@ -128,6 +128,21 @@ void SemanticDiagramView::drawCenter(const SemanticDiagram& diagram)
                 }
             }});
     }
+    // disabled text is not dimmed by dark themes
+    QColor dimmed = textColor();
+    dimmed.setAlphaF(0.5);
+    for(const SemanticExpectation& e:diagram.missing) {
+        const AttributeTerm* term = semantics->getVocabulary().getAttribute(e.term);
+        const QString query = QString::fromStdString(SemanticQuery::similarTo(
+            CaveClaim::attribute(Semantics::KEY_MISSING, e.term)));
+        rows.push_back(Label{
+            elided(TermLook::displayName(term, e.term) + ": ?"),
+            TermLook::tooltip(term, e.term) + "<br/>"
+                + tr("Missing - expected by class '%1'").arg(
+                    QString::fromStdString(e.clazz).toHtmlEscaped()),
+            dimmed,
+            [this, query]() { emit signalQuery(query); }});
+    }
     if(diagram.generated) {
         rows.push_back(Label{
             showGenerated

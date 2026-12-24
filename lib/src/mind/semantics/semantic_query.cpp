@@ -213,7 +213,7 @@ bool parsePremise(const string& text, Premise& p, string& error)
     }
     p.predicate = CaveId::normalizeVerb(verb);
     if(verb[0] == '?' || !CaveId::isVerb(p.predicate)) {
-        error = "unknown relationship '" + t[1] + "' - relationships are UPPERCASE e.g. USES";
+        error = "unknown relationship type '" + t[1] + "' - types are UPPERCASE e.g. USES";
         return false;
     }
     p.object.text = t[2];
@@ -554,7 +554,7 @@ string SemanticQuery::unknownTerm(const SemanticVocabulary& vocabulary, const st
             // an attribute in the place of a relationship is a typical mistake
             return "'" + word + "' is an attribute - use ?x HAS " + word + ": <value>";
         } else if(!vocabulary.getVerb(verb)) {
-            return "unknown relationship '" + word + "'" + notInOntology;
+            return "unknown relationship type '" + word + "'" + notInOntology;
         } else if(verb == CAVE_VERB_IS && t[2][0] != '?' && t[2] != "_" && !vocabulary.getClass(t[2])) {
             return "unknown class '" + t[2] + "'" + notInOntology;
         }

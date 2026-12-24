@@ -1081,8 +1081,8 @@ Outline* Semantics::createOntology() const
     o->setName(ONTOLOGY_NAME);
     o->completeProperties(datetimeNow());
     o->addDescriptionLine(new string{
-        "Definitions of relationships, classes and attributes used by the MindForger semantic memory."
-        " Describe a term in the text of its Note, set its label, color, icon, reverse relationship, datatype, ..."
+        "Definitions of relationship types, classes and attributes used by the MindForger semantic memory."
+        " Describe a term in the text of its Note, set its label, color, icon, reverse relationship type, datatype, ..."
         " in the Attributes tab."});
     o->addTag(ontology.findOrCreateTag(Tag::KeyMindForgerOntology()));
     for(TermKind kind:TERM_KINDS) ensureSection(o, sectionOf(kind));

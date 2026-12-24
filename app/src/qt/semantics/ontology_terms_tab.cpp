@@ -164,7 +164,7 @@ void OntologyTermsTab::fill()
 
     const QStringList titles{
         tr("All"),
-        TermLook::kindIcon(TermKind::VERB) + " " + tr("Relationships"),
+        TermLook::kindIcon(TermKind::VERB) + " " + tr("Relationship Types"),
         TermLook::kindIcon(TermKind::ATTRIBUTE) + " " + tr("Attributes"),
         TermLook::kindIcon(TermKind::CLASS) + " " + tr("Classes"),
         tr("No description"),

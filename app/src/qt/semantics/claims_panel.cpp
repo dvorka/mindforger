@@ -111,7 +111,7 @@ ClaimsPanel::ClaimsPanel(Kind kind, bool editable, QWidget* parent)
         quickAddLine->setToolTip(isAttributes()
             ? tr("Type an attribute in CAVE syntax and hit Enter, e.g. 'price: 10000 CZK'")
             : tr("Type a relationship in CAVE syntax and hit Enter, e.g. 'DEPRECATES ml/mse'.\n"
-                 "Unknown relationships are added to the Ontology on save."));
+                 "Unknown relationship types are added to the Ontology on save."));
         quickAddLine->setToolTip(quickAddLine->toolTip() + "\n" + tr("Paste more lines of CAVE to add more claims at once."));
         quickAddLine->setToolTip(quickAddLine->toolTip() + "\n" + tr(
             "Proposals are shown as you type - choose one by arrows and Enter, or take the first one by Tab."));
@@ -133,7 +133,7 @@ ClaimsPanel::ClaimsPanel(Kind kind, bool editable, QWidget* parent)
 
     model = new QStandardItemModel{this};
     model->setHorizontalHeaderLabels({
-        isAttributes() ? tr("Attribute") : tr("Relationship"),
+        isAttributes() ? tr("Attribute") : tr("Relationship Type"),
         isAttributes() ? tr("Value") : tr("To"),
         tr("Context"),
         tr("Tags"),
@@ -332,7 +332,7 @@ QString ClaimsPanel::getUndefinedTermTooltip(const TermId& term) const
                   "so it is not created on save. Define it in the Ontology if it is really missing.");
     }
     return (term.kind == TermKind::CLASS ? tr("New class")
-        : term.kind == TermKind::ATTRIBUTE ? tr("New attribute") : tr("New relationship")) + " - "
+        : term.kind == TermKind::ATTRIBUTE ? tr("New attribute") : tr("New relationship type")) + " - "
         + (semantics->canDefine()
             ? tr("it will be added to the Ontology on save")
             : tr("it will stay undefined: %1").arg(TermLook::ontologyProblem(*semantics)));

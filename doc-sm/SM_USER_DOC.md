@@ -64,19 +64,19 @@ never written to files, so they cannot go stale. Only your decisions are stored,
 
 ## Before you start
 
-* Open the repository; the Ontology Notebook is created when you use the first new relationship, attribute or class.
+* Open the repository; the Ontology Notebook is created when you use the first new relationship type, attribute or class.
 * **Wingman (optional, only step 6):** in *Mind > Adapt > Wingman*, choose an `ollama` provider with a local model, for example
   `qwen3.5:2b` (CPU only, about 15 s per Note). Cloud providers work too, and MindForger asks once per session before sending any
   text out.
 * **Show or hide it:** *Mind > Semantics* shows or hides the **Relationships** and **Attributes** tabs when you view and edit
-  Notebooks and Notes, and the **Diagram** tab when you view them. Nothing is deleted when they are hidden.
+  Notebooks and Notes, and the **Map** tab when you view them. Nothing is deleted when they are hidden.
 * **Keyboard:** `Ctrl+Shift+J` shows the next tab, both when you view and edit a Notebook or Note.
 * **Where claims are entered:** edit a Notebook or Note. The **Attributes** tab takes `attribute: value` (`price: 10000 CZK`); the
   **Relationships** tab takes `RELATIONSHIP target` (`USES ml/mse`). Type into the quick-add line and press Enter, then click
   *Remember*. *Pick Note...* and *Pick Class...* find the target for you - the latter shows
   all classes as a tree and lets you add a new class below its parent. Any part of a name is enough: `IS eval` offers the class
   `cls/evaluation-metric`, `USES rmse` the Note. Choose by arrows and Enter, or take the first one by Tab. A new class,
-  relationship or attribute is announced in its row, so that you notice a typo before saving. The words used here are defined in the [glossary](SM_GLOSSARY.md).
+  relationship type or attribute is announced in its row, so that you notice a typo before saving. The words used here are defined in the [glossary](SM_GLOSSARY.md).
 
 ### What the icons mean
 
@@ -103,7 +103,7 @@ away. Anywhere else `laptop` is the Notebook (or a free entity) and `cls/laptop`
 
 *View > Ontology* (Ctrl+Shift+G) is the place to start. It has four tabs, a number in the title says how many things wait for you:
 
-* **Terms** - all relationships 🔗, attributes 🔶 and classes 🏷. Select one to read all about it.
+* **Terms** - all relationship types 🔗, attributes 🔶 and classes 🏷. Select one to read all about it.
 * **Ontology Notebook** - which Notebook is your ontology and what is missing or wrong in it.
 * **References** - claims which need your decision, see below.
 * **Suggestions** - suggestions by Wingman to accept or reject.
@@ -233,7 +233,7 @@ accuracy, from 40 % to 80 %.
 | Classes / loss-function | `label: loss function`, `icon: 📉` | 📉 next to every loss in relationships, queries and reviews |
 | Attributes / direction | `label: better when` | "better when: lower-is-better" |
 
-A new relationship already has a `color` row - edit its value (the palette opens) rather than adding a second one. In the
+A new relationship type already has a `color` row - edit its value (the palette opens) rather than adding a second one. In the
 quick-add line quote colors: `color: "#2e7d32"` (`#` starts a CAVE tag).
 
 *View > Ontology* lists all terms with their descriptions and uses. *No description* tells you what to describe
@@ -277,7 +277,7 @@ suggestions to be right with a 2B model, so do review them.
 | find broken links | `?x HAS mf/broken-link: ?link` - it is among the suggested queries |
 | point to a Note described elsewhere | *Note > New*: name it `X >>>` (or check *Pointer Note >>>*) and *Choose Target...*, the link is added; *Follow pointer Note* (`Alt+Right`) opens it |
 | fix pointers | `?x HAS mf/broken-pointer: ?why` - all of them: `?x IS mf/pointer-note` |
-| see a Note at a glance | **Diagram** tab: classes are above the Note, incoming relationships on the left, outgoing on the right. Click a Note to open it, a class or an attribute to find what shares it; *+ N generated* shows the rest, `Ctrl`+wheel zooms, drag moves it. Suggestions and negations are not shown |
+| see a Note at a glance | **Map** tab: classes are above the Note, incoming relationships on the left, outgoing on the right. Click a Note to open it, a class or an attribute to find what shares it; a dimmed `direction: ?` is expected by the class, but missing (click it to find what else misses it); *+ N generated* shows the rest, `Ctrl`+wheel zooms, drag moves it. Suggestions and negations are not shown |
 | answer a question exactly | the **Query** tab (it suggests queries, and a double click opens the Note) |
 | count things | *Group by...* a column, for example metrics per task |
 | see what uses a task | open *Regression problems* → Relationships → **Incoming**: 14 metrics and losses (`EMPLOYS`) |
@@ -314,8 +314,8 @@ In a query you can type a quoted alias instead of the ID: `"R square" HAS direct
 | `EXPECTS attribute` / `EXPECTS RELATIONSHIP` | Ontology class | template; powers *fill in…* rows and `mf/missing` |
 | `keywords: a, b, c` | Ontology class | category by keyword for list items |
 | `label`, `color`, `icon` | Ontology term | how the term (and instances of a class) look |
-| `reverse-label`, `subject-class`, `object-class` | Ontology relationship | display name of the reverse relationship; what it connects |
-| `transitive: true` / `symmetric: true` | Ontology relationship | queries follow chains / the relationship is its own reverse |
+| `reverse-label`, `subject-class`, `object-class` | Ontology relationship type | display name of the reverse relationship type; what it connects |
+| `transitive: true` / `symmetric: true` | Ontology relationship type | queries follow chains / the relationship type is its own reverse |
 | first paragraph, `- value: text` | Ontology Note text | description of the term and of its enum values |
 
 ## Known limits

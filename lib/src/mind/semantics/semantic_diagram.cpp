@@ -130,6 +130,9 @@ SemanticDiagram SemanticDiagram::of(
     add(semantics.getCustomRows(target, true), true);
     add(semantics.getCustomRows(target, false), true);
     addIncoming(semantics.getIncomingRows(target));
+    for(const SemanticExpectation& e:semantics.getMissing(target)) {
+        if(e.isAttribute()) diagram.missing.push_back(e);
+    }
     add(semantics.getSystemRows(target, true), false);
     add(semantics.getSystemRows(target, false), false);
     return diagram;

@@ -12,7 +12,8 @@ the code has to follow them.
 | Say (UI, user docs) | Not | Because |
 | --- | --- | --- |
 | **semantic memory** | semantic layer | facts and concepts distilled from Notes (D21) |
-| **relationship** | verb | a verb is CAVE grammar; the UI shows statements and their types |
+| **relationship** | verb | one connection: *RMSE USES core*; a verb is CAVE grammar |
+| **relationship type** | relationship, verb | the kind of a connection: `USES`; it is what the Ontology defines (D58) |
 | **attribute** | key, property | the UI column is *Attribute*, the CAVE name of its name is *key* |
 | **to** (column), **target** (text) | object | "used for → Regression problems" reads naturally |
 | **class**, **instance** | type, category | *type* is a MindForger Note type (`mf-type/...`) |
@@ -51,7 +52,7 @@ decisions](#open-naming-decisions).
 | - (the thing itself) | subject | subject | subject | what the claim is about | *RMSE* |
 | **Attribute** ⚖ | data property assertion | attribute claim, `subject HAS key: value` | key + value | a claim giving a thing a value; *Attribute* is shown by its key's label | `price: 10000 CZK` |
 | **Value** | literal | value | value | what an attribute says; its editor depends on the datatype | `10000 CZK` |
-| **Relationship** ⚖ | object property assertion | relation claim, `subject VERB object` | verb + object | a claim connecting a thing to a target; its type is a CAVE verb, shown by its label | *RMSE* used for *Regression problems* |
+| **Relationship** | object property assertion | relation claim, `subject VERB object` | verb + object | a claim connecting a thing to a target; its type is a CAVE verb, shown by its label | *RMSE* used for *Regression problems* |
 | **To / target** | object | object | object | the thing a relationship points to | *Regression problems* |
 | **Reverse relationship** ⚖ | inverse property, `owl:inverseOf` | reverse reading, `REVERSE` | `reverse` | the same relationship seen from the target (in *Incoming*) | USED-FOR ↔ EMPLOYS |
 | **Qualifiers** ⚖ | ≈ axiom annotation, reification | context, tag, confidence, comment | `@context #tag @ 90% ; comment` | optional parts of a claim | `@src:invoice` |
@@ -69,7 +70,7 @@ decisions](#open-naming-decisions).
 | --- | --- | --- | --- | --- | --- |
 | **Ontology** | ontology (its TBox), vocabulary | vocabulary | Ontology Notebook | the vocabulary: relationships, attributes and classes, one definition Note per term; exactly one Notebook w/ tag `mindforger-ontology` (D33) | `memory/mindforger-ontology.md` |
 | **Term** | vocabulary term; OWL 2 says *entity* | verb, attribute, type | `SemanticTerm` | a relationship type, attribute or class | USED-FOR, `direction`, `loss-function` |
-| **Relationship** (type) ⚖ | object property, `owl:ObjectProperty`; predicate | verb | `VerbTerm`, `mf/verb` | a kind of connection between things | USED-FOR |
+| **Relationship type** | object property, `owl:ObjectProperty`; predicate | verb | `VerbTerm`, `mf/verb` | a kind of connection between things | USED-FOR |
 | **Attribute** (type) ⚖ | datatype property, `owl:DatatypeProperty` | attribute | `AttributeTerm`, key, `mf/attribute` | a kind of value a thing has | `direction` |
 | **Class** ⚖ | class, `owl:Class` | type | `ClassTerm`, `mf/class` | a kind of thing; its ID has the prefix `cls/` (D29) | `cls/loss-function` |
 | **Instance** | individual, instance; `rdf:type` | instance, `X IS type` | `X IS class` | a thing of a class (or of its sub classes) | *MSELoss* |
@@ -120,8 +121,7 @@ a decision moves to the [naming rules](#naming-rules) and to the decision log of
 | --- | --- | --- | --- | --- | --- | --- |
 | T1 | what claims are about | thing, free entity | individual, resource | entity | two words for one concept; in OWL 2 *entity* also covers classes and properties | keep **thing**; *free entity* → **free thing** |
 | T2 | one statement | claim | statement, triple | claim | only a different word; *claim* fits confidence and rejection better | keep **claim** |
-| T3 | relationship: type vs. claim | relationship for both | object property vs. its assertion | verb vs. relation claim | one word for the USED-FOR type and for one use of it | **relationship** = the claim, **relationship type** = the term |
-| T4 | attribute: type vs. claim | attribute for both | datatype property vs. its assertion | attribute vs. attribute claim | as T3 | **attribute** = the term, **attribute claim** = the claim |
+| T4 | attribute: type vs. claim | attribute for both | datatype property vs. its assertion | attribute vs. attribute claim | as relationship and relationship type (D58) | **attribute** = the term, **attribute claim** = the claim |
 | T5 | kind of thing | class | class | type | *type* is taken by `mf-type/...` | keep **class** (= OWL) |
 | T6 | the other direction | reverse | inverse | reverse | [SM_DESIGN.md](SM_DESIGN.md) mixes *reverse* and *inverse* | keep **reverse** (= CAVE), drop *inverse* from the docs |
 | T7 | context, tag, confidence, comment | qualifiers | annotations | qualifiers | the CAVE book also calls `WHEN` / `UNLESS` / `VIA` / `BECAUSE` lines qualifiers | keep **qualifiers**; call those lines **qualifier claims** |

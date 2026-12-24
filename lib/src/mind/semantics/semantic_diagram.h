@@ -56,6 +56,8 @@ struct SemanticDiagram
     std::vector<SemanticRow> classes;
     size_t moreClasses{0};
     std::vector<SemanticRow> attributes;
+    // attributes expected by the classes, but not there
+    std::vector<SemanticExpectation> missing;
     std::vector<Relationship> relationships;
     // number of claims which are collapsed (or would be)
     size_t generated{0};
