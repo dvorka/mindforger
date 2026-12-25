@@ -156,8 +156,14 @@ void SemanticDiagramView::drawCenter(const SemanticDiagram& diagram)
     QGraphicsSimpleTextItem* title
         = addText(elided(QString::fromStdString(target.getName())), textColor(), true);
     title->setToolTip(TermLook::thingTooltip(*semantics, semantics->getId(target)));
-    const qreal titleHeight = title->boundingRect().height() + 2*PADDING;
-    qreal width = title->boundingRect().width() + 2*PADDING;
+    const string claimId = semantics->getClaimId(target);
+    QGraphicsSimpleTextItem* idText
+        = addText(elided(QString::fromStdString(claimId)), dimmed);
+    idText->setToolTip(TermLook::thingTooltip(*semantics, claimId));
+    const QRectF titleRect = title->boundingRect();
+    const QRectF idRect = idText->boundingRect();
+    const qreal titleHeight = titleRect.height() + idRect.height() + 2*PADDING;
+    qreal width = max(titleRect.width(), idRect.width()) + 2*PADDING;
     qreal y = titleHeight + PADDING/2;
     vector<QGraphicsRectItem*> items{};
     for(const Label& row:rows) {
@@ -169,7 +175,8 @@ void SemanticDiagramView::drawCenter(const SemanticDiagram& diagram)
         item->setPos(-width/2, y);
         y += item->rect().height();
     }
-    title->setPos(-title->boundingRect().width()/2, PADDING);
+    title->setPos(-titleRect.width()/2, PADDING);
+    idText->setPos(-idRect.width()/2, PADDING + titleRect.height());
 
     center = QRectF{-width/2, 0, width, items.empty() ? titleHeight : y + PADDING/2};
     const QPen pen{textColor(), 1.5};

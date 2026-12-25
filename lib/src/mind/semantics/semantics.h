@@ -411,6 +411,10 @@ public:
      */
     bool isDangling(const std::string& id);
     ThingKind getKind(const std::string& id);
+    /**
+     * @brief ID to be used in claims about O/N: class ID if it defines a class, its own ID otherwise.
+     */
+    std::string getClaimId(const SemanticTarget& target);
 
     std::vector<SemanticRow> getCustomRows(const SemanticTarget& target, bool attributes);
     std::vector<SemanticRow> getSystemRows(const SemanticTarget& target, bool attributes);

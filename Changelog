@@ -11,6 +11,9 @@
       a taxonomy and what the icons of terms and things mean. Ontology Notebook has
       section Taxonomies, Repair adds it to the existing one. New Taxonomy... button
       in tab Ontology Notebook adds the root of a taxonomy.
+    * Enhancement: Relationships and Attributes tabs show the ID of the viewed or edited
+      Notebook or Note (cls/... if it defines a class) with Copy ID button, Map shows
+      it below the name.
     * Enhancement: a new class with / in its name is questioned (did you mean tire?),
       because bike/tire does not make a hierarchy of classes.
     * Cleanup: removed the Semantic Search stub (it computed text embeddings of all

@@ -87,6 +87,9 @@ private:
     QPushButton* templateButton;
     // warning: new terms can't be defined
     QLabel* problemLabel;
+    // the subject of all claims in the panel
+    QLabel* selfLabel;
+    QPushButton* copyIdButton;
     QCheckBox* advancedCheck;
 
     FindOutlineByNameDialog* findOutlineDialog;

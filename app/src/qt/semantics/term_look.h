@@ -109,6 +109,10 @@ public:
      */
     static QString thing(Semantics& semantics, const std::string& id);
     /**
+     * @brief O/N itself: the thing its claims are about and, if it is a class, the N which defines it.
+     */
+    static QString self(Semantics& semantics, const SemanticTarget& target);
+    /**
      * @brief Rich text tooltip of the thing: name, ID, kind and meaning of its icons in words.
      */
     static QString thingTooltip(Semantics& semantics, const std::string& id);

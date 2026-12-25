@@ -459,6 +459,13 @@ bool Semantics::isDangling(const string& id)
         || (slash != string::npos && !resolve(id).isValid() && resolve(id.substr(0, slash)).isValid());
 }
 
+string Semantics::getClaimId(const SemanticTarget& target)
+{
+    const string id = getId(target);
+    const string clazz = target.isValid() ? definedClass(frameOf(target)) : string{};
+    return clazz.empty() ? id : CaveId::classId(clazz);
+}
+
 ThingKind Semantics::getKind(const string& id)
 {
     if(CaveId::isClassId(id)) {

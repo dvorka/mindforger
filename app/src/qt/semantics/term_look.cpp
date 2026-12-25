@@ -283,6 +283,17 @@ QString TermLook::thing(Semantics& semantics, const string& id)
         + (name.isEmpty() || name == qid ? qid : name + " · " + qid);
 }
 
+QString TermLook::self(Semantics& semantics, const SemanticTarget& target)
+{
+    const string id = semantics.getId(target);
+    const string claimId = semantics.getClaimId(target);
+    const QString self = thing(semantics, claimId);
+    return claimId == id
+        ? self
+        : self + "    " + QObject::tr("defined by %1").arg(
+            kindIcon(semantics.getKind(id)) + " " + QString::fromStdString(id));
+}
+
 QString TermLook::thingTooltip(Semantics& semantics, const string& id)
 {
     if(id.empty()) {

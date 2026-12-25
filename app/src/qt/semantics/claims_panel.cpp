@@ -93,6 +93,8 @@ ClaimsPanel::ClaimsPanel(Kind kind, bool editable, QWidget* parent)
       pickClassButton{nullptr},
       templateButton{nullptr},
       problemLabel{nullptr},
+      selfLabel{nullptr},
+      copyIdButton{nullptr},
       advancedCheck{nullptr},
       findOutlineDialog{nullptr},
       findNoteDialog{nullptr},
@@ -101,6 +103,24 @@ ClaimsPanel::ClaimsPanel(Kind kind, bool editable, QWidget* parent)
 {
     QVBoxLayout* layout = new QVBoxLayout{this};
     layout->setContentsMargins(editable ? QMargins(6,6,6,6) : QMargins(0,0,0,0));
+
+    selfLabel = new QLabel{this};
+    selfLabel->setTextFormat(Qt::PlainText);
+    selfLabel->setWordWrap(true);
+    copyIdButton = new QPushButton{tr("Copy ID"), this};
+    // keyboard keeps controlling the viewer of O/N
+    copyIdButton->setFocusPolicy(Qt::NoFocus);
+    QHBoxLayout* selfLayout = new QHBoxLayout{};
+    selfLayout->addWidget(selfLabel, 1);
+    selfLayout->addWidget(copyIdButton);
+    // until there is a target
+    selfLabel->hide();
+    copyIdButton->hide();
+    layout->addLayout(selfLayout);
+    QObject::connect(copyIdButton, &QPushButton::clicked, this, [this]() {
+        QApplication::clipboard()->setText(
+            QString::fromStdString(this->semantics->getClaimId(this->target)));
+    });
 
     if(editable) {
         quickAddLine = new QLineEdit{this};
@@ -459,9 +479,18 @@ void ClaimsPanel::setTarget(Semantics* semantics, const SemanticTarget& target)
     clear();
     this->semantics = semantics;
     this->target = target;
-    if(!semantics || !target.isValid()) {
+    const bool isKnown = semantics && target.isValid();
+    selfLabel->setVisible(isKnown);
+    copyIdButton->setVisible(isKnown);
+    if(!isKnown) {
         return;
     }
+
+    const string claimId = semantics->getClaimId(target);
+    selfLabel->setText(TermLook::self(*semantics, target));
+    selfLabel->setToolTip(TermLook::thingTooltip(*semantics, claimId));
+    copyIdButton->setToolTip(
+        tr("Copy %1 to use it in claims and queries").arg(QString::fromStdString(claimId)));
 
     loading = true;
     vector<SemanticRow> custom = semantics->getCustomRows(target, isAttributes());

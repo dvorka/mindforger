@@ -100,6 +100,10 @@ A second icon, as 📏 in `📝 📏 RMSE · ml/rmse`, is the icon you gave to t
 **`cls/`:** after `IS` and `EXTENDS` you can type just `laptop` - it is always the class and MindForger shows `cls/laptop` right
 away. Anywhere else `laptop` is the Notebook (or a free entity) and `cls/laptop` is the class.
 
+**What is the ID of this Note?** The first line of the **Relationships** and **Attributes** tabs says it, *Copy ID* copies it. In the
+**Map** it is below the name. A Note which defines a class has two IDs: `cls/gravel-bike` is the class, which you use in claims and
+queries, and *defined by* `mindforger-ontology/gravel-bike` is the Note which describes it.
+
 ### Manage the Ontology
 
 *View > Ontology* (Ctrl+Shift+G) is the place to start. It has five tabs, a number in the title says how many things wait for you:

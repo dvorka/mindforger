@@ -3355,6 +3355,28 @@ TEST(CaveTestCase, ClassOutsideOfTaxonomyCanBelongToIt)
     EXPECT_TRUE(semantics.checkOntology().empty());
 }
 
+TEST(CaveTestCase, IdOfThingInClaims)
+{
+    // GIVEN Notebook, Note, class given by its position and class w/ a stored definition
+    unique_ptr<Mind> mind = learnTaxonomies();
+    Semantics& semantics = mind->remind().getSemantics();
+    Outline* ml = outlineByKey(*mind, ML_MD);
+    Outline* o = semantics.getOntology();
+    rememberClaims(*mind, noteNamed(ml, "RMSE"), {CaveClaim::relationship("IS", "loss")});
+    auto claimId = [&](Outline* outline, const string& name) {
+        return semantics.getClaimId(SemanticTarget::of(noteNamed(outline, name)));
+    };
+
+    // WHEN / THEN the ID is the one which is written to claims
+    EXPECT_EQ("ml", semantics.getClaimId(SemanticTarget::of(ml)));
+    EXPECT_EQ("ml/rmse", claimId(ml, "RMSE"));
+    EXPECT_EQ("cls/interval-training", claimId(o, "Interval training"));
+    EXPECT_EQ("cls/loss", claimId(o, "loss"));
+    // AND other Ns of the Ontology are not classes
+    EXPECT_EQ("mindforger-ontology/taxonomies", claimId(o, "Taxonomies"));
+    EXPECT_EQ("", semantics.getClaimId(SemanticTarget{}));
+}
+
 TEST(CaveTestCase, NewTaxonomy)
 {
     // GIVEN no Ontology yet
