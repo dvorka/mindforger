@@ -236,10 +236,12 @@ void SemanticQueryDialog::show(Semantics* semantics, const QString& query)
 QString SemanticQueryDialog::helpHtml() const
 {
     // query > what it finds
-    using Examples = vector<pair<QString,QString>>;
-    const vector<pair<QString,Examples>> sections{
+    const TermLook::HelpSections sections{
         {tr("Relationships"), {
             {"?x IS cls/book", tr("instances of the class and its sub classes (cls/ is optional)")},
+            {"?x ABOUT cls/book",
+             tr("things about the class and its sub classes (cls/ is needed)")},
+            {"?x IS mf/taxonomy", tr("taxonomies - trees of classes in the Ontology")},
             {"?x USES ml", tr("things with a relationship of this type, the reverse type is searched too")},
             {"?x USES+ ml", tr("the same over one or more hops")},
             {"?x IS mf/shortcut-note", tr("Shortcut Notes (X >>>) - X is described elsewhere")},
@@ -267,14 +269,7 @@ QString SemanticQueryDialog::helpHtml() const
         + tr("Type a query and hit Enter, or open the list to choose a suggested one. ?x is what you look for - "
              "any name with the question mark can be used.")
         + "</p>";
-    const QString color = palette().color(QPalette::Link).name();
-    for(const auto& section:sections) {
-        html += "<h4>" + section.first + "</h4>";
-        for(const auto& e:section.second) {
-            html += "<p style='margin: 4px 0px 4px 16px;'><b><font color='" + color + "'>"
-                + e.first.toHtmlEscaped() + "</font></b><br/>" + e.second.toHtmlEscaped() + "</p>";
-        }
-    }
+    html += TermLook::helpHtml(sections, palette());
     html += "<p>" + tr("There is no OR - run a query for each alternative.") + "</p>";
     html += "<p>"
         + tr("Double click a result (or hit Enter) to open the Notebook or Note. <i>Group by...</i> counts results "

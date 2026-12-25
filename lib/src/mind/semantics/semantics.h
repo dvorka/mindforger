@@ -82,6 +82,8 @@ struct SemanticRow
     CaveClaim claim;
     // relationship: resolved object; incoming: the source; invalid if not O/N
     SemanticTarget target;
+    // super class of a claimed class - what it says follows from the claim
+    bool inherited{false};
 };
 
 /**
@@ -199,11 +201,11 @@ struct OntologyFinding
         // repaired by adding a N to the Ontology
         NO_SECTION, UNDEFINED,
         // reported only - it is up to the user what to do w/ existing Ns
-        INCOMPLETE, DUPLICATE, ELSEWHERE
+        INCOMPLETE, DUPLICATE, ELSEWHERE, IGNORED_TAXONOMY
     };
 
     Problem problem;
-    // section: only the kind is set
+    // section: the name is the name of the section
     TermId term;
     // undefined: claim which uses the term, known term w/ almost the same name (typo?)
     std::string example;
@@ -271,6 +273,8 @@ public:
     // sections of the Ontology O - relationships are CAVE verbs
     static constexpr const char* SECTION_RELATIONSHIPS = "Relationships";
     static constexpr const char* SECTION_CLASSES = "Classes";
+    // for order only - a taxonomy is marked by IS mf/taxonomy anywhere in the Ontology
+    static constexpr const char* SECTION_TAXONOMIES = "Taxonomies";
     static constexpr const char* SECTION_ATTRIBUTES = "Attributes";
     static constexpr const char* INCOMING_PREFIX = "← ";
     static constexpr const char* VERB_EXPECTS = "EXPECTS";
@@ -288,6 +292,7 @@ public:
     static constexpr const char* VERB_EXCLUDES = "EXCLUDES";
     static constexpr const char* VERB_MENTIONS = "MENTIONS";
     static constexpr const char* VERB_ALIAS = "ALIAS";
+    static constexpr const char* VERB_ABOUT = "ABOUT";
     // Shortcut Ns: "X >>>"
     static constexpr const char* VERB_SHORTCUT_TO = "SHORTCUT-TO";
     static constexpr const char* VERB_SHORTCUT_FROM = "SHORTCUT-FROM";
@@ -349,6 +354,8 @@ private:
     std::unordered_map<const void*,std::vector<CaveClaim>> linkClaims;
     // Os w/ anchor claims - other Os skip the (linear) ancestor walk
     std::set<const Outline*> anchoredOutlines;
+    // N in a taxonomy > its frame w/ the class definition derived from its position
+    std::unordered_map<const Note*,SemanticFrame> taxonomyFrames;
     // keyword > class (dictionaries of class definitions)
     std::map<std::string,std::string> keywordClasses;
     // custom claims of foreign frames by subject - negations beat derived claims
@@ -409,7 +416,8 @@ public:
     std::vector<SemanticRow> getSystemRows(const SemanticTarget& target, bool attributes);
     std::vector<SemanticRow> getIncomingRows(const SemanticTarget& target);
     /**
-     * @brief Known term whose name differs by a typo only, empty if there is none.
+     * @brief What the user might have meant: known term whose name differs by a typo only,
+     * or the last segment of a class name w/ a path (bike/tire > tire); empty if there is none.
      */
     std::string findSimilar(const TermId& term) const;
     std::vector<SemanticEntity> getEntities();
@@ -529,6 +537,13 @@ public:
      * @return the N, its O must be remembered (nullptr if the term can't be defined).
      */
     Note* define(const TermId& term);
+    /**
+     * @brief Add the root N of a new taxonomy to the Ontology.
+     *
+     * @return the N, its O must be remembered (nullptr if the class is defined already, the
+     *         name has no Latin letter or digit, or terms can't be defined).
+     */
+    Note* defineTaxonomy(const std::string& name);
     std::vector<OntologyFinding> checkOntology();
     /**
      * @brief Add what is missing - existing Ns are never changed, moved or deleted.
@@ -571,12 +586,16 @@ public:
      */
     static std::string definedClass(const SemanticFrame& frame);
     /**
+     * @brief Class defined by N: by its claims, or by its position in a taxonomy.
+     */
+    std::string getDefinedClass(Note* note);
+    /**
      * @brief New name of the class whose definition N was changed, empty if it was not renamed.
      *
      * The class is renamed by its attribute (class: name), or by the name of N if they were the same.
      */
-    static std::string renamedClass(
-        const Note* definition, const std::string& oldNoteName, const std::string& oldClass);
+    std::string renamedClass(
+        Note* definition, const std::string& oldNoteName, const std::string& oldClass);
     /**
      * @brief Number of claims which refer to the class by O.
      */
@@ -619,6 +638,20 @@ private:
      */
     bool isUse(const SemanticFact& fact, const TermId& term) const;
     void addFacts(const std::string& subject, const SemanticFrame& frame);
+    /**
+     * @brief Definitions of classes given by trees of Ns below IS mf/taxonomy.
+     */
+    void indexTaxonomies(Outline* ontologyOutline);
+    /**
+     * @brief Claims of O/N incl. the class definition derived from the taxonomy.
+     */
+    const SemanticFrame& frameOf(const SemanticTarget& target) const;
+    /**
+     * @brief Super classes up to the root for classes the thing IS or is ABOUT.
+     *
+     * Not facts: queries and templates follow the taxonomy themselves.
+     */
+    std::vector<SemanticRow> superClassRows(const SemanticTarget& target);
     void addFact(const std::string& subject, const CaveClaim& claim);
     std::vector<SemanticExpectation> expectationsOf(const std::vector<std::string>& classes);
     bool isSatisfied(const SemanticTarget& target, const SemanticExpectation& expectation);
@@ -676,7 +709,14 @@ private:
      * @brief Offset of the section N in O - the section is added if it is missing.
      */
     size_t ensureSection(Outline* ontologyOutline, const std::string& section) const;
-    Note* defineTerm(Outline* ontologyOutline, const TermId& term, const std::vector<CaveClaim>& claims) const;
+    /**
+     * @brief Add the definition N to its section, or below the parent N in a taxonomy.
+     */
+    Note* defineTerm(
+        Outline* ontologyOutline,
+        const TermId& term,
+        const std::vector<CaveClaim>& claims,
+        const Note* parent=nullptr) const;
     std::vector<CaveClaim> toDefinition(const TermId& term) const;
     /**
      * @brief The first custom claim which uses the term - facts must be refreshed.

@@ -81,7 +81,7 @@ never written to files, so they cannot go stale. Only your decisions are stored,
 ### What the icons mean
 
 Every Notebook, Note, class or other thing in the Relationships tab, *Recall by Semantics* and *View > Ontology > Suggestions* is
-shown as **icon, name · ID**, for example `📝 RMSE · ml/rmse`. The legend is below the lists (in *Recall by Semantics* it is in the *Help* tab), and the tooltip of
+shown as **icon, name · ID**, for example `📝 RMSE · ml/rmse`. The legend is below the lists (in *Recall by Semantics* and *View > Ontology* it is in the *Help* tab too), and the tooltip of
 every row says it in words.
 
 | Icon | Means | Example of an ID |
@@ -89,6 +89,7 @@ every row says it in words.
 | 📓 | Notebook | `ml` |
 | 📝 | Note (the part before `/` is its Notebook) | `ml/rmse` |
 | 🏷 | class - a kind of things, always starts with `cls/` | `cls/laptop` |
+| 🌳 | taxonomy - the class at the root of a tree of classes (in *Pick Class...*, *Terms* and completion) | `cls/road-cycling` |
 | ☑ | checkbox list item of a Note | `gift/thermos` |
 | ◌ | free entity - exists in claims only, there is no Notebook or Note for it | `person/alice` |
 | ⚠ | missing Note - the Notebook exists, but it has no such Note | `ml/gone` |
@@ -101,20 +102,22 @@ away. Anywhere else `laptop` is the Notebook (or a free entity) and `cls/laptop`
 
 ### Manage the Ontology
 
-*View > Ontology* (Ctrl+Shift+G) is the place to start. It has four tabs, a number in the title says how many things wait for you:
+*View > Ontology* (Ctrl+Shift+G) is the place to start. It has five tabs, a number in the title says how many things wait for you:
 
 * **Terms** - all relationship types 🔗, attributes 🔶 and classes 🏷. Select one to read all about it.
 * **Ontology Notebook** - which Notebook is your ontology and what is missing or wrong in it.
 * **References** - claims which need your decision, see below.
 * **Suggestions** - suggestions by Wingman to accept or reject.
+* **Help** - how to create, use and change a taxonomy, and what the icons mean.
 
 | Button | What it does |
 | --- | --- |
 | *Open* | opens the Ontology Notebook |
 | *Change... / Choose...* | makes another Notebook the ontology: it gets tag `mindforger-ontology`, the others lose it |
-| *Create* | creates a new Ontology Notebook with empty sections |
+| *Create* | creates a new Ontology Notebook with its sections, *Taxonomies* too |
 | *Restore* | returns the deleted Ontology Notebook from limbo, with all your labels, colors and templates |
 | *Repair* | adds the Notes you tick in the list of problems; your existing Notes are never changed |
+| *New Taxonomy...* | adds the root of a tree of classes to *Taxonomies* and opens it |
 | *Define* | adds a definition Note of the selected undefined term, so that you can describe it |
 | *Customize* | the same for a standard term - for example to give `USES` your own label and color |
 
@@ -125,6 +128,58 @@ there are more, MindForger asks you to choose and does not define new terms unti
 
 When you delete a Note which defines a term that is still used, MindForger warns you and shows how many things use it. Claims
 are kept if you delete it anyway, only the look, description and template of the term are lost.
+
+### Build a taxonomy
+
+A taxonomy is a tree of classes for one area, for example machine learning or road cycling. You write it as nested Notes in the
+Ontology Notebook:
+
+```markdown
+# Taxonomies
+## Road cycling
+### Bike
+#### Gravel bike
+### Component
+#### Tire
+```
+
+1. *View > Ontology > Ontology Notebook > New Taxonomy...*, type *Road cycling*. The root Note is added to *Taxonomies* and opened.
+   It is an ordinary Note with the relationship `IS mf/taxonomy`, the only claim you need - you can also write it by hand.
+2. Add child Notes: *Note > New* creates a Note on the same level as the selected one, *Note > Demote* (`Ctrl+Right`) makes it a
+   child. Each of them is a class and its parent Note is its super class. Use singular names which are unique in the
+   whole Ontology, the text of the Note is the description of the class.
+
+Then classify your Notes by the **most specific** class:
+
+| Claim | Says | Generated |
+| --- | --- | --- |
+| `IS gravel-bike` | what the thing **is** | `IS bike`, `IS road-cycling` |
+| `ABOUT cls/tire` | what it **deals with** - an article about tires is not a tire; `cls/` is needed | `ABOUT component`, `ABOUT road-cycling` |
+
+Both can be on one Note, also from different taxonomies. Queries work on any level: `?x IS bike`, `?x ABOUT cls/road-cycling`,
+all taxonomies: `?x IS mf/taxonomy`.
+
+* **Reorganize** by moving, promoting or demoting the Notes: everything in the branch is reclassified, your other Notebooks are not
+  changed.
+* **New class** in *Pick Class...* with a parent from a taxonomy is added below that parent.
+* A Note which is not a class says `IS NOT mf/class`. A class with a second parent says `EXTENDS` the other one.
+* A taxonomy outside the Ontology Notebook has no effect, *View > Ontology* reports it.
+
+### Classes, or Taxonomies?
+
+There is only one kind of thing: a **class**. *Classes* and *Taxonomies* are two places where its Note can be.
+
+| | *Classes* | *Taxonomies* |
+| --- | --- | --- |
+| what is there | classes without a place in a tree - also new ones you have just used | trees of classes, one for each area |
+| parent class | none, or written: `EXTENDS metric` | the parent Note |
+| how to get there | use a new class, it is added on save | *New Taxonomy...*, child Notes, or a new class with a parent from the tree |
+
+* **Each class has one Note**, in one of the two sections. Two Notes with the same class are reported as defined more than once.
+* **A class in *Classes* can stay there.** `person` or `book` need no taxonomy.
+* **To put a class to a taxonomy, move its Note** below its new parent; nothing else changes, your Notes keep their claims. Remove
+  the claim `EXTENDS` if it named another parent, otherwise the class has both.
+* The word *category* is not used: a category in a taxonomy is a class.
 
 ### When MindForger asks which one you mean
 
@@ -310,6 +365,8 @@ In a query you can type a quoted alias instead of the ID: `"R square" HAS direct
 | `children-claim: USES ml/x` or `attribute: value` | Note | claim added to all descendants |
 | `EXCLUDES <note>` | anchor Note | this one is not an instance |
 | `IS NOT class` / `HAS NOT attribute: value` | any | negation (also what Reject stores) |
+| `IS mf/taxonomy` | Ontology Note | its child Notes are classes, their parents are super classes |
+| `ABOUT cls/class` | any | deals with the class (not its instance); templates do not apply |
 | `EXTENDS class` | Ontology class | hierarchy; `?x IS parent` finds the children too |
 | `EXPECTS attribute` / `EXPECTS RELATIONSHIP` | Ontology class | template; powers *fill in…* rows and `mf/missing` |
 | `keywords: a, b, c` | Ontology class | category by keyword for list items |

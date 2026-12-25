@@ -83,6 +83,10 @@ public:
      */
     static bool isClassVerb(const std::string& verb);
     /**
+     * @brief Is the object a class: always (IS laptop), or by its ID (ABOUT cls/laptop)?
+     */
+    static bool isClassObject(const std::string& verb, const std::string& object);
+    /**
      * @brief Object as stored in the claim: explicit class ID if the verb relates to a class.
      */
     static std::string objectId(const std::string& verb, const std::string& object);

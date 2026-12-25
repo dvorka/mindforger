@@ -103,7 +103,7 @@ QStandardItem* SemanticCompleter::createItem(const SemanticCompletion::Proposal&
     case Expected::CLASS: {
         const ClassTerm* c = vocabulary.getClass(proposal.text);
         term = c;
-        text = TermLook::kindIcon(TermKind::CLASS) + " " + TermLook::term(TermKind::CLASS, c);
+        text = TermLook::classIcon(c) + " " + TermLook::term(TermKind::CLASS, c);
         for(const string& parent:semantics.getParentClasses(proposal.text)) {
             details << tr("extends %1").arg(QString::fromStdString(parent));
         }

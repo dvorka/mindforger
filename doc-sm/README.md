@@ -27,6 +27,8 @@ but no design is compromised for small CPU models.
 | [SM_RESEARCH.md](SM_RESEARCH.md) | the original research Notebook: goals, examples, CAVE notes, vision | you want the **vision** |
 | [SM_ONTO_MODELING.md](SM_ONTO_MODELING.md) | modeling methodology, case studies (anonymized), CPU-only measurements, automation tiers | you **model** a Notebook or automate extraction |
 | [SM_MODELING_INDATA_VS_ONTOLOGY.md](SM_MODELING_INDATA_VS_ONTOLOGY.md) | where to define classes: in the Notes, or in the Ontology - pros, cons, open questions | you **decide** the modeling strategy |
+| [SM_TAXONOMIES.md](SM_TAXONOMIES.md) | trees of classes in the Ontology (ML, road cycling, ...), the path up to the root, `IS` + `ABOUT`: design, checklist, open questions | you **write** a taxonomy, or decide how they work |
+| [SM_KNOWN_ISSUES.md](SM_KNOWN_ISSUES.md) | what works as designed, but can surprise: `IS` vs. `ABOUT` up to the root, more `/` in a name | something **looks wrong** |
 | [aac/cave/](../aac/cave/) | the CAVE book (PDF + text for grep) - local reference copy which is not in Git, see I31 | you need CAVE syntax |
 
 ## Backlog: open questions, pending work, vision

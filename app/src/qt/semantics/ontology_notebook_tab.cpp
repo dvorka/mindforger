@@ -43,6 +43,8 @@ QString problemOf(const OntologyFinding& f)
         return QObject::tr("the definition does not say which term it defines");
     case OntologyFinding::Problem::DUPLICATE:
         return QObject::tr("defined more than once - this definition is ignored");
+    case OntologyFinding::Problem::IGNORED_TAXONOMY:
+        return QObject::tr("taxonomy outside of the Ontology Notebook - it is ignored");
     default:
         return QObject::tr("defined outside of the Ontology Notebook - it works, no repair is needed");
     }
@@ -80,6 +82,9 @@ OntologyNotebookTab::OntologyNotebookTab(QWidget* parent)
     top->addWidget(notebookLabel);
 
     repairButton = addButton(tr("&Repair"), tr("Add the ticked Notes to the Ontology Notebook"));
+    taxonomyButton = addButton(
+        tr("New Ta&xonomy..."),
+        tr("Add the root of a tree of classes to the Ontology Notebook and open it"));
     openButton = addButton(tr("&Open"), tr("Open the Ontology Notebook"));
     createButton = addButton(tr("C&reate"), tr("Create a new Ontology Notebook with empty sections"));
     restoreButton = addButton(tr("Rest&ore"), tr("Copy the deleted Ontology Notebook from limbo back"));
@@ -91,6 +96,9 @@ OntologyNotebookTab::OntologyNotebookTab(QWidget* parent)
         emit signalNavigate(semantics->getOntology(), nullptr);
     });
     QObject::connect(createButton, &QPushButton::clicked, this, &OntologyNotebookTab::signalCreate);
+    QObject::connect(
+        taxonomyButton, &QPushButton::clicked,
+        this, &OntologyNotebookTab::signalNewTaxonomy);
     QObject::connect(restoreButton, &QPushButton::clicked, this, &OntologyNotebookTab::signalRestore);
     QObject::connect(chooseButton, &QPushButton::clicked, this, &OntologyNotebookTab::signalChoose);
     QObject::connect(repairButton, &QPushButton::clicked, this, [this]() { emit signalRepair(tickedFindings()); });
@@ -110,11 +118,16 @@ void OntologyNotebookTab::fill()
     refreshNotebook();
     for(size_t i=0; i<findings.size(); i++) {
         const OntologyFinding& f = findings[i];
+        const bool section = f.problem == OntologyFinding::Problem::NO_SECTION;
         QString name = f.term.name.empty()
             ? TermLook::kindName(f.term.kind)
-            : QString::fromStdString(f.term.kind == TermKind::CLASS ? CaveId::classId(f.term.name) : f.term.name);
-        QStandardItem* term = new QStandardItem{TermLook::kindIcon(f.term.kind) + " " + name};
-        term->setToolTip(TermLook::kindName(f.term.kind));
+            : QString::fromStdString(f.term.kind == TermKind::CLASS && !section
+                ? CaveId::classId(f.term.name)
+                : f.term.name);
+        QStandardItem* term = new QStandardItem{section
+            ? TermLook::kindIcon(ThingKind::NOTE) + " " + name
+            : TermLook::kindIcon(f.term.kind) + " " + name};
+        term->setToolTip(section ? tr("section") : TermLook::kindName(f.term.kind));
         if(f.isRepairable()) {
             term->setCheckable(true);
             // might be a typo > up to the user
@@ -145,6 +158,7 @@ void OntologyNotebookTab::refreshNotebook()
     notebookLabel->setToolTip(o ? QString::fromStdString(o->getKey()) : QString{});
 
     repairButton->setVisible(o);
+    taxonomyButton->setVisible(semantics->canDefine());
     openButton->setVisible(o);
     createButton->setVisible(state == OntologyState::MISSING || state == OntologyState::DELETED);
     restoreButton->setVisible(state == OntologyState::DELETED);

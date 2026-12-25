@@ -89,10 +89,10 @@ void SemanticEditTabs::setTarget(Mind* mind, const SemanticTarget& target)
 QString SemanticEditTabs::helpHtml() const
 {
     // what to write > what it says
-    using Examples = vector<pair<QString,QString>>;
-    const vector<pair<QString,Examples>> sections{
+    const TermLook::HelpSections sections{
         {tr("Relationships - what it is and how it relates to other things"), {
             {"IS book", tr("its class - Pick Class... shows the ones you have")},
+            {"ABOUT cls/laptop", tr("deals with the class, but is not its instance")},
             {"USES ml/mse", tr("the object is a Notebook or a Note - Pick Note... finds it")}}},
         {tr("Attributes - its properties"), {
             {"price: 1000 CZK", tr("name and value")},
@@ -100,24 +100,20 @@ QString SemanticEditTabs::helpHtml() const
         {tr("Ontology - your own terms"), {
             {tr("write a new term"), tr(
                 "a new class, relationship type or attribute is added to the Ontology on save, describe it there")},
+            {"IS mf/taxonomy", tr(
+                "this Note of the Ontology is the root of a tree of classes - its child Notes, "
+                "see menu View/Ontology, tab Help")},
             {"IS mf/class", tr("this Note of the Ontology defines a class - its name is the name of the Note")},
             {tr("rename the definition"), tr("you will be asked whether to use the new name everywhere")},
             {"Make Template...", tr(
                 "choose which attributes of this Note all things of its class should have - "
                 "they are offered to be filled in, and what is not filled in can be found by ?x HAS mf/missing")}}}};
 
-    QString html = "<p>" + tr(
+    return "<p>" + tr(
         "Relationships and attributes make your Notes findable by their meaning: "
-        "write them here, then use <i>Find by Semantics</i>.") + "</p>";
-    const QString color = palette().color(QPalette::Link).name();
-    for(const auto& section:sections) {
-        html += "<h4>" + section.first + "</h4>";
-        for(const auto& e:section.second) {
-            html += "<p style='margin: 4px 0px 4px 16px;'><b><font color='" + color + "'>"
-                + e.first.toHtmlEscaped() + "</font></b> - " + e.second.toHtmlEscaped() + "</p>";
-        }
-    }
-    return html + "<h4>" + tr("Editing") + "</h4><p>"
+        "write them here, then use <i>Recall by Semantics</i>.") + "</p>"
+        + TermLook::helpHtml(sections, palette())
+        + "<h4>" + tr("Editing") + "</h4><p>"
         + tr("Write a claim to the line at the top and hit Enter, Tab takes the first proposal. "
              "Double click a value to change it, Delete removes the selected claim, Alt+Up and Alt+Down move it. "
              "Right click offers more. Generated and incoming claims are read only.")

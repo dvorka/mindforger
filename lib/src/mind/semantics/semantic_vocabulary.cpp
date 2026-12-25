@@ -95,7 +95,8 @@ bool SemanticVocabulary::isSystemName(const string& name)
 
 bool SemanticVocabulary::isDefinitionClass(const string& name)
 {
-    return name == CLASS_CLASS || name == CLASS_ATTRIBUTE || name == CLASS_VERB;
+    return name == CLASS_CLASS || name == CLASS_ATTRIBUTE || name == CLASS_VERB
+        || name == CLASS_TAXONOMY;
 }
 
 void SemanticVocabulary::addSystemClass(const string& name, const string& description)
@@ -200,6 +201,9 @@ void SemanticVocabulary::reset()
     addVerb("DEPRECATES", "DEPRECATED-BY", B, "makes the object obsolete");
     addVerb("OWNS", "OWNED-BY", B, "the subject owns the object");
     addVerb("MENTIONS", "MENTIONED-BY", B, "the text mentions the object");
+    addVerb("ABOUT", "SUBJECT-OF", B,
+        "deals with the object, but is not an instance of it "
+        "e.g. ml/power-paper ABOUT cls/interval-training");
     addVerb("SHORTCUT-TO", "SHORTCUT-FROM", B, "Shortcut Note (X >>>): X is described in the object");
     addVerb("EXCLUDES", "EXCLUDED-BY", B, "anchor: the named descendant is not classified by children-are and children-claim");
     addVerb("EXPECTS", "", B, "class template: instances of the class should have the attribute or relationship type");
@@ -284,7 +288,9 @@ void SemanticVocabulary::reset()
         {CAVE_CLASS_ONTOLOGY, "the Ontology Notebook"},
         {CLASS_VERB, "definition of a relationship type in the Ontology"},
         {CLASS_ATTRIBUTE, "definition of an attribute in the Ontology"},
-        {CLASS_CLASS, "definition of a class in the Ontology"}};
+        {CLASS_CLASS, "definition of a class in the Ontology"},
+        {CLASS_TAXONOMY,
+         "root of a tree of classes in the Ontology: child Notes are its classes"}};
     for(const auto& c:systemClasses) {
         addSystemClass(c.first, c.second);
     }
@@ -327,6 +333,7 @@ void SemanticVocabulary::define(const SemanticFrame& frame, const Note* definiti
             ClassTerm& c = classes[id.name];
             applyLook(c, id.name, look);
             c.extends = CaveId::className(attributeValue(frame, KEY_EXTENDS));
+            c.taxonomy = isA(frame, CLASS_TAXONOMY);
         }
     }
 }

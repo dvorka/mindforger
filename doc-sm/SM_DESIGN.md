@@ -585,7 +585,7 @@ vision of later versions are consolidated in the [backlog](README.md#backlog-ope
 | no verb hierarchy | `EXTENDS` on the verb definition Ns (`subproperty-of`) - designed, unused so far (I27) | research §"verb taxonomy"; for future inference |
 | verb metadata is ordinary claims | ontology **Notebook** Ns hold the verb/key/class definitions | dogfooding: definitions are browsable, documented knowledge |
 | generated facts would be claims | generated claims are computed, not stored | avoids duplicating `.md` and diff noise |
-| at most 3 ID segments | kept; ID = `o/n`, 2 segments | — |
+| up to 3 ID segments are recommended (`domain/entity/aspect`), there is no maximum | not limited either; IDs made by MindForger have 2 segments, `o/n`. A first segment which is a Notebook or `cls`, `mf`, `mf-type` has a meaning ([SM_KNOWN_ISSUES.md](SM_KNOWN_ISSUES.md) K2, K3) | the whole name is the identity, as in CAVE |
 | claims are written by people or tools | rule output (anchors, header grammar, list items, links) is derived, never stored | v1.2, D14: never stale |
 | verbs and keys are plain names | the Ontology adds labels, colors, icons, descriptions (display only) | v1.3, D22, D23 |
 
@@ -655,6 +655,11 @@ vision of later versions are consolidated in the [backlog](README.md#backlog-ope
 | D57 | 2026-12-24 | **Map** tab (UML like diagram) in the view (after *Associations*): `QGraphicsView` w/ a fixed layout, not HTML and not the force-directed graph of the Navigator, so that things are always at the same place. Facts only; claims w/ generated terms are collapsed; at most 5 things per relationship until asked for more; missing attributes (`EXPECTS`) are dimmed; an incoming relationship is shown as it was claimed (`USES`, not `USED-BY`). lib: `SemanticDiagram`, app: `SemanticDiagramView` | reading lists of relationships and attributes is slow; a second web view is heavy |
 | D58 | 2026-12-24 | **Relationship** is one connection (`RMSE USES core`), **relationship type** is its kind (`USES`) - in the Ontology dialog, notices of new terms, the column of the *Relationships* tab and errors of queries. *Relationships* section of the Ontology Notebook and `mf/verb` are data, they are not renamed - narrows D25 | one word for both was confusing (glossary T3) |
 | D59 | 2026-12-25 | *Pointer Note* is renamed to **Shortcut Note** everywhere - UI, documentation, code and generated terms: `SHORTCUT-TO` / `SHORTCUT-FROM` (was `POINTS-TO` / `POINTED-FROM`), `mf/shortcut-note`, `mf/broken-shortcut`. The suffix `>>>` is kept; no migration, as the old names were never released | author's call: a pointer is a term of programmers, one term everywhere |
+| D60 | 2026-12-25 | **Taxonomy** = a tree of nested Notes in the Ontology, its root says `IS mf/taxonomy`. The position gives `IS mf/class`, `class:` and `EXTENDS`, derived and never stored. Super classes up to the root are shown as generated rows for `IS` and `ABOUT` a class; they are not facts, queries follow the tree. `ABOUT` / `SUBJECT-OF` is a standard relationship type. A class as the target of any relationship (but `EXTENDS`) stands for its sub classes too. Details: [SM_TAXONOMIES.md](SM_TAXONOMIES.md) | the outline is the best tree editor we have; stored definitions would be wrong after each move; facts would count things several times |
+| D61 | 2026-12-25 | *View > Ontology* has a *Help* tab: tabs of the dialog, how to create, use and change a taxonomy, meaning of icons of terms and things. All three helps are rendered by `TermLook::helpHtml()` | author's call: nobody can guess that nested Notes and one claim make a taxonomy |
+| D62 | 2026-12-25 | A new class with `/` in its name is questioned: `bike/tire` > *did you mean tire?* - in the row, *Pick Class...* and the Ontology check (`Semantics::findSimilar()`). It is a question, the name can be used | `/` is not a hierarchy, SM_KNOWN_ISSUES.md K4 |
+| D63 | 2026-12-25 | The Ontology Notebook has the section *Taxonomies* next to *Relationships*, *Classes* and *Attributes*; its text says how to add one. A missing section is reported and added by *Repair*. The section is for order only: a taxonomy is marked by `IS mf/taxonomy`, wherever it is in the Ontology | author missed it there; a visible place is the best hint |
+| D64 | 2026-12-26 | Button *New Taxonomy...* in the *Ontology Notebook* tab asks for a name and adds the root Note w/ `IS mf/taxonomy` to *Taxonomies* (`Semantics::defineTaxonomy()`). A name of a defined class is refused | four manual steps, of which *Demote* is easy to miss |
 | D43 | 2026-12-22 | Save defines only terms which nobody has used yet; a term which is used, but not defined, is never defined silently, as its definition might only be missing | §23, author's request |
 
 ---
@@ -1247,11 +1252,12 @@ app: `OntologyReferencesTab` (asks), `MainWindowPresenter::slotOntologyResolve` 
 | Tab | What it is for | Buttons |
 | --- | --- | --- |
 | Terms | all relationships 🔗, attributes 🔶 and classes 🏷 - filter by text and kind | Find Uses, Define / Customize / Open Definition |
-| Ontology Notebook | which Notebook is the ontology, what is missing in it (§20) | Repair, Open, Change... / Create, Restore, Choose... |
+| Ontology Notebook | which Notebook is the ontology, what is missing in it (§20) | Repair, New Taxonomy..., Open, Change... / Create, Restore, Choose... |
 | References | what waits for a decision (§21) | Apply, Open |
 | Suggestions | review of Wingman suggestions (§16) | Accept, Reject |
+| Help | what the tabs are for, how to create, use and change a taxonomy, icons of terms and things (D61) | - |
 
-* Tabs share `OntologyTab`: one line of help, table, details of the selected row. A tab title has the number of things to do.
+* Tabs (but *Help*) share `OntologyTab`: one line of help, table, details of the selected row. A tab title has the number of things to do.
 * *Terms > Find Uses* (button and context menu) opens *Recall by Semantics* w/ the query of the selected term, e.g.
   `?x HAS mf/broken-link: ?value`.
 * *View > Ontology* (Ctrl+Shift+G) opens the dialog; like other views, it is not available while a Notebook or Note is edited.

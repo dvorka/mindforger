@@ -35,7 +35,8 @@ PickClassDialog::PickClassDialog(Semantics& semantics, const string& clazz, QWid
     QLabel* help = new QLabel{
         tr("A class says what a thing is. A child class is a special case of its parent - "
            "queries for the parent find instances of its children too. "
-           "Choose mf/class to define a class by this Note. Other mf classes are generated."), this};
+           "Choose mf/class to define a class by this Note, or mf/taxonomy to make it the root of "
+           "a tree of classes. Other mf classes are generated."), this};
     help->setWordWrap(true);
     help->setEnabled(false);
     nameLine = new QLineEdit{this};
@@ -126,7 +127,8 @@ void PickClassDialog::fill()
     for(const ClassNode& node:semantics.getClassTree()) {
         const ClassTerm* c = vocabulary.getClass(node.name);
         const QString name = QString::fromStdString(node.name);
-        const QString text = TermLook::kindIcon(TermKind::CLASS) + " " + TermLook::term(TermKind::CLASS, c);
+        const QString text
+            = TermLook::classIcon(c) + " " + TermLook::term(TermKind::CLASS, c);
         QStandardItem* item = new QStandardItem{text};
         // spaces and hyphens are the same for the user
         item->setData(text + " " + QString{name}.replace('-', ' '), Qt::UserRole);

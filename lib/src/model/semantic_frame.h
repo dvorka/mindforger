@@ -49,6 +49,8 @@ constexpr const auto CAVE_KEY_OCCURRENCE = "mf/occurrence";
 constexpr const auto CAVE_CLASS_VERB = "mf/verb";
 constexpr const auto CAVE_CLASS_ATTRIBUTE = "mf/attribute";
 constexpr const auto CAVE_CLASS_CLASS = "mf/class";
+// root N of a tree of classes: its descendants are classes w/o definition frames
+constexpr const auto CAVE_CLASS_TAXONOMY = "mf/taxonomy";
 
 /**
  * @brief CAVE claim - a single statement about a subject.

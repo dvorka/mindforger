@@ -216,6 +216,11 @@ bool CaveId::isClassVerb(const string& verb)
     return verb == "IS" || verb == "EXTENDS" || verb == "EXTENDED-BY";
 }
 
+bool CaveId::isClassObject(const string& verb, const string& object)
+{
+    return isClassVerb(verb) || isClassId(object);
+}
+
 string CaveId::objectId(const string& verb, const string& object)
 {
     return isClassVerb(verb) ? classId(object) : object;

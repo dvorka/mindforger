@@ -304,8 +304,10 @@ vector<Binding> evaluate(
         }
     } else if(p.kind == Premise::Kind::RELATIONSHIP) {
         pairs = relationshipEdges(semantics, p.predicate);
-        if(p.predicate == CAVE_VERB_IS && !p.object.isVariable() && !p.object.isWildcard()) {
-            // instance of the class or of any of its sub classes
+        // the class stands for its sub classes too - EXTENDS is about the class itself
+        const bool widened = p.predicate == CAVE_VERB_IS
+            || (!CaveId::isClassVerb(p.predicate) && CaveId::isClassId(p.object.text));
+        if(widened && !p.object.isVariable() && !p.object.isWildcard()) {
             acceptedObjects = semantics.getSubClasses(p.object.text);
         }
     }

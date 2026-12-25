@@ -37,6 +37,7 @@ private:
     QPushButton* repairButton;
     QPushButton* openButton;
     QPushButton* createButton;
+    QPushButton* taxonomyButton;
     QPushButton* restoreButton;
     QPushButton* chooseButton;
 
@@ -47,6 +48,7 @@ public:
 
 signals:
     void signalCreate();
+    void signalNewTaxonomy();
     void signalRestore();
     void signalChoose();
     void signalRepair(const std::vector<OntologyFinding>& findings);

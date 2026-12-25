@@ -98,7 +98,8 @@ void NoteEditPresenter::slotSaveNote()
         mwp->getMind()->autolinkUpdate(currentNote->getName(), view->getName().toStdString());
 
         const string oldName{currentNote->getName()};
-        const string oldClass{Semantics::definedClass(currentNote->getSemantics())};
+        const string oldClass{
+            mwp->getMind()->remind().getSemantics().getDefinedClass(currentNote)};
         currentNote->setName(name);
 
         if(!view->isDescriptionEmpty()) {
@@ -130,17 +131,21 @@ void NoteEditPresenter::slotSaveNote()
 
 void NoteEditPresenter::renameClass(const string& oldNoteName, const string& oldClass)
 {
-    const string newClass = Semantics::renamedClass(currentNote, oldNoteName, oldClass);
-    if(newClass.empty()) {
+    // most of Notes define no class: the index is kept
+    if(oldClass.empty()) {
         return;
     }
     Semantics& semantics = mwp->getMind()->remind().getSemantics();
     semantics.invalidate();
+    const string newClass = semantics.renamedClass(currentNote, oldNoteName, oldClass);
+    if(newClass.empty()) {
+        return;
+    }
     size_t claims{0};
     const map<Outline*,size_t> uses = semantics.getClassClaims(oldClass);
     for(const auto& u:uses) claims += u.second;
     // nothing refers to the old name and the definition has the new one already
-    if(!claims && Semantics::definedClass(currentNote->getSemantics()) == newClass) {
+    if(!claims && semantics.getDefinedClass(currentNote) == newClass) {
         return;
     }
     if(QMessageBox::question(

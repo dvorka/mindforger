@@ -106,6 +106,8 @@ struct AttributeTerm : SemanticTerm {
 
 struct ClassTerm : SemanticTerm {
     std::string extends;
+    // root of a tree of classes
+    bool taxonomy{false};
 };
 
 /**
@@ -121,6 +123,7 @@ public:
     static constexpr const char* CLASS_VERB = CAVE_CLASS_VERB;
     static constexpr const char* CLASS_ATTRIBUTE = CAVE_CLASS_ATTRIBUTE;
     static constexpr const char* CLASS_CLASS = CAVE_CLASS_CLASS;
+    static constexpr const char* CLASS_TAXONOMY = CAVE_CLASS_TAXONOMY;
     // attributes of definition frames
     static constexpr const char* KEY_VERB = "verb";
     static constexpr const char* KEY_REVERSE = "reverse";
@@ -167,7 +170,8 @@ public:
     static std::string defaultColor(const std::string& name);
     static bool isSystemName(const std::string& name);
     /**
-     * @brief Generated class which is given by the user to define a term: IS mf/class, mf/attribute, mf/verb.
+     * @brief Generated class which is given by the user to define terms:
+     * IS mf/class, mf/attribute, mf/verb, mf/taxonomy.
      */
     static bool isDefinitionClass(const std::string& name);
     void addSystemClass(const std::string& name, const std::string& description);

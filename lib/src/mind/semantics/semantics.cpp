@@ -148,7 +148,11 @@ size_t hashOf(const vector<string*>& text)
 }
 
 // order of the sections in the Ontology O
-const vector<TermKind> TERM_KINDS{TermKind::VERB, TermKind::CLASS, TermKind::ATTRIBUTE};
+const vector<const char*> SECTIONS{
+    Semantics::SECTION_RELATIONSHIPS,
+    Semantics::SECTION_CLASSES,
+    Semantics::SECTION_ATTRIBUTES,
+    Semantics::SECTION_TAXONOMIES};
 
 const char* sectionOf(TermKind kind)
 {
@@ -212,6 +216,7 @@ void Semantics::refresh()
     textLinks.clear();
     anchors.clear();
     anchoredOutlines.clear();
+    taxonomyFrames.clear();
     keywordClasses.clear();
     foreignFrames.clear();
     itemsCache.clear();
@@ -229,6 +234,7 @@ void Semantics::refresh()
     addTypes(ontology.getOutlineTypes(), "Notebooks");
     addTypes(ontology.getNoteTypes(), "Notes");
 
+    for(Outline* o:outlines) if(o->isOntology()) indexTaxonomies(o);
     // vocabulary: definitions first, then terms used in claims (below)
     forEachFrame([this](const SemanticFrame& f, const SemanticTarget& owner) {
         vocabulary.define(f, owner.note);
@@ -306,7 +312,7 @@ void Semantics::refresh()
             } else {
                 vocabulary.useVerb(c.verb);
                 // the parent of a class (EXTENDS) is a class too
-                if(CaveId::isClassVerb(c.verb)) vocabulary.useClass(c.value);
+                if(CaveId::isClassObject(c.verb, c.value)) vocabulary.useClass(c.value);
             }
         }
     };
@@ -332,7 +338,7 @@ void Semantics::refresh()
         }
     };
     for(Outline* o:outlines) {
-        for(Note* n:o->getNotes()) rules(n->getSemantics(), o);
+        for(Note* n:o->getNotes()) rules(frameOf(SemanticTarget::of(n)), o);
         for(const SemanticFrame& f:o->getForeignSemantics()) {
             rules(f, o);
             if(!f.subject.empty()) foreignFrames[f.subject] = &f;
@@ -505,6 +511,9 @@ vector<SemanticRow> Semantics::getSystemRows(const SemanticTarget& target, bool 
             if(i.note == target.note) rows.push_back(SemanticRow{CaveClaim::relationship(VERB_MENTIONS, i.id), SemanticTarget{}});
         }
     }
+    if(!attributes) {
+        for(const SemanticRow& r:superClassRows(target)) rows.push_back(r);
+    }
     if(attributes) {
         for(const SemanticExpectation& e:getMissing(target)) {
             rows.push_back(SemanticRow{CaveClaim::attribute(KEY_MISSING, e.term), SemanticTarget{}});
@@ -574,7 +583,13 @@ vector<SemanticRow> Semantics::systemRows(const SemanticTarget& target, bool att
         auto l = linkClaims.find(n);
         vector<CaveClaim> derived = l == linkClaims.end() ? vector<CaveClaim>{} : l->second;
         for(const CaveClaim& c:headerRows(target)) derived.push_back(c);
-        if(anchors) for(const CaveClaim& c:getAnchorClaims(n)) derived.push_back(c);
+        if(anchors) {
+            for(const CaveClaim& c:getAnchorClaims(n)) derived.push_back(c);
+            const vector<CaveClaim>& own = n->getSemantics().claims;
+            for(const CaveClaim& c:frameOf(target).claims) {
+                if(find(own.begin(), own.end(), c) == own.end()) derived.push_back(c);
+            }
+        }
         for(const CaveClaim& c:derived) {
             if(c.isAttribute() == attributes) {
                 rows.push_back(SemanticRow{c, c.isAttribute() ? SemanticTarget{} : resolve(c.value)});
@@ -616,7 +631,7 @@ vector<SemanticRow> Semantics::getIncomingRows(const SemanticTarget& target)
     auto i = incoming.find(getId(target));
     vector<SemanticRow> rows = i == incoming.end() ? vector<SemanticRow>{} : i->second;
     // class definition: instances of the class and its sub classes (x IS class)
-    string clazz = definedClass(target.getFrame());
+    string clazz = definedClass(frameOf(target));
     if(!clazz.empty()) {
         for(const string& c:getSubClasses(clazz)) {
             for(size_t f:factsByObject[c]) {
@@ -701,12 +716,12 @@ size_t Semantics::fingerprint(
     };
     add(outline->isOntology());
     addText(outline, outline->getSemantics(), outline->getDescription());
-    for(const Note* n:outline->getNotes()) {
+    for(Note* n:outline->getNotes()) {
         add(std::hash<const Note*>{}(n));
         add(n->getDepth());
         add(hashOf(n->getName()));
         add(hashOf(n->getId()));
-        addText(n, n->getSemantics(), n->getDescription());
+        addText(n, frameOf(SemanticTarget::of(n)), n->getDescription());
     }
     eachFrame(outline, [&](const SemanticFrame& f, const SemanticTarget&) {
         add(hashOf(f.subject));
@@ -999,12 +1014,17 @@ set<Outline*> Semantics::commit(
                 definition.push_back(CaveClaim::attribute(SemanticVocabulary::KEY_EXAMPLE, CaveWriter::toLine(subject, example)));
             }
             auto parent = newClassParents.find(term.name);
+            const Note* parentNote{nullptr};
             if(term.kind == TermKind::CLASS && parent != newClassParents.end()) {
                 definition.push_back(CaveClaim::relationship(VERB_EXTENDS, CaveId::classId(parent->second)));
+                const ClassTerm* c = vocabulary.getClass(parent->second);
+                if(c && taxonomyFrames.count(c->definition)) parentNote = c->definition;
             }
             if(!o) o = createOntology();
-            Note* n = defineTerm(o, term, definition);
-            vocabulary.define(n->getSemantics(), n);
+            Note* n = defineTerm(o, term, definition, parentNote);
+            SemanticFrame frame{};
+            frame.claims = definition;
+            vocabulary.define(frame, n);
             changed.insert(o);
         };
         auto defineClass = [&](const string& id, const CaveClaim* use) {
@@ -1020,7 +1040,7 @@ set<Outline*> Semantics::commit(
                 if((c.key == KEY_CHILDREN_ARE || c.key == SemanticVocabulary::KEY_EXTENDS) && !c.negated) defineClass(c.value, nullptr);
             } else {
                 if(!vocabulary.getVerb(c.verb)) define({TermKind::VERB, c.verb}, &c);
-                if(CaveId::isClassVerb(c.verb)) defineClass(c.value, &c);
+                if(CaveId::isClassObject(c.verb, c.value)) defineClass(c.value, &c);
             }
         }
     }
@@ -1085,7 +1105,7 @@ Outline* Semantics::createOntology() const
         " Describe a term in the text of its Note, set its label, color, icon, reverse relationship type, datatype, ..."
         " in the Attributes tab."});
     o->addTag(ontology.findOrCreateTag(Tag::KeyMindForgerOntology()));
-    for(TermKind kind:TERM_KINDS) ensureSection(o, sectionOf(kind));
+    for(const char* section:SECTIONS) ensureSection(o, section);
     return o;
 }
 
@@ -1093,7 +1113,11 @@ void Semantics::forEachFrame(const function<void(const SemanticFrame&, const Sem
 {
     vector<Outline*> ordered{outlines};
     stable_partition(ordered.begin(), ordered.end(), [](const Outline* o) { return o->isOntology(); });
-    for(Outline* o:ordered) eachFrame(o, visit);
+    for(Outline* o:ordered) {
+        eachFrame(o, [&](const SemanticFrame& f, const SemanticTarget& owner) {
+            visit(owner.isNote() ? frameOf(owner) : f, owner);
+        });
+    }
 }
 
 string Semantics::findExample(const TermId& term) const
@@ -1132,6 +1156,11 @@ string Semantics::findSimilar(const TermId& term) const
     if(term.kind == TermKind::VERB) search(vocabulary.getVerbs());
     else if(term.kind == TermKind::ATTRIBUTE) search(vocabulary.getAttributes());
     else search(vocabulary.getClasses());
+    if(similar.empty() && term.kind == TermKind::CLASS) {
+        // / makes no hierarchy: the place of a class is given by EXTENDS or by a taxonomy
+        const size_t slash = term.name.rfind('/');
+        if(slash != string::npos) similar = term.name.substr(slash+1);
+    }
     return similar;
 }
 
@@ -1145,9 +1174,10 @@ vector<OntologyFinding> Semantics::checkOntology()
     }
     refreshFacts(FactsLevel::CUSTOM);
 
-    for(TermKind kind:TERM_KINDS) {
-        if(findSection(o, sectionOf(kind)) == o->getNotes().size()) {
-            findings.push_back({Problem::NO_SECTION, {kind, ""}, "", "", {}});
+    for(const char* section:SECTIONS) {
+        if(findSection(o, section) == o->getNotes().size()) {
+            findings.push_back(
+                {Problem::NO_SECTION, {TermKind::CLASS, section}, "", "", {}});
         }
     }
     auto addUndefined = [&](TermKind kind, const auto& terms) {
@@ -1173,6 +1203,12 @@ vector<OntologyFinding> Semantics::checkOntology()
                 findings.push_back({Problem::ELSEWHERE, id, "", "", owner});
             }
         }
+        if(f.isInstanceOf(CAVE_CLASS_TAXONOMY)
+           && !(owner.isNote() && owner.outline == o))
+        {
+            const TermId id{TermKind::CLASS, CaveId::slug(owner.getName())};
+            findings.push_back({Problem::IGNORED_TAXONOMY, id, "", "", owner});
+        }
     });
     return findings;
 }
@@ -1188,7 +1224,7 @@ Outline* Semantics::repairOntology(const vector<OntologyFinding>& findings)
     for(const OntologyFinding& f:findings) {
         if(f.isRepairable()) {
             if(f.problem == OntologyFinding::Problem::NO_SECTION) {
-                ensureSection(o, sectionOf(f.term.kind));
+                ensureSection(o, f.term.name);
             } else {
                 defineTerm(o, f.term, toDefinition(f.term));
             }
@@ -1222,21 +1258,55 @@ Note* Semantics::define(const TermId& term)
     return n;
 }
 
+Note* Semantics::defineTaxonomy(const string& name)
+{
+    refresh();
+    const string clazz = CaveId::slug(name);
+    const ClassTerm* known = vocabulary.getClass(clazz);
+    // slug of a name w/o letters and digits is the same as the one of no name
+    if(!canDefine() || clazz == CaveId::slug("") || (known && known->definition)) {
+        return nullptr;
+    }
+    Outline* o = getOntology();
+    if(!o) o = createOntology();
+    const Note* section = o->getNotes()[ensureSection(o, SECTION_TAXONOMIES)];
+    Note* n = defineTerm(o, TermId{TermKind::CLASS, name}, {}, section);
+    n->getSemantics().claims.push_back(
+        CaveClaim::relationship(CAVE_VERB_IS, CAVE_CLASS_TAXONOMY));
+    invalidate();
+    return n;
+}
+
 size_t Semantics::ensureSection(Outline* o, const string& section) const
 {
     size_t offset = findSection(o, section);
     if(offset == o->getNotes().size()) {
-        o->addNote(newNote(o, section, 0), static_cast<int>(offset));
+        Note* n = newNote(o, section, 0);
+        if(section == SECTION_TAXONOMIES) {
+            n->addDescriptionLine(new string{
+                "Trees of classes. The root (e.g. Road cycling) is a child Note w/ relationship "
+                "IS mf/taxonomy, its child Notes are classes. Add it by menu View/Ontology, tab "
+                "Ontology Notebook, button New Taxonomy... - see also tab Help there."});
+        }
+        o->addNote(n, static_cast<int>(offset));
     }
     return offset;
 }
 
-Note* Semantics::defineTerm(Outline* o, const TermId& term, const vector<CaveClaim>& claims) const
+Note* Semantics::defineTerm(
+    Outline* o,
+    const TermId& term,
+    const vector<CaveClaim>& claims,
+    const Note* parent) const
 {
-    // insert at the end of the section subtree
-    size_t pos = ensureSection(o, sectionOf(term.kind)) + 1;
     const vector<Note*>& notes = o->getNotes();
-    while(pos < notes.size() && notes[pos]->getDepth() > 0) pos++;
+    // insert at the end of the parent (section) subtree
+    size_t pos = parent
+        ? static_cast<size_t>(find(notes.begin(), notes.end(), parent) - notes.begin())
+        : ensureSection(o, sectionOf(term.kind));
+    const u_int16_t parentDepth = notes[pos]->getDepth();
+    pos++;
+    while(pos < notes.size() && notes[pos]->getDepth() > parentDepth) pos++;
 
     // the text documents the term: hint for the author (invisible in the view) - see SemanticRules::termDocumentation()
     string look = term.kind == TermKind::VERB
@@ -1244,11 +1314,16 @@ Note* Semantics::defineTerm(Outline* o, const TermId& term, const vector<CaveCla
         : term.kind == TermKind::ATTRIBUTE
             ? "label, color, icon, datatype, values, unit or multiple - describe enum values as '- value: description' lines"
             : "label, color, icon, extends or keywords - and EXPECTS in Relationships (the template of its instances)";
-    Note* n = newNote(o, term.name, 1);
+    Note* n = newNote(o, term.name, parentDepth + 1);
     n->addDescriptionLine(new string{
         "<!-- Describe what " + term.name + " means in a sentence or two: the first paragraph is shown as the tooltip"
         " and helps Wingman. Set " + look + " in the Attributes tab. -->"});
-    n->getSemantics().claims = claims;
+    // the position in a taxonomy says that it is a class, its name and its parent
+    for(const CaveClaim& c:claims) {
+        if(!parent || (c.isAttribute() && c.key != SemanticVocabulary::KEY_CLASS)) {
+            n->getSemantics().claims.push_back(c);
+        }
+    }
     o->addNote(n, static_cast<int>(pos));
     return n;
 }
@@ -1672,9 +1747,16 @@ void Semantics::addDerivedFact(const string& subject, const CaveClaim& c)
     }
 }
 
-string Semantics::renamedClass(const Note* definition, const string& oldNoteName, const string& oldClass)
+string Semantics::getDefinedClass(Note* note)
 {
-    const string clazz = definedClass(definition->getSemantics());
+    refresh();
+    return definedClass(frameOf(SemanticTarget::of(note)));
+}
+
+string Semantics::renamedClass(
+    Note* definition, const string& oldNoteName, const string& oldClass)
+{
+    const string clazz = getDefinedClass(definition);
     if(oldClass.empty() || clazz.empty()) {
         return string{};
     }
@@ -1695,12 +1777,16 @@ void Semantics::eachClassUse(
         eachFrame(o, [&](SemanticFrame& f, const SemanticTarget&) {
             for(CaveClaim& c:f.claims) {
                 if(!c.isAttribute()) {
-                    if(CaveId::isClassVerb(c.verb) && isClass(c.value)) visit(o, f, c, 0);
+                    if(CaveId::isClassObject(c.verb, c.value) && isClass(c.value)) {
+                        visit(o, f, c, 0);
+                    }
                 } else if(c.key == KEY_CHILDREN_CLAIM) {
-                    // IS class
+                    // IS class, ABOUT cls/class
                     size_t object = c.value.find(' ');
-                    if(object != string::npos && CaveId::isClassVerb(c.value.substr(0, object))
-                       && isClass(c.value.substr(object+1)))
+                    if(object == string::npos) continue;
+                    const string clazz = c.value.substr(object+1);
+                    if(CaveId::isClassObject(c.value.substr(0, object), clazz)
+                       && isClass(clazz))
                     {
                         visit(o, f, c, object+1);
                     }
@@ -1815,7 +1901,8 @@ void Semantics::refreshFacts(FactsLevel level)
             for(const SemanticFrame& f:o->getForeignSemantics()) addFacts(f.subject, f);
         }
         for(const SemanticTarget& t:things) {
-            if(t.getFrame().hasContent()) addFacts(getId(t), t.getFrame());
+            const SemanticFrame& frame = frameOf(t);
+            if(frame.hasContent()) addFacts(getId(t), frame);
             // anchors classify Ns like the user's own claims do > instances, templates, taxonomy
             if(t.isNote()) for(const CaveClaim& a:getAnchorClaims(t.note)) addFact(getId(t), a);
         }
@@ -1892,7 +1979,7 @@ bool Semantics::isUse(const SemanticFact& f, const TermId& term) const
 {
     if(term.kind == TermKind::CLASS) {
         bool refersToClass = f.key.empty()
-            ? CaveId::isClassVerb(f.verb)
+            ? CaveId::isClassObject(f.verb, f.value)
             : f.key == KEY_CHILDREN_ARE || f.key == KEY_ITEM_CLASS
                 || f.key == SemanticVocabulary::KEY_SUBJECT_CLASS
                 || f.key == SemanticVocabulary::KEY_OBJECT_CLASS;
@@ -1924,7 +2011,8 @@ vector<SemanticTermUse> Semantics::getUsedDefinitions(Note* note)
     vector<TermId> terms{};
     for(Note* n:deleted) {
         deletedIds.insert(getId(SemanticTarget::of(n)));
-        for(const TermId& id:SemanticVocabulary::definedTerms(n->getSemantics())) {
+        const SemanticFrame& frame = frameOf(SemanticTarget::of(n));
+        for(const TermId& id:SemanticVocabulary::definedTerms(frame)) {
             // duplicate definition is not the one which is in effect
             const SemanticTerm* term = vocabulary.getTerm(id);
             if(term && term->definition == n) terms.push_back(id);
@@ -2021,6 +2109,106 @@ vector<string> Semantics::getClassClosure(const string& clazz)
         }
     }
     return closure;
+}
+
+namespace {
+
+/**
+ * @brief Is the statement claimed, or negated?
+ */
+bool hasStatement(const vector<CaveClaim>& claims, const CaveClaim& statement)
+{
+    return any_of(claims.begin(), claims.end(), [&statement](const CaveClaim& c) {
+        return c.isSameStatement(statement);
+    });
+}
+
+} // anonymous namespace
+
+void Semantics::indexTaxonomies(Outline* o)
+{
+    struct Parent
+    {
+        const Note* root;
+        string clazz;
+        u_int16_t depth;
+    };
+    // classes from the root of the taxonomy to the parent of N
+    vector<Parent> parents{};
+    for(Note* n:o->getNotes()) {
+        while(!parents.empty() && parents.back().depth >= n->getDepth()) {
+            parents.pop_back();
+        }
+        SemanticFrame frame = n->getSemantics();
+        const bool root = frame.isInstanceOf(CAVE_CLASS_TAXONOMY);
+        const CaveClaim isClass
+            = CaveClaim::relationship(CAVE_VERB_IS, CAVE_CLASS_CLASS);
+        // the user can leave N out e.g. if it only groups classes
+        if((parents.empty() && !root) || frame.rejects(isClass) || n->isShortcut()) {
+            continue;
+        }
+
+        const Note* taxonomy = root ? n : parents.back().root;
+        auto derive = [&](CaveClaim c) {
+            c.comment = "taxonomy: " + taxonomy->getName();
+            frame.claims.push_back(c);
+        };
+        if(!frame.isInstanceOf(CAVE_CLASS_CLASS)) derive(isClass);
+        if(definedClass(frame).empty()) {
+            derive(CaveClaim::attribute(
+                SemanticVocabulary::KEY_CLASS, CaveId::slug(n->getName())));
+        }
+        const string clazz = definedClass(frame);
+        if(!parents.empty() && parents.back().clazz != clazz) {
+            const CaveClaim extends = CaveClaim::relationship(
+                VERB_EXTENDS, CaveId::classId(parents.back().clazz));
+            // claimed or rejected by the user
+            if(!hasStatement(frame.claims, extends)) derive(extends);
+        }
+        parents.push_back(Parent{taxonomy, clazz, n->getDepth()});
+        taxonomyFrames[n] = frame;
+    }
+}
+
+const SemanticFrame& Semantics::frameOf(const SemanticTarget& target) const
+{
+    auto i = taxonomyFrames.find(target.note);
+    return i == taxonomyFrames.end() ? target.getFrame() : i->second;
+}
+
+vector<SemanticRow> Semantics::superClassRows(const SemanticTarget& target)
+{
+    vector<SemanticRow> rows{};
+    if(!target.isValid()) {
+        return rows;
+    }
+    vector<CaveClaim> claims = target.getFrame().claims;
+    if(target.isNote()) {
+        for(const CaveClaim& c:getAnchorClaims(target.note)) claims.push_back(c);
+    }
+    vector<CaveClaim> known = claims;
+    for(const CaveClaim& c:claims) {
+        if((c.verb != CAVE_VERB_IS && c.verb != VERB_ABOUT)
+           || c.negated || c.isSuggested() || !CaveId::isClassId(c.value))
+        {
+            continue;
+        }
+        const vector<string> classes = getClassClosure(c.value);
+        // class > path from it to the claimed class
+        map<string,string> paths{{c.value, CaveId::className(c.value)}};
+        for(const string& clazz:classes) {
+            for(const string& p:getParentClasses(clazz)) {
+                paths.emplace(CaveId::classId(p), p + " > " + paths[clazz]);
+            }
+            CaveClaim super = CaveClaim::relationship(c.verb, clazz);
+            // claimed or negated by the user, or the other parent leads to it too
+            if(hasStatement(known, super)) continue;
+            super.comment = paths[clazz];
+            known.push_back(super);
+            rows.push_back(SemanticRow{super, SemanticTarget{}, true});
+        }
+    }
+    return rows;
 }
 
 set<string> Semantics::getSubClasses(const string& clazz)

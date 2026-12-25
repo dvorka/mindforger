@@ -179,7 +179,9 @@ void OntologyTermsTab::fill()
         if(!isShown(r, showButtons->checkedId())) {
             continue;
         }
-        QStandardItem* kind = new QStandardItem{TermLook::kindIcon(r.kind)};
+        QStandardItem* kind = new QStandardItem{r.kind == TermKind::CLASS
+            ? TermLook::classIcon(static_cast<const ClassTerm*>(r.term))
+            : TermLook::kindIcon(r.kind)};
         kind->setToolTip(TermLook::kindName(r.kind));
         QStandardItem* usesItem = new QStandardItem{};
         usesItem->setData(static_cast<qulonglong>(r.uses), Qt::DisplayRole);

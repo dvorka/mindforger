@@ -2397,7 +2397,7 @@ TEST(CaveTestCase, ClassIsDefinedByNote)
     for(const auto& p:SemanticCompletion::match(SemanticCompletion::candidates(semantics, context, syntax), context)) {
         proposed.insert(p.text);
     }
-    EXPECT_EQ((set<string>{"mf/attribute", "mf/class", "mf/verb"}), proposed);
+    EXPECT_EQ((set<string>{"mf/attribute", "mf/class", "mf/taxonomy", "mf/verb"}), proposed);
     ASSERT_NE(nullptr, semantics.getVocabulary().getClass("mf-type/note"));
     EXPECT_EQ(TermOrigin::SYSTEM, semantics.getVocabulary().getClass("mf-type/note")->origin);
 }
@@ -2426,12 +2426,12 @@ TEST(CaveTestCase, RenamedClassIsRenamedInClaims)
     EXPECT_EQ((map<Outline*,size_t>{{ml, 4u}}), semantics.getClassClaims("metrics"));
 
     // WHEN N is not renamed / its name was never the name of the class
-    EXPECT_EQ("", Semantics::renamedClass(definition, "metrics", "metrics"));
-    EXPECT_EQ("", Semantics::renamedClass(definition, "metrics", ""));
+    EXPECT_EQ("", semantics.renamedClass(definition, "metrics", "metrics"));
+    EXPECT_EQ("", semantics.renamedClass(definition, "metrics", ""));
     definition->setName("metric");
-    EXPECT_EQ("", Semantics::renamedClass(definition, "Measures", "metrics"));
+    EXPECT_EQ("", semantics.renamedClass(definition, "Measures", "metrics"));
     // WHEN the definition is renamed
-    ASSERT_EQ("metric", Semantics::renamedClass(definition, "metrics", "metrics"));
+    ASSERT_EQ("metric", semantics.renamedClass(definition, "metrics", "metrics"));
     set<Outline*> changed = semantics.renameClass("metrics", "metric");
 
     // THEN everything uses the new name
@@ -2501,6 +2501,19 @@ TEST(CaveTestCase, IndexIsValidAfterSave)
     EXPECT_NE(nullptr, semantics.getVocabulary().getAttribute("speed"));
 }
 
+namespace {
+
+string classTreeOf(Semantics& semantics)
+{
+    string s{};
+    for(const ClassNode& n:semantics.getClassTree()) {
+        s += string(n.depth, '-') + n.name + "\n";
+    }
+    return s;
+}
+
+} // anonymous namespace
+
 TEST(CaveTestCase, ClassTree)
 {
     // GIVEN a taxonomy w/ two parents of a class and a cycle
@@ -2515,11 +2528,6 @@ TEST(CaveTestCase, ClassTree)
         "yang EXTENDS ying\n");
     unique_ptr<Mind> mind = learnRepository();
     Semantics& semantics = mind->remind().getSemantics();
-    auto treeOf = [&semantics]() {
-        string s{};
-        for(const ClassNode& n:semantics.getClassTree()) s += string(n.depth, '-') + n.name + "\n";
-        return s;
-    };
 
     // WHEN / THEN
     EXPECT_EQ((vector<string>{"function", "measure"}), [&]() {
@@ -2529,7 +2537,7 @@ TEST(CaveTestCase, ClassTree)
     }());
     EXPECT_EQ(
         "function\n-loss-function\nmeasure\n-evaluation-metric\n-loss-function\nyang\n-ying\n",
-        treeOf());
+        classTreeOf(semantics));
 
     // WHEN a new class w/ a parent is saved, and a parent of a class which exists is given too
     Note* mae = outlineByKey(*mind, ML_MD)->getNoteByName("MAE");
@@ -2958,4 +2966,454 @@ TEST(CaveTestCase, QueryOfSimilarThings)
     EXPECT_EQ(
         "ml LEARNS ?x",
         SemanticQuery::similarTo(CaveClaim::relationship("← LEARNS", "ml")));
+}
+
+/*
+ * Taxonomies: trees of classes in the Ontology - doc-sm/SM_TAXONOMIES.md
+ */
+
+namespace {
+
+using Rows = vector<vector<string>>;
+
+/**
+ * @brief Ontology w/ two taxonomies, only their roots have claims.
+ */
+unique_ptr<Mind> learnTaxonomies()
+{
+    createRepository();
+    stringToFile(ONTOLOGY_MD,
+        "# Ontology <!-- Metadata: type: Outline; tags: mindforger-ontology; -->\n\n"
+        "# Relationships\n# Classes\n# Attributes\n# Taxonomies\n"
+        "## Machine learning <!-- Metadata: type: Note; id: mlml; -->\n"
+        "### Metric\nHow good it is.\n"
+        "#### Evaluation metric\n"
+        "##### Regression metric\n"
+        "### Model\n"
+        "## Road cycling <!-- Metadata: type: Note; id: rcrc; -->\n"
+        "### Training\n"
+        "#### Interval training\n");
+    stringToFile(REPOSITORY_DIR + "/memory/mindforger-ontology.cave",
+        "mindforger-ontology IS mf/notebook\nmindforger-ontology IS mf/ontology\n\n"
+        "mindforger-ontology/machine-learning IS mf/note\n"
+        "mindforger-ontology/machine-learning HAS mf/id: mlml\n"
+        "mindforger-ontology/machine-learning HAS mf/name: \"Machine learning\"\n"
+        "mindforger-ontology/machine-learning IS mf/taxonomy\n"
+        "mindforger-ontology/machine-learning EXPECTS direction\n\n"
+        "mindforger-ontology/road-cycling IS mf/note\n"
+        "mindforger-ontology/road-cycling HAS mf/id: rcrc\n"
+        "mindforger-ontology/road-cycling HAS mf/name: \"Road cycling\"\n"
+        "mindforger-ontology/road-cycling IS mf/taxonomy\n"
+        "mindforger-ontology/road-cycling EXPECTS distance\n");
+    return learnRepository();
+}
+
+/**
+ * @brief Generated super classes: "VERB class (path)".
+ */
+vector<string> superClassesOf(Semantics& semantics, Note* n)
+{
+    vector<string> result{};
+    for(const SemanticRow& r:semantics.getSystemRows(SemanticTarget::of(n), false)) {
+        if(!r.inherited) continue;
+        const CaveClaim& c = r.claim;
+        result.push_back(c.verb + " " + c.value + " (" + c.comment + ")");
+    }
+    return result;
+}
+
+} // anonymous namespace
+
+TEST(CaveTestCase, TaxonomyIsGivenByNestedNotes)
+{
+    // GIVEN Ns below a root w/ the only claim
+    unique_ptr<Mind> mind = learnTaxonomies();
+    Semantics& semantics = mind->remind().getSemantics();
+    Outline* o = semantics.getOntology();
+    ASSERT_NE(nullptr, o);
+
+    // WHEN / THEN they are classes, sections are not
+    EXPECT_EQ(
+        "machine-learning\n-metric\n--evaluation-metric\n---regression-metric\n-model\n"
+        "road-cycling\n-training\n--interval-training\n",
+        classTreeOf(semantics));
+    const ClassTerm* metric = semantics.getVocabulary().getClass("metric");
+    ASSERT_NE(nullptr, metric);
+    EXPECT_EQ(noteNamed(o, "Metric"), metric->definition);
+    EXPECT_EQ(TermOrigin::DEFINED, metric->origin);
+    EXPECT_EQ("How good it is.", metric->description);
+    EXPECT_FALSE(metric->taxonomy);
+    EXPECT_TRUE(semantics.getVocabulary().getClass("road-cycling")->taxonomy);
+    EXPECT_TRUE(semantics.checkOntology().empty());
+    EXPECT_EQ(2u, SemanticQuery::run(semantics, "?x IS mf/taxonomy").rows.size());
+    // AND the definition is shown, but it is not stored
+    const SemanticTarget t = SemanticTarget::of(noteNamed(o, "Metric"));
+    set<string> shown{};
+    for(bool attributes:{true, false}) {
+        for(const SemanticRow& r:semantics.getSystemRows(t, attributes)) {
+            const CaveClaim& c = r.claim;
+            if(c.comment != "taxonomy: Machine learning") continue;
+            shown.insert(c.verb + " " + (c.isAttribute() ? c.key + ": " : "") + c.value);
+        }
+    }
+    EXPECT_EQ(
+        (set<string>{"IS mf/class", "HAS class: metric", "EXTENDS cls/machine-learning"}),
+        shown);
+    mind->remember(o->getKey());
+    EXPECT_TRUE(noteNamed(o, "Metric")->getSemantics().claims.empty());
+    const string cave = fileText(REPOSITORY_DIR + "/memory/mindforger-ontology.cave");
+    EXPECT_EQ(string::npos, cave.find("EXTENDS"));
+    // AND every fact is there just once
+    size_t extends{0};
+    for(const SemanticFact& f:semantics.getFacts()) {
+        extends += f.verb == "EXTENDS" && f.subject == "cls/metric";
+    }
+    EXPECT_EQ(1u, extends);
+
+    // WHEN the description of a class w/o claims is changed THEN it is known
+    noteNamed(o, "Metric")->setDescription({new string{"A number."}});
+    mind->remember(o->getKey());
+    EXPECT_EQ("A number.", semantics.getVocabulary().getClass("metric")->description);
+}
+
+TEST(CaveTestCase, TaxonomyPathToTheRoot)
+{
+    // GIVEN N which is and which is about classes of different taxonomies
+    unique_ptr<Mind> mind = learnTaxonomies();
+    Semantics& semantics = mind->remind().getSemantics();
+    Note* rmse = noteNamed(outlineByKey(*mind, ML_MD), "RMSE");
+    rememberClaims(*mind, rmse, {
+        CaveClaim::relationship("IS", "regression-metric"),
+        CaveClaim::relationship("ABOUT", "cls/interval-training")});
+
+    // WHEN / THEN super classes are generated from the nearest one to the root
+    EXPECT_EQ((vector<string>{
+        "IS cls/evaluation-metric (evaluation-metric > regression-metric)",
+        "IS cls/metric (metric > evaluation-metric > regression-metric)",
+        "IS cls/machine-learning (machine-learning > metric > evaluation-metric > regression-metric)",
+        "ABOUT cls/training (training > interval-training)",
+        "ABOUT cls/road-cycling (road-cycling > training > interval-training)"}),
+        superClassesOf(semantics, rmse));
+    // AND they are neither stored nor facts
+    EXPECT_EQ(2u, rmse->getSemantics().claims.size());
+    EXPECT_EQ((Rows{{"cls/regression-metric"}, {"mf/note"}, {"mf-type/note"}}),
+        SemanticQuery::run(semantics, "ml/rmse IS ?c").rows);
+    // AND both ways are found from any level, together too
+    for(const char* query:{
+        "?x IS machine-learning", "?x IS cls/metric",
+        "?x ABOUT cls/road-cycling", "?x ABOUT cls/training",
+        "?x IS machine-learning, ?x ABOUT cls/road-cycling"})
+    {
+        EXPECT_EQ((Rows{{"ml/rmse"}}), SemanticQuery::run(semantics, query).rows) << query;
+    }
+    EXPECT_TRUE(SemanticQuery::run(semantics, "?x IS road-cycling").rows.empty());
+    // AND only what the thing is gives it a template
+    EXPECT_EQ(
+        (Rows{{"direction"}}),
+        SemanticQuery::run(semantics, "ml/rmse HAS mf/missing: ?w").rows);
+
+    // WHEN the map is shown THEN the path is collapsed
+    SemanticTarget t = SemanticTarget::of(rmse);
+    ASSERT_EQ(1u, SemanticDiagram::of(semantics, t, false, false).classes.size());
+    EXPECT_LT(3u, SemanticDiagram::of(semantics, t, true, true).classes.size());
+
+    // WHEN the user claims or rejects a super class THEN it is not generated
+    CaveClaim no = CaveClaim::relationship("IS", "metric");
+    no.negated = true;
+    rememberClaims(*mind, rmse, {
+        CaveClaim::relationship("IS", "regression-metric"),
+        CaveClaim::relationship("IS", "evaluation-metric"), no});
+    EXPECT_EQ((vector<string>{
+        "IS cls/machine-learning (machine-learning > metric > evaluation-metric > regression-metric)"}),
+        superClassesOf(semantics, rmse));
+
+    // WHEN the class is given by an anchor THEN the path is the same
+    Note* scorers = noteNamed(outlineByKey(*mind, ML_MD), "Scorers");
+    rememberClaims(*mind, rmse, {});
+    rememberClaims(*mind, scorers, {
+        CaveClaim::attribute("children-are", "evaluation-metric")});
+    EXPECT_EQ((vector<string>{
+        "IS cls/metric (metric > evaluation-metric)",
+        "IS cls/machine-learning (machine-learning > metric > evaluation-metric)"}),
+        superClassesOf(semantics, rmse));
+}
+
+TEST(CaveTestCase, TaxonomyMoveSecondParentAndCycle)
+{
+    // GIVEN
+    unique_ptr<Mind> mind = learnTaxonomies();
+    Semantics& semantics = mind->remind().getSemantics();
+    Outline* o = semantics.getOntology();
+    Note* rmse = noteNamed(outlineByKey(*mind, ML_MD), "RMSE");
+    rememberClaims(*mind, rmse, {CaveClaim::relationship("IS", "regression-metric")});
+
+    // WHEN a branch is promoted THEN its instances are reclassified, they are not touched
+    mind->notePromote(noteNamed(o, "Evaluation metric"), nullptr);
+    mind->remember(o->getKey());
+    EXPECT_EQ((vector<string>{"machine-learning"}), semantics.getParentClasses("evaluation-metric"));
+    EXPECT_EQ((vector<string>{
+        "IS cls/evaluation-metric (evaluation-metric > regression-metric)",
+        "IS cls/machine-learning (machine-learning > evaluation-metric > regression-metric)"}),
+        superClassesOf(semantics, rmse));
+
+    // WHEN a class has another parent THEN both ways are followed, the common root is there once
+    rememberClaims(*mind, noteNamed(o, "Regression metric"), {
+        CaveClaim::relationship("EXTENDS", "model")});
+    vector<string> parents = semantics.getParentClasses("regression-metric");
+    EXPECT_EQ(
+        (set<string>{"evaluation-metric", "model"}),
+        (set<string>{parents.begin(), parents.end()}));
+    EXPECT_EQ(3u, superClassesOf(semantics, rmse).size());
+
+    // WHEN classes extend each other THEN it ends
+    rememberClaims(*mind, noteNamed(o, "Machine learning"), {
+        CaveClaim::relationship("IS", "mf/taxonomy"),
+        CaveClaim::relationship("EXTENDS", "regression-metric")});
+    EXPECT_EQ(3u, superClassesOf(semantics, rmse).size());
+}
+
+TEST(CaveTestCase, TaxonomyProblems)
+{
+    // GIVEN
+    unique_ptr<Mind> mind = learnTaxonomies();
+    Semantics& semantics = mind->remind().getSemantics();
+    Outline* o = semantics.getOntology();
+
+    // WHEN two Ns have the same name THEN it is reported
+    noteNamed(o, "Model")->setName("Training");
+    mind->remember(o->getKey());
+    vector<OntologyFinding> findings = semantics.checkOntology();
+    ASSERT_EQ(1u, findings.size());
+    EXPECT_EQ(OntologyFinding::Problem::DUPLICATE, findings[0].problem);
+    EXPECT_EQ("training", findings[0].term.name);
+    noteNamed(o, "Training")->setName("Model");
+    mind->remember(o->getKey());
+
+    // WHEN a taxonomy is not in the Ontology THEN it is ignored and reported
+    rememberClaims(*mind, noteNamed(outlineByKey(*mind, ML_MD), "Scorers"), {
+        CaveClaim::relationship("IS", "mf/taxonomy")});
+    EXPECT_EQ(nullptr, semantics.getVocabulary().getClass("rmse"));
+    EXPECT_EQ(1u, countFindings(
+        semantics.checkOntology(), OntologyFinding::Problem::IGNORED_TAXONOMY));
+
+    // WHEN N is not a class THEN its children belong to the class above it
+    CaveClaim no = CaveClaim::relationship("IS", "mf/class");
+    no.negated = true;
+    rememberClaims(*mind, noteNamed(o, "Evaluation metric"), {no});
+    EXPECT_EQ(nullptr, semantics.getVocabulary().getClass("evaluation-metric"));
+    EXPECT_EQ((vector<string>{"metric"}), semantics.getParentClasses("regression-metric"));
+
+    // WHEN N has a stored definition THEN its name is kept
+    rememberClaims(*mind, noteNamed(o, "Regression metric"), {
+        CaveClaim::relationship("IS", "mf/class"),
+        CaveClaim::attribute("class", "regression-score")});
+    EXPECT_EQ(nullptr, semantics.getVocabulary().getClass("regression-metric"));
+    EXPECT_EQ((vector<string>{"metric"}), semantics.getParentClasses("regression-score"));
+}
+
+TEST(CaveTestCase, TaxonomyClassIsRenamedAndProtected)
+{
+    // GIVEN class defined by its position, its instance and N about it
+    unique_ptr<Mind> mind = learnTaxonomies();
+    Semantics& semantics = mind->remind().getSemantics();
+    Outline* o = semantics.getOntology();
+    Outline* ml = outlineByKey(*mind, ML_MD);
+    Note* rmse = noteNamed(ml, "RMSE");
+    Note* mae = noteNamed(ml, "MAE");
+    Note* definition = noteNamed(o, "Evaluation metric");
+    rememberClaims(*mind, rmse, {CaveClaim::relationship("IS", "evaluation-metric")});
+    rememberClaims(*mind, mae, {
+        CaveClaim::relationship("ABOUT", "cls/evaluation-metric"),
+        CaveClaim::attribute("children-claim", "ABOUT cls/evaluation-metric")});
+
+    // WHEN it is to be deleted w/ its sub class THEN things which use it are known
+    EXPECT_EQ((map<string,size_t>{{"evaluation-metric", 2}}), usedDefinitions(semantics, definition));
+
+    // WHEN N is renamed
+    const string oldName = definition->getName();
+    const string oldClass = semantics.getDefinedClass(definition);
+    EXPECT_EQ("evaluation-metric", oldClass);
+    definition->setName("Score");
+    semantics.invalidate();
+    ASSERT_EQ("score", semantics.renamedClass(definition, oldName, oldClass));
+    EXPECT_EQ((map<Outline*,size_t>{{ml, 3u}}), semantics.getClassClaims(oldClass));
+    EXPECT_EQ((set<Outline*>{ml}), semantics.renameClass(oldClass, "score"));
+
+    // THEN claims follow it
+    EXPECT_EQ("cls/score", rmse->getSemantics().claims[0].value);
+    EXPECT_EQ("cls/score", mae->getSemantics().claims[0].value);
+    EXPECT_EQ("ABOUT cls/score", mae->getSemantics().claims[1].value);
+    EXPECT_EQ((vector<string>{"score"}), semantics.getParentClasses("regression-metric"));
+    EXPECT_EQ(nullptr, semantics.getVocabulary().getClass("evaluation-metric"));
+}
+
+TEST(CaveTestCase, NewClassInTaxonomy)
+{
+    // GIVEN
+    unique_ptr<Mind> mind = learnTaxonomies();
+    Semantics& semantics = mind->remind().getSemantics();
+    Outline* o = semantics.getOntology();
+    Note* rmse = noteNamed(outlineByKey(*mind, ML_MD), "RMSE");
+
+    // WHEN new classes are used, one of them w/ a parent in the taxonomy
+    for(Outline* changed:semantics.commit(
+            SemanticTarget::of(rmse),
+            {CaveClaim::relationship("IS", "ranking-metric"),
+             CaveClaim::relationship("ABOUT", "cls/book")},
+            {{"ranking-metric", "metric"}}))
+    {
+        mind->remind().remember(changed);
+    }
+
+    // THEN it is the last child of its parent, the position says the rest
+    Note* n = noteNamed(o, "ranking-metric");
+    ASSERT_NE(nullptr, n);
+    EXPECT_EQ(noteNamed(o, "Metric")->getDepth()+1, n->getDepth());
+    const size_t offset = static_cast<size_t>(o->getNoteOffset(n));
+    EXPECT_EQ("Model", o->getNotes()[offset+1]->getName());
+    for(const CaveClaim& c:n->getSemantics().claims) {
+        EXPECT_TRUE(c.isAttribute()) << c.verb;
+        EXPECT_NE("class", c.key);
+    }
+    EXPECT_EQ((vector<string>{"metric"}), semantics.getParentClasses("ranking-metric"));
+    // AND a class used by ABOUT is defined as well
+    ASSERT_NE(nullptr, noteNamed(o, "book"));
+    EXPECT_EQ(1u, noteNamed(o, "book")->getDepth());
+    EXPECT_TRUE(semantics.checkOntology().empty());
+
+    // AND classes are offered as targets of ABOUT
+    const auto syntax = SemanticCompletion::Syntax::OBJECT;
+    const auto context = SemanticCompletion::at("interval", syntax, "ABOUT");
+    const auto offered = SemanticCompletion::match(
+        SemanticCompletion::candidates(semantics, context, syntax), context);
+    size_t count{0};
+    for(const auto& p:offered) count += p.text == "cls/interval-training";
+    EXPECT_EQ(1u, count);
+}
+
+TEST(CaveTestCase, PathInClassNameIsQuestioned)
+{
+    // GIVEN
+    unique_ptr<Mind> mind = learnTaxonomies();
+    Semantics& semantics = mind->remind().getSemantics();
+    auto similar = [&semantics](TermKind kind, const string& name) {
+        return semantics.findSimilar(TermId{kind, name});
+    };
+    ASSERT_TRUE(semantics.getVocabulary().isKnownClass("interval-training"));
+
+    // WHEN / THEN the last segment is offered, known class or not
+    EXPECT_EQ("metric", similar(TermKind::CLASS, "machine-learning/metric"));
+    EXPECT_EQ("tire", similar(TermKind::CLASS, "road-cycling/bike/tire"));
+    // AND a typo in the name of a known class has precedence
+    EXPECT_EQ("interval-training", similar(TermKind::CLASS, "interval/training"));
+    // AND there is nothing to offer
+    EXPECT_EQ("", similar(TermKind::CLASS, "tire"));
+    EXPECT_EQ("", similar(TermKind::CLASS, "bike/"));
+    // AND attributes can have a scope
+    EXPECT_EQ("", similar(TermKind::ATTRIBUTE, "farm/id"));
+
+    // WHEN such class is used, but not defined THEN the ontology check asks too
+    noteNamed(outlineByKey(*mind, ML_MD), "RMSE")->getSemantics().claims.push_back(
+        CaveClaim::relationship("IS", "cls/bike/tire"));
+    mind->remember(ML_MD);
+    const vector<OntologyFinding> findings = semantics.checkOntology();
+    ASSERT_EQ(1u, findings.size());
+    EXPECT_EQ(OntologyFinding::Problem::UNDEFINED, findings[0].problem);
+    EXPECT_EQ("tire", findings[0].similar);
+}
+
+TEST(CaveTestCase, ClassOutsideOfTaxonomyCanBelongToIt)
+{
+    // GIVEN class in the section Classes
+    unique_ptr<Mind> mind = learnTaxonomies();
+    Semantics& semantics = mind->remind().getSemantics();
+    Outline* o = semantics.getOntology();
+    Note* rmse = noteNamed(outlineByKey(*mind, ML_MD), "RMSE");
+    rememberClaims(*mind, rmse, {CaveClaim::relationship("IS", "loss")});
+    Note* loss = noteNamed(o, "loss");
+    ASSERT_NE(nullptr, loss);
+    EXPECT_TRUE(superClassesOf(semantics, rmse).empty());
+
+    // WHEN it extends a class of the taxonomy THEN it is a part of it, wherever its N is
+    vector<CaveClaim> claims = loss->getSemantics().claims;
+    claims.push_back(CaveClaim::relationship("EXTENDS", "metric"));
+    rememberClaims(*mind, loss, claims);
+    EXPECT_EQ((vector<string>{
+        "IS cls/metric (metric > loss)",
+        "IS cls/machine-learning (machine-learning > metric > loss)"}),
+        superClassesOf(semantics, rmse));
+
+    // WHEN its N is moved below a class of the taxonomy THEN the position gives the parent
+    claims.pop_back();
+    rememberClaims(*mind, loss, claims);
+    Note* moved = new Note{*loss};
+    o->forgetNote(loss);
+    moved->setDepth(noteNamed(o, "Model")->getDepth() + 1);
+    o->addNote(moved, o->getNoteOffset(noteNamed(o, "Model")) + 1);
+    mind->remember(o->getKey());
+    EXPECT_EQ((vector<string>{"model"}), semantics.getParentClasses("loss"));
+    EXPECT_TRUE(semantics.checkOntology().empty());
+}
+
+TEST(CaveTestCase, NewTaxonomy)
+{
+    // GIVEN no Ontology yet
+    createRepository();
+    unique_ptr<Mind> mind = learnRepository();
+    Semantics& semantics = mind->remind().getSemantics();
+    ASSERT_EQ(OntologyState::MISSING, semantics.getOntologyState());
+
+    // WHEN
+    Note* bikes = semantics.defineTaxonomy("Road cycling");
+    ASSERT_NE(nullptr, bikes);
+    Outline* o = bikes->getOutline();
+    mind->outlineNew(o);
+    Note* ml = semantics.defineTaxonomy("Machine learning");
+    ASSERT_NE(nullptr, ml);
+    mind->remember(o->getKey());
+
+    // THEN roots are in the section in the order of creation, w/ the only claim
+    EXPECT_EQ(o, semantics.getOntology());
+    const int section = o->getNoteOffset(noteNamed(o, Semantics::SECTION_TAXONOMIES));
+    EXPECT_EQ(section+1, o->getNoteOffset(bikes));
+    EXPECT_EQ(section+2, o->getNoteOffset(ml));
+    EXPECT_EQ(1u, bikes->getDepth());
+    EXPECT_EQ("Road cycling", bikes->getName());
+    EXPECT_EQ(
+        (vector<CaveClaim>{CaveClaim::relationship("IS", "mf/taxonomy")}),
+        bikes->getSemantics().claims);
+    EXPECT_TRUE(semantics.getVocabulary().getClass("road-cycling")->taxonomy);
+    EXPECT_TRUE(semantics.checkOntology().empty());
+
+    // WHEN the class is defined already, or the name is wrong THEN nothing is added
+    const size_t notes = o->getNotes().size();
+    EXPECT_EQ(nullptr, semantics.defineTaxonomy("road-cycling"));
+    EXPECT_EQ(nullptr, semantics.defineTaxonomy("?!"));
+    EXPECT_EQ(notes, o->getNotes().size());
+}
+
+TEST(CaveTestCase, OntologyHasSectionForTaxonomies)
+{
+    // GIVEN Ontology made before taxonomies
+    unique_ptr<Mind> mind = learnTaxonomies();
+    Semantics& semantics = mind->remind().getSemantics();
+    Outline* o = semantics.getOntology();
+    o->forgetNote(noteNamed(o, Semantics::SECTION_TAXONOMIES));
+    mind->remember(o->getKey());
+
+    // WHEN it is checked THEN the section is missing
+    const vector<OntologyFinding> findings = semantics.checkOntology();
+    ASSERT_EQ(1u, findings.size());
+    EXPECT_EQ(OntologyFinding::Problem::NO_SECTION, findings[0].problem);
+    EXPECT_EQ(string{Semantics::SECTION_TAXONOMIES}, findings[0].term.name);
+
+    // WHEN it is repaired THEN the section says what to do, it is not a taxonomy itself
+    EXPECT_EQ(o, semantics.repairOntology(findings));
+    mind->remember(o->getKey());
+    EXPECT_FALSE(noteNamed(o, Semantics::SECTION_TAXONOMIES)->getDescription().empty());
+    EXPECT_TRUE(semantics.checkOntology().empty());
+    EXPECT_TRUE(SemanticQuery::run(semantics, "?x IS mf/taxonomy").rows.empty());
+    // AND a new Ontology has it too
+    unique_ptr<Outline> created{semantics.createOntology()};
+    EXPECT_NE(nullptr, created->getNoteByName(Semantics::SECTION_TAXONOMIES));
 }

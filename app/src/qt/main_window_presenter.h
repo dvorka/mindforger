@@ -244,6 +244,7 @@ public slots:
     void handleFindNoteByMetadata();
     void doActionSemanticQuery(const QString& query=QString{});
     void slotOntologyCreate();
+    void slotOntologyNewTaxonomy();
     void slotOntologyRestore();
     void slotOntologyChoose();
     void slotOntologyDefine(const TermId& term);
@@ -408,6 +409,7 @@ public slots:
     bool withoutOpenEditor();
     bool withChangeableOntology();
     void rememberOntology(Outline* o);
+    void openDefinition(Note* definition);
     /**
      * @brief Make O the only Ontology Notebook, return `false` if a file can't be written.
      */

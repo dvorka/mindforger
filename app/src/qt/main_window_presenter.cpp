@@ -190,6 +190,9 @@ MainWindowPresenter::MainWindowPresenter(MainWindowView& view)
     QObject::connect(
         ontologyDialog, SIGNAL(signalNavigate(Outline*,Note*)), this, SLOT(showFoundThing(Outline*,Note*)));
     QObject::connect(ontologyDialog, SIGNAL(signalCreate()), this, SLOT(slotOntologyCreate()));
+    QObject::connect(
+        ontologyDialog, &OntologyDialog::signalNewTaxonomy,
+        this, &MainWindowPresenter::slotOntologyNewTaxonomy);
     QObject::connect(ontologyDialog, SIGNAL(signalRestore()), this, SLOT(slotOntologyRestore()));
     QObject::connect(ontologyDialog, SIGNAL(signalChoose()), this, SLOT(slotOntologyChoose()));
     QObject::connect(ontologyDialog, &OntologyDialog::signalQuery, this, &MainWindowPresenter::doActionSemanticQuery);
@@ -1287,15 +1290,45 @@ bool MainWindowPresenter::makeOntology(Outline* o)
         mind->remind().getOntology().findOrCreateTag(Tag::KeyMindForgerOntology()), o->getKey());
 }
 
+void MainWindowPresenter::openDefinition(Note* definition)
+{
+    rememberOntology(definition->getOutline());
+    ontologyDialog->hide();
+    showFoundThing(definition->getOutline(), definition);
+}
+
 void MainWindowPresenter::slotOntologyDefine(const TermId& term)
 {
     if(!withChangeableOntology()) {
         return;
     }
     if(Note* n = mind->remind().getSemantics().define(term)) {
-        rememberOntology(n->getOutline());
-        ontologyDialog->hide();
-        showFoundThing(n->getOutline(), n);
+        openDefinition(n);
+    }
+}
+
+void MainWindowPresenter::slotOntologyNewTaxonomy()
+{
+    if(!withChangeableOntology()) {
+        return;
+    }
+    const QString title = tr("New Taxonomy");
+    bool ok{false};
+    const QString name = QInputDialog::getText(
+        ontologyDialog, title,
+        tr("Name of the area, e.g. Road cycling - its classes will be child Notes:"),
+        QLineEdit::Normal, QString{}, &ok).trimmed();
+    if(!ok || name.isEmpty()) {
+        return;
+    }
+    if(Note* n = mind->remind().getSemantics().defineTaxonomy(name.toStdString())) {
+        openDefinition(n);
+    } else {
+        QMessageBox::information(
+            ontologyDialog, title,
+            tr("'%1' can't be used: such class is defined already, or the name has no Latin "
+               "letter or digit.\nTo make an existing class the root of a taxonomy, add relationship "
+               "IS mf/taxonomy to its Note.").arg(name));
     }
 }
 

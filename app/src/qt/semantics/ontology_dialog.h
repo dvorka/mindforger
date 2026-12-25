@@ -48,6 +48,7 @@ private:
     OntologyNotebookTab* notebookTab;
     OntologyReferencesTab* referencesTab;
     OntologySuggestionsTab* suggestionsTab;
+    QTextBrowser* helpTab;
     // the only button row: buttons of the current tab and Close
     QStackedWidget* tabButtons;
     QLabel* statusLabel;
@@ -68,6 +69,7 @@ public:
 
 signals:
     void signalCreate();
+    void signalNewTaxonomy();
     void signalRestore();
     void signalChoose();
     void signalDefine(const TermId& term);
@@ -79,7 +81,11 @@ signals:
 
 private:
     void addTab(OntologyTab* tab);
+    /**
+     * @brief Tab w/ a table, nullptr for the help.
+     */
     OntologyTab* getTab(int index) const;
+    QString helpHtml() const;
 };
 
 }

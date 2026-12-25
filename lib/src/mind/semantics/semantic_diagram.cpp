@@ -94,7 +94,7 @@ SemanticDiagram SemanticDiagram::of(
         for(const SemanticRow& row:rows) {
             const CaveClaim& c = row.claim;
             if(!isNew(c)) continue;
-            if(!custom && usesSystemTerm(vocabulary, c)) {
+            if(!custom && (row.inherited || usesSystemTerm(vocabulary, c))) {
                 diagram.generated++;
                 if(!showGenerated) continue;
             }

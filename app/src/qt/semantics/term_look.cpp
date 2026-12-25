@@ -112,6 +112,9 @@ QString TermLook::tooltip(const AttributeTerm* attribute, const string& name)
 QString TermLook::tooltip(const ClassTerm* clazz, const string& name)
 {
     QStringList details{};
+    if(clazz && clazz->taxonomy) {
+        details << QObject::tr("taxonomy - child Notes of its definition are its classes");
+    }
     if(clazz && !clazz->extends.empty()) details << QObject::tr("extends") + " " + code(clazz->extends);
     return tooltip(clazz, name, details);
 }
@@ -143,6 +146,11 @@ QString TermLook::kindIcon(TermKind kind)
     case TermKind::ATTRIBUTE: return "🔶";
     default: return kindIcon(ThingKind::CLASS);
     }
+}
+
+QString TermLook::classIcon(const ClassTerm* clazz)
+{
+    return clazz && clazz->taxonomy ? ICON_TAXONOMY : kindIcon(TermKind::CLASS);
 }
 
 QString TermLook::term(TermKind kind, const SemanticTerm* term)
@@ -337,6 +345,38 @@ QString TermLook::legendDetails()
         "The second icon (if any) is the icon of the class from the Ontology. "
         "The text after · is the ID which is written to the .cave file.");
     return details.join("<br/>");
+}
+
+QString TermLook::termLegendDetails()
+{
+    const QStringList details{
+        kindIcon(TermKind::VERB) + " " + kindName(TermKind::VERB) + " - "
+            + QObject::tr("how things are connected, e.g. <code>USES</code>"),
+        kindIcon(TermKind::ATTRIBUTE) + " " + kindName(TermKind::ATTRIBUTE) + " - "
+            + QObject::tr("a property with a value, e.g. <code>price</code>"),
+        kindIcon(TermKind::CLASS) + " " + kindName(TermKind::CLASS) + " - "
+            + QObject::tr("a kind of things, e.g. <code>cls/laptop</code>"),
+        QString{ICON_TAXONOMY} + " " + QObject::tr("taxonomy") + " - "
+            + QObject::tr("the class at the root of a tree of classes"),
+        QObject::tr(
+            "The color and icon next to the name of a term (if any) are attributes "
+            "<code>color</code> and <code>icon</code> of the Note which defines it.")};
+    return details.join("<br/>");
+}
+
+QString TermLook::helpHtml(const HelpSections& sections, const QPalette& palette)
+{
+    const QString color = palette.color(QPalette::Link).name();
+    QString html{};
+    for(const auto& section:sections) {
+        html += "<h4>" + section.first + "</h4>";
+        for(const auto& e:section.second) {
+            html += "<p style='margin: 4px 0px 4px 16px;'><b><font color='" + color + "'>"
+                + e.first.toHtmlEscaped() + "</font></b><br/>"
+                + e.second.toHtmlEscaped() + "</p>";
+        }
+    }
+    return html;
 }
 
 QLabel* TermLook::legend(QWidget* parent)

@@ -75,6 +75,8 @@ decisions](#open-naming-decisions).
 | **Class** ⚖ | class, `owl:Class` | type | `ClassTerm`, `mf/class` | a kind of thing; its ID has the prefix `cls/` (D29) | `cls/loss-function` |
 | **Instance** | individual, instance; `rdf:type` | instance, `X IS type` | `X IS class` | a thing of a class (or of its sub classes) | *MSELoss* |
 | **Sub class** | subclass, `rdfs:subClassOf` | `EXTENDS` | `extends`, `EXTENDS` | a special case of a class; its instances are instances of the parent too | `loss-function` extends `objective-function` |
+| **Taxonomy** | class hierarchy; `skos:ConceptScheme` is the nearest idea | `EXTENDS` tree | `mf/taxonomy`, `ClassTerm::taxonomy` | a tree of classes in the Ontology written as nested Notes: the root says `IS mf/taxonomy`, a parent Note is the super class; it is a semantic domain (D60) | *Machine learning > Metric > Regression metric* |
+| **About** | `dc:subject`, `foaf:topic` | - | `ABOUT`, `SUBJECT-OF` | what a thing deals with, it is not its instance; a class needs `cls/`, templates do not apply | an article `ABOUT cls/tire` |
 | - (not built) | subproperty, `rdfs:subPropertyOf` | - | - | a special case of a relationship | |
 | **Definition** | declaration + annotations | declaration, `X IS verb` | definition frame `IS mf/verb \| mf/attribute \| mf/class` | the Note that defines a term: its text documents it, its attributes give its look | *Ontology / Relationships / USED-FOR* |
 | **Label** | `rdfs:label`, `skos:prefLabel` | - | `label` | display name of a term - display only, claims keep names (D23) | `used for` |

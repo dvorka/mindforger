@@ -331,11 +331,16 @@ QString ClaimsPanel::getUndefinedTermTooltip(const TermId& term) const
         return tr("Used, but not defined - its definition might be in a Notebook which is not here, "
                   "so it is not created on save. Define it in the Ontology if it is really missing.");
     }
+    const bool path = term.kind == TermKind::CLASS && term.name.find('/') != string::npos;
     return (term.kind == TermKind::CLASS ? tr("New class")
         : term.kind == TermKind::ATTRIBUTE ? tr("New attribute") : tr("New relationship type")) + " - "
         + (semantics->canDefine()
             ? tr("it will be added to the Ontology on save")
-            : tr("it will stay undefined: %1").arg(TermLook::ontologyProblem(*semantics)));
+            : tr("it will stay undefined: %1").arg(TermLook::ontologyProblem(*semantics)))
+        + (path
+            ? "<br/>" + tr("/ in the name does not make a hierarchy - use the last name only, "
+                           "its place is given by a taxonomy (menu View/Ontology, tab Help)")
+            : QString{});
 }
 
 void ClaimsPanel::decorateRow(int row)

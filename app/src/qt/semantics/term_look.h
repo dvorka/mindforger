@@ -40,6 +40,7 @@ class TermLook
 public:
     // O/N which does not exist (anymore)
     static constexpr auto COLOR_MISSING = "#c62828";
+    static constexpr auto ICON_TAXONOMY = "🌳";
 
     /**
      * @brief Small square of the color (#rrggbb), null icon for no/invalid color.
@@ -67,9 +68,13 @@ public:
 
     static QString kindName(TermKind kind);
     /**
-     * @brief Icon of the kind of term - explained by filter buttons of the Ontology dialog and tooltips.
+     * @brief Icon of the kind of term - explained by termLegendDetails(), filter buttons and tooltips.
      */
     static QString kindIcon(TermKind kind);
+    /**
+     * @brief Icon of the class - the root of a taxonomy has its own.
+     */
+    static QString classIcon(const ClassTerm* clazz);
     /**
      * @brief Term in one column: its icon and label (if any) and the name used in claims.
      */
@@ -115,6 +120,15 @@ public:
      * @brief Rich text which explains the kind icons in words.
      */
     static QString legendDetails();
+    /**
+     * @brief Rich text which explains icons of terms in words.
+     */
+    static QString termLegendDetails();
+    /**
+     * @brief Sections of a help: what to write > what it means.
+     */
+    using HelpSections = std::vector<std::pair<QString,std::vector<std::pair<QString,QString>>>>;
+    static QString helpHtml(const HelpSections& sections, const QPalette& palette);
 
 private:
     /**

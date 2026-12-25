@@ -1,5 +1,18 @@
 202?-??-??  Martin Dvorak  <martin.dvorak@mindforger.com>
     * Released v3.0.0 - CAVE inspired semantic memory.
+    * Feature: taxonomies - a Note of the Ontology Notebook which IS mf/taxonomy is
+      the root of a tree of classes: its child Notes are classes and parent Notes are
+      their super classes. Notebooks and Notes show all super classes up to the root
+      for the class they are (IS), or deal with (ABOUT). Pick Class adds a new class
+      below its parent in the taxonomy.
+    * Feature: standard relationship type ABOUT (SUBJECT-OF). Queries for a class find
+      its sub classes for all relationships, not only for IS: ?x ABOUT cls/book
+    * Enhancement: View/Ontology has Help tab - how to create, use and change
+      a taxonomy and what the icons of terms and things mean. Ontology Notebook has
+      section Taxonomies, Repair adds it to the existing one. New Taxonomy... button
+      in tab Ontology Notebook adds the root of a taxonomy.
+    * Enhancement: a new class with / in its name is questioned (did you mean tire?),
+      because bike/tire does not make a hierarchy of classes.
     * Cleanup: removed the Semantic Search stub (it computed text embeddings of all
       Notes and dropped them) and its configuration setting; Mind menu has Scope
       below Wingman, Recall menu ends with Recall by Semantics and Find on Web.
