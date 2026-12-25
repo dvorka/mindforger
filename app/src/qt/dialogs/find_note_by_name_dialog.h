@@ -35,7 +35,7 @@ class FindNoteByNameDialog : public FindOutlineByNameDialog
 
 private:
     Outline* scope;
-    QCheckBox* pointersCheckBox;
+    QCheckBox* shortcutsCheckBox;
     std::vector<Note*> notes;
     std::vector<Outline*> outlines;
 
@@ -60,7 +60,7 @@ private:
     void showThings(bool init);
 
 private slots:
-    void slotIncludePointers();
+    void slotIncludeShortcuts();
 };
 
 }

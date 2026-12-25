@@ -30,14 +30,14 @@ FindNoteByNameDialog::FindNoteByNameDialog(QWidget *parent)
     label->setText(tr("Note &name:"));
     findButton->setText(tr("&Open Note"));
 
-    // Pointer Notes are hidden by default: the Note which describes the thing is searched
-    pointersCheckBox = new QCheckBox{tr("inc&lude >>>"), this};
-    pointersCheckBox->setToolTip(tr("Pointer Notes (X >>>) - X is described elsewhere"));
-    pointersCheckBox->setVisible(false);
+    // Shortcut Notes are hidden by default: the Note which describes the thing is searched
+    shortcutsCheckBox = new QCheckBox{tr("inc&lude >>>"), this};
+    shortcutsCheckBox->setToolTip(tr("Shortcut Notes (X >>>) - X is described elsewhere"));
+    shortcutsCheckBox->setVisible(false);
     QBoxLayout* boxLayout = static_cast<QBoxLayout*>(layout());
-    boxLayout->insertWidget(boxLayout->indexOf(scopeCheckBox)+1, pointersCheckBox);
-    setTabOrder(scopeCheckBox, pointersCheckBox);
-    QObject::connect(pointersCheckBox, SIGNAL(toggled(bool)), this, SLOT(slotIncludePointers()));
+    boxLayout->insertWidget(boxLayout->indexOf(scopeCheckBox)+1, shortcutsCheckBox);
+    setTabOrder(scopeCheckBox, shortcutsCheckBox);
+    QObject::connect(shortcutsCheckBox, SIGNAL(toggled(bool)), this, SLOT(slotIncludeShortcuts()));
 
     // dialog
     setWindowTitle(tr("Find Note by Name"));
@@ -51,14 +51,14 @@ void FindNoteByNameDialog::show(const vector<Note*>& notes, const vector<Outline
 {
     this->notes = notes;
     this->outlines = outlines;
-    pointersCheckBox->setVisible(true);
+    shortcutsCheckBox->setVisible(true);
     if(!outlines.empty()) {
         label->setText(tr("Notebook or Note &name:"));
     }
     showThings(true);
 }
 
-void FindNoteByNameDialog::slotIncludePointers()
+void FindNoteByNameDialog::slotIncludeShortcuts()
 {
     showThings(false);
 }
@@ -74,7 +74,7 @@ void FindNoteByNameDialog::showThings(bool init)
         names.push_back(o->getName() + " (" + tr("Notebook").toStdString() + ")");
     }
     for(Note* n:notes) {
-        if(n->isPointer() && !pointersCheckBox->isChecked()) {
+        if(n->isShortcut() && !shortcutsCheckBox->isChecked()) {
             continue;
         }
         things.push_back(n);

@@ -36,7 +36,7 @@ constexpr const auto CAVE_TAG_SUGGESTED = "suggested";
 constexpr const auto CAVE_CLASS_NOTEBOOK = "mf/notebook";
 constexpr const auto CAVE_CLASS_NOTE = "mf/note";
 // "X >>>" - derived from the name, never persisted
-constexpr const auto CAVE_CLASS_POINTER_NOTE = "mf/pointer-note";
+constexpr const auto CAVE_CLASS_SHORTCUT_NOTE = "mf/shortcut-note";
 // Notebook w/ the mindforger-ontology tag
 constexpr const auto CAVE_CLASS_ONTOLOGY = "mf/ontology";
 constexpr const auto CAVE_KEY_ID = "mf/id";

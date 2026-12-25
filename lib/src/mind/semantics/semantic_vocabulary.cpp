@@ -200,7 +200,7 @@ void SemanticVocabulary::reset()
     addVerb("DEPRECATES", "DEPRECATED-BY", B, "makes the object obsolete");
     addVerb("OWNS", "OWNED-BY", B, "the subject owns the object");
     addVerb("MENTIONS", "MENTIONED-BY", B, "the text mentions the object");
-    addVerb("POINTS-TO", "POINTED-FROM", B, "Pointer Note (X >>>): X is described in the object");
+    addVerb("SHORTCUT-TO", "SHORTCUT-FROM", B, "Shortcut Note (X >>>): X is described in the object");
     addVerb("EXCLUDES", "EXCLUDED-BY", B, "anchor: the named descendant is not classified by children-are and children-claim");
     addVerb("EXPECTS", "", B, "class template: instances of the class should have the attribute or relationship type");
     // MindForger generated verbs
@@ -233,7 +233,7 @@ void SemanticVocabulary::reset()
     addAttribute("mf/domain", DATATYPE_TEXT, S, true, "web domain linked from the text");
     addAttribute("mf/attachment", DATATYPE_TEXT, S, true, "file linked from the text");
     addAttribute("mf/broken-link", DATATYPE_TEXT, S, true, "link to a file, Notebook or Note which does not exist");
-    addAttribute("mf/broken-pointer", DATATYPE_TEXT, S, false, "Pointer Note (X >>>) has no target, or its link is broken");
+    addAttribute("mf/broken-shortcut", DATATYPE_TEXT, S, false, "Shortcut Note (X >>>) has no target, or its link is broken");
     // handy builtin attributes
     addAttribute("price", DATATYPE_MONEY, B, false, "price with currency e.g. 1000 CZK");
     addAttribute("cost", DATATYPE_MONEY, B, false, "cost with currency e.g. 1000 CZK");
@@ -280,7 +280,7 @@ void SemanticVocabulary::reset()
     const vector<pair<const char*,const char*>> systemClasses{
         {CAVE_CLASS_NOTEBOOK, "every Notebook"},
         {CAVE_CLASS_NOTE, "every Note"},
-        {CAVE_CLASS_POINTER_NOTE, "Pointer Note (X >>>): X is described elsewhere"},
+        {CAVE_CLASS_SHORTCUT_NOTE, "Shortcut Note (X >>>): X is described elsewhere"},
         {CAVE_CLASS_ONTOLOGY, "the Ontology Notebook"},
         {CLASS_VERB, "definition of a relationship type in the Ontology"},
         {CLASS_ATTRIBUTE, "definition of an attribute in the Ontology"},

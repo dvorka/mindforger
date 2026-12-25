@@ -288,11 +288,11 @@ public:
     static constexpr const char* VERB_EXCLUDES = "EXCLUDES";
     static constexpr const char* VERB_MENTIONS = "MENTIONS";
     static constexpr const char* VERB_ALIAS = "ALIAS";
-    // Pointer Ns: "X >>>"
-    static constexpr const char* VERB_POINTS_TO = "POINTS-TO";
-    static constexpr const char* VERB_POINTED_FROM = "POINTED-FROM";
-    static constexpr const char* KEY_BROKEN_POINTER = "mf/broken-pointer";
-    static constexpr const char* POINTER_WITHOUT_TARGET = "no target";
+    // Shortcut Ns: "X >>>"
+    static constexpr const char* VERB_SHORTCUT_TO = "SHORTCUT-TO";
+    static constexpr const char* VERB_SHORTCUT_FROM = "SHORTCUT-FROM";
+    static constexpr const char* KEY_BROKEN_SHORTCUT = "mf/broken-shortcut";
+    static constexpr const char* SHORTCUT_WITHOUT_TARGET = "no target";
     // O opt-in of deterministic extraction rules: extract: headers | list-items
     static constexpr const char* KEY_EXTRACT = "extract";
     static constexpr const char* EXTRACT_HEADERS = "headers";
@@ -418,19 +418,19 @@ public:
      */
     std::vector<CaveClaim> getAnchorClaims(const Note* note);
     /**
-     * @brief Where is the subject of the Pointer N ("X >>>") described?
+     * @brief Where is the subject of the Shortcut N ("X >>>") described?
      *
-     * POINTS-TO claim (survives renames), the first link to O/N, or N of the same name (extract: headers).
+     * SHORTCUT-TO claim (survives renames), the first link to O/N, or N of the same name (extract: headers).
      */
-    SemanticTarget getPointerTarget(const Note* note);
+    SemanticTarget getShortcutTarget(const Note* note);
     /**
-     * @brief Broken link of the Pointer N which can be repaired as its target is known, empty otherwise.
+     * @brief Broken link of the Shortcut N which can be repaired as its target is known, empty otherwise.
      */
-    std::string getRepairablePointerLink(const Note* note);
+    std::string getRepairableShortcutLink(const Note* note);
     /**
-     * @brief Pointer Ns which lose their target when O, or N w/ its children, is deleted.
+     * @brief Shortcut Ns which lose their target when O, or N w/ its children, is deleted.
      */
-    std::vector<Note*> getPointersTo(const SemanticTarget& target);
+    std::vector<Note*> getShortcutsTo(const SemanticTarget& target);
     /**
      * @brief List items of the Os which opted in (extract: list-items) w/ their derived claims.
      */
@@ -659,8 +659,8 @@ private:
     std::string resolveLinkPath(const std::string& path, const std::string& directory) const;
     std::vector<CaveClaim> anchorClaims(const std::vector<Note*>& ancestors, const std::string& subject, const SemanticFrame* own);
     std::vector<CaveClaim> headerRows(const SemanticTarget& target);
-    static const CaveClaim* pointerClaim(const Note* note);
-    SemanticTarget linkedPointerTarget(const Note* note) const;
+    static const CaveClaim* shortcutClaim(const Note* note);
+    SemanticTarget linkedShortcutTarget(const Note* note) const;
     /**
      * @brief The first broken link to O/N in the text of N, empty if there is none.
      */

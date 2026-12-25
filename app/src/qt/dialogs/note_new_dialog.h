@@ -67,10 +67,10 @@ public:
     bool isPositionAbove() const { return !isPositionBelow(); }
     bool isOpenInEditor() const;
     /**
-     * @brief What the Pointer Note stands for - invalid if it was not chosen.
+     * @brief What the Shortcut Note stands for - invalid if it was not chosen.
      */
-    SemanticTarget getPointerTarget() const;
-    void setPointerTarget(const SemanticTarget& target);
+    SemanticTarget getShortcutTarget() const;
+    void setShortcutTarget(const SemanticTarget& target);
 
     void show(
         const QString& path,
@@ -79,7 +79,7 @@ public:
     );
 
 signals:
-    void signalChoosePointerTarget();
+    void signalChooseShortcutTarget();
 };
 
 /**
@@ -95,11 +95,11 @@ private:
     QLabel* nameLabel;
     QLineEdit* nameEdit;
     QPushButton* emojisButton;
-    QCheckBox* pointerCheck;
+    QCheckBox* shortcutCheck;
     QWidget* targetPanel;
     QLineEdit* targetEdit;
     QPushButton* targetButton;
-    SemanticTarget pointerTarget;
+    SemanticTarget shortcutTarget;
     // name derived from the target - it is replaced when the target is changed
     QString suggestedName;
     QString outlinePath;
@@ -133,8 +133,8 @@ public:
     bool isOpenInEditor() const { return viewEditCombo->currentIndex()==0; }
 
     QPushButton* getTargetButton() const { return targetButton; }
-    const SemanticTarget& getPointerTarget() const { return pointerTarget; }
-    void setPointerTarget(const SemanticTarget& target);
+    const SemanticTarget& getShortcutTarget() const { return shortcutTarget; }
+    void setShortcutTarget(const SemanticTarget& target);
 
     void clean(const QString& path);
 
@@ -142,7 +142,7 @@ public:
 
 private slots:
     void slotNameChanged(const QString& name);
-    void slotPointerToggled(bool pointer);
+    void slotShortcutToggled(bool shortcut);
 };
 
 }

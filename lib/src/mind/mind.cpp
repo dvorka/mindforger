@@ -1409,7 +1409,7 @@ string Mind::getLinkTo(const SemanticTarget& target, const Outline* from) const
     return encoded;
 }
 
-void Mind::notePointTo(Note* note, const SemanticTarget& target)
+void Mind::noteShortcutTo(Note* note, const SemanticTarget& target)
 {
     if(!note || !target.isValid()) {
         return;
@@ -1427,21 +1427,22 @@ void Mind::notePointTo(Note* note, const SemanticTarget& target)
     semantics.invalidate();
     vector<CaveClaim> claims = note->getSemantics().claims;
     claims.push_back(
-        CaveClaim::relationship(Semantics::VERB_POINTS_TO, semantics.getId(target)));
+        CaveClaim::relationship(Semantics::VERB_SHORTCUT_TO, semantics.getId(target)));
     for(Outline* o:semantics.commit(SemanticTarget::of(note), claims)) {
         memory.remember(o);
     }
     memory.remember(note->getOutline());
 }
 
-bool Mind::notePointerRepair(Note* note)
+bool Mind::noteShortcutRepair(Note* note)
 {
     Semantics& semantics = memory.getSemantics();
-    const string broken = semantics.getRepairablePointerLink(note);
+    const string broken = semantics.getRepairableShortcutLink(note);
     if(broken.empty()) {
         return false;
     }
-    const string link = getLinkTo(semantics.getPointerTarget(note), note->getOutline());
+    const string link = getLinkTo(
+        semantics.getShortcutTarget(note), note->getOutline());
     for(string* line:note->getDescription()) {
         size_t i = line->find("](" + broken);
         if(i != string::npos) {

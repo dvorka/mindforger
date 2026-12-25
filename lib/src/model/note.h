@@ -93,8 +93,8 @@ private:
     int aiAaMatrixIndex;
 
 public:
-    // suffix of Pointer Note name
-    static constexpr const char* POINTER_SUFFIX = ">>>";
+    // suffix of Shortcut Note name
+    static constexpr const char* SHORTCUT_SUFFIX = ">>>";
 
     Note() = delete;
     explicit Note(const NoteType* type, Outline* outline);
@@ -118,10 +118,10 @@ public:
     std::string getMangledName() const { return mangleName(name); }
     static std::string mangleName(const std::string& name);
     /**
-     * @brief Is it a Pointer Note ("X >>>") i.e. is X described elsewhere?
+     * @brief Is it a Shortcut Note ("X >>>") i.e. is X described elsewhere?
      */
-    bool isPointer() const { return isPointerName(name); }
-    static bool isPointerName(const std::string& name);
+    bool isShortcut() const { return isShortcutName(name); }
+    static bool isShortcutName(const std::string& name);
     time_t getDeadline() const;
     void setDeadline(time_t deadline);
     u_int16_t getDepth() const;

@@ -192,7 +192,7 @@ public:
 
     // menu: Note
     QAction* actionNoteNew;
-    QAction* actionNotePointerTarget;
+    QAction* actionNoteShortcutTarget;
     QAction* actionViewHoist;
     QAction* actionNoteEdit;
     QAction* actionNoteExternalEdit;

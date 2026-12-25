@@ -87,9 +87,9 @@ public:
      */
     static QString usedDefinitions(const std::vector<SemanticTermUse>& used);
     /**
-     * @brief Warning that Pointer Notes are going to lose their target.
+     * @brief Warning that Shortcut Notes are going to lose their target.
      */
-    static QString lostPointers(const std::vector<Note*>& pointers);
+    static QString lostShortcuts(const std::vector<Note*>& shortcuts);
 
     /**
      * @brief Icon of the kind of thing - explained by legend().

@@ -214,18 +214,19 @@ QString TermLook::usedDefinitions(const vector<SemanticTermUse>& used)
             "templates and descriptions of these terms will be lost.");
 }
 
-QString TermLook::lostPointers(const vector<Note*>& pointers)
+QString TermLook::lostShortcuts(const vector<Note*>& shortcuts)
 {
-    const size_t MAX_POINTERS{10};
+    const size_t MAX_SHORTCUTS{10};
     QStringList lines{};
-    for(size_t i=0; i<pointers.size() && i<MAX_POINTERS; i++) {
+    for(size_t i=0; i<shortcuts.size() && i<MAX_SHORTCUTS; i++) {
         lines << QString::fromStdString(
-            pointers[i]->getName() + " (" + pointers[i]->getOutline()->getName() + ")");
+            shortcuts[i]->getName()
+            + " (" + shortcuts[i]->getOutline()->getName() + ")");
     }
-    if(pointers.size() > MAX_POINTERS) {
-        lines << QObject::tr("... and %1 more").arg(pointers.size() - MAX_POINTERS);
+    if(shortcuts.size() > MAX_SHORTCUTS) {
+        lines << QObject::tr("... and %1 more").arg(shortcuts.size() - MAX_SHORTCUTS);
     }
-    return QObject::tr("Pointer Notes which will lose their target:") + "\n\n" + lines.join("\n");
+    return QObject::tr("Shortcut Notes which will lose their target:") + "\n\n" + lines.join("\n");
 }
 
 QString TermLook::kindName(ThingKind kind)

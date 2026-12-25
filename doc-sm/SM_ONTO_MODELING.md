@@ -245,7 +245,7 @@ they need gift-specific rules the engine doesn't have.
 | --- | --- |
 | Size | 7,483 lines, **486 Notes** up to depth 8, 48 attachment files |
 | Links (C++ link classifier) | 216 (Note, domain) facts over 86 domains (YouTube 53, Wikipedia 27+4 cs, GitHub 8, arXiv 6); 15 broken links: stale TOC anchors, absolute paths into another copy of the repository, missing images |
-| Header grammar | `ABBR: Expansion \| alias` (56 valid abbreviations after the acronym validator), `[category] name`, pointers `>>>` / `^^^` = "described elsewhere" |
+| Header grammar | `ABBR: Expansion \| alias` (56 valid abbreviations after the acronym validator), `[category] name`, shortcuts `>>>` / `^^^` = "described elsewhere" |
 | Duplicates | RMSE in 3 places, Accuracy / Precision / Recall / F1 twice |
 
 ### 3.2 Competency questions
@@ -255,7 +255,7 @@ they need gift-specific rules the engine doesn't have.
 | CQ6 | Which **objective metrics** are used with **regression**? (and lower or higher is better?) |
 | CQ7 | Which objective functions miss the `direction`? (what to complete) |
 | CQ8 | Which encoder (BERT-like) models do I know? |
-| CQ9 | Where is R2 / RMSE described - and which Notes are just pointers to it? |
+| CQ9 | Where is R2 / RMSE described - and which Notes are just shortcuts to it? |
 | CQ10 | Which Notes link to other Notebooks? Which have broken links? |
 
 ### 3.3 The model as the human writes it
@@ -281,7 +281,7 @@ ml/encoder HAS children-claim: "architecture: encoder"
 | CQ7 `?x IS objective-function, ?x HAS mf/missing: ?what` | 31 | **31** (Group by: direction 30, USED-FOR 1) |
 | CQ8 encoders | 5 | **5** |
 | abbreviations (header grammar + validator) | 53 | **56** |
-| `>>>` pointers resolved to `ALIAS` | 9 (11 unresolved) | **14** (incl. across Notebooks by exact name) |
+| `>>>` shortcuts resolved to `ALIAS` | 9 (11 unresolved) | **14** (incl. across Notebooks by exact name) |
 | what the human wrote | anchors + exclusions + tables in Python | 19 anchors + 14 exclusions in `ML.cave` |
 
 ### 3.5 Lessons
@@ -290,8 +290,8 @@ ml/encoder HAS children-claim: "architecture: encoder"
 * **Real data corrected the design**: v0.2 said "EXCLUDES stops the anchors for the N *and its subtree*". The
   human excluded grouping Notes (`Root / Square / Mean`) whose *children* are metrics - with subtree semantics CQ6
   dropped from 7 to 2 rows. `EXCLUDES` now applies to the named N only.
-* **Pointers are aliases, not instances**: `Recall >>>` under an `[eval]` anchor first became an evaluation metric
-  of its own - CQ7 counted it as incomplete and Wingman was asked for its `direction`. Anchors now skip pointer Notes
+* **Shortcuts are aliases, not instances**: `Recall >>>` under an `[eval]` anchor first became an evaluation metric
+  of its own - CQ7 counted it as incomplete and Wingman was asked for its `direction`. Anchors now skip Shortcut Notes
   (when the Notebook uses the header grammar); CQ7 went from 33 to the prototype's 31.
 * Markdown links are URL encoded (`Screenshot%20from...png`) - the first link classifier reported 56 broken links in
   `ML.md`; after percent-decoding the paths 15 remain (stale TOC anchors, absolute paths into another copy).
@@ -306,13 +306,13 @@ No AI, no new dependency, deterministic, derived on the fly.
 | --- | --- | --- | --- |
 | **link classifier** | always | `mf/domain` (per web link), `mf/attachment` (existing local file), `mf/broken-link` (missing file, `.md` or `#anchor`) | same scan as `LINKS-TO`; memory-root relative links (`ai/ai.md` from `ai/`) resolved as a fallback (G6); paths percent-decoded |
 | **header grammar** | O: `extract: headers` | `abbreviation`, `expansion`, `alias`; `X >>>` / `X ^^^` -> `ALIAS <canonical N>` | acronym validator: uppercase letters of the abbreviation are a subsequence of word initials; canonical N by abbreviation, alias or name in the O, then by exact name in the repository |
-| **anchors** | parent N: `children-are`, `children-claim`, `EXCLUDES` | `IS <class>` (nearest anchor wins), claims (accumulate), shown as *Generated* rows w/ comment `anchor: <parent>` | `children-claim` uses the quick-add syntax (`VERB object` or `key: value`); `EXCLUDES` affects the named N only; pointer Ns (`X >>>`, w/ header grammar) are skipped; the N's own negation beats the anchor; anchored classes drive templates (`mf/missing`) |
+| **anchors** | parent N: `children-are`, `children-claim`, `EXCLUDES` | `IS <class>` (nearest anchor wins), claims (accumulate), shown as *Generated* rows w/ comment `anchor: <parent>` | `children-claim` uses the quick-add syntax (`VERB object` or `key: value`); `EXCLUDES` affects the named N only; Shortcut Ns (`X >>>`, w/ header grammar) are skipped; the N's own negation beats the anchor; anchored classes drive templates (`mf/missing`) |
 | **list items** | O: `extract: list-items`, `item-class: <class>` | entity `<class>/<slug>`: `IS <class>`, `name`, `status: todo\|done`, `mf/domain`, category, anchor claims of the owning N; the N `MENTIONS` it | `- [ ]` / `- [x]` (`*`, `+` too), code blocks skipped, continuation-line URLs, sub items inherit the parent's category; human claims on an item live in a foreign frame and negations beat rules |
 | **keyword dictionary** | class definition: `keywords: "a, b"` | category `IS <class>` of list items | `prefix:` first, then whole words, then multi-word keywords; lowercase |
 | **aliases in queries** | `alias:` attributes | constants resolve to the canonical entity | G3 |
 
 Not built (YAGNI until a case needs it): Link Doctor repairs (the `mf/broken-link` query is the list), occasion /
-year headers, `[w]`-like custom checkbox states, pointer resolution by similarity.
+year headers, `[w]`-like custom checkbox states, shortcut resolution by similarity.
 
 ---
 
@@ -528,7 +528,7 @@ app/src/qt/semantics/ontology_dialog.*, term_look.*  v1.3: Ontology overview, th
 
 `lib/test/src/semantics/cave_test.cpp` - 23 tests (8 new): header grammar + validator, list items + keywords,
 suggestion lifecycle (not a fact, accept, reject blocks any source, persisted form, reload), anchors (nearest wins,
-EXCLUDES, pointers skipped, own negation, templates, not persisted), link classifier (domains, attachments, percent-decoding,
+EXCLUDES, shortcuts skipped, own negation, templates, not persisted), link classifier (domains, attachments, percent-decoding,
 broken links, memory-root links), list items w/ aliases, rejections and `groupCounts`, suggester requests and
 answer validation (invalid / unknown values dropped, compact classification schema, few-shot). The whole lib suite
 (217 tests) passes. v1.3 added the Ontology tests (25 CAVE tests, 219 in the suite).
@@ -599,7 +599,7 @@ answer validation (invalid / unknown values dropped, compact classification sche
 | MD1 | IDs ≤ 2 segments, no meaning in the path | CAVE, D2 consistency |
 | MD2 | anchors are derived facts | DRY, moving a Note re-classifies it |
 | MD3 | anchors: `children-are` (nearest wins) + `children-claim` (quick-add syntax, accumulate) | general, no new syntax |
-| MD3b | `EXCLUDES` applies to the named N only; pointer Ns are not anchored | real data (§3.5) |
+| MD3b | `EXCLUDES` applies to the named N only; Shortcut Ns are not anchored | real data (§3.5) |
 | MD4 | list items: generic checkbox grammar only | 47 % coverage w/o gift-specific code |
 | MD6 | NER only on a measured gap | no new dependency |
 | MD7 | no evidence context on claims | contexts are part of CAVE claim identity |

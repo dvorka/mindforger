@@ -20,16 +20,17 @@
     * Feature: Ctrl+Shift+J shows the next tab: Associations, Map, Relationships
       and Attributes when viewing, Description, Relationships and Attributes when editing a Notebook
       or Note.
-    * Feature: Pointer Notes - a Note 'X >>>' says that X is described elsewhere. The link
-      in its text is used to derive relationship POINTS-TO (POINTED-FROM), it is an
-      instance of mf/pointer-note. New Note dialog has Pointer Note >>> check box (it is
-      checked when >>> is typed) which allows to choose the target, Note/Follow pointer Note (Alt+Right) opens the target and offers
-      to repair the link if the target was renamed. Deletion of a Notebook or Note shows
-      Pointer Notes which would lose their target, pointers without target are found by
-      ?x HAS mf/broken-pointer: ?why
-    * Enhancement: Find Note by Name, Insert Link and Pick Note dialogs hide Pointer Notes
+    * Feature: Shortcut Notes - a Note 'X >>>' says that X is described elsewhere. The
+      link in its text is used to derive relationship SHORTCUT-TO (SHORTCUT-FROM), it is
+      an instance of mf/shortcut-note. New Note dialog has Shortcut Note >>> check box (it
+      is checked when >>> is typed) which allows to choose the target, Note/Follow
+      Shortcut Note (Alt+Right) opens the target and offers to repair the link if the
+      target was renamed. Deletion of a Notebook or Note shows Shortcut Notes which would
+      lose their target, shortcuts without target are found by
+      ?x HAS mf/broken-shortcut: ?why
+    * Enhancement: Find Note by Name, Insert Link and Pick Note dialogs hide Shortcut Notes
       unless 'include >>>' is checked.
-    * Fix: link to a section opens the Note X, not the Pointer Note 'X >>>' above it.
+    * Fix: link to a section opens the Note X, not the Shortcut Note 'X >>>' above it.
     * Enhancement: Ask in Recall by Semantics tells Wingman about all generated attributes
       and relationships (broken links, deadlines, attachments, ...), long requests are
       no longer cut by the default context size of Ollama.

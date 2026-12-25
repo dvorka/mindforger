@@ -36,9 +36,9 @@ NoteNewDialog::GeneralTab::GeneralTab(Ontology& ontology, QWidget *parent)
 
     emojisButton = new QPushButton(tr("Emo&jis"), this);
 
-    // Pointer Note is given by the suffix of its name, so that it can be just typed
-    pointerCheck = new QCheckBox{tr("&Pointer Note >>>"), this};
-    pointerCheck->setToolTip(tr("The Note says that its subject is described elsewhere"));
+    // Shortcut Note is given by the suffix of its name, so that it can be just typed
+    shortcutCheck = new QCheckBox{tr("&Shortcut Note >>>"), this};
+    shortcutCheck->setToolTip(tr("The Note says that its subject is described elsewhere"));
     targetPanel = new QWidget{this};
     targetEdit = new QLineEdit{targetPanel};
     targetEdit->setReadOnly(true);
@@ -49,7 +49,7 @@ NoteNewDialog::GeneralTab::GeneralTab(Ontology& ontology, QWidget *parent)
     QObject::connect(
         nameEdit, SIGNAL(textChanged(const QString&)),
         this, SLOT(slotNameChanged(const QString&)));
-    QObject::connect(pointerCheck, SIGNAL(toggled(bool)), this, SLOT(slotPointerToggled(bool)));
+    QObject::connect(shortcutCheck, SIGNAL(toggled(bool)), this, SLOT(slotShortcutToggled(bool)));
 
     // moving edit tags to this position changes TAB ORDER ~ it's selected as 2nd field
     editTagsGroup = new EditTagsPanel{MfWidgetMode::CREATE_MODE, ontology, this};
@@ -82,7 +82,7 @@ NoteNewDialog::GeneralTab::GeneralTab(Ontology& ontology, QWidget *parent)
     nameLayout->addWidget(emojisButton);
     basicLayout->addWidget(eji);
 
-    basicLayout->addWidget(pointerCheck);
+    basicLayout->addWidget(shortcutCheck);
     QHBoxLayout* targetLayout = new QHBoxLayout{targetPanel};
     targetLayout->addWidget(targetEdit);
     targetLayout->addWidget(targetButton);
@@ -124,39 +124,39 @@ NoteNewDialog::GeneralTab::~GeneralTab()
 
 void NoteNewDialog::GeneralTab::slotNameChanged(const QString& name)
 {
-    pointerCheck->setChecked(Note::isPointerName(name.toStdString()));
+    shortcutCheck->setChecked(Note::isShortcutName(name.toStdString()));
     // where the Note will be stored
     nameEdit->setToolTip(
         outlinePath + "#" + QString::fromStdString(Note::mangleName(name.toStdString())));
 }
 
-void NoteNewDialog::GeneralTab::slotPointerToggled(bool pointer)
+void NoteNewDialog::GeneralTab::slotShortcutToggled(bool shortcut)
 {
-    const QString suffix{Note::POINTER_SUFFIX};
+    const QString suffix{Note::SHORTCUT_SUFFIX};
     QString name = nameEdit->text().trimmed();
-    if(pointer != Note::isPointerName(name.toStdString())) {
-        if(pointer) {
+    if(shortcut != Note::isShortcutName(name.toStdString())) {
+        if(shortcut) {
             name += " " + suffix;
         } else {
             name.chop(suffix.size());
         }
         nameEdit->setText(name.trimmed());
     }
-    targetPanel->setVisible(pointer);
+    targetPanel->setVisible(shortcut);
 }
 
-void NoteNewDialog::GeneralTab::setPointerTarget(const SemanticTarget& target)
+void NoteNewDialog::GeneralTab::setShortcutTarget(const SemanticTarget& target)
 {
-    pointerTarget = target;
+    shortcutTarget = target;
     const QString name = QString::fromStdString(target.getName());
     targetEdit->setText(target.isNote()
         ? name + " (" + QString::fromStdString(target.outline->getName()) + ")"
         : name + " (" + tr("Notebook") + ")");
     targetEdit->setCursorPosition(0);
-    // own name is kept - many pointers are not named as their targets
+    // own name is kept - many shortcuts are not named as their targets
     if(nameEdit->text() == suggestedName) {
-        suggestedName = Note::isPointerName(target.getName())
-            ? name : name + " " + Note::POINTER_SUFFIX;
+        suggestedName = Note::isShortcutName(target.getName())
+            ? name : name + " " + Note::SHORTCUT_SUFFIX;
         nameEdit->setText(suggestedName);
     }
 }
@@ -164,9 +164,9 @@ void NoteNewDialog::GeneralTab::setPointerTarget(const SemanticTarget& target)
 void NoteNewDialog::GeneralTab::clean(const QString& path)
 {
     outlinePath = path;
-    pointerTarget = SemanticTarget{};
+    shortcutTarget = SemanticTarget{};
     targetEdit->clear();
-    suggestedName = tr("Note") + " " + Note::POINTER_SUFFIX;
+    suggestedName = tr("Note") + " " + Note::SHORTCUT_SUFFIX;
     // the text might be the same: the slot sets the tool tip
     nameEdit->clear();
     nameEdit->setText(tr("Note"));
@@ -227,7 +227,7 @@ NoteNewDialog::NoteNewDialog(
     QObject::connect(buttonBox, &QDialogButtonBox::rejected, this, &QDialog::reject);
     QObject::connect(
         generalTab->getTargetButton(), SIGNAL(clicked()),
-        this, SIGNAL(signalChoosePointerTarget()));
+        this, SIGNAL(signalChooseShortcutTarget()));
 
     QVBoxLayout *mainLayout = new QVBoxLayout{this};
     mainLayout->addWidget(generalTab);
@@ -309,14 +309,14 @@ void NoteNewDialog::show(
     QDialog::show();
 }
 
-SemanticTarget NoteNewDialog::getPointerTarget() const
+SemanticTarget NoteNewDialog::getShortcutTarget() const
 {
-    return generalTab->getPointerTarget();
+    return generalTab->getShortcutTarget();
 }
 
-void NoteNewDialog::setPointerTarget(const SemanticTarget& target)
+void NoteNewDialog::setShortcutTarget(const SemanticTarget& target)
 {
-    generalTab->setPointerTarget(target);
+    generalTab->setShortcutTarget(target);
 }
 
 bool NoteNewDialog::isPositionBelow() const {

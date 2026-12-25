@@ -142,15 +142,15 @@ bool SemanticRules::isAcronymOf(const string& abbreviation, const string& expans
     return !initials.empty() && i == letters.size() && initials[0] == letters[0];
 }
 
-vector<CaveClaim> SemanticRules::headerClaims(const string& name, bool& pointer, string& base)
+vector<CaveClaim> SemanticRules::headerClaims(const string& name, bool& shortcut, string& base)
 {
     vector<CaveClaim> claims{};
     string s = trim(name);
-    pointer = false;
+    shortcut = false;
     for(const char* suffix:{">>>", "^^^"}) {
         size_t n = char_traits<char>::length(suffix);
         if(s.size() > n && s.compare(s.size()-n, n, suffix) == 0) {
-            pointer = true;
+            shortcut = true;
             s = trim(s.substr(0, s.size()-n));
         }
     }

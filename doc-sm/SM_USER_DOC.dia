@@ -111,7 +111,7 @@ extract: headers#</dia:string></dia:attribute>
 <dia:attribute name="padding"><dia:real val="0.25"/></dia:attribute>
 <dia:attribute name="text"><dia:composite type="text">
 <dia:attribute name="string"><dia:string>#56 abbreviations + expansions, aliases,
-'X &gt;&gt;&gt;' pointers; link domains, broken links#</dia:string></dia:attribute>
+'X &gt;&gt;&gt;' shortcuts; link domains, broken links#</dia:string></dia:attribute>
 <dia:attribute name="font"><dia:font family="sans" style="0" name="Helvetica"/></dia:attribute>
 <dia:attribute name="height"><dia:real val="0.6"/></dia:attribute>
 <dia:attribute name="pos"><dia:point val="28.0,7.52"/></dia:attribute>

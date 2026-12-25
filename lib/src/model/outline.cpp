@@ -597,18 +597,18 @@ Note* Outline::getNoteByName(const std::string& noteName) const
 Note* Outline::getNoteByMangledName(const std::string& mangledName) const
 {
     // "X >>>" has the same mangled name as "X" which is what the link is about
-    Note* pointer{nullptr};
+    Note* shortcut{nullptr};
     for(Note* n:notes) {
         if(!n->getMangledName().compare(mangledName)) {
-            if(!n->isPointer()) {
+            if(!n->isShortcut()) {
                 return n;
             }
-            if(!pointer) {
-                pointer = n;
+            if(!shortcut) {
+                shortcut = n;
             }
         }
     }
-    return pointer;
+    return shortcut;
 }
 
 int Outline::getNoteOffset(const Note* note) const

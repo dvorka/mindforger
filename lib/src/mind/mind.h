@@ -642,18 +642,18 @@ public:
             Stencil* noteStencil = nullptr);
 
     /**
-     * @brief Make the Pointer Note ("X >>>") point to the Notebook or Note where X is described.
+     * @brief Make the Shortcut Note ("X >>>") point to the Notebook or Note where X is described.
      *
-     * Link is added to its text (for people), POINTS-TO claim w/ ID of the target survives renames.
+     * Link is added to its text (for people), SHORTCUT-TO claim w/ ID of the target survives renames.
      */
-    void notePointTo(Note* note, const SemanticTarget& target);
+    void noteShortcutTo(Note* note, const SemanticTarget& target);
 
     /**
-     * @brief Replace broken link of the Pointer Note by the link to its target (which was renamed or moved).
+     * @brief Replace broken link of the Shortcut Note by the link to its target (which was renamed or moved).
      *
      * @return false if there is nothing to repair, or the target is not known.
      */
-    bool notePointerRepair(Note* note);
+    bool noteShortcutRepair(Note* note);
 
     /**
      * @brief Clone Note.

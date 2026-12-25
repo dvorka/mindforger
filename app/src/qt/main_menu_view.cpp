@@ -718,11 +718,11 @@ MainMenuView::MainMenuView(MainWindowView& mainWindowView)
 #endif
     actionNoteNew->setStatusTip(tr("Create new Note to form new ideas, principles, combinations and applications"));
 
-    actionNotePointerTarget = new QAction(
-        QIcon(":/menu-icons/link.svg"), tr("F&ollow pointer Note"), mainWindow);
-    actionNotePointerTarget->setShortcut(QKeySequence(Qt::ALT+Qt::Key_Right));
-    actionNotePointerTarget->setStatusTip(
-        tr("Open the Notebook or Note where the subject of the Pointer Note 'X >>>' is described"));
+    actionNoteShortcutTarget = new QAction(
+        QIcon(":/menu-icons/link.svg"), tr("F&ollow Shortcut Note"), mainWindow);
+    actionNoteShortcutTarget->setShortcut(QKeySequence(Qt::ALT+Qt::Key_Right));
+    actionNoteShortcutTarget->setStatusTip(
+        tr("Open the Notebook or Note where the subject of the Shortcut Note 'X >>>' is described"));
 
 #ifdef __APPLE__
     actionNoteEdit = new QAction(QIcon(":/menu-icons/edit.svg"), tr("&Edit"), mainWindow);
@@ -837,7 +837,7 @@ MainMenuView::MainMenuView(MainWindowView& mainWindowView)
     menuNote->addAction(actionNoteExternalEdit);
     menuNote->addAction(actionNoteSave);
     menuNote->addAction(actionNoteClose);
-    menuNote->addAction(actionNotePointerTarget);
+    menuNote->addAction(actionNoteShortcutTarget);
     menuNote->addAction(actionNoteForget);
     menuNote->addSeparator();
     menuNote->addAction(actionNotePromote);

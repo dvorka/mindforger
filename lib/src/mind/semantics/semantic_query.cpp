@@ -589,7 +589,7 @@ vector<pair<string,string>> SemanticQuery::suggestions(Semantics& semantics)
     }
 
     map<string,int> classes{}, verbs{}, keys{};
-    int missing{0}, brokenLinks{0}, brokenPointers{0};
+    int missing{0}, brokenLinks{0}, brokenShortcuts{0};
     for(const SemanticFact& f:semantics.getFacts()) {
         if(definitions.count(f.subject)) {
             continue;
@@ -600,8 +600,8 @@ vector<pair<string,string>> SemanticQuery::suggestions(Semantics& semantics)
                 missing++;
             } else if(f.key == Semantics::KEY_BROKEN_LINK) {
                 brokenLinks++;
-            } else if(f.key == Semantics::KEY_BROKEN_POINTER) {
-                brokenPointers++;
+            } else if(f.key == Semantics::KEY_BROKEN_SHORTCUT) {
+                brokenShortcuts++;
             } else if(!a || a->origin != TermOrigin::SYSTEM) {
                 keys[f.key]++;
             }
@@ -641,10 +641,10 @@ vector<pair<string,string>> SemanticQuery::suggestions(Semantics& semantics)
             "Broken links to files, Notebooks and Notes (" + to_string(brokenLinks) + ")",
             "?x HAS mf/broken-link: ?link");
     }
-    if(brokenPointers) {
+    if(brokenShortcuts) {
         result.emplace_back(
-            "Pointer Notes (X >>>) without target or with a broken link (" + to_string(brokenPointers) + ")",
-            "?x HAS mf/broken-pointer: ?why");
+            "Shortcut Notes (X >>>) without target or with a broken link (" + to_string(brokenShortcuts) + ")",
+            "?x HAS mf/broken-shortcut: ?why");
     }
     for(const auto& r:ranked) {
         result.emplace_back(get<1>(r), get<2>(r));

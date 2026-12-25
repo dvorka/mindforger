@@ -94,7 +94,7 @@ MainMenuPresenter::MainMenuPresenter(MainWindowPresenter* mwp)
     QObject::connect(view->actionOutlineWingmanSuggestValues, SIGNAL(triggered()), mwp, SLOT(doActionSuggestMissingValuesOfNotebook()));
     QObject::connect(view->actionOutlineWingmanClassifyItems, SIGNAL(triggered()), mwp, SLOT(doActionClassifyListItems()));
     QObject::connect(view->actionNoteWingmanSuggestValues, SIGNAL(triggered()), mwp, SLOT(doActionSuggestMissingValues()));
-    QObject::connect(view->actionNotePointerTarget, SIGNAL(triggered()), mwp, SLOT(doActionNotePointerTarget()));
+    QObject::connect(view->actionNoteShortcutTarget, SIGNAL(triggered()), mwp, SLOT(doActionNoteShortcutTarget()));
     QObject::connect(view->actionNoteClassifyChildren, SIGNAL(triggered()), mwp, SLOT(doActionClassifyChildren()));
     QObject::connect(view->actionFindOutlineByTag, SIGNAL(triggered()), mwp, SLOT(doActionFindOutlineByTag()));
     QObject::connect(view->actionFindNoteByTag, SIGNAL(triggered()), mwp, SLOT(doActionFindNoteByTag()));

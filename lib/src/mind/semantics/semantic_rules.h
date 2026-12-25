@@ -64,10 +64,10 @@ public:
     /**
      * @brief Header grammar of a Note name: "[category] ABBR: Expansion | alias | alias >>>".
      *
-     * Returns abbreviation, expansion and alias attributes. Pointer suffix (>>> or ^^^) is reported
+     * Returns abbreviation, expansion and alias attributes. Shortcut suffix (>>> or ^^^) is reported
      * w/ base name - "described elsewhere".
      */
-    static std::vector<CaveClaim> headerClaims(const std::string& name, bool& pointer, std::string& base);
+    static std::vector<CaveClaim> headerClaims(const std::string& name, bool& shortcut, std::string& base);
 
     /**
      * @brief Web link domains in the text (www. stripped, lowercase).

@@ -79,9 +79,9 @@ MainWindowPresenter::MainWindowPresenter(MainWindowView& view)
     moveNoteUnderDialog = new FindNoteByNameDialog{&view};
     moveNoteUnderDialog->setWindowTitle(tr("Move Note Under Note"));
     moveNoteUnderDialog->getFindButton()->setText(tr("&Move"));
-    pointerTargetDialog = new FindNoteByNameDialog{newNoteDialog};
-    pointerTargetDialog->setWindowTitle(tr("Choose Pointer Target"));
-    pointerTargetDialog->getFindButton()->setText(tr("C&hoose"));
+    shortcutTargetDialog = new FindNoteByNameDialog{newNoteDialog};
+    shortcutTargetDialog->setWindowTitle(tr("Choose Shortcut Target"));
+    shortcutTargetDialog->getFindButton()->setText(tr("C&hoose"));
     findNoteByMetadataDialog = new FindNoteByMetadataDialog{&view};
     findOutlineByTagDialog = new FindOutlineByTagDialog{
         mind->remind().getOntology(), &view};
@@ -173,10 +173,10 @@ MainWindowPresenter::MainWindowPresenter(MainWindowView& view)
     QObject::connect(
         moveNoteUnderDialog, SIGNAL(searchFinished()), this, SLOT(handleNoteMoveUnder()));
     QObject::connect(
-        pointerTargetDialog, SIGNAL(searchFinished()), this, SLOT(handlePointerTarget()));
+        shortcutTargetDialog, SIGNAL(searchFinished()), this, SLOT(handleShortcutTarget()));
     QObject::connect(
-        newNoteDialog, SIGNAL(signalChoosePointerTarget()),
-        this, SLOT(doActionChoosePointerTarget()));
+        newNoteDialog, SIGNAL(signalChooseShortcutTarget()),
+        this, SLOT(doActionChooseShortcutTarget()));
     QObject::connect(
         findNoteByMetadataDialog, SIGNAL(searchFinished()), this, SLOT(handleFindNoteByMetadata()));
     QObject::connect(
@@ -314,7 +314,7 @@ MainWindowPresenter::~MainWindowPresenter()
     if(findThingByNameDialog) delete findThingByNameDialog;
     if(findNoteByNameDialog) delete findNoteByNameDialog;
     if(moveNoteUnderDialog) delete moveNoteUnderDialog;
-    if(pointerTargetDialog) delete pointerTargetDialog;
+    if(shortcutTargetDialog) delete shortcutTargetDialog;
     if(findNoteByMetadataDialog) delete findNoteByMetadataDialog;
     if(findOutlineByTagDialog) delete findOutlineByTagDialog;
     if(configDialog) delete configDialog;
@@ -3059,8 +3059,8 @@ void MainWindowPresenter::handleNoteNew()
         auto oKey = orloj->getOutlineView()->getCurrentOutline()->getKey();
         if(withWriteableOutline(oKey)) {
             mind->remember(oKey);
-            if(note->isPointer()) {
-                mind->notePointTo(note, newNoteDialog->getPointerTarget());
+            if(note->isShortcut()) {
+                mind->noteShortcutTo(note, newNoteDialog->getShortcutTarget());
             }
 
             // insert new N and select it in the tree
@@ -3080,53 +3080,53 @@ void MainWindowPresenter::handleNoteNew()
     }
 }
 
-void MainWindowPresenter::doActionChoosePointerTarget()
+void MainWindowPresenter::doActionChooseShortcutTarget()
 {
     vector<Note*> notes{};
     mind->getAllNotes(notes);
     Outline::sortByRead(notes);
     vector<Outline*> outlines{mind->getOutlines()};
     Outline::sortByName(outlines);
-    pointerTargetDialog->show(notes, outlines);
+    shortcutTargetDialog->show(notes, outlines);
 }
 
-void MainWindowPresenter::handlePointerTarget()
+void MainWindowPresenter::handleShortcutTarget()
 {
-    Thing* choice = pointerTargetDialog->getChoice();
+    Thing* choice = shortcutTargetDialog->getChoice();
     if(Note* note = dynamic_cast<Note*>(choice)) {
-        newNoteDialog->setPointerTarget(SemanticTarget::of(note));
+        newNoteDialog->setShortcutTarget(SemanticTarget::of(note));
     } else if(Outline* outline = dynamic_cast<Outline*>(choice)) {
-        newNoteDialog->setPointerTarget(SemanticTarget::of(outline));
+        newNoteDialog->setShortcutTarget(SemanticTarget::of(outline));
     }
 }
 
-void MainWindowPresenter::doActionNotePointerTarget()
+void MainWindowPresenter::doActionNoteShortcutTarget()
 {
     if(!orloj->isFacetActiveOutlineOrNoteView()) {
         return;
     }
     Note* note = orloj->getOutlineView()->getOutlineTree()->getCurrentNote();
-    if(!note || !note->isPointer()) {
-        statusBar->showInfo(tr("Select a Pointer Note (X >>>) to go to its target"));
+    if(!note || !note->isShortcut()) {
+        statusBar->showInfo(tr("Select a Shortcut Note (X >>>) to go to its target"));
         return;
     }
     Semantics& semantics = mind->remind().getSemantics();
-    SemanticTarget target = semantics.getPointerTarget(note);
+    SemanticTarget target = semantics.getShortcutTarget(note);
     if(!target.isValid()) {
         statusBar->showInfo(
-            tr("Pointer Note has no target - add a link to the Notebook or Note it stands for"));
+            tr("Shortcut Note has no target - add a link to the Notebook or Note it stands for"));
         return;
     }
-    if(!semantics.getRepairablePointerLink(note).empty()
+    if(!semantics.getRepairableShortcutLink(note).empty()
        && !note->getOutline()->isReadOnly()
        && QMessageBox::question(
             &view,
             tr("Repair Link"),
-            tr("The link of the Pointer Note is broken, but its target is known: '%1'. "
+            tr("The link of the Shortcut Note is broken, but its target is known: '%1'. "
                "Do you want to repair the link?").arg(QString::fromStdString(target.getName())))
           == QMessageBox::Yes)
     {
-        mind->notePointerRepair(note);
+        mind->noteShortcutRepair(note);
     }
     showFoundThing(target.outline, target.note);
 }
@@ -3221,10 +3221,10 @@ void MainWindowPresenter::doActionOutlineForget()
                 tr("It is the Ontology Notebook: labels, icons, colors and templates of your terms are defined there. "
                    "It can be restored in the Ontology dialog.");
         }
-        const vector<Note*> pointers = mind->remind().getSemantics().getPointersTo(
+        const vector<Note*> shortcuts = mind->remind().getSemantics().getShortcutsTo(
             SemanticTarget::of(orloj->getOutlineView()->getCurrentOutline()));
-        if(!pointers.empty()) {
-            warnings << TermLook::lostPointers(pointers);
+        if(!shortcuts.empty()) {
+            warnings << TermLook::lostShortcuts(shortcuts);
         }
         msgBox.setInformativeText(warnings.join("\n\n"));
         QPushButton* yes = msgBox.addButton("&Yes", QMessageBox::YesRole);
@@ -3643,17 +3643,18 @@ void MainWindowPresenter::doActionNoteForget()
             no->setShortcut(QKeySequence(Qt::CTRL+Qt::Key_N));
             no->setToolTip("⌘N");
 #endif
-            // protect integrity of the Ontology and Pointer Notes
+            // protect integrity of the Ontology and Shortcut Notes
             QStringList warnings{};
             const vector<SemanticTermUse> usedTerms
                 = mind->remind().getSemantics().getUsedDefinitions(note);
             if(!usedTerms.empty()) {
                 warnings << TermLook::usedDefinitions(usedTerms);
             }
-            const vector<Note*> pointers
-                = mind->remind().getSemantics().getPointersTo(SemanticTarget::of(note));
-            if(!pointers.empty()) {
-                warnings << TermLook::lostPointers(pointers);
+            const vector<Note*> shortcuts
+                = mind->remind().getSemantics().getShortcutsTo(
+                    SemanticTarget::of(note));
+            if(!shortcuts.empty()) {
+                warnings << TermLook::lostShortcuts(shortcuts);
             }
             if(!warnings.isEmpty()) {
                 msgBox.setIcon(QMessageBox::Warning);

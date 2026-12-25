@@ -151,7 +151,7 @@ Open questions are also listed, with recommendations, in the [backlog](README.md
   anchors, header grammar and link facts are computed like generated facts and cached per index refresh.
 * ✅ **I46 — list item IDs** = `<item-class>/<slug(label)>`, Crockford hash suffix on a collision. Editing a label
   changes the ID; human claims on the old ID stay as a foreign frame (never lost).
-* ✅ **I47 — `EXCLUDES`** excludes the named N only (grouping Notes have classified children); pointer Ns are not
+* ✅ **I47 — `EXCLUDES`** excludes the named N only (grouping Notes have classified children); Shortcut Ns are not
   anchored.
 * ✅ **I48 — suggestions carry no confidence**: a local model's number is not a probability; no auto-accept.
 * ✅ **I49 — OpenAI structured outputs are non-strict**: strict mode rejects some schema keywords (`minItems`); every

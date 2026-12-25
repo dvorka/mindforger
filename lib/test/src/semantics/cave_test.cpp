@@ -863,9 +863,9 @@ TEST(CaveTestCase, RulesHeaderGrammar)
     EXPECT_FALSE(SemanticRules::isAcronymOf("SW", "Torch, Keras"));
     EXPECT_FALSE(SemanticRules::isAcronymOf("X", "Xylophone"));
 
-    bool pointer;
+    bool shortcut;
     string base;
-    vector<CaveClaim> c = SemanticRules::headerClaims("[Scorers] RMSE: Root Mean Squared Error | RMSD", pointer, base);
+    vector<CaveClaim> c = SemanticRules::headerClaims("[Scorers] RMSE: Root Mean Squared Error | RMSD", shortcut, base);
     ASSERT_EQ(3u, c.size());
     EXPECT_EQ("abbreviation", c[0].key);
     EXPECT_EQ("RMSE", c[0].value);
@@ -873,15 +873,15 @@ TEST(CaveTestCase, RulesHeaderGrammar)
     EXPECT_EQ("Root Mean Squared Error", c[1].value);
     EXPECT_EQ("alias", c[2].key);
     EXPECT_EQ("RMSD", c[2].value);
-    EXPECT_FALSE(pointer);
+    EXPECT_FALSE(shortcut);
     EXPECT_EQ("RMSE", base);
 
-    c = SemanticRules::headerClaims("RMSE >>>", pointer, base);
+    c = SemanticRules::headerClaims("RMSE >>>", shortcut, base);
     EXPECT_TRUE(c.empty());
-    EXPECT_TRUE(pointer);
+    EXPECT_TRUE(shortcut);
     EXPECT_EQ("RMSE", base);
     // validator rejects false positives
-    EXPECT_TRUE(SemanticRules::headerClaims("Analyst: domain expert", pointer, base).empty());
+    EXPECT_TRUE(SemanticRules::headerClaims("Analyst: domain expert", shortcut, base).empty());
 }
 
 TEST(CaveTestCase, RulesListItems)
@@ -1029,7 +1029,7 @@ TEST(CaveTestCase, AnchorsClassifyChildren)
     // derived, not persisted: the .cave holds only the human decision
     EXPECT_EQ(string::npos, fileText(ML_CAVE).find("ml/rmse IS objective-metric"));
 
-    // a Pointer N is described elsewhere, it is not another instance - w/ or w/o the header grammar
+    // a Shortcut N is described elsewhere, it is not another instance - w/ or w/o the header grammar
     rmse->setName("RMSE >>>");
     semantics.invalidate();
     EXPECT_TRUE(semantics.getAnchorClaims(rmse).empty());
@@ -2187,7 +2187,7 @@ TEST(CaveTestCase, QuestionsToQueries)
         EXPECT_NE(string::npos, request.prompt.find("- " + t.first + ": ")) << t.first;
     }
     EXPECT_NE(string::npos, request.prompt.find("- LINKS-TO: "));
-    EXPECT_NE(string::npos, request.prompt.find("- mf/pointer-note: "));
+    EXPECT_NE(string::npos, request.prompt.find("- mf/shortcut-note: "));
     EXPECT_NE(string::npos, request.prompt.find("?x HAS mf/broken-link: ?link"));
 
     // the answer: queries run by MindForger, a broken one says why
@@ -2322,7 +2322,7 @@ TEST(CaveTestCase, CompletionProposals)
     // HAS and generated terms can be queried, but not claimed
     EXPECT_EQ("HAS", propose("?x ha", Syntax::QUERY)[0]);
     EXPECT_FALSE(has(propose("ha", Syntax::RELATIONSHIP), "HAS"));
-    EXPECT_EQ((vector<string>{"mf/broken-link", "mf/broken-pointer"}), propose("?x HAS broken", Syntax::QUERY));
+    EXPECT_EQ((vector<string>{"mf/broken-link", "mf/broken-shortcut"}), propose("?x HAS broken", Syntax::QUERY));
     EXPECT_TRUE(propose("broken", Syntax::ATTRIBUTE).empty());
     // values
     EXPECT_EQ((vector<string>{"headers", "list-items"}), propose("extract: ", Syntax::ATTRIBUTE));
@@ -2633,10 +2633,10 @@ string noteSection(const string& name, const string& text)
         "read: 2026-12-20 06:43:00; revision: 1; modified: 2026-12-20 06:43:00; -->\n" + text + "\n";
 }
 
-Note* newPointer(Mind& mind, u_int16_t depth, const string& name, const SemanticTarget& target)
+Note* newShortcut(Mind& mind, u_int16_t depth, const string& name, const SemanticTarget& target)
 {
     Note* n = mind.noteNew(ML_MD, 1, &name, nullptr, depth);
-    mind.notePointTo(n, target);
+    mind.noteShortcutTo(n, target);
     return n;
 }
 
@@ -2649,9 +2649,9 @@ set<string> namesOf(const vector<Note*>& notes)
 
 } // anonymous namespace
 
-TEST(CaveTestCase, PointerNoteTargets)
+TEST(CaveTestCase, ShortcutNoteTargets)
 {
-    // GIVEN Pointer Ns w/ all kinds of (missing) links - "RMSE >>>" has the same anchor as "RMSE"
+    // GIVEN Shortcut Ns w/ all kinds of (missing) links - "RMSE >>>" has the same anchor as "RMSE"
     createRepository();
     stringToFile(ML_MD,
         "# Machine Learning\nML notebook.\n"
@@ -2670,7 +2670,7 @@ TEST(CaveTestCase, PointerNoteTargets)
     auto target = [&](const string& name) {
         Note* n = noteNamed(ml, name);
         EXPECT_NE(nullptr, n) << name;
-        return semantics.getPointerTarget(n);
+        return semantics.getShortcutTarget(n);
     };
 
     // WHEN targets are resolved THEN the link of the N is used
@@ -2678,32 +2678,32 @@ TEST(CaveTestCase, PointerNoteTargets)
     EXPECT_EQ(SemanticTarget::of(noteNamed(ai, "Agents")), target("Agent guide >>>"));
     EXPECT_EQ(SemanticTarget::of(ai), target("Renamed >>>"));
     EXPECT_FALSE(target("Lost >>>").isValid());
-    // AND other Ns are not pointers
+    // AND other Ns are not shortcuts
     EXPECT_FALSE(target("RMSE").isValid());
     EXPECT_FALSE(target("Up ^^^").isValid());
     EXPECT_FALSE(target(">>> not a suffix").isValid());
-    EXPECT_FALSE(semantics.getPointerTarget(nullptr).isValid());
+    EXPECT_FALSE(semantics.getShortcutTarget(nullptr).isValid());
 
-    // AND pointers can be queried from both sides
+    // AND shortcuts can be queried from both sides
     using Rows = vector<vector<string>>;
-    EXPECT_EQ((Rows{{"ai/agents"}}), SemanticQuery::run(semantics, "ml/agent-guide POINTS-TO ?x").rows);
-    EXPECT_EQ((Rows{{"ml/agent-guide"}}), SemanticQuery::run(semantics, "ai/agents POINTED-FROM ?x").rows);
-    size_t pointedFrom{0};
+    EXPECT_EQ((Rows{{"ai/agents"}}), SemanticQuery::run(semantics, "ml/agent-guide SHORTCUT-TO ?x").rows);
+    EXPECT_EQ((Rows{{"ml/agent-guide"}}), SemanticQuery::run(semantics, "ai/agents SHORTCUT-FROM ?x").rows);
+    size_t shortcutFrom{0};
     for(const SemanticRow& r:semantics.getIncomingRows(target("Agent guide >>>"))) {
-        if(r.claim.verb == Semantics::VERB_POINTED_FROM) pointedFrom++;
+        if(r.claim.verb == Semantics::VERB_SHORTCUT_FROM) shortcutFrom++;
     }
-    EXPECT_EQ(1u, pointedFrom);
+    EXPECT_EQ(1u, shortcutFrom);
     // AND they are a class - w/ or w/o a target
     EXPECT_EQ(
         (Rows{{"ml/rmse"}, {"ml/agent-guide"}, {"ml/ai"}, {"ml/renamed"}, {"ml/lost"}}),
-        SemanticQuery::run(semantics, "?x IS mf/pointer-note").rows);
+        SemanticQuery::run(semantics, "?x IS mf/shortcut-note").rows);
     // AND the ones to be fixed are found and suggested
     EXPECT_EQ(
         (Rows{{"ml/renamed", "ai.md#old-name"}, {"ml/lost", "no target"}}),
-        SemanticQuery::run(semantics, "?x HAS mf/broken-pointer: ?why").rows);
+        SemanticQuery::run(semantics, "?x HAS mf/broken-shortcut: ?why").rows);
     bool suggested{false};
     for(const auto& s:SemanticQuery::suggestions(semantics)) {
-        suggested |= s.second == "?x HAS mf/broken-pointer: ?why";
+        suggested |= s.second == "?x HAS mf/broken-shortcut: ?why";
     }
     EXPECT_TRUE(suggested);
     // AND N has a locator
@@ -2712,9 +2712,9 @@ TEST(CaveTestCase, PointerNoteTargets)
         SemanticQuery::run(semantics, "ml/agent-guide HAS mf/path: ?p").rows);
 }
 
-TEST(CaveTestCase, PointerNoteIsAliasOnlyOfTheSameThing)
+TEST(CaveTestCase, ShortcutNoteIsAliasOnlyOfTheSameThing)
 {
-    // GIVEN header grammar and pointers to N w/ the same and w/ another name
+    // GIVEN header grammar and shortcuts to N w/ the same and w/ another name
     createRepository();
     stringToFile(ML_MD,
         "# Machine Learning\nML notebook.\n"
@@ -2743,31 +2743,31 @@ TEST(CaveTestCase, PointerNoteIsAliasOnlyOfTheSameThing)
     EXPECT_EQ(1u, aliases("RMSE | error >>>"));
     EXPECT_EQ(
         SemanticTarget::of(noteNamed(ml, "RMSE: Root Mean Squared Error")),
-        semantics.getPointerTarget(noteNamed(ml, "RMSE | error >>>")));
+        semantics.getShortcutTarget(noteNamed(ml, "RMSE | error >>>")));
 }
 
-TEST(CaveTestCase, PointerNoteSurvivesRenameOfItsTarget)
+TEST(CaveTestCase, ShortcutNoteSurvivesRenameOfItsTarget)
 {
-    // GIVEN Pointer Ns to N and to O created by MindForger
+    // GIVEN Shortcut Ns to N and to O created by MindForger
     createRepository();
     unique_ptr<Mind> mind = learnRepository();
     Outline* ml = outlineByKey(*mind, ML_MD);
     Outline* ai = outlineByKey(*mind, AI_MD);
     Note* agents = noteNamed(ai, "Agents");
-    Note* pointer = newPointer(*mind, 1, "Agents >>>", SemanticTarget::of(agents));
-    Note* toNotebook = newPointer(*mind, 1, "AI >>>", SemanticTarget::of(ai));
-    // AND pointer w/o target and pointer w/ own text (stencil)
-    Note* lost = newPointer(*mind, 1, "Lost >>>", SemanticTarget{});
+    Note* shortcut = newShortcut(*mind, 1, "Agents >>>", SemanticTarget::of(agents));
+    Note* toNotebook = newShortcut(*mind, 1, "AI >>>", SemanticTarget::of(ai));
+    // AND shortcut w/o target and shortcut w/ own text (stencil)
+    Note* lost = newShortcut(*mind, 1, "Lost >>>", SemanticTarget{});
     EXPECT_EQ(string::npos, lost->getDescriptionAsString().find("]("));
     Note* mae = noteNamed(ml, "MAE");
-    mind->notePointTo(mae, SemanticTarget::of(ai));
+    mind->noteShortcutTo(mae, SemanticTarget::of(ai));
     EXPECT_EQ(
         "[Artificial Intelligence](ai.md)\n\nMean absolute error.\n",
         mae->getDescriptionAsString());
-    EXPECT_EQ("[Agents](ai.md#agents)\n\n", pointer->getDescriptionAsString());
+    EXPECT_EQ("[Agents](ai.md#agents)\n\n", shortcut->getDescriptionAsString());
     EXPECT_EQ("[Artificial Intelligence](ai.md)\n\n", toNotebook->getDescriptionAsString());
-    EXPECT_NE(string::npos, fileText(ML_CAVE).find("POINTS-TO ai/agents"));
-    EXPECT_FALSE(mind->notePointerRepair(pointer));
+    EXPECT_NE(string::npos, fileText(ML_CAVE).find("SHORTCUT-TO ai/agents"));
+    EXPECT_FALSE(mind->noteShortcutRepair(shortcut));
 
     // WHEN the target is renamed and everything is loaded from files again
     agents->setName("LLM (agents)");
@@ -2777,21 +2777,21 @@ TEST(CaveTestCase, PointerNoteSurvivesRenameOfItsTarget)
     ml = outlineByKey(*mind, ML_MD);
     agents = noteNamed(outlineByKey(*mind, AI_MD), "LLM (agents)");
     ASSERT_NE(nullptr, agents);
-    pointer = noteNamed(ml, "Agents >>>");
-    ASSERT_NE(nullptr, pointer);
+    shortcut = noteNamed(ml, "Agents >>>");
+    ASSERT_NE(nullptr, shortcut);
 
     // THEN the target is still known and the broken link can be repaired - once
-    EXPECT_EQ(SemanticTarget::of(agents), semantics.getPointerTarget(pointer));
-    EXPECT_EQ("ai.md#agents", semantics.getRepairablePointerLink(pointer));
-    EXPECT_TRUE(mind->notePointerRepair(pointer));
+    EXPECT_EQ(SemanticTarget::of(agents), semantics.getShortcutTarget(shortcut));
+    EXPECT_EQ("ai.md#agents", semantics.getRepairableShortcutLink(shortcut));
+    EXPECT_TRUE(mind->noteShortcutRepair(shortcut));
     EXPECT_NE(string::npos, fileText(ML_MD).find("[Agents](ai.md#" + agents->getMangledName() + ")"));
-    EXPECT_EQ("", semantics.getRepairablePointerLink(pointer));
-    EXPECT_FALSE(mind->notePointerRepair(pointer));
+    EXPECT_EQ("", semantics.getRepairableShortcutLink(shortcut));
+    EXPECT_FALSE(mind->noteShortcutRepair(shortcut));
 }
 
-TEST(CaveTestCase, PointerNotesOfDeletedTargets)
+TEST(CaveTestCase, ShortcutNotesOfDeletedTargets)
 {
-    // GIVEN pointers to a child N, to its O and between Ns of the same section
+    // GIVEN shortcuts to a child N, to its O and between Ns of the same section
     createRepository();
     stringToFile(AI_MD,
         "# Artificial Intelligence\nAI notebook.\n"
@@ -2800,14 +2800,14 @@ TEST(CaveTestCase, PointerNotesOfDeletedTargets)
     unique_ptr<Mind> mind = learnRepository();
     Semantics& semantics = mind->remind().getSemantics();
     Outline* ml = outlineByKey(*mind, ML_MD);
-    newPointer(*mind, 2, "MAE >>>", SemanticTarget::of(noteNamed(ml, "MAE")));
+    newShortcut(*mind, 2, "MAE >>>", SemanticTarget::of(noteNamed(ml, "MAE")));
 
-    // WHEN N, its parent, or O is to be deleted THEN pointers which stay are known
-    EXPECT_EQ((set<string>{"RMSE >>>"}), namesOf(semantics.getPointersTo(SemanticTarget::of(noteNamed(ml, "RMSE")))));
-    EXPECT_EQ((set<string>{"MAE >>>"}), namesOf(semantics.getPointersTo(SemanticTarget::of(noteNamed(ml, "MAE")))));
-    EXPECT_EQ((set<string>{"RMSE >>>"}), namesOf(semantics.getPointersTo(SemanticTarget::of(noteNamed(ml, "Scorers")))));
-    EXPECT_EQ((set<string>{"RMSE >>>", "ML >>>"}), namesOf(semantics.getPointersTo(SemanticTarget::of(ml))));
-    EXPECT_TRUE(semantics.getPointersTo(SemanticTarget{}).empty());
+    // WHEN N, its parent, or O is to be deleted THEN shortcuts which stay are known
+    EXPECT_EQ((set<string>{"RMSE >>>"}), namesOf(semantics.getShortcutsTo(SemanticTarget::of(noteNamed(ml, "RMSE")))));
+    EXPECT_EQ((set<string>{"MAE >>>"}), namesOf(semantics.getShortcutsTo(SemanticTarget::of(noteNamed(ml, "MAE")))));
+    EXPECT_EQ((set<string>{"RMSE >>>"}), namesOf(semantics.getShortcutsTo(SemanticTarget::of(noteNamed(ml, "Scorers")))));
+    EXPECT_EQ((set<string>{"RMSE >>>", "ML >>>"}), namesOf(semantics.getShortcutsTo(SemanticTarget::of(ml))));
+    EXPECT_TRUE(semantics.getShortcutsTo(SemanticTarget{}).empty());
 }
 
 TEST(CaveTestCase, OllamaContextFitsThePrompt)

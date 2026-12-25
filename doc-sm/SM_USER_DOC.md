@@ -34,7 +34,7 @@ The same flow as text (source of the picture: `SM_USER_DOC.dia`, edit it in Dia)
      │
      │  (1) Notebook: extract: headers ──────────► FREE, by rules (no AI):
      │                                              abbreviations, expansions, aliases,
-     │                                              ">>>" pointers, link domains, broken links
+     │                                              ">>>" shortcuts, link domains, broken links
      ▼
   (2) Anchors: "children of this Note are X"  ──►  ~19 decisions classify ~200 Notes
      │         + children-claim "USED-FOR ..."      (new children are classified automatically)
@@ -160,7 +160,7 @@ The ML Notebook's headers already follow a convention, and MindForger now reads 
 | --- | --- |
 | `RMSE: Root Mean Squared Error` | `abbreviation: RMSE`, `expansion: Root Mean Squared Error` (only if the letters really are an acronym) |
 | `[methodology] ML pipeline \| Model pipeline` | `alias: Model pipeline` |
-| `vLLM >>>` | `POINTS-TO` → the Note where vLLM is described (a pointer, not a second copy; works w/o this switch), `ALIAS` if it has the same name |
+| `vLLM >>>` | `SHORTCUT-TO` → the Note where vLLM is described (a shortcut, not a second copy; works w/o this switch), `ALIAS` if it has the same name |
 
 Link facts (`mf/domain`, `mf/attachment`, `mf/broken-link`) work in every Notebook without this switch.
 
@@ -193,7 +193,7 @@ automatically. To say more about all the children, add a `children-claim` in the
 Rules worth knowing:
 * The anchor covers **all descendants**, so Notes added later are classified for free. The nearest anchor wins.
 * `children-claim` values **accumulate** down the tree.
-* Pointer Notes (`Recall >>>`) are skipped, because they are described elsewhere, they are not instances.
+* Shortcut Notes (`Recall >>>`) are skipped, because they are described elsewhere, they are not instances.
 
 **Check:** *Recall > Recall by Semantics* → `?x IS objective-metric`.
 
@@ -275,8 +275,8 @@ suggestions to be right with a 2B model, so do review them.
 | ask in your words | *Recall > Recall by Semantics* → **Ask**: "Which metrics should I minimize for regression?" - Wingman writes the query, MindForger runs it; *Open in Query* shows the whole table |
 | find what uses a term | *View > Ontology > Terms*, select it (for example `mf/broken-link`), *Find Uses* - or right click it |
 | find broken links | `?x HAS mf/broken-link: ?link` - it is among the suggested queries |
-| point to a Note described elsewhere | *Note > New*: name it `X >>>` (or check *Pointer Note >>>*) and *Choose Target...*, the link is added; *Follow pointer Note* (`Alt+Right`) opens it |
-| fix pointers | `?x HAS mf/broken-pointer: ?why` - all of them: `?x IS mf/pointer-note` |
+| point to a Note described elsewhere | *Note > New*: name it `X >>>` (or check *Shortcut Note >>>*) and *Choose Target...*, the link is added; *Follow Shortcut Note* (`Alt+Right`) opens it |
+| fix shortcuts | `?x HAS mf/broken-shortcut: ?why` - all of them: `?x IS mf/shortcut-note` |
 | see a Note at a glance | **Map** tab: classes are above the Note, incoming relationships on the left, outgoing on the right. Click a Note to open it, a class or an attribute to find what shares it; a dimmed `direction: ?` is expected by the class, but missing (click it to find what else misses it); *+ N generated* shows the rest, `Ctrl`+wheel zooms, drag moves it. Suggestions and negations are not shown |
 | answer a question exactly | the **Query** tab (it suggests queries, and a double click opens the Note) |
 | count things | *Group by...* a column, for example metrics per task |

@@ -88,9 +88,9 @@ Note::~Note()
     }
 }
 
-bool Note::isPointerName(const string& name)
+bool Note::isShortcutName(const string& name)
 {
-    const string suffix{POINTER_SUFFIX};
+    const string suffix{SHORTCUT_SUFFIX};
     size_t last = name.find_last_not_of(" \t");
     return last != string::npos
         && last >= suffix.size()

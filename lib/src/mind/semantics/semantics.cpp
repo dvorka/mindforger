@@ -377,12 +377,12 @@ void Semantics::refresh()
         for(Note* n:o->getNotes()) {
             addIncoming(SemanticTarget::of(n));
             addLinks(SemanticTarget::of(n), n->getDescription());
-            // POINTS-TO claim is among incoming relationships already
-            if(n->isPointer() && !pointerClaim(n)) {
-                SemanticTarget t = linkedPointerTarget(n);
+            // SHORTCUT-TO claim is among incoming relationships already
+            if(n->isShortcut() && !shortcutClaim(n)) {
+                SemanticTarget t = linkedShortcutTarget(n);
                 if(t.isValid()) {
                     incoming[ids[t.identity()]].push_back(SemanticRow{
-                        CaveClaim::relationship(VERB_POINTED_FROM, ids[n]), SemanticTarget::of(n)});
+                        CaveClaim::relationship(VERB_SHORTCUT_FROM, ids[n]), SemanticTarget::of(n)});
                 }
             }
         }
@@ -549,14 +549,14 @@ vector<SemanticRow> Semantics::systemRows(const SemanticTarget& target, bool att
             attr("mf/path", n->getKey());
             attr("mf/description-length", to_string(n->getDescriptionSize()));
             tags(n->getTags());
-            if(n->isPointer()) {
+            if(n->isShortcut()) {
                 string broken = brokenNoteLink(n);
-                if(broken.empty() && !getPointerTarget(n).isValid()) broken = POINTER_WITHOUT_TARGET;
-                if(!broken.empty()) attr(KEY_BROKEN_POINTER, broken);
+                if(broken.empty() && !getShortcutTarget(n).isValid()) broken = SHORTCUT_WITHOUT_TARGET;
+                if(!broken.empty()) attr(KEY_BROKEN_SHORTCUT, broken);
             }
         } else {
             relTo(CAVE_VERB_IS, CAVE_CLASS_NOTE);
-            if(n->isPointer()) relTo(CAVE_VERB_IS, CAVE_CLASS_POINTER_NOTE);
+            if(n->isShortcut()) relTo(CAVE_VERB_IS, CAVE_CLASS_SHORTCUT_NOTE);
             if(n->getType()) relTo(CAVE_VERB_IS, string{SemanticVocabulary::SYSTEM_TYPE_PREFIX} + CaveId::slug(n->getType()->getName()));
             rel("IN", SemanticTarget::of(target.outline));
             NoteNeighbours nn{target.outline->getNotes(), n};
@@ -565,9 +565,9 @@ vector<SemanticRow> Semantics::systemRows(const SemanticTarget& target, bool att
             if(nn.previous) rel("PREVIOUS", SemanticTarget::of(nn.previous));
             if(nn.next) rel("NEXT", SemanticTarget::of(nn.next));
             for(const SemanticTarget& t:links[n]) rel(VERB_LINKS_TO, t);
-            if(n->isPointer() && !pointerClaim(n)) {
-                SemanticTarget t = linkedPointerTarget(n);
-                if(t.isValid()) rel(VERB_POINTS_TO, t);
+            if(n->isShortcut() && !shortcutClaim(n)) {
+                SemanticTarget t = linkedShortcutTarget(n);
+                if(t.isValid()) rel(VERB_SHORTCUT_TO, t);
             }
         }
         // derived by rules: link classifier, header grammar, anchors
@@ -723,7 +723,7 @@ Note* Semantics::getNoteByAnchor(const Outline* outline, const string& anchor)
         for(Note* n:outline->getNotes()) {
             // the same choice as Outline::getNoteByMangledName(): "X" is preferred to "X >>>"
             Note*& known = i->second[n->getMangledName()];
-            if(!known || (known->isPointer() && !n->isPointer())) known = n;
+            if(!known || (known->isShortcut() && !n->isShortcut())) known = n;
         }
     }
     auto n = i->second.find(anchor);
@@ -1335,15 +1335,15 @@ vector<CaveClaim> Semantics::getAnchorClaims(const Note* note)
     if(!note || !anchoredOutlines.count(note->getOutline())) {
         return vector<CaveClaim>{};
     }
-    // a Pointer N ("X >>>") is described elsewhere - it is not another instance
-    if(note->isPointer()) {
+    // a Shortcut N ("X >>>") is described elsewhere - it is not another instance
+    if(note->isShortcut()) {
         return vector<CaveClaim>{};
     }
     if(isExtracting(note->getOutline(), EXTRACT_HEADERS)) {
-        bool pointer;
+        bool shortcut;
         string base;
-        SemanticRules::headerClaims(note->getName(), pointer, base);
-        if(pointer) return vector<CaveClaim>{};
+        SemanticRules::headerClaims(note->getName(), shortcut, base);
+        if(shortcut) return vector<CaveClaim>{};
     }
     return anchorClaims(
         ancestorsOf(note->getOutline()->getNotes(), note),
@@ -1361,10 +1361,10 @@ vector<CaveClaim> Semantics::headerRows(const SemanticTarget& target)
     if(cached != headerCache.end()) {
         return cached->second;
     }
-    bool pointer;
+    bool shortcut;
     string base;
-    claims = SemanticRules::headerClaims(target.note->getName(), pointer, base);
-    if(pointer) {
+    claims = SemanticRules::headerClaims(target.note->getName(), shortcut, base);
+    if(shortcut) {
         // "X >>>" is the user's own "same as": canonical N by abbreviation, alias or name - in the O first
         auto names = [](const string& name, string& b) {
             bool p;
@@ -1386,8 +1386,8 @@ vector<CaveClaim> Semantics::headerRows(const SemanticTarget& target)
             return false;
         };
         // the link says more than the name: the target w/ another name is not the same thing
-        if(target.note->isPointer() && brokenNoteLink(target.note).empty()) {
-            SemanticTarget linked = linkedPointerTarget(target.note);
+        if(target.note->isShortcut() && brokenNoteLink(target.note).empty()) {
+            SemanticTarget linked = linkedShortcutTarget(target.note);
             if(linked.isValid()) {
                 if(isNamed(linked.getName())) claims.push_back(CaveClaim::relationship(VERB_ALIAS, getId(linked)));
                 headerCache[target.note] = claims;
@@ -1412,17 +1412,17 @@ vector<CaveClaim> Semantics::headerRows(const SemanticTarget& target)
     return claims;
 }
 
-const CaveClaim* Semantics::pointerClaim(const Note* note)
+const CaveClaim* Semantics::shortcutClaim(const Note* note)
 {
     for(const CaveClaim& c:note->getSemantics().claims) {
-        if(c.verb == VERB_POINTS_TO && !c.negated && !c.isSuggested()) return &c;
+        if(c.verb == VERB_SHORTCUT_TO && !c.negated && !c.isSuggested()) return &c;
     }
     return nullptr;
 }
 
-SemanticTarget Semantics::linkedPointerTarget(const Note* note) const
+SemanticTarget Semantics::linkedShortcutTarget(const Note* note) const
 {
-    if(const CaveClaim* c = pointerClaim(note)) {
+    if(const CaveClaim* c = shortcutClaim(note)) {
         auto t = targets.find(c->value);
         if(t != targets.end()) return t->second;
     }
@@ -1445,13 +1445,13 @@ string Semantics::brokenNoteLink(const Note* note) const
     return string{};
 }
 
-SemanticTarget Semantics::getPointerTarget(const Note* note)
+SemanticTarget Semantics::getShortcutTarget(const Note* note)
 {
-    if(!note || !note->isPointer()) {
+    if(!note || !note->isShortcut()) {
         return SemanticTarget{};
     }
     refresh();
-    SemanticTarget linked = linkedPointerTarget(note);
+    SemanticTarget linked = linkedShortcutTarget(note);
     // a link w/ broken anchor leads to O only - N of the same name is better
     if(!linked.isValid() || (!linked.isNote() && !brokenNoteLink(note).empty())) {
         for(const CaveClaim& c:headerRows(SemanticTarget::of(const_cast<Note*>(note)))) {
@@ -1461,21 +1461,21 @@ SemanticTarget Semantics::getPointerTarget(const Note* note)
     return linked;
 }
 
-string Semantics::getRepairablePointerLink(const Note* note)
+string Semantics::getRepairableShortcutLink(const Note* note)
 {
-    if(!note || !note->isPointer()) {
+    if(!note || !note->isShortcut()) {
         return string{};
     }
     refresh();
-    const CaveClaim* c = pointerClaim(note);
+    const CaveClaim* c = shortcutClaim(note);
     return c && resolve(c->value).isValid() ? brokenNoteLink(note) : string{};
 }
 
-vector<Note*> Semantics::getPointersTo(const SemanticTarget& target)
+vector<Note*> Semantics::getShortcutsTo(const SemanticTarget& target)
 {
-    vector<Note*> pointers{};
+    vector<Note*> shortcuts{};
     if(!target.isValid()) {
-        return pointers;
+        return shortcuts;
     }
     refresh();
     vector<Note*> notes{};
@@ -1493,14 +1493,14 @@ vector<Note*> Semantics::getPointersTo(const SemanticTarget& target)
         if(rows == incoming.end()) continue;
         for(const SemanticRow& r:rows->second) {
             Note* n = r.target.note;
-            if(r.claim.verb == VERB_POINTED_FROM && n && n->isPointer() && !deleted.count(n)
-               && find(pointers.begin(), pointers.end(), n) == pointers.end())
+            if(r.claim.verb == VERB_SHORTCUT_FROM && n && n->isShortcut() && !deleted.count(n)
+               && find(shortcuts.begin(), shortcuts.end(), n) == shortcuts.end())
             {
-                pointers.push_back(n);
+                shortcuts.push_back(n);
             }
         }
     }
-    return pointers;
+    return shortcuts;
 }
 
 vector<SemanticItem> Semantics::getItems(Outline* outline)

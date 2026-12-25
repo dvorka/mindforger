@@ -242,14 +242,14 @@ QString SemanticQueryDialog::helpHtml() const
             {"?x IS cls/book", tr("instances of the class and its sub classes (cls/ is optional)")},
             {"?x USES ml", tr("things with a relationship of this type, the reverse type is searched too")},
             {"?x USES+ ml", tr("the same over one or more hops")},
-            {"?x IS mf/pointer-note", tr("Pointer Notes (X >>>) - X is described elsewhere")},
+            {"?x IS mf/shortcut-note", tr("Shortcut Notes (X >>>) - X is described elsewhere")},
             {"?x LINKS-TO ml", tr("generated relationship types: IN, CHILD-OF, LINKS-TO, ...")}}},
         {tr("Attributes"), {
             {"?x HAS price: ?p", tr("things with the attribute and its value")},
             {"?x HAS price < 1000", tr("compare the value: < <= > >= = != and ~ (contains)")},
             {"?x HAS mf/broken-link: ?link", tr("generated attributes: tag, mf/name, mf/modified, ...")},
-            {"?x HAS mf/broken-pointer: ?why", tr(
-                "Pointer Notes (X >>>) without a target or with a broken link")}}},
+            {"?x HAS mf/broken-shortcut: ?why", tr(
+                "Shortcut Notes (X >>>) without a target or with a broken link")}}},
         {tr("Combine conditions"), {
             {"?x IS cls/book, ?x HAS price < 1000", tr(
                 "comma means AND - each condition filters what the previous ones found")},

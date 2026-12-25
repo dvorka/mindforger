@@ -141,7 +141,7 @@ private:
     FindOutlineByNameDialog* findOutlineForNotebookTreeDialog;
     FindNoteByNameDialog* findNoteByNameDialog;
     FindNoteByNameDialog* moveNoteUnderDialog;
-    FindNoteByNameDialog* pointerTargetDialog;
+    FindNoteByNameDialog* shortcutTargetDialog;
     FindNoteByMetadataDialog* findNoteByMetadataDialog;
     FindOutlineByTagDialog* findOutlineByTagDialog;
     FindNoteByTagDialog* findNoteByTagDialog;
@@ -414,9 +414,9 @@ public slots:
     bool makeOntology(Outline* o);
     bool withWriteableOutline(const std::string& outlineKey);
     void handleNoteNew();
-    void doActionChoosePointerTarget();
-    void handlePointerTarget();
-    void doActionNotePointerTarget();
+    void doActionChooseShortcutTarget();
+    void handleShortcutTarget();
+    void doActionNoteShortcutTarget();
     void doActionNoteHoist();
     void doActionOutlineOrNoteEdit();
     void doActionOutlineShow();
