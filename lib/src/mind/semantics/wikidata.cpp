@@ -261,7 +261,8 @@ Outline* Wikidata::suggest(
             const string clazz = CaveId::slug(label(c.item));
             if(clazz.empty()) continue;
             claim = CaveClaim::relationship(
-                isClass ? Semantics::VERB_EXTENDS : CAVE_VERB_IS, CaveId::classId(clazz));
+                isClass ? Semantics::VERB_EXTENDS : CAVE_VERB_IS,
+                CaveId::classId(clazz));
         } else if(!c.item.empty()) {
             // Notebook or Note w/ the name, or a free entity
             const string name = label(c.item);

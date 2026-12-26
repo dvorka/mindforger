@@ -390,18 +390,21 @@ test-lib-valgrind: clean ## compile and run lib/ unit tests w/ Valgrind to check
 
 
 # static analysis and sanitizers - LINT_BASE is the branch to compare with
-# (uncommitted changes are checked too)
+# (uncommitted changes and new files which are not in Git yet are checked too)
 LINT_BASE ?= master
 LINT_CPUS ?= 4
 TEST ?= *
 SANITIZE_DIR ?= $(CURDIR)/../../mindforger-sanitize
 SANITIZE_FLAGS = -O0 -g1 -fsanitize=address,undefined -fno-omit-frame-pointer
-LINT_FILES = $(shell cd .. && git diff --merge-base --name-only --diff-filter=d $(LINT_BASE) -- 'lib/src/*.cpp')
+LINT_STYLE_FILES = 'lib/*.cpp' 'lib/*.h' 'app/*.cpp' 'app/*.h'
+LINT_FILES = $(shell cd .. && git diff --merge-base --name-only --diff-filter=d $(LINT_BASE) -- 'lib/src/*.cpp'; git ls-files -o --exclude-standard -- 'lib/src/*.cpp')
 LINT_CXX_DIRS = $(shell echo | g++ -xc++ -E -v - 2>&1 | sed -n '/<...>/,/End of/p' | grep '^ ' | sed 's/^ /-isystem /')
 
 .PHONY: lint-style
 lint-style: ## check lines added since LINT_BASE=master: length, tabs, trailing whitespace
-	@cd .. && git diff --merge-base -U0 $(LINT_BASE) -- 'lib/*.cpp' 'lib/*.h' 'app/*.cpp' 'app/*.h' | awk '\
+	@cd .. && { git diff --merge-base -U0 $(LINT_BASE) -- $(LINT_STYLE_FILES); \
+	    git ls-files -o -z --exclude-standard -- $(LINT_STYLE_FILES) \
+	        | xargs -0 -r -I{} git diff --no-index -U0 /dev/null {}; } | awk '\
 	    /^\+\+\+ /{f=substr($$2,3)} \
 	    /^@@/{split($$3,a,","); n=substr(a[1],2)-1} \
 	    /^\+/ && !/^\+\+\+ /{n++; l=substr($$0,2); \
