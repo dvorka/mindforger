@@ -388,14 +388,14 @@ QString TermLook::thingTooltip(Semantics& semantics, const string& id)
 vector<pair<ThingKind,QString>> TermLook::explainedKinds()
 {
     return {
-        {ThingKind::NOTEBOOK, QObject::tr("a Notebook, e.g. <code>ml</code>")},
-        {ThingKind::NOTE, QObject::tr("a Note, e.g. <code>ml/rmse</code>")},
+        {ThingKind::NOTEBOOK, QObject::tr("a Notebook, e.g. <code>friends</code>")},
+        {ThingKind::NOTE, QObject::tr("a Note, e.g. <code>friends/alice</code>")},
         {ThingKind::CLASS,
-         QObject::tr("a kind of things, e.g. <code>cls/laptop</code>")},
+         QObject::tr("a kind of things, e.g. <code>cls/friend</code>")},
         {ThingKind::LIST_ITEM, QObject::tr("a checkbox list item of a Note")},
         {ThingKind::FREE_ENTITY,
          QObject::tr(
-             "exists in claims only, e.g. <code>person/alice</code> - neither a "
+             "exists in claims only, e.g. <code>food/chocolate</code> - neither a "
              "Notebook nor a Note")},
         {ThingKind::MISSING,
          QObject::tr("the Notebook exists, but it has no such Note")},
@@ -421,11 +421,11 @@ QString TermLook::termLegendDetails()
 {
     const QStringList details{
         kindIcon(TermKind::VERB) + " " + kindName(TermKind::VERB) + " - "
-            + QObject::tr("how things are connected, e.g. <code>USES</code>"),
+            + QObject::tr("how things are connected, e.g. <code>LIKES</code>"),
         kindIcon(TermKind::ATTRIBUTE) + " " + kindName(TermKind::ATTRIBUTE) + " - "
-            + QObject::tr("a property with a value, e.g. <code>price</code>"),
+            + QObject::tr("a property with a value, e.g. <code>birthday</code>"),
         kindIcon(TermKind::CLASS) + " " + kindName(TermKind::CLASS) + " - "
-            + QObject::tr("a kind of things, e.g. <code>cls/laptop</code>"),
+            + QObject::tr("a kind of things, e.g. <code>cls/friend</code>"),
         QString{ICON_TAXONOMY} + " " + QObject::tr("taxonomy") + " - "
             + QObject::tr("the class at the root of a tree of classes"),
         // blank line
@@ -439,8 +439,9 @@ QString TermLook::termLegendDetails()
 QString TermLook::claimDefinition()
 {
     return QObject::tr(
-        "A claim is a short sentence (triplet) about a Notebook or Note: subject - "
-        "relationship - target, e.g. RMSE - USES - core.");
+        "A claim is a short sentence about a Notebook or Note. A relationship connects "
+        "it with something else (Alice - LIKES - chocolate), an attribute gives it "
+        "a value (Alice - birthday - 2000-05-02).");
 }
 
 QString TermLook::claimHelpHtml()
@@ -451,29 +452,38 @@ QString TermLook::claimHelpHtml()
             html += "<" + tag + " align='left'>" + c + "</" + tag + ">";
         return html + "</tr>";
     };
-    return "<p><b>" + claimDefinition() + "</b></p><table cellpadding='4'>"
-        + row({QString{}, QObject::tr("Subject"), QObject::tr("Relationship"),
+    return "<p><b>"
+        + QObject::tr("A claim is a short sentence about a Notebook or Note. "
+                      "There are two kinds:")
+        + "</b></p><p>"
+        + QObject::tr("<b>Relationship</b> connects it with something else, or says "
+                      "what it is:")
+        + "</p><table cellpadding='4'>"
+        + row({QObject::tr("Subject"), QObject::tr("Relationship"),
                QObject::tr("Target")}, "th")
-        + row({QObject::tr("connects two Notes"), "RMSE", "USES", "core"}, "td")
-        + row({QObject::tr("says what it is"), "MAPE", "IS", "metric"}, "td")
-        + row({QObject::tr("gives it a value"), "ThinkPad", "HAS price", "1000 CZK"},
-              "td")
+        + row({"Alice", "LIKES", "chocolate"}, "td")
+        + row({"Alice", "IS", "friend"}, "td")
+        + "</table><p>" + QObject::tr("<b>Attribute</b> gives it a value:")
+        + "</p><table cellpadding='4'>"
+        + row({QObject::tr("Subject"), QObject::tr("Attribute"),
+               QObject::tr("Value")}, "th")
+        + row({"Alice", "birthday", "2000-05-02"}, "td")
         + "</table><p>"
         + QObject::tr(
-              "The target is a Notebook, a Note, a class, a value, or something "
-              "without a Note, e.g. <code>person/alice</code>. RDF calls a claim a "
-              "statement or triple.")
+              "The target is a Notebook, a Note, a class, or something without a Note, "
+              "e.g. <code>food/chocolate</code>. RDF calls a claim a statement or "
+              "triple.")
         + "</p><p>"
         + QObject::tr(
               "<b>Terms are the words you build claims from:</b> relationship types "
-              "(<code>USES</code>), classes (<code>metric</code>) and attributes "
-              "(<code>price</code>). The Ontology is their dictionary.")
+              "(<code>LIKES</code>), classes (<code>friend</code>) and attributes "
+              "(<code>birthday</code>). The Ontology is their dictionary.")
         + "</p><p>"
         + QObject::tr(
-              "<b>IS, or EXTENDS?</b> <code>K2 IS mountain</code> - K2 is one of the "
-              "mountains. <code>volcano EXTENDS mountain</code> - volcano is a kind of "
-              "mountain, so that everything what is a volcano is a mountain too. A "
-              "child Note in a taxonomy says the same as <code>EXTENDS</code>.")
+              "<b>IS, or EXTENDS?</b> <code>Alice IS friend</code> - Alice is one of "
+              "your friends. <code>friend EXTENDS person</code> - friend is a kind of "
+              "person, so that every friend is a person too. A child Note in "
+              "a taxonomy says the same as <code>EXTENDS</code>.")
         + "</p>";
 }
 

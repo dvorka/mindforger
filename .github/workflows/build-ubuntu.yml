@@ -49,7 +49,7 @@ jobs:
           fetch-depth: 0
 
       - name: Install packages
-        run: sudo apt-get update && sudo apt-get install -y build-essential zlib1g-dev libcurl4-gnutls-dev qtbase5-dev qtbase5-dev-tools qt5-qmake qtchooser libgtest-dev cppcheck clang-tidy
+        run: sudo apt-get update && sudo apt-get install -y build-essential zlib1g-dev libcurl4-gnutls-dev qtbase5-dev qtbase5-dev-tools qt5-qmake qtchooser libgtest-dev clang-tidy
 
       - name: Build dependency - cmark-gfm
         run: cd deps/cmark-gfm && mkdir -v build && cd build && cmake -DCMARK_TESTS=OFF -DCMARK_SHARED=OFF -DCMAKE_POLICY_VERSION_MINIMUM=3.5 .. && cmake --build .

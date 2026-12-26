@@ -745,17 +745,19 @@ TEST(CaveTestCase, HtmlFactLine)
     SemanticFrame frame{};
     frame.claims.push_back(CaveClaim::attribute("price", "10 <b>CZK</b>"));
     frame.claims.push_back(CaveClaim::relationship("USES", "ui"));
+    frame.claims.push_back(CaveClaim::attribute("color", "#00695c"));
     for(int i = 0; i < 10; i++)
         frame.claims.push_back(CaveClaim::attribute("k" + std::to_string(i), "v"));
 
     string html{};
     HtmlOutlineRepresentation::factsToHtml(frame, html);
 
-    // attributes only, escaped, limited
+    // attributes only, escaped, limited, colors as swatches
     EXPECT_NE(string::npos, html.find("<b>price</b>: 10 &lt;b&gt;CZK&lt;/b&gt;"));
     EXPECT_EQ(string::npos, html.find("USES"));
-    EXPECT_NE(string::npos, html.find("k3"));
-    EXPECT_EQ(string::npos, html.find("k4"));
+    EXPECT_NE(string::npos, html.find("background-color: #00695c"));
+    EXPECT_NE(string::npos, html.find("k2"));
+    EXPECT_EQ(string::npos, html.find("k3"));
 
     string empty{};
     HtmlOutlineRepresentation::factsToHtml(SemanticFrame{}, empty);
@@ -1581,22 +1583,6 @@ TEST(CaveTestCase, OntologyLookAndDocumentation)
     claims.push_back(CaveClaim::attribute("symmetric", "true"));
     commit(sibling, claims);
     EXPECT_TRUE(semantics.getVocabulary().getVerb("SIBLING-OF")->isSymmetric());
-}
-
-TEST(CaveTestCase, HtmlFactLineOfDefinition)
-{
-    // definition (Ontology N) shows all its attributes, colors as swatches
-    SemanticFrame frame{};
-    frame.claims.push_back(CaveClaim::relationship("IS", CAVE_CLASS_VERB));
-    frame.claims.push_back(CaveClaim::attribute("color", "#00695c"));
-    for(int i = 0; i < 10; i++)
-        frame.claims.push_back(CaveClaim::attribute("k" + std::to_string(i), "v"));
-    ASSERT_TRUE(frame.isDefinition());
-
-    string html{};
-    HtmlOutlineRepresentation::factsToHtml(frame, html);
-    EXPECT_NE(string::npos, html.find("k9"));
-    EXPECT_NE(string::npos, html.find("background-color: #00695c"));
 }
 
 /*

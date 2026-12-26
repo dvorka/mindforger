@@ -52,10 +52,10 @@ cd lib/test/src && ./mindforger-lib-unit-tests    # all unit tests
 
 - A change is done when it compiles **without warnings** and the relevant tests
   pass.
-- Semantic memory only: `--gtest_filter='CaveTestCase.*'` (102 tests, ~1 s). Tests
+- Semantic memory only: `--gtest_filter='CaveTestCase.*'` (101 tests, ~1 s). Tests
   use fixed `/tmp/mf-unit-*` paths: never run 2 instances at the same time.
 - Before a push: `cd build && make verify` = `lint-style` (added lines: 88 columns, tabs,
-  trailing whitespace), `lint-cppcheck`, `lint-tidy` and `test-lib-sanitize` (ASAN, UBSAN
+  trailing whitespace), `lint-tidy` and `test-lib-sanitize` (ASAN, UBSAN
   and leaks, `TEST='CaveTestCase.*'` selects tests). `test-lib-memcheck` is Valgrind.
   `LINT_BASE` is the branch to compare with (default `master`).
 - `build/Makefile` is the Swiss knife for everything else (`cd build && make

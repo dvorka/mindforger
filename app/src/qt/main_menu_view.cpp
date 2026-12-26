@@ -883,7 +883,7 @@ MainMenuView::MainMenuView(MainWindowView& mainWindowView)
         new QAction(tr("&Classify Children As..."), mainWindow);
     actionNoteClassifyChildren->setStatusTip(
         tr("All descendants of the Note (and its list items) will be instances of a "
-           "class - e.g. children of 'Scorers' are metrics"));
+           "class - e.g. children of 'My friends' are friends"));
     submenuNoteSemantics = menuNote->addMenu(
         QIcon(":/menu-icons/ontology.svg"), tr("Sem&antics"));
     submenuNoteSemantics->addAction(actionNoteClassifyChildren);

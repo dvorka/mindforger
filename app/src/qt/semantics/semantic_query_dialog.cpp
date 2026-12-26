@@ -74,7 +74,7 @@ SemanticQueryDialog::SemanticQueryDialog(QWidget* parent)
     askLine = new QLineEdit{askTab};
     askLine->setClearButtonEnabled(true);
     askLine->setPlaceholderText(
-        tr("e.g. Which metrics should I minimize for regression?"));
+        tr("e.g. Who likes chocolate?"));
     askButton = new QPushButton{tr("&Ask"), askTab};
     QHBoxLayout* askRow = new QHBoxLayout{};
     askRow->addWidget(askLine);
@@ -259,13 +259,14 @@ QString SemanticQueryDialog::helpHtml() const
           {"?x ABOUT cls/book",
            tr("things about the class and its sub classes (cls/ is needed)")},
           {"?x IS mf/taxonomy", tr("taxonomies - trees of classes in the Ontology")},
-          {"?x USES ml",
+          {"?x LIKES chocolate",
            tr("things with a relationship of this type, the reverse type is searched "
               "too")},
-          {"?x USES+ ml", tr("the same over one or more hops")},
+          {"?x KNOWS+ alice",
+           tr("the same over one or more hops - friends of friends")},
           {"?x IS mf/shortcut-note",
            tr("Shortcut Notes (X >>>) - X is described elsewhere")},
-          {"?x LINKS-TO ml",
+          {"?x LINKS-TO alice",
            tr("generated relationship types: IN, CHILD-OF, LINKS-TO, ...")}}},
         {tr("Attributes"),
          {{"?x HAS price: ?p", tr("things with the attribute and its value")},
@@ -291,7 +292,8 @@ QString SemanticQueryDialog::helpHtml() const
              "to the configured Wingman, the text of your Notes is not.")
         + "</p><h3>" + tr("Query") + "</h3><p>"
         + TermLook::claimDefinition() + " "
-        + tr("A query is a claim with a blank to be filled in, e.g. ?x USES core.")
+        + tr("A query is a claim with a blank to be filled in, e.g. ?x LIKES "
+             "chocolate, or ?x HAS birthday: ?date (attributes are written with HAS).")
         + "</p><p>"
         + tr("Type a query and hit Enter, or open the list to choose a suggested one. "
              "?x is what you look for - any name with the question mark can be used.")

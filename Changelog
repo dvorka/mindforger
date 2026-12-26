@@ -43,6 +43,7 @@
     * Enhancement: Ctrl+Shift+T opens View/Tags (it was Ctrl+Shift+G), main toolbar has
       Ontology button, Find on Web was moved from Mind to Recall menu.
     * Fix: link to a section opens Note X, not the Note 'X >>>' above it.
+    * Fix: no scary "Ignoring XDG_SESSION_TYPE=wayland on Gnome" warning on start.
     * Fix: associations were deleted twice.
     * Fix: a failed save of a Notebook is reported. The file is replaced when the new
       content is complete, so a crash or a full disk does not damage it.

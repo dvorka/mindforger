@@ -126,14 +126,14 @@ ClaimsPanel::ClaimsPanel(Kind kind, bool editable, QWidget* parent)
         quickAddLine = new QLineEdit{this};
         quickAddLine->setClearButtonEnabled(true);
         quickAddLine->setPlaceholderText(isAttributes()
-            ? tr("price: 10000 CZK  [@context]  [#tag]  [@ 90%]  [; comment]")
-            : tr("USES ml/mse  [@context]  [#tag]  [@ 90%]  [; comment]"));
+            ? tr("birthday: 2000-05-02  [@context]  [#tag]  [@ 90%]  [; comment]")
+            : tr("LIKES chocolate  [@context]  [#tag]  [@ 90%]  [; comment]"));
         quickAddLine->setToolTip(
             isAttributes()
-                ? tr("Type an attribute in CAVE syntax and hit Enter, e.g. 'price: "
-                     "10000 CZK'")
+                ? tr("Type an attribute in CAVE syntax and hit Enter, e.g. "
+                     "'birthday: 2000-05-02'")
                 : tr("Type a relationship in CAVE syntax and hit Enter, e.g. "
-                     "'DEPRECATES ml/mse'.\n"
+                     "'LIKES chocolate'.\n"
                      "Unknown relationship types are added to the Ontology on save."));
         quickAddLine->setToolTip(
             quickAddLine->toolTip() + "\n"
@@ -804,8 +804,8 @@ void ClaimsPanel::slotQuickAdd()
         break;
     case AddResult::NOT_PARSED:
         message = isAttributes()
-            ? tr("Unable to parse attribute - use e.g. price: 10000 CZK")
-            : tr("Unable to parse relationship - use e.g. USES ml/mse");
+            ? tr("Unable to parse attribute - use e.g. birthday: 2000-05-02")
+            : tr("Unable to parse relationship - use e.g. LIKES chocolate");
     }
     if(!message.isEmpty()) {
         QToolTip::showText(

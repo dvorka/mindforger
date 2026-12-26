@@ -105,13 +105,13 @@ QString SemanticEditTabs::helpHtml() const
     // what to write > what it says
     const TermLook::HelpSections sections{
         {tr("Relationships - what it is and how it relates to other things"),
-         {{"IS book", tr("its class - Pick Class... shows the ones you have")},
-          {"ABOUT cls/laptop", tr("deals with the class, but is not its instance")},
-          {"USES ml/mse",
+         {{"IS friend", tr("its class - Pick Class... shows the ones you have")},
+          {"ABOUT cls/friend", tr("deals with the class, but is not its instance")},
+          {"LIKES chocolate",
            tr("the object is a Notebook or a Note - Pick Note... finds it")}}},
         {tr("Attributes - its properties"),
-         {{"price: 1000 CZK", tr("name and value")},
-          {"since: 2026-12-23", tr("dates and numbers can be compared by queries")}}},
+         {{"birthday: 2000-05-02", tr("name and value")},
+          {"height: 170 cm", tr("dates and numbers can be compared by queries")}}},
         {tr("Ontology - your own terms"),
          {{tr("write a new term"),
            tr("a new class, relationship type or attribute is added to the Ontology on "
@@ -333,8 +333,8 @@ void SemanticEditTabs::slotMakeTemplate()
     if(terms.isEmpty()) {
         QMessageBox::information(
             this, tr("Make Template"),
-            tr("Add attributes (like 'price: 1000 CZK') or relationships first - they "
-               "become the template of '%1'.")
+            tr("Add attributes (like 'birthday: 2000-05-02') or relationships first - "
+               "they become the template of '%1'.")
                 .arg(clazz));
         return;
     }
@@ -377,7 +377,7 @@ void SemanticEditTabs::slotRefreshLabels()
         setTabToolTip(
             index,
             panel->getTabToolTip() + "\n" + (panel->isAttributes()
-                ? tr("e.g. 'price: 10000 CZK'") : tr("e.g. 'DEPRECATES ml/mse'")));
+                ? tr("e.g. 'birthday: 2000-05-02'") : tr("e.g. 'LIKES chocolate'")));
     }
 }
 

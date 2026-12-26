@@ -136,11 +136,9 @@ void HtmlOutlineRepresentation::factsToHtml(const SemanticFrame& frame, string& 
         return e;
     };
 
-    // definition (Ontology N) shows all its attributes - they are its look
-    size_t max = frame.isDefinition() ? frame.claims.size() : MAX_FACT_LINE_ATTRIBUTES;
     size_t count{0};
     for(const CaveClaim& c:frame.claims) {
-        if(!c.isAttribute() || count >= max) continue;
+        if(!c.isAttribute() || count >= MAX_FACT_LINE_ATTRIBUTES) continue;
         html +=
             count++ ? " &middot; " : "<div style='font-size: smaller; opacity: 0.75;'>";
         html += "<b>" + escape(c.key) + "</b>: " + escape(c.value);
@@ -512,7 +510,7 @@ string* HtmlOutlineRepresentation::to(
         // O tags
         tagsToHtml(outline->getTags(), htmlHeader);
         htmlHeader += "<br/>";
-        if(config.isUiSemanticFactLine() || outline->getSemantics().isDefinition()) {
+        if(config.isUiSemanticFactLine()) {
             factsToHtml(outline->getSemantics(), htmlHeader);
         }
 
@@ -596,7 +594,7 @@ string* HtmlOutlineRepresentation::to(
             underTitleHtml += "</div>";
         }
     }
-    if(config.isUiSemanticFactLine() || note->getSemantics().isDefinition()) {
+    if(config.isUiSemanticFactLine()) {
         factsToHtml(note->getSemantics(), underTitleHtml);
     }
     if(!underTitleHtml.empty()) {
