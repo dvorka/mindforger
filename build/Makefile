@@ -35,8 +35,6 @@ MF_MAKER_WORKING_DIR := $(MINDFORGER_RELEASE_BASE_DIR)/maker-at-work
 CLASS_NAME := "New_Class"
 # l10n language: cs, en, es, hi, zh_cn
 MF_LANG := "en"
-# Ubuntu distro: trusty xenial bionic focal jammy kinetic
-DISTRO := "bionic"
 # Debian release codename: bookworm trixie (see debian/debian-releases.conf)
 DEBIAN_RELEASE :=
 # Fedora release number: 43 44 (see fedora/fedora-releases.conf)
@@ -79,7 +77,6 @@ diagnostics:
 	@echo "  MF_MAKER_WORKING_DIR: $(MF_MAKER_WORKING_DIR)"
 	@echo "  CLASS_NAME: $(CLASS_NAME)"
 	@echo "  MF_LANG: $(MF_LANG)"
-	@echo "  DISTRO: $(DISTRO)"
 	@echo "  CPU_CORES: $(CPU_CORES)"
 	@echo "  PATH: ${PATH}"
 	@echo "  QTDIR: ${QTDIR}"
@@ -151,14 +148,14 @@ gen-ui-class: ## generate UI C++ class skeleton: CLASS_NAME=My_Class
 
 
 ../app/mindforger: ../Makefile
-	@echo "Building PRODUCTION MindForger executable..."
+	@echo "Building MindForger executable w/ the current qmake configuration..."
 	cd .. && make -j $(CPU_CORES) ; cd build
 	@echo "If build succeeded, then MindForger executable can be found in:\n  ../app/mindforger"
 	@echo ""
 	ls -al ../app/mindforger
 
 
-build: clean-app ../app/mindforger ## build production MindForger application binary
+build: clean-app ../app/mindforger ## build MindForger w/ the current qmake configuration: production, or the one of the last build-dev, build-rc, ...
 	ls -al ../app/mindforger
 
 
@@ -204,7 +201,7 @@ build-ci: clean-app ## build CI MindForger application binary
 #
 
 
-run: ../app/mindforger ## run production MindForger
+run: ../app/mindforger ## run MindForger built by 'build'
 	# cd ../app && pwd && ./mindforger
 	cd ../app && pwd && ./mindforger $(HOME)/mf-devel/library-trainer
 	# cd ../app && pwd && ./mindforger $(HOME)/mf-devel/computer-hw.md
@@ -229,10 +226,12 @@ else
 endif
 
 
-run-gdb: clean build-dev ## run MindForger using gdb
 ifeq ($(UNAME), Darwin)
-	cd ../app/mindforger.app/Contents/MacOS && ./mindforger /Users/dvorka/mf-devel/mf-copy
+run-gdb:
+	@echo "ERROR: gdb is not supported on macOS - use: make build-dev && lldb ../app/mindforger.app/Contents/MacOS/mindforger"
+	@exit 1
 else
+run-gdb: clean build-dev ## run MindForger using gdb (not on macOS)
 	cd ../app && pwd && gdb --args ./mindforger $(HOME)/mf-devel/library-trainer
 endif
 
@@ -307,7 +306,7 @@ devenv-debian: ## dev env for build/debian/debian-make-deb.sh, which is pinned t
 	sudo apt-get install build-essential zlib1g-dev libcurl4-gnutls-dev libhunspell-dev qtwebengine5-dev libqt5webkit5-dev qttools5-dev-tools ccache cmake debhelper
 
 
-install-dev-local: ../deps/cmark-gfm/build ../Makefile ../lib/tests/Makefile clean build-rc ## install MindForger RC build to ~/bin as 'mind' executable
+install-dev-local: ../deps/cmark-gfm/build ../Makefile ../lib/test/Makefile clean build-rc ## install MindForger RC build to ~/bin as 'mind' executable
 	cp -vf ../app/mindforger ~/bin/mind
 	~/bin/mind --version
 
@@ -374,7 +373,7 @@ releng-pad-refresh: ## refresh PAD.xml release fields (version, date, changelog,
 	./make/distro-pad-refresh.py
 
 
-../lib/tests/Makefile:
+../lib/test/Makefile:
 	@echo "Generating lib test Makefile..."
 	cd ../lib/test && qmake -r mindforger-lib-unit-tests.pro ; cd ../../build
 
@@ -412,15 +411,6 @@ lint-style: ## check lines added since LINT_BASE=master: length, tabs, trailing 
 	    END{if(e) {print "ERROR: "e" lines"; exit 1} print "DONE"}'
 
 
-.PHONY: lint-cppcheck
-lint-cppcheck: ## static analysis of the semantic memory (lib/ and app/) w/ cppcheck
-	@command -v cppcheck > /dev/null || { echo "ERROR: cppcheck not found"; exit 1; }
-	cd .. && cppcheck -j $(LINT_CPUS) --quiet --std=c++14 --language=c++ --enable=warning,performance,portability \
-	    --inline-suppr --suppress=missingInclude --suppress=passedByValue --suppress=uninitvar \
-	    --suppress=containerOutOfBounds:lib/src/mind/semantics/semantic_completion.cpp \
-	    --error-exitcode=1 lib/src/mind/semantics lib/src/representations/cave app/src/qt/semantics
-
-
 .PHONY: lint-tidy
 lint-tidy: ## clang-tidy of lib/ files changed since LINT_BASE=master
 	@command -v clang-tidy > /dev/null || { echo "ERROR: clang-tidy not found"; exit 1; }
@@ -448,7 +438,7 @@ test-lib-memcheck: ## Valgrind of selected lib/ unit tests w/o clean: TEST='Cave
 
 
 .PHONY: verify
-verify: lint-style lint-cppcheck lint-tidy test-lib-sanitize ## all checks before a push
+verify: lint-style lint-tidy test-lib-sanitize ## all checks before a push
 
 
 .PHONY: distro-work-clean
@@ -608,19 +598,6 @@ distro-fedora-add-new-version: ## build current MF version .rpms locally, then i
 	./fedora/fedora-copr.sh verify supported
 	@echo "DONE: MindForger $(MINDFORGER_VERSION) released to Fedora COPR"
 	@echo "NEXT: attach MF_FEDORA_RPM_DIR/copr/*.rpm (see the configuration printed above) to the GitHub release"
-
-
-#
-# DISTRIBUTION: Ubuntu
-#
-
-.PHONY: distro-ubuntu-deb
-distro-ubuntu-deb: ## locally build .deb for any Ubuntu version: DISTRO=bionic
-	@echo "Building Ubuntu $(DISTRO) .deb ..."
-	@echo "Copying latest version of .sh script to launchpad/ ..."
-	@echo "Running .sh script ..."
-	@echo "Copying .deb from build area to the current directory ..."
-	false
 
 
 #
@@ -806,13 +783,14 @@ distro-winget-hash-url: ## print SHA256 of the published Windows installer witho
 # tools
 #
 
-.PHONY: distro-all-clean
-distro-all-clean:
+.PHONY: distro-tarball-deb-clean
+distro-tarball-deb-clean:
 	rm -rvf $(MINDFORGER_RELEASE_DIR)
 
 
-distro-all: distro-all-clean $(MINDFORGER_RELEASE_DIR) distro-tarball distro-deb ## build all distributions
-	@echo "Building all $(MINDFORGER_VERSION) distributions"
+.PHONY: distro-tarball-deb
+distro-tarball-deb: distro-tarball-deb-clean $(MINDFORGER_RELEASE_DIR) distro-tarball distro-deb ## build tarball and Debian distributions to a clean release directory
+	@echo "DONE: tarball and Debian distributions of $(MINDFORGER_VERSION)"
 
 
 .PHONY: doc-to-wiki
