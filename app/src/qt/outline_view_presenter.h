@@ -45,6 +45,7 @@ private:
     OutlineViewSplitter* view;
     OutlineTreePresenter* outlineTreePresenter;
     AssocLeaderboardPresenter* assocLeaderboardPresenter;
+    OrlojPresenter* orloj;
 
 public:
     explicit OutlineViewPresenter(OutlineViewSplitter* view, OrlojPresenter* orloj);
@@ -61,6 +62,23 @@ public:
     void selectRowByNote(const Note* note);
     OutlineTreePresenter* getOutlineTree() const { return outlineTreePresenter; }
     AssocLeaderboardPresenter* getAssocLeaderboard() const { return assocLeaderboardPresenter; }
+
+    /**
+     * @brief Refresh (read-only) attributes and relationships of O/N in the bottom
+     * panel.
+     */
+    void refreshSemantics(const SemanticTarget& target);
+    /**
+     * @brief Find associations of the viewed O/N if the user can see them.
+     */
+    void associate();
+
+private slots:
+    void slotAssociationsTabSelected();
+    void slotNavigate(Outline* outline, Note* note);
+    void slotQuery(const QString& query);
+
+public:
 
     ~OutlineViewPresenter();
 };

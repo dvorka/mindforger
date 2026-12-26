@@ -103,6 +103,9 @@ WingmanDialog::WingmanDialog(QWidget* parent)
     progressBar->setMinimum(0);
     progressBar->setMaximum(100);
     progressBar->hide();
+    stopButton = new QPushButton(tr("&Stop"), this);
+    stopButton->setToolTip(tr("Stop waiting for the answer and abort the request"));
+    stopButton->hide();
 
     QHBoxLayout* contentLayout = new QHBoxLayout{this};
     QWidget* cw1 = new QWidget{this};
@@ -141,7 +144,10 @@ WingmanDialog::WingmanDialog(QWidget* parent)
     layout->addWidget(promptsLabel);
     layout->addWidget(predefinedPromptsCombo);
     layout->addWidget(cmdEdit);
-    layout->addWidget(progressBar);
+    QHBoxLayout* progressLayout = new QHBoxLayout{};
+    progressLayout->addWidget(progressBar, 1);
+    progressLayout->addWidget(stopButton);
+    layout->addLayout(progressLayout);
     layout->addLayout(buttonLayout);
     layout->addWidget(contextGroup);
     setLayout(layout);
@@ -155,6 +161,11 @@ WingmanDialog::WingmanDialog(QWidget* parent)
     QObject::connect(
         closeButton, SIGNAL(clicked()),
         this, SLOT(close()));
+    QObject::connect(stopButton, &QPushButton::clicked, this, [this]() {
+        stopButton->setEnabled(false);
+        emit signalStopWingman();
+    });
+    QObject::connect(this, &QDialog::finished, this, &WingmanDialog::signalStopWingman);
     QObject::connect(
         togglePromptSourceButton, SIGNAL(clicked()),
         this, SLOT(handleTogglePromptSource()));

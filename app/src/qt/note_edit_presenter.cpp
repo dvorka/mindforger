@@ -48,6 +48,9 @@ NoteEditPresenter::NoteEditPresenter(
     QObject::connect(
         view, SIGNAL(signalSaveAndCloseEditor()),
         this, SLOT(slotSaveAndCloseEditor()));
+    QObject::connect(
+        view->getSemanticTabs(), SIGNAL(signalQuery(QString)),
+        mwp, SLOT(doActionSemanticQuery(QString)));
 }
 
 NoteEditPresenter::~NoteEditPresenter()
@@ -56,13 +59,14 @@ NoteEditPresenter::~NoteEditPresenter()
 
 void NoteEditPresenter::setNote(Note* note)
 {
-    mwp->getOrloj()->getOutlineView()->getAssocLeaderboard()->getView()->setVisible(false);
+    mwp->getOrloj()->getView()->getOutlineView()->setBottomPanelVisible(false);
 
     this->currentNote = note;
     string mdDescription{};
     mwp->getMarkdownRepresentation()->toDescription(note, &mdDescription);
 
     view->setNote(note, mdDescription);
+    view->getSemanticTabs()->setTarget(mwp->getMind(), SemanticTarget::of(note));
 }
 
 void NoteEditPresenter::slotKeyPressed()
@@ -93,6 +97,9 @@ void NoteEditPresenter::slotSaveNote()
         // ensure autolinking indices are updated on N rename
         mwp->getMind()->autolinkUpdate(currentNote->getName(), view->getName().toStdString());
 
+        const string oldName{currentNote->getName()};
+        const string oldClass{
+            mwp->getMind()->remind().getSemantics().getDefinedClass(currentNote)};
         currentNote->setName(name);
 
         if(!view->isDescriptionEmpty()) {
@@ -110,12 +117,54 @@ void NoteEditPresenter::slotSaveNote()
 
         currentNote->makeModified();
 
+        // semantics (attributes and relationships)
+        const QString others = view->getSemanticTabs()->commit();
+        renameClass(oldName, oldClass);
+
         // remember
         mwp->getMind()->remember(currentNote->getOutlineKey());
-        mwp->getStatusBar()->showInfo(tr("Note '%1' successfully saved").arg(QString::fromStdString(currentNote->getName())));
+        mwp->getStatusBar()->showInfo(
+            tr("Note '%1' successfully saved")
+                .arg(QString::fromStdString(currentNote->getName())) + others);
     } else {
         mwp->getStatusBar()->showError(tr("Attempt to save data from UI to Note, but no Note is set."));
     }
+}
+
+void NoteEditPresenter::renameClass(const string& oldNoteName, const string& oldClass)
+{
+    // most of Notes define no class: the index is kept
+    if(oldClass.empty()) {
+        return;
+    }
+    Semantics& semantics = mwp->getMind()->remind().getSemantics();
+    semantics.invalidate();
+    const string newClass = semantics.renamedClass(currentNote, oldNoteName, oldClass);
+    if(newClass.empty()) {
+        return;
+    }
+    size_t claims{0};
+    const map<Outline*,size_t> uses = semantics.getClassClaims(oldClass);
+    for(const auto& u:uses) claims += u.second;
+    // nothing refers to the old name and the definition has the new one already
+    if(!claims && semantics.getDefinedClass(currentNote) == newClass) {
+        return;
+    }
+    if(QMessageBox::question(
+        view, tr("Rename Class"),
+        tr("Do you want to rename class '%1' to '%2' everywhere?\n\n"
+           "The old name is used by %3 claim(s) in %4 Notebook(s).").arg(
+            QString::fromStdString(oldClass), QString::fromStdString(newClass),
+            QString::number(claims), QString::number(uses.size())),
+        QMessageBox::Yes | QMessageBox::No, QMessageBox::Yes) != QMessageBox::Yes)
+    {
+        return;
+    }
+    for(Outline* o:semantics.renameClass(oldClass, newClass)) {
+        // O of the edited N is remembered by the caller
+        if(o != currentNote->getOutline()) mwp->getMind()->remember(o);
+    }
+    view->getSemanticTabs()->reload();
 }
 
 } // namespace m8r

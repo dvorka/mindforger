@@ -79,6 +79,9 @@ Ontology::Ontology()
     tagTaxonomy.add(Tag::KeyWho(), new Tag{Tag::KeyWho(), &tagTaxonomy, Color::MF_TURQUOISE()});
     // features
     tagTaxonomy.add(Tag::KeyMindForgerHome(), new Tag{Tag::KeyMindForgerHome(), &tagTaxonomy, Color::MF_BLUE()});
+    tagTaxonomy.add(
+        Tag::KeyMindForgerOntology(),
+        new Tag{Tag::KeyMindForgerOntology(), &tagTaxonomy, Color::MF_BLUE()});
     taxonomies[tagTaxonomy.getName()] = &tagTaxonomy;
 
     // taxonomy: outline types

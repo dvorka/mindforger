@@ -18,6 +18,8 @@
 */
 #include "filesystem_persistence.h"
 
+#include "../representations/cave/cave_outline_representation.h"
+
 #include <sys/stat.h>
 
 using namespace std;
@@ -29,19 +31,17 @@ string FilesystemPersistence::getUniqueDirOrFileName(
     const string* text,
     const string& extension
 ) {
-    string filename = normalizeToNcName(*text, '-');
-    string fullname{};
-    struct stat buffer{};
-
-    for(int discriminator=0; (fullname.size()?!stat(fullname.c_str(),&buffer):true); discriminator++) {
-        fullname =
-            directory +
-            FILE_PATH_SEPARATOR +
-            filename +
-            (discriminator?"-"+std::to_string(discriminator):"") +
-            extension;
+    const string path = directory + FILE_PATH_SEPARATOR + normalizeToNcName(*text, '-');
+    string fullname = path + extension;
+    // .cave w/o its Markdown has claims of another O - a new O must neither adopt nor
+    // overwrite it
+    for(int discriminator=1;
+        isDirectoryOrFileExists(fullname.c_str())
+        || isFile(CaveOutlineRepresentation::sidecarPath(fullname).c_str());
+        discriminator++)
+    {
+        fullname = path + "-" + std::to_string(discriminator) + extension;
     }
-
     return fullname;
 }
 
@@ -96,8 +96,9 @@ bool FilesystemPersistence::isWriteable(const string& outlineKey)
     return true;
 }
 
-void FilesystemPersistence::save(Outline* outline)
+bool FilesystemPersistence::save(Outline* outline)
 {
+    bool saved{false};
     string* text = mdRepresentation.to(outline);
     if(text!=nullptr) {
         MF_DEBUG("Saving O: " << outline->getKey() << endl);
@@ -109,7 +110,8 @@ void FilesystemPersistence::save(Outline* outline)
             createDirectory(directory);
         }
 
-        if(stringToFile(outline->getKey(), *text)) {
+        saved = stringToFile(outline->getKey(), *text);
+        if(saved) {
             MF_DEBUG("O saved: " << outline->getKey() << endl);
 
             outline->clearDirty();
@@ -119,6 +121,7 @@ void FilesystemPersistence::save(Outline* outline)
         }
         delete text;
     }
+    return saved;
 }
 
 bool FilesystemPersistence::saveAsHtml(Outline* outline, const string& fileName)

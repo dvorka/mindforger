@@ -138,8 +138,11 @@ void NoteViewPresenter::refresh(Note* note)
     htmlRepresentation->to(note, &html, Configuration::getInstance().isAutolinking());
     view->setHtml(QString::fromStdString(html));
 
+    // attributes and relationships
+    orloj->getOutlineView()->refreshSemantics(SemanticTarget::of(note));
+
     // leaderboard
-    mind->associate();
+    orloj->getOutlineView()->associate();
 }
 
 void NoteViewPresenter::slotLinkClicked(const QUrl& url)

@@ -37,19 +37,17 @@ MainMenuPresenter::MainMenuPresenter(MainWindowPresenter* mwp)
         view->actionMindWingman, SIGNAL(triggered()),
         mwp, SLOT(handleActionWingman()));
     QObject::connect(
-        view->actionMindTool, SIGNAL(triggered()),
+        view->actionFindOnWeb, SIGNAL(triggered()),
         mwp, SLOT(doActionRunToolDialogAnywhere()));
     QObject::connect(
         view->actionMindThink, SIGNAL(triggered()),
         mwp, SLOT(doActionMindToggleThink()));
     QObject::connect(
+        view->actionMindSemantics, SIGNAL(triggered()),
+        mwp, SLOT(doActionMindToggleSemantics()));
+    QObject::connect(
         view->actionMindAutolink, SIGNAL(triggered()),
         mwp, SLOT(doActionMindToggleAutolink()));
-#ifdef MF_WIP
-    QObject::connect(
-        view->actionMindSemanticSearch, SIGNAL(triggered()),
-        mwp, SLOT(doActionMindToggleSemanticSearch()));
-#endif
     QObject::connect(
         view->actionMindLearnDirectory, SIGNAL(triggered()),
         mwp, SLOT(doActionMindLearnRepository()));
@@ -92,6 +90,27 @@ MainMenuPresenter::MainMenuPresenter(MainWindowPresenter* mwp)
     QObject::connect(view->actionFindOutlineByName, SIGNAL(triggered()), mwp, SLOT(doActionFindOutlineByName()));
     QObject::connect(view->actionFindNoteByName, SIGNAL(triggered()), mwp, SLOT(doActionFindNoteByName()));
     QObject::connect(view->actionFindNoteByMetadata, SIGNAL(triggered()), mwp, SLOT(doActionFindNoteByMetadata()));
+    QObject::connect(
+        view->actionFindSemantic, SIGNAL(triggered()), mwp,
+        SLOT(doActionSemanticQuery()));
+    QObject::connect(
+        view->actionOutlineWingmanSuggestValues, SIGNAL(triggered()), mwp,
+        SLOT(doActionSuggestMissingValuesOfNotebook()));
+    QObject::connect(
+        view->actionOutlineWingmanClassifyItems, SIGNAL(triggered()), mwp,
+        SLOT(doActionClassifyListItems()));
+    QObject::connect(
+        view->actionNoteWingmanSuggestValues, SIGNAL(triggered()), mwp,
+        SLOT(doActionSuggestMissingValues()));
+    QObject::connect(
+        view->actionNoteShortcutTarget, SIGNAL(triggered()), mwp,
+        SLOT(doActionNoteShortcutTarget()));
+    QObject::connect(
+        view->actionNoteClassifyChildren, SIGNAL(triggered()), mwp,
+        SLOT(doActionClassifyChildren()));
+    QObject::connect(
+        view->actionNoteSuggestFromWikidata, SIGNAL(triggered()), mwp,
+        SLOT(doActionSuggestFromWikidata()));
     QObject::connect(view->actionFindOutlineByTag, SIGNAL(triggered()), mwp, SLOT(doActionFindOutlineByTag()));
     QObject::connect(view->actionFindNoteByTag, SIGNAL(triggered()), mwp, SLOT(doActionFindNoteByTag()));
 
@@ -103,12 +122,17 @@ MainMenuPresenter::MainMenuPresenter(MainWindowPresenter* mwp)
         view->actionViewLimbo, SIGNAL(triggered()),
         mwp, SLOT(doActionViewLimbo()));
     QObject::connect(view->actionViewHome, SIGNAL(triggered()), mwp, SLOT(doActionViewHome()));
-    QObject::connect(view->actionViewHomeShelf, SIGNAL(triggered()), mwp, SLOT(doActionViewHomeShelf()));
+    QObject::connect(
+        view->actionViewHomeShelf, SIGNAL(triggered()), mwp,
+        SLOT(doActionViewHomeShelf()));
     QObject::connect(view->actionViewOrganizers, SIGNAL(triggered()), mwp, SLOT(doActionViewOrganizers()));
     QObject::connect(view->actionViewOutlines, SIGNAL(triggered()), mwp, SLOT(doActionViewOutlines()));
     QObject::connect(view->actionViewNotebookTrees, SIGNAL(triggered()), mwp, SLOT(doActionViewNotebookTrees()));
     QObject::connect(view->actionViewTags, SIGNAL(triggered()), mwp, SLOT(doActionViewTagCloud()));
     QObject::connect(view->actionViewNavigator, SIGNAL(triggered()), mwp, SLOT(doActionViewKnowledgeGraphNavigator()));
+    QObject::connect(
+        view->actionViewOntology, SIGNAL(triggered()), mwp,
+        SLOT(doActionViewOntology()));
     QObject::connect(view->actionViewCli, SIGNAL(triggered()), mwp, SLOT(doActionCli()));
     QObject::connect(view->actionViewRecentNotes, SIGNAL(triggered()), mwp, SLOT(doActionViewRecentNotes()));
     QObject::connect(view->actionViewHoist, SIGNAL(triggered()), mwp, SLOT(doActionNoteHoist()));
@@ -179,6 +203,9 @@ MainMenuPresenter::MainMenuPresenter(MainWindowPresenter* mwp)
     QObject::connect(
         view->actionOutlineHome, SIGNAL(triggered()),
         mwp, SLOT(doActionOutlineHome()));
+    QObject::connect(
+        view->actionOutlineOntology, SIGNAL(triggered()),
+        mwp, SLOT(doActionOutlineOntology()));
     QObject::connect(
         view->actionOutlineClone, SIGNAL(triggered()),
         mwp, SLOT(doActionOutlineClone()));
@@ -479,6 +506,11 @@ void MainMenuPresenter::showFacetMindThink()
 void MainMenuPresenter::showFacetMindSleep()
 {
     view->showFacetMindSleep();
+}
+
+void MainMenuPresenter::showFacetMindSemantics(bool enabled)
+{
+    view->showFacetMindSemantics(enabled);
 }
 
 void MainMenuPresenter::showFacetMindAutolink(bool enabled)

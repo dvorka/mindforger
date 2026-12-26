@@ -40,6 +40,23 @@ size_t ollamaCurlWriteCallback(void* contents, size_t size, size_t nmemb, std::s
  * Ollama Wingman class implementation.
  */
 
+int OllamaWingman::contextSizeFor(size_t promptBytes)
+{
+    // default of Ollama, a longer prompt is silently cut
+    const size_t DEFAULT_CONTEXT{4096};
+    const size_t ANSWER_TOKENS{1024};
+    // pessimistic estimate - IDs and non-English texts have short tokens
+    const size_t BYTES_PER_TOKEN{3};
+    size_t needed = promptBytes/BYTES_PER_TOKEN + ANSWER_TOKENS;
+    if(needed <= DEFAULT_CONTEXT) {
+        return 0;
+    }
+    size_t context{DEFAULT_CONTEXT};
+    // steps, so that Ollama does not reload the model for every prompt
+    while(context < needed) context *= 2;
+    return static_cast<int>(context);
+}
+
 OllamaWingman::OllamaWingman(const string& url)
     : Wingman(WingmanLlmProviders::WINGMAN_PROVIDER_OLLAMA),
       url{url},
@@ -73,6 +90,7 @@ void OllamaWingman::listModelsHttpGet() {
     QNetworkReply* reply = networkManager.get(request);
     QEventLoop loop;
     QObject::connect(reply, &QNetworkReply::finished, &loop, &QEventLoop::quit);
+    QTimer::singleShot(LIST_MODELS_TIMEOUT_SECONDS*1000, reply, &QNetworkReply::abort);
     loop.exec();
 
     auto error = reply->error();
@@ -95,6 +113,9 @@ void OllamaWingman::listModelsHttpGet() {
 
     std::string headerString;
     curl_easy_setopt(curl, CURLOPT_HTTPGET, 1);
+    curl_easy_setopt(
+        curl, CURLOPT_TIMEOUT, static_cast<long>(LIST_MODELS_TIMEOUT_SECONDS));
+    curl_easy_setopt(curl, CURLOPT_NOSIGNAL, 1L);
     curl_easy_setopt(curl, CURLOPT_URL, url.c_str());
     curl_easy_setopt(curl, CURLOPT_NOPROGRESS, 1L);
     curl_easy_setopt(curl, CURLOPT_MAXREDIRS, 50L);
@@ -188,10 +209,26 @@ void OllamaWingman::chatHttpPost(CommandWingmanChat& command) {
         */
         nlohmann::json requestJSon;
         requestJSon["model"] = llmModel;
-        requestJSon["prompt"] = escapedPrompt;
+        requestJSon["prompt"] = command.isStructured() ? command.prompt : escapedPrompt;
         requestJSon["stream"] = false;
+        if(!command.system.empty()) {
+            requestJSon["system"] = command.system;
+        }
+        if(command.isStructured()) {
+            // constrained decoding: the answer is valid JSON of the schema
+            // (deterministic, no reasoning trace)
+            requestJSon["format"] = nlohmann::json::parse(command.formatSchema);
+            requestJSon["think"] = false;
+            requestJSon["options"] = {{"temperature", 0}};
+            int contextSize =
+                contextSizeFor(command.system.size() + command.prompt.size());
+            if(contextSize) {
+                requestJSon["options"]["num_ctx"] = contextSize;
+            }
+        }
 
-        string requestJSonStr = requestJSon.dump(4);
+        string requestJSonStr = requestJSon.dump(
+            4, ' ', false, nlohmann::json::error_handler_t::replace);
 
         string url =
             this->url +
@@ -219,7 +256,13 @@ void OllamaWingman::chatHttpPost(CommandWingmanChat& command) {
         );
         QEventLoop loop;
         QObject::connect(reply, &QNetworkReply::finished, &loop, &QEventLoop::quit);
+        QTimer stopTimer;
+        QObject::connect(&stopTimer, &QTimer::timeout, reply, [&command, reply]() {
+            if(command.isStopped()) reply->abort();
+        });
+        stopTimer.start(250);
         loop.exec();
+        stopTimer.stop();
 
         command.status = m8r::WingmanStatusCode::WINGMAN_STATUS_CODE_OK;
 
@@ -270,6 +313,7 @@ void OllamaWingman::chatHttpPost(CommandWingmanChat& command) {
         curl_easy_setopt(
             curl, CURLOPT_WRITEDATA,
             &command.httpResponse);
+        makeStoppable(curl, command);
 
         // perform POST request
         CURLcode res = curl_easy_perform(curl);
@@ -355,10 +399,12 @@ void OllamaWingman::chatHttpPost(CommandWingmanChat& command) {
         if(httpResponseJSon.contains("response")) {
             httpResponseJSon["response"].get_to(command.answerMarkdown);
             // TODO ask LLM for HTML formatted response
-            m8r::replaceAll(
-                "\n",
-                "<br/>",
-                command.answerMarkdown);
+            if(!command.isStructured()) {
+                m8r::replaceAll(
+                    "\n",
+                    "<br/>",
+                    command.answerMarkdown);
+            }
             MF_DEBUG("  response (HTML): " << command.answerMarkdown << endl);
         } else {
             command.status = m8r::WingmanStatusCode::WINGMAN_STATUS_CODE_ERROR;
@@ -420,7 +466,8 @@ void OllamaWingman::embeddingsHttpPost(CommandWingmanEmbeddings& command) {
         requestJSon["model"] = llmModel;
         requestJSon["prompt"] = command.prompt;
 
-        string requestJSonStr = requestJSon.dump(4);
+        string requestJSonStr = requestJSon.dump(
+            4, ' ', false, nlohmann::json::error_handler_t::replace);
 
         string url =
             this->url +

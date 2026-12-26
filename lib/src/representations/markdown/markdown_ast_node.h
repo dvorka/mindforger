@@ -124,6 +124,8 @@ private:
     TimeScope timeScope;
     time_t deadline;
     std::vector<Link*> links;
+    // stable Note identifier used by the semantic memory (empty if not assigned)
+    std::string id;
 
 public:
     explicit MarkdownAstSectionMetadata();
@@ -164,6 +166,8 @@ public:
     const std::vector<Link*>& getLinks() const;
     void setLinks(std::vector<Link*>* links);
     void clearLinks() { links.clear(); }
+    const std::string& getId() const { return id; }
+    void setId(const std::string& id) { this->id = id; }
 };
 
 class MarkdownAstNodeSection : public MarkdownAstNode

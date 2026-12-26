@@ -20,6 +20,8 @@
 #include <iostream>
 #include <gtest/gtest.h>
 
+#include "../../src/gear/file_utils.h"
+
 #ifdef _WIN32
 #include <crtdbg.h>
 #include <cstdlib>
@@ -54,6 +56,39 @@ char* getMindforgerGitHomePath()
     return getenv("M8R_GIT_PATH");
 }
 
+/**
+ * @brief Verify that repositories used by tests exist.
+ *
+ * Missing fixtures (wrong M8R_GIT_PATH, incomplete checkout) are reported by their
+ * paths before the first test is run - instead of misleading failures of many tests.
+ */
+static bool checkFixtures()
+{
+    const string resources{string{getMindforgerGitHomePath()} + "/lib/test/resources/"};
+    bool found{true};
+    for(const char* fixture:{
+        "aa-bm25-repository",
+        "aa-repository",
+        "amnesia-repository",
+        "apiary-repository",
+        "autolinking-micro-repository",
+        "autolinking-nano-repository",
+        "autolinking-repository",
+        "basic-repository",
+        "benchmark-repository",
+        "bugs-repository",
+        "markdown-repository",
+        "pdfs-library",
+        "universe-repository"
+    }) {
+        if(!m8r::isDirectory((resources + fixture).c_str())) {
+            cout << "ERROR: test fixture not found: " << resources << fixture << endl;
+            found = false;
+        }
+    }
+    return found;
+}
+
 #ifdef _WIN32
 /**
  * @brief Report CRT and Windows failures to stderr instead of a modal dialog.
@@ -85,6 +120,10 @@ int main(int argc, char **argv)
 
     if(!getMindforgerGitHomePath()) {
         cout << "M8R_GIT_PATH environment variable must be set to run unit tests!" << endl;
+        return 1;
+    } else if(!checkFixtures()) {
+        cout << "Test fixtures are missing - check M8R_GIT_PATH environment variable!"
+             << endl;
         return 1;
     } else {
         testing::InitGoogleTest(&argc, argv);

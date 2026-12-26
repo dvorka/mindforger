@@ -26,6 +26,7 @@
 #include "note_editor_view.h"
 #include "widgets/edit_name_panel.h"
 #include "widgets/edit_buttons_panel.h"
+#include "semantics/semantic_edit_tabs.h"
 
 namespace m8r {
 
@@ -38,6 +39,7 @@ private:
 
     EditNamePanel* topNamePanel;
     NoteEditorView* noteEditor;
+    SemanticEditTabs* tabs;
     EditButtonsPanel* bottomButtonsPanel;
 
 public:
@@ -66,8 +68,13 @@ public:
     QString getSelectedText() const { return noteEditor->getSelectedText(); }
     NoteEditorView* getHeaderEditor() const { return noteEditor; }
     EditButtonsPanel* getButtonsPanel() const { return bottomButtonsPanel; }
+    SemanticEditTabs* getSemanticTabs() const { return tabs; }
 
-    void giveEditorFocus() { noteEditor->setFocus(); }
+    void giveEditorFocus()
+    {
+        tabs->setCurrentIndex(SemanticEditTabs::TAB_DESCRIPTION);
+        noteEditor->setFocus();
+    }
 
 private slots:
     void slotOpenOutlineHeaderPropertiesEditor();

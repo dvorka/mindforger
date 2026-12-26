@@ -18,6 +18,8 @@
  */
 #include "note.h"
 
+#include <set>
+
 using namespace std;
 
 namespace m8r {
@@ -60,6 +62,8 @@ Note::Note(const Note& n)
     reads = n.reads;
     revision = n.revision;
     progress = n.progress;
+    // claims are cloned, identity is NOT (it is re-assigned on save)
+    semantics.copyContent(n.semantics);
     // share old N's similarity assessment
     aiAaMatrixIndex = n.aiAaMatrixIndex;
 
@@ -86,7 +90,16 @@ Note::~Note()
     }
 }
 
-string Note::getMangledName() const
+bool Note::isShortcutName(const string& name)
+{
+    const string suffix{SHORTCUT_SUFFIX};
+    size_t last = name.find_last_not_of(" \t");
+    return last != string::npos
+        && last >= suffix.size()
+        && name.compare(last+1-suffix.size(), suffix.size(), suffix) == 0;
+}
+
+string Note::mangleName(const string& name)
 {
     string result = name;
     if(result.size()) {
@@ -327,6 +340,11 @@ size_t Note::getDescriptionSize() const
 
 void Note::setDescription(const vector<string*>& description)
 {
+    // replaced lines are deleted, the ones which are used again are kept
+    const set<const string*> kept{description.begin(), description.end()};
+    for(string* line:this->description) {
+        if(!kept.count(line)) delete line;
+    }
     this->description = description;
 }
 
@@ -343,7 +361,7 @@ void Note::moveDescription(std::vector<std::string*>& target)
 
 void Note::clearDescription()
 {
-    this->description.clear();
+    setDescription({});
 }
 
 void Note::addDescription(const vector<string*>& d)

@@ -742,39 +742,70 @@ TEST(MarkdownParserTestCase, FileSystemPersistence)
 
 TEST(MarkdownParserBugsTestCase, EmptyNameSkipsEof)
 {
-    string repositoryPath{"/lib/test/resources/bugs-repository"};
-    repositoryPath.insert(0, getMindforgerGitHomePath());
-
+    // GIVEN sections w/o name: w/ metadata, w/ spaces, w/o anything and the last one in
+    // the file
+    m8r::TestSandbox box{"", true};
+    string filePath{box.addMdFile(
+        "bug-37.md",
+        "# Bug 37\n"
+        "O text.\n"
+        "## First\n"
+        "First text.\n"
+        "##  <!-- Metadata: type: Note; created: 2016-05-02 21:30:28; reads: 0; -->\n"
+        "Metadata text.\n"
+        "## Second\n"
+        "Second text.\n"
+        "##   \n"
+        "Spaces text.\n"
+        "## Third\n"
+        "Third text.\n"
+        "##\n"
+        "Nothing text.\n"
+        "## Last\n"
+        "Last text.\n"
+        "##\n")};
     m8r::MarkdownRepositoryConfigurationRepresentation repositoryConfigRepresentation{};
     m8r::Configuration& config = m8r::Configuration::getInstance();
     config.clear();
-    config.setConfigFilePath("/tmp/cfg-mptc-ense.md");
+    config.setConfigFilePath(box.configPath);
     config.setActiveRepository(
-        config.addRepository(m8r::RepositoryIndexer::getRepositoryForPath(repositoryPath)),
-        repositoryConfigRepresentation
-    );
+        config.addRepository(
+            m8r::RepositoryIndexer::getRepositoryForPath(box.repositoryPath)),
+        repositoryConfigRepresentation);
     m8r::Ontology ontology{};
-
     m8r::MarkdownOutlineRepresentation mdr{ontology, nullptr};
-    string outlineFilename{"/lib/test/resources/bugs-repository/memory/bug-37.md"};
-    outlineFilename.insert(0, getMindforgerGitHomePath());
-    m8r::Outline* o = mdr.outline(outlineFilename);
-    string* s = mdr.to(o);
 
-    cout << endl << "-----------------------------------------------";
-    cout << *s;
-    cout << endl << "-----------------------------------------------";
+    // WHEN the file is parsed, and serialized and parsed again
+    unique_ptr<m8r::Outline> o{mdr.outline(m8r::filesystem::File{filePath})};
+    ASSERT_NE(nullptr, o);
+    unique_ptr<string> serialized{mdr.to(o.get())};
+    m8r::stringToFile(filePath, *serialized);
+    unique_ptr<m8r::Outline> again{mdr.outline(m8r::filesystem::File{filePath})};
+    ASSERT_NE(nullptr, again);
 
-    // TODO asserts
-
-    std::ofstream out("./tests/resources/bugs-repository/memory/bug-37-PARSER-OUTPUT.md");
-    out << *s;
-    out.close();
-
-    delete o;
-    delete s;
-
-    cout << endl << "- DONE ----------------------------------------------";
+    // THEN nothing is skipped up to the end of the file, sections w/o name get the
+    // default one
+    const vector<pair<string,string>> expected{
+        {"First", "First text."},
+        {"Note", "Metadata text."},
+        {"Second", "Second text."},
+        {"Note", "Spaces text."},
+        {"Third", "Third text."},
+        {"Note", "Nothing text."},
+        {"Last", "Last text."},
+        {"Note", ""}};
+    for(m8r::Outline* parsed:{o.get(), again.get()}) {
+        EXPECT_EQ("Bug 37", parsed->getName());
+        ASSERT_EQ(expected.size(), parsed->getNotes().size());
+        for(size_t i=0; i<expected.size(); i++) {
+            m8r::Note* n = parsed->getNotes()[i];
+            EXPECT_EQ(expected[i].first, n->getName()) << "Note " << i;
+            EXPECT_EQ(
+                expected[i].second,
+                n->getDescription().empty() ? "" : *n->getDescription()[0])
+                << "Note " << i;
+        }
+    }
 }
 
 TEST(MarkdownParserTestCase, TimeScope)

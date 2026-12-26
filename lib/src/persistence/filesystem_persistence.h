@@ -70,7 +70,7 @@ public:
      * @return `false` if read-only, else `true`.
      */
     bool isWriteable(const std::string& outlineKey);
-    virtual void save(Outline* outline);
+    virtual bool save(Outline* outline);
     virtual bool saveAsHtml(Outline* o, const std::string& fileName);
     virtual bool saveAsMarkdown(Outline* o, const std::string& fileName);
 };

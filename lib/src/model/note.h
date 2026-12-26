@@ -28,6 +28,7 @@
 #include "note_type.h"
 #include "tag.h"
 #include "link.h"
+#include "semantic_frame.h"
 #include "../exceptions.h"
 
 namespace m8r {
@@ -80,6 +81,11 @@ private:
     u_int8_t progress;
     time_t deadline;
 
+    // stable N identifier unique within O (Crockford Base32), empty if not assigned
+    std::string id;
+    // custom semantic claims (attributes and relationships) of this N
+    SemanticFrame semantics;
+
     /*
      * Transient fields
      */
@@ -87,6 +93,9 @@ private:
     int aiAaMatrixIndex;
 
 public:
+    // suffix of Shortcut Note name
+    static constexpr const char* SHORTCUT_SUFFIX = ">>>";
+
     Note() = delete;
     explicit Note(const NoteType* type, Outline* outline);
     explicit Note(const Note&);
@@ -106,7 +115,13 @@ public:
      *
      * See also https://github.com/dvorka/trainer/blob/master/markdow/section-links-mangling.md
      */
-    std::string getMangledName() const;
+    std::string getMangledName() const { return mangleName(name); }
+    static std::string mangleName(const std::string& name);
+    /**
+     * @brief Is it a Shortcut Note ("X >>>") i.e. is X described elsewhere?
+     */
+    bool isShortcut() const { return isShortcutName(name); }
+    static bool isShortcutName(const std::string& name);
     time_t getDeadline() const;
     void setDeadline(time_t deadline);
     u_int16_t getDepth() const;
@@ -177,6 +192,11 @@ public:
         for(auto l:links) { delete l; }
         links.clear();
     }
+
+    const std::string& getId() const { return id; }
+    void setId(const std::string& id) { this->id = id; }
+    SemanticFrame& getSemantics() { return semantics; }
+    const SemanticFrame& getSemantics() const { return semantics; }
 
     void promote();
     void demote();

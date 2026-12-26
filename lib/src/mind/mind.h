@@ -573,6 +573,10 @@ public:
     Outline* outlineClone(const std::string& outlineKey);
 
     /**
+     * @brief Restore the deleted Ontology O from limbo - see Memory::restoreOntology().
+     */
+    Outline* ontologyRestore();
+    /**
      * @brief Move Outline to limbo.
      *
      * Note that Outline is note deleted as object instance - it's kept in Limbo container.
@@ -636,6 +640,23 @@ public:
             const std::vector<const Tag*>* tags = nullptr,
             const int8_t progress = 0,
             Stencil* noteStencil = nullptr);
+
+    /**
+     * @brief Make the Shortcut Note ("X >>>") point to the Notebook or Note where X is
+     * described.
+     *
+     * Link is added to its text (for people), SHORTCUT-TO claim w/ ID of the target
+     * survives renames.
+     */
+    void noteShortcutTo(Note* note, const SemanticTarget& target);
+
+    /**
+     * @brief Replace broken link of the Shortcut Note by the link to its target (which
+     * was renamed or moved).
+     *
+     * @return false if there is nothing to repair, or the target is not known.
+     */
+    bool noteShortcutRepair(Note* note);
 
     /**
      * @brief Clone Note.
@@ -738,10 +759,6 @@ public:
      */
     Wingman* getWingman();
     CommandWingmanChat wingmanChat(CommandWingmanChat& command);
-    /**
-     * @brief Use ollama Wingman to refresh text embeddings for all Notes.
-     */
-    void refreshEmbeddings();
 
     /*
      * DIAGNOSTICS
@@ -754,6 +771,11 @@ public:
     MindStatistics* getStatistics();
 
 private:
+    /**
+     * @brief Relative Markdown link from O to O/N.
+     */
+    std::string getLinkTo(const SemanticTarget& target, const Outline* from) const;
+
     /**
      * @brief Dream to reset, detox, optimize, check/clean up mind/memory and prepare to think.
      *

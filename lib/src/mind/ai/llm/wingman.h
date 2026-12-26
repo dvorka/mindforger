@@ -19,6 +19,8 @@
 #ifndef M8R_WINGMAN_H
 #define M8R_WINGMAN_H
 
+#include <atomic>
+#include <memory>
 #include <string>
 #include <vector>
 
@@ -84,6 +86,16 @@ struct CommandWingmanChat {
     int promptTokens;
     int answerTokens;
     std::string answerMarkdown;
+    // optional: system prompt and JSON schema of a structured answer (answerMarkdown is
+    // then raw JSON)
+    std::string system{};
+    std::string formatSchema{};
+
+    // optional: set it to true (from any thread) to abort the running request
+    std::shared_ptr<std::atomic<bool>> stop{};
+
+    bool isStructured() const { return !formatSchema.empty(); }
+    bool isStopped() const { return stop && *stop; }
 };
 
 /**
@@ -152,6 +164,19 @@ private:
 
 protected:
     std::string llmModel;
+
+protected:
+    // models are listed in the UI thread - an unreachable provider must not freeze it
+    // for long
+    static constexpr int LIST_MODELS_TIMEOUT_SECONDS = 10;
+
+#if !defined(__APPLE__) && !defined(_WIN32)
+    /**
+     * @brief Abort the cURL request when the command is stopped - the command must
+     * outlive the request.
+     */
+    static void makeStoppable(void* curl, CommandWingmanChat& command);
+#endif
 
 public:
     explicit Wingman(WingmanLlmProviders llmProvider);

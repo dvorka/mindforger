@@ -46,6 +46,9 @@ OutlineHeaderEditPresenter::OutlineHeaderEditPresenter(
     QObject::connect(
         view, SIGNAL(signalSaveAndCloseEditor()),
         this, SLOT(slotSaveAndCloseEditor()));
+    QObject::connect(
+        view->getSemanticTabs(), SIGNAL(signalQuery(QString)),
+        mwp, SLOT(doActionSemanticQuery(QString)));
 }
 
 OutlineHeaderEditPresenter::~OutlineHeaderEditPresenter()
@@ -60,6 +63,7 @@ void OutlineHeaderEditPresenter::setOutline(Outline* outline)
     mwp->getMarkdownRepresentation()->toDescription(outlineHeader, &mdDescription);
 
     view->setOutline(outline, mdDescription);
+    view->getSemanticTabs()->setTarget(mwp->getMind(), SemanticTarget::of(outline));
 }
 
 void OutlineHeaderEditPresenter::slotKeyPressed()
@@ -110,9 +114,14 @@ void OutlineHeaderEditPresenter::slotSaveOutlineHeader()
             currentOutline->setReads(currentOutline->getRevision());
         }
 
+        // semantics (attributes and relationships)
+        const QString others = view->getSemanticTabs()->commit();
+
         // remember
         mwp->getMind()->remember(currentOutline->getKey());
-        mwp->getStatusBar()->showInfo(tr("Notebook '%1' successfully saved").arg(QString::fromStdString(currentOutline->getName())));
+        mwp->getStatusBar()->showInfo(
+            tr("Notebook '%1' successfully saved")
+                .arg(QString::fromStdString(currentOutline->getName())) + others);
     } else {
         mwp->getStatusBar()->showError(tr("Attempt to save data from UI to Notebook, but no Notebook is set."));
     }

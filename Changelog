@@ -1,5 +1,57 @@
 202?-??-??  Martin Dvorak  <martin.dvorak@mindforger.com>
-    * Released v2.7.0 - ...
+    * Released v3.0.0 - CAVE inspired semantic memory.
+    * Feature: semantic memory - Notebooks and Notes have relationships
+      (DEPRECATES ml/mse) and attributes (price: 10000 CZK), which are edited in new
+      Relationships and Attributes tabs of the editor, shown next to associations in
+      the view and stored in a .cave file next to the Markdown file (ml.md > ml.cave).
+      Mind/Semantics shows or hides the tabs, Ctrl+Shift+J shows the next one.
+    * Feature: generated relationships and attributes (structure, tags, backlinks, web
+      domains, attachments, broken links, deadlines, ...) are derived from Notebooks
+      and Notes, they are never stored. Created, modified, reads, path, ... are among
+      them, therefore Advanced tab was removed from New and Edit dialogs.
+    * Feature: Map tab shows attributes, classes and relationships of the viewed
+      Notebook or Note as a UML like diagram - click opens or finds related things.
+    * Feature: Recall/Recall by Semantics (Ctrl+Shift+Q) finds Notebooks and Notes by
+      queries (?x IS laptop, ?x HAS ram >= 32 GB) and shows them as a table. Ask tab
+      turns a question in natural language into queries using the Wingman LLM.
+    * Feature: Ontology Notebook defines relationship types, attributes and classes -
+      their description, label, color, icon, ... New terms are added when they are used
+      for the first time. View/Ontology (Ctrl+Shift+G) shows, checks and repairs them,
+      Notebook/Make Ontology chooses the Notebook, deletion of a used term is warned.
+    * Feature: taxonomies - child Notes of a Note which IS mf/taxonomy are a tree of
+      classes in the Ontology. Queries for a class find its sub classes too.
+    * Feature: class templates - Make Template says which attributes and relationships
+      Notes of a class should have, missing ones are offered to be filled in.
+    * Feature: rename of a class offers to use the new name in all Notebooks.
+    * Feature: extraction rules (no AI) - abbreviations and aliases from Note names
+      (extract: headers), things from checkbox lists (extract: list-items) and
+      Note/Semantics/Classify Children As... for whole subtrees.
+    * Feature: Wingman LLM/Suggest Missing Values and Classify List Items (Notebook and
+      Note menu) - suggestions are not facts until they are accepted in View/Ontology.
+      Cloud providers are confirmed before text of Notes is sent.
+    * Feature: Note/Semantics/Suggest from Wikidata... finds the thing which the Note is
+      about in Wikidata, a free knowledge base on the Internet, and suggests its
+      relationships and attributes. MindForger connects to it only when asked to.
+    * Feature: safe references - if it is not certain which Notebook or Note a claim
+      belongs to (copied, renamed or merged files), View/Ontology/References asks.
+    * Feature: Shortcut Notes - 'X >>>' says that X is described elsewhere. New Note
+      dialog chooses the target, Note/Follow Shortcut Note (Alt+Right) opens it and
+      offers to repair a broken link. Find Note by Name hides Shortcut Notes by default.
+    * Enhancement: every Wingman request can be stopped and MindForger does not freeze
+      when the LLM provider does not answer.
+    * Enhancement: associations are searched for only if Associations tab is selected.
+    * Enhancement: Ctrl+Shift+T opens View/Tags (it was Ctrl+Shift+G), main toolbar has
+      Ontology button, Find on Web was moved from Mind to Recall menu.
+    * Fix: link to a section opens Note X, not the Note 'X >>>' above it.
+    * Fix: no scary "Ignoring XDG_SESSION_TYPE=wayland on Gnome" warning on start.
+    * Fix: associations were deleted twice.
+    * Fix: a failed save of a Notebook is reported. The file is replaced when the new
+      content is complete, so a crash or a full disk does not damage it.
+    * Fix: a Notebook which can't be moved to limbo is not forgotten and its file is
+      not deleted.
+
+202?-??-??  Martin Dvorak  <martin.dvorak@mindforger.com>
+    * Released v2.7.0 - home shelf and UX enhancements.
     * Feature: Note/Move moves the current Note along with its
       child Notes to be the last child of another Note.
     * Enhancement: main toolbar has the Notebook shelves button (new icon), its icons

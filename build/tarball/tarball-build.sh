@@ -104,6 +104,8 @@ function buildGitHubTarball {
     # 1.2) prune MindForger project source: tests, *.o/... build files, ...
     echo -e "\n# MF project cleanup ########################################"
     rm -vrf ./.git ./app/mindforger ./build ./app/test ./lib/test
+    # private repository, cp above does NOT respect .gitignore
+    rm -vrf ./skunkworks
     rm -rvf ./lib.pro.user ./lib/src/mindforger-lib-unit-tests
     rm -rvf ./app/mindforger.app
     rm -rvf ./deps/cmark-gfm/.github ./deps/cmark-gfm/build
@@ -119,7 +121,7 @@ function buildGitHubTarball {
 # # Main #
 # ############################################################################
 
-export ARG_VERSION="2.7.0"
+export ARG_VERSION="3.0.0"
 export ARG_BAZAAR_MSG="MindForger ${ARG_VERSION} release."
 
 buildGitHubTarball "${ARG_VERSION}" "${ARG_BAZAAR_MSG}" ${1}

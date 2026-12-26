@@ -35,7 +35,6 @@ constexpr const auto CONFIG_SETTING_MIND_TIME_SCOPE_LABEL = "* Time scope: ";
 constexpr const auto CONFIG_SETTING_MIND_TAGS_SCOPE_LABEL = "* Tags scope: ";
 constexpr const auto CONFIG_SETTING_MIND_DISTRIBUTOR_INTERVAL = "* Async refresh interval (ms): ";
 constexpr const auto CONFIG_SETTING_MIND_AUTOLINKING = "* Autolinking: ";
-constexpr const auto CONFIG_SETTING_MIND_SEMANTIC_SEARCH = "* Semantic search: ";
 constexpr const auto CONFIG_SETTING_MIND_ACTIVE_WINGMAN_PROVIDER = "* Active Wingman LLM provider ID: ";
 constexpr const auto CONFIG_SETTING_MIND_WINGMAN_PROVIDER_ITEM = "* Wingman LLM provider: ";
 
@@ -69,6 +68,9 @@ constexpr const auto CONFIG_SETTING_UI_EDITOR_TABS_AS_SPACES_LABEL =  "* Editor 
 constexpr const auto CONFIG_SETTING_UI_EDITOR_AUTOSAVE_LABEL =  "* Editor autosave on close: ";
 constexpr const auto CONFIG_SETTING_EXTERNAL_EDITOR_CMD_LABEL =  "* External editor command: ";
 constexpr const auto CONFIG_SETTING_UI_FULL_O_PREVIEW_LABEL =  "* Full Outline preview: ";
+constexpr const auto CONFIG_SETTING_UI_SEMANTIC_FACT_LINE_LABEL =
+    "* Show attributes in HTML preview: ";
+constexpr const auto CONFIG_SETTING_UI_SHOW_SEMANTICS_LABEL =  "* Show semantics: ";
 constexpr const auto CONFIG_SETTING_NAVIGATOR_MAX_GRAPH_NODES_LABEL = "* Navigator max knowledge graph nodes: ";
 constexpr const auto CONFIG_SETTING_MD_HIGHLIGHT_LABEL = "* Enable source code syntax highlighting support in Markdown: ";
 constexpr const auto CONFIG_SETTING_MD_MATH_LABEL = "* Enable math support in Markdown: ";
@@ -312,24 +314,45 @@ void MarkdownConfigurationRepresentation::configurationSection(
                     } else if(line->find(CONFIG_SETTING_EXTERNAL_EDITOR_CMD_LABEL) != std::string::npos) {
                         string p = line->substr(strlen(CONFIG_SETTING_EXTERNAL_EDITOR_CMD_LABEL));
                         c.setExternalEditorCmd(p);
-                    } else if(line->find(CONFIG_SETTING_UI_FULL_O_PREVIEW_LABEL) != std::string::npos) {
+                    } else if(
+                        line->find(CONFIG_SETTING_UI_SEMANTIC_FACT_LINE_LABEL)
+                        != std::string::npos)
+                    {
+                        c.setUiSemanticFactLine(line->find("yes") != std::string::npos);
+                    } else if(
+                        line->find(CONFIG_SETTING_UI_SHOW_SEMANTICS_LABEL)
+                        != std::string::npos)
+                    {
+                        c.setUiShowSemantics(line->find("yes") != std::string::npos);
+                    } else if(
+                        line->find(CONFIG_SETTING_UI_FULL_O_PREVIEW_LABEL)
+                        != std::string::npos)
+                    {
                         if(line->find("yes") != std::string::npos) {
                             c.setUiFullOPreview(true);
                         } else {
                             c.setUiFullOPreview(false);
                         }
-                    } else if(line->find(CONFIG_SETTING_UI_EDITOR_KEY_BINDING_LABEL) != std::string::npos) {
+                    } else if(
+                        line->find(CONFIG_SETTING_UI_EDITOR_KEY_BINDING_LABEL)
+                        != std::string::npos)
+                    {
                         if(line->find(UI_EDITOR_KEY_BINDING_EMACS) != std::string::npos) {
                             c.setEditorKeyBinding(Configuration::EditorKeyBindingMode::EMACS);
                         } else {
                             c.setEditorKeyBinding(Configuration::EditorKeyBindingMode::WINDOWS);
                         }
-                    } else if(line->find(CONFIG_SETTING_UI_EDITOR_FONT_LABEL) != std::string::npos) {
+                    } else if(
+                        line->find(CONFIG_SETTING_UI_EDITOR_FONT_LABEL)
+                        != std::string::npos)
+                    {
                         string t = line->substr(strlen(CONFIG_SETTING_UI_EDITOR_FONT_LABEL));
                         if(t.size()) {
                             c.setEditorFont(t);
                         }
-                    } else if(line->find(CONFIG_SETTING_MD_MATH_LABEL) != std::string::npos) {
+                    } else if(
+                        line->find(CONFIG_SETTING_MD_MATH_LABEL) != std::string::npos)
+                    {
                         if(line->find(UI_MATH_LIB_KATEX) != std::string::npos) {
                             c.setUiEnableMathInMd(Configuration::MathJsLibSupport::MATH_KATEX);
                         } else if(line->find(UI_MATH_LIB_MATHJAX) != std::string::npos) {
@@ -340,7 +363,10 @@ void MarkdownConfigurationRepresentation::configurationSection(
                         } else {
                             c.setUiEnableMathInMd(Configuration::MathJsLibSupport::MATH_NO);
                         }
-                    } else if(line->find(CONFIG_SETTING_MD_DIAGRAM_LABEL) != std::string::npos) {
+                    } else if(
+                        line->find(CONFIG_SETTING_MD_DIAGRAM_LABEL)
+                        != std::string::npos)
+                    {
                         if(line->find(UI_JS_LIB_ONLINE) != std::string::npos) {
                             // backward compatibility: "online" is no longer offered in the
                             // UI (no CDN dependency for diagrams) - migrate to offline
@@ -350,64 +376,98 @@ void MarkdownConfigurationRepresentation::configurationSection(
                         } else {
                             c.setUiEnableDiagramsInMd(Configuration::JavaScriptLibSupport::NO);
                         }
-                    } else if(line->find(CONFIG_SETTING_MD_HIGHLIGHT_LABEL) != std::string::npos) {
+                    } else if(
+                        line->find(CONFIG_SETTING_MD_HIGHLIGHT_LABEL)
+                        != std::string::npos)
+                    {
                         if(line->find("yes") != std::string::npos) {
                             c.setUiEnableSrcHighlightInMd(true);
                         } else {
                             c.setUiEnableSrcHighlightInMd(false);
                         }
-                    } else if(line->find(CONFIG_SETTING_UI_EDITOR_SYNTAX_HIGHLIGHT_LABEL) != std::string::npos) {
+                    } else if(
+                        line->find(CONFIG_SETTING_UI_EDITOR_SYNTAX_HIGHLIGHT_LABEL)
+                        != std::string::npos)
+                    {
                         if(line->find("yes") != std::string::npos) {
                             c.setUiEditorEnableSyntaxHighlighting(true);
                         } else {
                             c.setUiEditorEnableSyntaxHighlighting(false);
                         }
-                    } else if(line->find(CONFIG_SETTING_UI_EDITOR_SHOW_LINE_NUMBERS_LABEL) != std::string::npos) {
+                    } else if(
+                        line->find(CONFIG_SETTING_UI_EDITOR_SHOW_LINE_NUMBERS_LABEL)
+                        != std::string::npos)
+                    {
                         if(line->find("yes") != std::string::npos) {
                             c.setUiEditorShowLineNumbers(true);
                         } else {
                             c.setUiEditorShowLineNumbers(false);
                         }
-                    } else if(line->find(CONFIG_SETTING_UI_EDITOR_SHOW_MINIMAP_LABEL) != std::string::npos) {
+                    } else if(
+                        line->find(CONFIG_SETTING_UI_EDITOR_SHOW_MINIMAP_LABEL)
+                        != std::string::npos)
+                    {
                         if(line->find("yes") != std::string::npos) {
                             c.setUiEditorShowMinimap(true);
                         } else {
                             c.setUiEditorShowMinimap(false);
                         }
-                    } else if(line->find(CONFIG_SETTING_UI_EDITOR_LIVE_SPELLCHECK_LABEL) != std::string::npos) {
+                    } else if(
+                        line->find(CONFIG_SETTING_UI_EDITOR_LIVE_SPELLCHECK_LABEL)
+                        != std::string::npos)
+                    {
                         if(line->find("yes") != std::string::npos) {
                             c.setUiEditorLiveSpellCheck(true);
                         } else {
                             c.setUiEditorLiveSpellCheck(false);
                         }
-                    } else if(line->find(CONFIG_SETTING_UI_EDITOR_SPELLCHECK_LANG_LABEL) != std::string::npos) {
+                    } else if(
+                        line->find(CONFIG_SETTING_UI_EDITOR_SPELLCHECK_LANG_LABEL)
+                        != std::string::npos)
+                    {
                         string p = line->substr(strlen(CONFIG_SETTING_UI_EDITOR_SPELLCHECK_LANG_LABEL));
                         c.setUiEditorSpellCheckDefaultLanguage(p);
-                    } else if(line->find(CONFIG_SETTING_UI_EDITOR_AUTOCOMPLETE_LABEL) != std::string::npos) {
+                    } else if(
+                        line->find(CONFIG_SETTING_UI_EDITOR_AUTOCOMPLETE_LABEL)
+                        != std::string::npos)
+                    {
                         if(line->find("yes") != std::string::npos) {
                             c.setUiEditorEnableAutocomplete(true);
                         } else {
                             c.setUiEditorEnableAutocomplete(false);
                         }
-                    } else if(line->find(CONFIG_SETTING_UI_EDITOR_SMART_EDITOR_LABEL) != std::string::npos) {
+                    } else if(
+                        line->find(CONFIG_SETTING_UI_EDITOR_SMART_EDITOR_LABEL)
+                        != std::string::npos)
+                    {
                         if(line->find("yes") != std::string::npos) {
                             c.setUiEditorEnableSmartEditor(true);
                         } else {
                             c.setUiEditorEnableSmartEditor(false);
                         }
-                    } else if(line->find(CONFIG_SETTING_UI_EDITOR_SPACE_SECTION_ESCAPING_LABEL) != std::string::npos) {
+                    } else if(
+                        line->find(
+                            CONFIG_SETTING_UI_EDITOR_SPACE_SECTION_ESCAPING_LABEL)
+                        != std::string::npos)
+                    {
                         if(line->find("yes") != std::string::npos) {
                             c.setUiEditorSpaceSectionEscaping(true);
                         } else {
                             c.setUiEditorSpaceSectionEscaping(false);
                         }
-                    } else if(line->find(CONFIG_SETTING_UI_EDITOR_TAB_WIDTH_LABEL) != std::string::npos) {
+                    } else if(
+                        line->find(CONFIG_SETTING_UI_EDITOR_TAB_WIDTH_LABEL)
+                        != std::string::npos)
+                    {
                         if(line->find("8") != std::string::npos) {
                             c.setUiEditorTabWidth(8);
                         } else {
                             c.setUiEditorTabWidth(4);
                         }
-                    } else if(line->find(CONFIG_SETTING_NAVIGATOR_MAX_GRAPH_NODES_LABEL) != std::string::npos) {
+                    } else if(
+                        line->find(CONFIG_SETTING_NAVIGATOR_MAX_GRAPH_NODES_LABEL)
+                        != std::string::npos)
+                    {
                         string t = line->substr(strlen(CONFIG_SETTING_NAVIGATOR_MAX_GRAPH_NODES_LABEL));
                         std::string::size_type st;
                         int i;
@@ -474,12 +534,6 @@ void MarkdownConfigurationRepresentation::configurationSection(
                             c.setAutolinking(true);
                         } else {
                             c.setAutolinking(false);
-                        }
-                    } else if(line->find(CONFIG_SETTING_MIND_SEMANTIC_SEARCH) != std::string::npos) {
-                        if(line->find("yes") != std::string::npos) {
-                            c.setSemanticSearch(true);
-                        } else {
-                            c.setSemanticSearch(false);
                         }
                     } else if(line->find(CONFIG_SETTING_MIND_ACTIVE_WINGMAN_PROVIDER) != std::string::npos) {
                         string id = line->substr(strlen(CONFIG_SETTING_MIND_ACTIVE_WINGMAN_PROVIDER));
@@ -677,8 +731,6 @@ string& MarkdownConfigurationRepresentation::to(Configuration* c, string& md)
          "    * Examples: 500, 1000, 3000, 5000" << endl <<
          CONFIG_SETTING_MIND_AUTOLINKING << (c?(c->isAutolinking()?"yes":"no"):(Configuration::DEFAULT_AUTOLINKING?"yes":"no")) << endl <<
          "    * Examples: yes, no" << endl <<
-         CONFIG_SETTING_MIND_SEMANTIC_SEARCH << (c?(c->isSemanticSearch()?"yes":"no"):(Configuration::DEFAULT_SEMANTIC_SEARCH?"yes":"no")) << endl <<
-         "    * Examples: yes, no" << endl <<
          CONFIG_SETTING_MIND_ACTIVE_WINGMAN_PROVIDER << (c?c->getActiveLlmProviderId():"") << endl <<
          "    * ID of the active Wingman LLM provider" << endl;
     if(c) {
@@ -694,110 +746,242 @@ string& MarkdownConfigurationRepresentation::to(Configuration* c, string& md)
               << (p.useEnvVar ? "1" : "0") << endl;
         }
     }
-    s << endl <<
+    s << endl
+      <<
 
-         "# " << CONFIG_SECTION_APP << endl <<
-         "Application settings:" << endl <<
-         endl <<
-         CONFIG_SETTING_STARTUP_VIEW_LABEL << (c?c->getStartupView():Configuration::DEFAULT_STARTUP_VIEW_NAME) << endl <<
-         "    * Examples: outlines, tags, recent, home" << endl <<
-         CONFIG_SETTING_UI_THEME_LABEL << (c?c->getUiThemeName():Configuration::DEFAULT_UI_THEME_NAME) << endl <<
-         "    * Examples: dark, light, native" << endl <<
-         CONFIG_SETTING_UI_LOCALE_LABEL << (c?c->getUiLocale():Configuration::DEFAULT_UI_LOCALE_NAME) << endl <<
-         "    * Examples: system, en_US, cs_CZ" << endl <<
-         CONFIG_SETTING_UI_APP_FONT_SIZE << (c?c->getUiAppFontSize():Configuration::DEFAULT_UI_APP_FONT_SIZE) << endl <<
-         "    * Examples: 0 (default - auto), 10, 42" << endl <<
-         CONFIG_SETTING_UI_HTML_CSS_THEME_LABEL << (c?c->getUiHtmlCssPath():Configuration::DEFAULT_UI_HTML_CSS_THEME) << endl <<
-         "    * Normal themes (dark, light) style HTML generated from Markdown," << endl <<
-         "      while raw theme shows syntax-highlighted Markdown only. You can" << endl <<
-         // ... well I know this is potential security hole, but I believe MF users have good intentions
-         "      also specify path to any CSS file to be used." << endl <<
-         "    * Examples: qrc:/html-css/light.css, qrc:/html-css/dark.css, raw, /home/user/my-custom-mf-style.css" << endl <<
-         CONFIG_SETTING_UI_HTML_ZOOM_LABEL << (c?c->getUiHtmlZoom():Configuration::DEFAULT_UI_HTML_ZOOM) << endl <<
-         "    * Zoom factor of HTML view generated for Markdown. Zoom value can be between 25 and 500" << endl <<
-         "      Where 25 is 25%, 100 is 100% and 500 is 500% zoom." << endl <<
-         "    * Examples: 25, 100, 300" << endl <<
-         CONFIG_SETTING_UI_EXPERT_MODE_LABEL << (c?(c->isUiExpertMode()?"yes":"no"):(Configuration::DEFAULT_UI_EXPERT_MODE?"yes":"no")) << endl <<
-         "    * Hide expendable buttons - experts use keyboard shortcuts as they are faster." << endl <<
-         "    * Examples: yes, no" << endl <<
-         CONFIG_SETTING_UI_LIVE_NOTE_PREVIEW_LABEL << (c?(c->isUiLiveNotePreview()?"yes":"no"):(Configuration::DEFAULT_UI_LIVE_NOTE_PREVIEW?"yes":"no")) << endl <<
-         "    * Show notebook/note HTML preview as you write Markdown." << endl <<
-         "    * Examples: yes, no" << endl <<
-         CONFIG_SETTING_UI_OS_TABLE_SORT_COL_LABEL << (c?c->getUiOsTableSortColumn():Configuration::DEFAULT_OS_TABLE_SORT_COLUMN) << endl <<
-         "    * Column (index) to be used for Notebooks table sorting - value between 0 and " << Configuration::DEFAULT_OS_TABLE_SORT_COLUMN << "." << endl <<
-         "    * Examples: 0, 5, 7" << endl <<
-         CONFIG_SETTING_UI_OS_TABLE_SORT_ORDER_LABEL << (c?(c->isUiOsTableSortOrder()?"ascending":"descending"):(Configuration::DEFAULT_OS_TABLE_SORT_ORDER?"ascending":"descending")) << endl <<
-         "    * Order of Notebooks table sorting." << endl <<
-         "    * Examples: ascending, descending" << endl <<
-         CONFIG_SETTING_UI_RECENT_NOTES_EDITED_ONLY_LABEL << (c?(c->isUiRecentNotesEditedOnly()?"yes":"no"):(Configuration::DEFAULT_RECENT_NOTES_EDITED_ONLY?"yes":"no")) << endl <<
-         "    * Show only edited notes (yes) or viewed and edited notes (no) in Recent Notes." << endl <<
-         "    * Examples: yes, no" << endl <<
-         CONFIG_SETTING_UI_SHOW_TOOLBAR_LABEL<< (c?(c->isUiShowToolbar()?"yes":"no"):(Configuration::DEFAULT_UI_SHOW_TOOLBAR?"yes":"no")) << endl <<
-         "    * Examples: yes, no" << endl <<
-         CONFIG_SETTING_UI_NERD_MENU << (c?(c->isUiNerdTargetAudience()?"yes":"no"):(Configuration::DEFAULT_UI_NERD_MENU?"yes":"no")) << endl <<
-         "    * Examples: yes, no" << endl <<
-         CONFIG_SETTING_UI_EDITOR_TABS_AS_SPACES_LABEL << (c?(c->isUiEditorTabsAsSpaces()?"yes":"no"):(Configuration::DEFAULT_EDITOR_TABS_AS_SPACES?"yes":"no")) << endl <<
-         "    * Examples: yes, no" << endl <<
-         CONFIG_SETTING_UI_EDITOR_AUTOSAVE_LABEL << (c?(c->isUiEditorAutosave()?"yes":"no"):(Configuration::DEFAULT_EDITOR_AUTOSAVE?"yes":"no")) << endl <<
-         "    * Examples: yes, no" << endl <<
-         CONFIG_SETTING_UI_CLICK_NOTE_VIEW_TO_EDIT_LABEL << (c?(c->isUiDoubleClickNoteViewToEdit()?"yes":"no"):(Configuration::DEFAULT_CLICK_NOTE_VIEW_TO_EDIT?"yes":"no")) << endl <<
-         "    * Examples: yes, no" << endl <<
-         CONFIG_SETTING_EXTERNAL_EDITOR_CMD_LABEL << (c?c->getExternalEditorCmd():"") << endl <<
-         "    * Command to run external Markdown editor. Filename with Markdown is appended at the end." << endl <<
-         "    * Example: emacs -nw" << endl <<
-         "    * Example: vi" << endl <<
-         CONFIG_SETTING_UI_EDITOR_KEY_BINDING_LABEL << (c?c->getEditorKeyBindingAsString():Configuration::editorKeyBindingToString(Configuration::EditorKeyBindingMode::WINDOWS)) << endl <<
-         "    * Examples: emacs, vim, windows" << endl <<
-         CONFIG_SETTING_UI_EDITOR_FONT_LABEL << (c?c->getEditorFont():Configuration::DEFAULT_EDITOR_FONT) << endl <<
-         "    * Examples: " << Configuration::DEFAULT_EDITOR_FONT << endl <<
-         CONFIG_SETTING_UI_EDITOR_LIVE_SPELLCHECK_LABEL << (c?(c->isUiEditorLiveSpellCheck()?"yes":"no"):(Configuration::DEFAULT_SPELLCHECK_LIVE?"yes":"no")) << endl <<
-         "    * Enable live spell check in Notebook and Note description editor." << endl <<
-         "    * Examples: yes, no" << endl <<
-         CONFIG_SETTING_UI_EDITOR_SPELLCHECK_LANG_LABEL<< (c?c->getUiEditorSpellCheckDefaultLanguage():"") << endl <<
-         "    * Set prefered spell check language in Notebook and Note description editor." << endl <<
-         "    * Examples: en_US" << endl <<
-         CONFIG_SETTING_UI_EDITOR_SYNTAX_HIGHLIGHT_LABEL << (c?(c->isUiEditorEnableSyntaxHighlighting()?"yes":"no"):(Configuration::DEFAULT_EDITOR_SYNTAX_HIGHLIGHT?"yes":"no")) << endl <<
-         "    * Examples: yes, no" << endl <<
-         CONFIG_SETTING_UI_EDITOR_SHOW_LINE_NUMBERS_LABEL << (c?(c->isUiEditorShowLineNumbers()?"yes":"no"):(Configuration::DEFAULT_EDITOR_SHOW_LINE_NUMBERS?"yes":"no")) << endl <<
-         "    * Show line numbers on the left side of the editor." << endl <<
-         "    * Examples: yes, no" << endl <<
-         CONFIG_SETTING_UI_EDITOR_SHOW_MINIMAP_LABEL << (c?(c->isUiEditorShowMinimap()?"yes":"no"):(Configuration::DEFAULT_EDITOR_SHOW_MINIMAP?"yes":"no")) << endl <<
-         "    * Show text overview (minimap) next to the editor which allows fast navigation." << endl <<
-         "    * Examples: yes, no" << endl <<
-         CONFIG_SETTING_UI_EDITOR_AUTOCOMPLETE_LABEL << (c?(c->isUiEditorEnableAutocomplete()?"yes":"no"):(Configuration::DEFAULT_EDITOR_AUTOCOMPLETE?"yes":"no")) << endl <<
-         "    * Enable text autocomplete." << endl <<
-         "    * Examples: yes, no" << endl <<
-         CONFIG_SETTING_UI_EDITOR_SMART_EDITOR_LABEL << (c?(c->isUiEditorEnableSmartEditor()?"yes":"no"):(Configuration::DEFAULT_EDITOR_SMART_EDITOR?"yes":"no")) << endl <<
-         "    * Enable numbered and buletted list, blocks and [({`_ autocomplete." << endl <<
-         "    * Examples: yes, no" << endl <<
-         CONFIG_SETTING_UI_EDITOR_SPACE_SECTION_ESCAPING_LABEL << (c?(c->isUiEditorSpaceSectionEscaping()?"yes":"no"):(Configuration::DEFAULT_EDITOR_SPACE_SECTION_ESCAPING?"yes":"no")) << endl <<
-         "    * Enable SPACE-based # in section espacing (HTML entity used when disabled)." << endl <<
-         "    * Examples: yes, no" << endl <<
-         CONFIG_SETTING_UI_EDITOR_TAB_WIDTH_LABEL << (c?c->getUiEditorTabWidth():Configuration::DEFAULT_EDITOR_TAB_WIDTH) << endl <<
-         "    * Examples: 4, 8" << endl <<
-         CONFIG_SETTING_SAVE_READS_METADATA_LABEL << (c?(c->isSaveReadsMetadata()?"yes":"no"):(Configuration::DEFAULT_SAVE_READS_METADATA?"yes":"no")) << endl <<
-         "    * Examples: yes, no" << endl <<
-         CONFIG_SETTING_MD_HIGHLIGHT_LABEL << (c?(c->isUiEnableSrcHighlightInMd()?"yes":"no"):(Configuration::DEFAULT_MD_HIGHLIGHT?"yes":"no")) << endl <<
-         "    * Enable offline Highlight JavaScript library to show source code with syntax highlighting in HTML generated from Markdown." << endl <<
-         "    * Examples: yes, no" << endl <<
-         CONFIG_SETTING_MD_MATH_LABEL << Configuration::getMathLibSupportAsString(c?c->getUiEnableMathInMd():Configuration::DEFAULT_MD_MATH) << endl <<
-         "    * Enable offline KaTeX or MathJax (legacy) JavaScript library to show math expressions in HTML generated from Markdown." << endl <<
-         "    * Examples: katex, mathjax, no" << endl <<
-         CONFIG_SETTING_MD_DIAGRAM_LABEL << (c?c->getJsLibSupportAsString(c->getUiEnableDiagramsInMd()):UI_JS_LIB_NO) << endl <<
-         "    * Enable offline Mermaid JavaScript library to show diagrams in HTML generated from Markdown." << endl <<
-         "    * Examples: offline, no" << endl <<
-         CONFIG_SETTING_NAVIGATOR_MAX_GRAPH_NODES_LABEL << (c?c->getNavigatorMaxNodes():Configuration::DEFAULT_NAVIGATOR_MAX_GRAPH_NODES) << endl <<
-         "    * Maximum number of knowledge graph navigator nodes (performance vs. readability trade-off)." << endl <<
-         "    * Examples: 150" << endl <<
-         endl <<
+        "# " << CONFIG_SECTION_APP << endl
+      << "Application settings:" << endl
+      << endl
+      << CONFIG_SETTING_STARTUP_VIEW_LABEL
+      << (c ? c->getStartupView() : Configuration::DEFAULT_STARTUP_VIEW_NAME) << endl
+      << "    * Examples: outlines, tags, recent, home" << endl
+      << CONFIG_SETTING_UI_THEME_LABEL
+      << (c ? c->getUiThemeName() : Configuration::DEFAULT_UI_THEME_NAME) << endl
+      << "    * Examples: dark, light, native" << endl
+      << CONFIG_SETTING_UI_LOCALE_LABEL
+      << (c ? c->getUiLocale() : Configuration::DEFAULT_UI_LOCALE_NAME) << endl
+      << "    * Examples: system, en_US, cs_CZ" << endl
+      << CONFIG_SETTING_UI_APP_FONT_SIZE
+      << (c ? c->getUiAppFontSize() : Configuration::DEFAULT_UI_APP_FONT_SIZE) << endl
+      << "    * Examples: 0 (default - auto), 10, 42" << endl
+      << CONFIG_SETTING_UI_HTML_CSS_THEME_LABEL
+      << (c ? c->getUiHtmlCssPath() : Configuration::DEFAULT_UI_HTML_CSS_THEME) << endl
+      << "    * Normal themes (dark, light) style HTML generated from Markdown," << endl
+      << "      while raw theme shows syntax-highlighted Markdown only. You can" << endl
+      <<
+        // ... well I know this is potential security hole, but I believe MF users have
+        // good intentions
+        "      also specify path to any CSS file to be used." << endl
+      << "    * Examples: qrc:/html-css/light.css, qrc:/html-css/dark.css, raw, "
+         "/home/user/my-custom-mf-style.css"
+      << endl
+      << CONFIG_SETTING_UI_HTML_ZOOM_LABEL
+      << (c ? c->getUiHtmlZoom() : Configuration::DEFAULT_UI_HTML_ZOOM) << endl
+      << "    * Zoom factor of HTML view generated for Markdown. Zoom value can be "
+         "between 25 and 500"
+      << endl
+      << "      Where 25 is 25%, 100 is 100% and 500 is 500% zoom." << endl
+      << "    * Examples: 25, 100, 300" << endl
+      << CONFIG_SETTING_UI_EXPERT_MODE_LABEL
+      << (c ? (c->isUiExpertMode() ? "yes" : "no")
+            : (Configuration::DEFAULT_UI_EXPERT_MODE ? "yes" : "no"))
+      << endl
+      << "    * Hide expendable buttons - experts use keyboard shortcuts as they are "
+         "faster."
+      << endl
+      << "    * Examples: yes, no" << endl
+      << CONFIG_SETTING_UI_LIVE_NOTE_PREVIEW_LABEL
+      << (c ? (c->isUiLiveNotePreview() ? "yes" : "no")
+            : (Configuration::DEFAULT_UI_LIVE_NOTE_PREVIEW ? "yes" : "no"))
+      << endl
+      << "    * Show notebook/note HTML preview as you write Markdown." << endl
+      << "    * Examples: yes, no" << endl
+      << CONFIG_SETTING_UI_OS_TABLE_SORT_COL_LABEL
+      << (c ? c->getUiOsTableSortColumn() : Configuration::DEFAULT_OS_TABLE_SORT_COLUMN)
+      << endl
+      << "    * Column (index) to be used for Notebooks table sorting - value between "
+         "0 and "
+      << Configuration::DEFAULT_OS_TABLE_SORT_COLUMN << "." << endl
+      << "    * Examples: 0, 5, 7" << endl
+      << CONFIG_SETTING_UI_OS_TABLE_SORT_ORDER_LABEL
+      << (c ? (c->isUiOsTableSortOrder() ? "ascending" : "descending")
+            : (Configuration::DEFAULT_OS_TABLE_SORT_ORDER ? "ascending" : "descending"))
+      << endl
+      << "    * Order of Notebooks table sorting." << endl
+      << "    * Examples: ascending, descending" << endl
+      << CONFIG_SETTING_UI_RECENT_NOTES_EDITED_ONLY_LABEL
+      << (c ? (c->isUiRecentNotesEditedOnly() ? "yes" : "no")
+            : (Configuration::DEFAULT_RECENT_NOTES_EDITED_ONLY ? "yes" : "no"))
+      << endl
+      << "    * Show only edited notes (yes) or viewed and edited notes (no) in Recent "
+         "Notes."
+      << endl
+      << "    * Examples: yes, no" << endl
+      << CONFIG_SETTING_UI_SHOW_TOOLBAR_LABEL
+      << (c ? (c->isUiShowToolbar() ? "yes" : "no")
+            : (Configuration::DEFAULT_UI_SHOW_TOOLBAR ? "yes" : "no"))
+      << endl
+      << "    * Examples: yes, no" << endl
+      << CONFIG_SETTING_UI_NERD_MENU
+      << (c ? (c->isUiNerdTargetAudience() ? "yes" : "no")
+            : (Configuration::DEFAULT_UI_NERD_MENU ? "yes" : "no"))
+      << endl
+      << "    * Examples: yes, no" << endl
+      << CONFIG_SETTING_UI_EDITOR_TABS_AS_SPACES_LABEL
+      << (c ? (c->isUiEditorTabsAsSpaces() ? "yes" : "no")
+            : (Configuration::DEFAULT_EDITOR_TABS_AS_SPACES ? "yes" : "no"))
+      << endl
+      << "    * Examples: yes, no" << endl
+      << CONFIG_SETTING_UI_EDITOR_AUTOSAVE_LABEL
+      << (c ? (c->isUiEditorAutosave() ? "yes" : "no")
+            : (Configuration::DEFAULT_EDITOR_AUTOSAVE ? "yes" : "no"))
+      << endl
+      << "    * Examples: yes, no" << endl
+      << CONFIG_SETTING_UI_CLICK_NOTE_VIEW_TO_EDIT_LABEL
+      << (c ? (c->isUiDoubleClickNoteViewToEdit() ? "yes" : "no")
+            : (Configuration::DEFAULT_CLICK_NOTE_VIEW_TO_EDIT ? "yes" : "no"))
+      << endl
+      << "    * Examples: yes, no" << endl
+      << CONFIG_SETTING_UI_SEMANTIC_FACT_LINE_LABEL
+      << (c ? (c->isUiSemanticFactLine() ? "yes" : "no")
+            : (Configuration::DEFAULT_UI_SEMANTIC_FACT_LINE ? "yes" : "no"))
+      << endl
+      << "    * Show Notebook/Note attributes (semantic memory) as a line under the "
+         "title in HTML preview."
+      << endl
+      << "    * Examples: yes, no" << endl
+      << CONFIG_SETTING_UI_SHOW_SEMANTICS_LABEL
+      << (c ? (c->isUiShowSemantics() ? "yes" : "no")
+            : (Configuration::DEFAULT_UI_SHOW_SEMANTICS ? "yes" : "no"))
+      << endl
+      << "    * Show Relationships and Attributes tabs (semantic memory) when viewing "
+         "and editing Notebooks and Notes."
+      << endl
+      << "    * Examples: yes, no" << endl
+      << CONFIG_SETTING_EXTERNAL_EDITOR_CMD_LABEL
+      << (c ? c->getExternalEditorCmd() : "") << endl
+      << "    * Command to run external Markdown editor. Filename with Markdown is "
+         "appended at the end."
+      << endl
+      << "    * Example: emacs -nw" << endl
+      << "    * Example: vi" << endl
+      << CONFIG_SETTING_UI_EDITOR_KEY_BINDING_LABEL
+      << (c ? c->getEditorKeyBindingAsString()
+            : Configuration::editorKeyBindingToString(
+                  Configuration::EditorKeyBindingMode::WINDOWS))
+      << endl
+      << "    * Examples: emacs, vim, windows" << endl
+      << CONFIG_SETTING_UI_EDITOR_FONT_LABEL
+      << (c ? c->getEditorFont() : Configuration::DEFAULT_EDITOR_FONT) << endl
+      << "    * Examples: " << Configuration::DEFAULT_EDITOR_FONT << endl
+      << CONFIG_SETTING_UI_EDITOR_LIVE_SPELLCHECK_LABEL
+      << (c ? (c->isUiEditorLiveSpellCheck() ? "yes" : "no")
+            : (Configuration::DEFAULT_SPELLCHECK_LIVE ? "yes" : "no"))
+      << endl
+      << "    * Enable live spell check in Notebook and Note description editor."
+      << endl
+      << "    * Examples: yes, no" << endl
+      << CONFIG_SETTING_UI_EDITOR_SPELLCHECK_LANG_LABEL
+      << (c ? c->getUiEditorSpellCheckDefaultLanguage() : "") << endl
+      << "    * Set prefered spell check language in Notebook and Note description "
+         "editor."
+      << endl
+      << "    * Examples: en_US" << endl
+      << CONFIG_SETTING_UI_EDITOR_SYNTAX_HIGHLIGHT_LABEL
+      << (c ? (c->isUiEditorEnableSyntaxHighlighting() ? "yes" : "no")
+            : (Configuration::DEFAULT_EDITOR_SYNTAX_HIGHLIGHT ? "yes" : "no"))
+      << endl
+      << "    * Examples: yes, no" << endl
+      << CONFIG_SETTING_UI_EDITOR_SHOW_LINE_NUMBERS_LABEL
+      << (c ? (c->isUiEditorShowLineNumbers() ? "yes" : "no")
+            : (Configuration::DEFAULT_EDITOR_SHOW_LINE_NUMBERS ? "yes" : "no"))
+      << endl
+      << "    * Show line numbers on the left side of the editor." << endl
+      << "    * Examples: yes, no" << endl
+      << CONFIG_SETTING_UI_EDITOR_SHOW_MINIMAP_LABEL
+      << (c ? (c->isUiEditorShowMinimap() ? "yes" : "no")
+            : (Configuration::DEFAULT_EDITOR_SHOW_MINIMAP ? "yes" : "no"))
+      << endl
+      << "    * Show text overview (minimap) next to the editor which allows fast "
+         "navigation."
+      << endl
+      << "    * Examples: yes, no" << endl
+      << CONFIG_SETTING_UI_EDITOR_AUTOCOMPLETE_LABEL
+      << (c ? (c->isUiEditorEnableAutocomplete() ? "yes" : "no")
+            : (Configuration::DEFAULT_EDITOR_AUTOCOMPLETE ? "yes" : "no"))
+      << endl
+      << "    * Enable text autocomplete." << endl
+      << "    * Examples: yes, no" << endl
+      << CONFIG_SETTING_UI_EDITOR_SMART_EDITOR_LABEL
+      << (c ? (c->isUiEditorEnableSmartEditor() ? "yes" : "no")
+            : (Configuration::DEFAULT_EDITOR_SMART_EDITOR ? "yes" : "no"))
+      << endl
+      << "    * Enable numbered and buletted list, blocks and [({`_ autocomplete."
+      << endl
+      << "    * Examples: yes, no" << endl
+      << CONFIG_SETTING_UI_EDITOR_SPACE_SECTION_ESCAPING_LABEL
+      << (c ? (c->isUiEditorSpaceSectionEscaping() ? "yes" : "no")
+            : (Configuration::DEFAULT_EDITOR_SPACE_SECTION_ESCAPING ? "yes" : "no"))
+      << endl
+      << "    * Enable SPACE-based # in section espacing (HTML entity used when "
+         "disabled)."
+      << endl
+      << "    * Examples: yes, no" << endl
+      << CONFIG_SETTING_UI_EDITOR_TAB_WIDTH_LABEL
+      << (c ? c->getUiEditorTabWidth() : Configuration::DEFAULT_EDITOR_TAB_WIDTH)
+      << endl
+      << "    * Examples: 4, 8" << endl
+      << CONFIG_SETTING_SAVE_READS_METADATA_LABEL
+      << (c ? (c->isSaveReadsMetadata() ? "yes" : "no")
+            : (Configuration::DEFAULT_SAVE_READS_METADATA ? "yes" : "no"))
+      << endl
+      << "    * Examples: yes, no" << endl
+      << CONFIG_SETTING_MD_HIGHLIGHT_LABEL
+      << (c ? (c->isUiEnableSrcHighlightInMd() ? "yes" : "no")
+            : (Configuration::DEFAULT_MD_HIGHLIGHT ? "yes" : "no"))
+      << endl
+      << "    * Enable offline Highlight JavaScript library to show source code with "
+         "syntax highlighting in HTML generated from Markdown."
+      << endl
+      << "    * Examples: yes, no" << endl
+      << CONFIG_SETTING_MD_MATH_LABEL
+      << Configuration::getMathLibSupportAsString(
+             c ? c->getUiEnableMathInMd() : Configuration::DEFAULT_MD_MATH)
+      << endl
+      << "    * Enable offline KaTeX or MathJax (legacy) JavaScript library to show "
+         "math expressions in HTML generated from Markdown."
+      << endl
+      << "    * Examples: katex, mathjax, no" << endl
+      << CONFIG_SETTING_MD_DIAGRAM_LABEL
+      << (c ? c->getJsLibSupportAsString(c->getUiEnableDiagramsInMd()) : UI_JS_LIB_NO)
+      << endl
+      << "    * Enable offline Mermaid JavaScript library to show diagrams in HTML "
+         "generated from Markdown."
+      << endl
+      << "    * Examples: offline, no" << endl
+      << CONFIG_SETTING_NAVIGATOR_MAX_GRAPH_NODES_LABEL
+      << (c ? c->getNavigatorMaxNodes()
+            : Configuration::DEFAULT_NAVIGATOR_MAX_GRAPH_NODES)
+      << endl
+      << "    * Maximum number of knowledge graph navigator nodes (performance vs. "
+         "readability trade-off)."
+      << endl
+      << "    * Examples: 150" << endl
+      << endl
+      <<
 
-         "# " << CONFIG_SECTION_REPOSITORIES << endl <<
-         "If MindForger detects MindForger repository structure, then the directory is" << endl <<
-         "threated as knowledge base, else it's used as a Markdown directory (e.g. metadata"  << endl <<
-         "are not stored to Markdown files)." << endl <<
-         endl <<
-         CONFIG_SETTING_ACTIVE_REPOSITORY_LABEL << (c&&c->getActiveRepository()?c->getActiveRepository()->getPath():Configuration::DEFAULT_ACTIVE_REPOSITORY_PATH) <<
-         endl;
+        "# " << CONFIG_SECTION_REPOSITORIES << endl
+      << "If MindForger detects MindForger repository structure, then the directory is"
+      << endl
+      << "threated as knowledge base, else it's used as a Markdown directory (e.g. "
+         "metadata"
+      << endl
+      << "are not stored to Markdown files)." << endl
+      << endl
+      << CONFIG_SETTING_ACTIVE_REPOSITORY_LABEL
+      << (c && c->getActiveRepository() ? c->getActiveRepository()->getPath()
+                                        : Configuration::DEFAULT_ACTIVE_REPOSITORY_PATH)
+      << endl;
     if(c) {
         for(auto& r:c->getRepositories()) {
             s << CONFIG_SETTING_REPOSITORY_LABEL << r.first << endl;

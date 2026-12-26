@@ -33,6 +33,29 @@ namespace m8r {
 
 const string KnowledgeTool::TOOL_PHRASE = string{"<<PHRASE>>"};
 
+bool LlmProviderConfig::isLocal() const
+{
+    if(providerType != WINGMAN_PROVIDER_OLLAMA) {
+        return providerType == WINGMAN_PROVIDER_NONE;
+    }
+    // scheme://user@host:port/path
+    string host = stringToLower(url);
+    const size_t scheme = host.find("://");
+    if(scheme != string::npos) host.erase(0, scheme+3);
+    host = host.substr(0, host.find_first_of("/?#"));
+    const size_t user = host.rfind('@');
+    if(user != string::npos) host.erase(0, user+1);
+    if(stringStartsWith(host, "[")) {
+        return stringStartsWith(host, "[::1]");
+    }
+    host = host.substr(0, host.find(':'));
+    return host.empty()
+        || host == "localhost"
+        || host == "0.0.0.0"
+        || (stringStartsWith(host, "127.")
+            && host.find_first_not_of("0123456789.") == string::npos);
+}
+
 // non-primitive constants initializations
 const string Configuration::DEFAULT_ACTIVE_REPOSITORY_PATH = string{FILE_PATH_M8R_REPOSITORY};
 const string Configuration::DEFAULT_STARTUP_VIEW_NAME = string{DEFAULT_STARTUP_VIEW};
@@ -56,7 +79,6 @@ Configuration::Configuration()
       autolinking{DEFAULT_AUTOLINKING},
       autolinkingColonSplit{},
       autolinkingCaseInsensitive{},
-      semanticSearch{DEFAULT_SEMANTIC_SEARCH},
       md2HtmlOptions{},
       htmlRenderingWebEngineBackend{true},
       distributorSleepInterval{DEFAULT_DISTRIBUTOR_SLEEP_INTERVAL},
@@ -91,6 +113,8 @@ Configuration::Configuration()
       uiOsTableSortColumn{DEFAULT_OS_TABLE_SORT_COLUMN},
       uiOsTableSortOrder{DEFAULT_OS_TABLE_SORT_ORDER},
       uiDoubleClickNoteViewToEdit{DEFAULT_CLICK_NOTE_VIEW_TO_EDIT},
+      uiSemanticFactLine{DEFAULT_UI_SEMANTIC_FACT_LINE},
+      uiShowSemantics{DEFAULT_UI_SHOW_SEMANTICS},
       uiRecentNotesEditedOnly{DEFAULT_RECENT_NOTES_EDITED_ONLY},
       installer(new Installer{})
 {
@@ -156,7 +180,6 @@ void Configuration::clear()
     autolinking = DEFAULT_AUTOLINKING;
     autolinkingColonSplit = DEFAULT_AUTOLINKING_COLON_SPLIT;
     autolinkingCaseInsensitive = DEFAULT_AUTOLINKING_CASE_INSENSITIVE;
-    semanticSearch = DEFAULT_SEMANTIC_SEARCH;
     llmProviders.clear();
     activeLlmProviderId.clear();
     timeScopeAsString.assign(DEFAULT_TIME_SCOPE);
@@ -224,6 +247,8 @@ void Configuration::clear()
     uiOsTableSortColumn = DEFAULT_OS_TABLE_SORT_COLUMN;
     uiOsTableSortOrder = DEFAULT_OS_TABLE_SORT_ORDER;
     uiDoubleClickNoteViewToEdit = DEFAULT_CLICK_NOTE_VIEW_TO_EDIT;
+    uiSemanticFactLine = DEFAULT_UI_SEMANTIC_FACT_LINE;
+    uiShowSemantics = DEFAULT_UI_SHOW_SEMANTICS;
     uiRecentNotesEditedOnly = DEFAULT_RECENT_NOTES_EDITED_ONLY;
 }
 

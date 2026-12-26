@@ -39,13 +39,10 @@ AssocLeaderboardPresenter::AssocLeaderboardPresenter(AssocLeaderboardView* view,
         SIGNAL(selectionChanged(const QItemSelection&, const QItemSelection&)),
         this,
         SLOT(slotShowNote(const QItemSelection&, const QItemSelection&)));
-
-    lastAssociations = nullptr;
 }
 
 AssocLeaderboardPresenter::~AssocLeaderboardPresenter()
 {
-    if(lastAssociations) delete lastAssociations;
 }
 
 void AssocLeaderboardPresenter::slotShowNote(const QItemSelection& selected, const QItemSelection& deselected)
@@ -71,8 +68,6 @@ void AssocLeaderboardPresenter::refresh(AssociatedNotes* associations)
 {
     if(associations->getAssociations()->size()) {
 
-        lastAssociations = associations;
-
         switch(associations->getSourceType()) {
         case OUTLINE:
             model->setTitle(QString::fromStdString(associations->getOutline()->getName()));
@@ -88,14 +83,15 @@ void AssocLeaderboardPresenter::refresh(AssociatedNotes* associations)
         }
 
         model->removeAllRows();
-        for(auto& i:*lastAssociations->getAssociations()) {
+        for(auto& i:*associations->getAssociations()) {
             model->addRow(i.first, i.second);
         }
     } else {
         model->removeAllRows();
     }
 
-    view->setVisible(true);
+    orloj->getView()->getOutlineView()->refreshAssociationsTab();
+    orloj->getView()->getOutlineView()->setBottomPanelVisible(true);
     // do NOT hide leaderboard using view->setVisible(false); as it kills usability e.g. selected N in the tree can be hidden
 }
 

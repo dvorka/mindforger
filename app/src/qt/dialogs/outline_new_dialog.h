@@ -42,24 +42,19 @@ class OutlineNewDialog : public QDialog
 
     class GeneralTab;
     class PreambleTab;
-    class AdvancedTab;
 
 private:
     Ontology& ontology;
+    QString memoryDirPath;
 
     QTabWidget* tabWidget;
     GeneralTab* generalTab;
     PreambleTab* preambleTab;
-    AdvancedTab* advancedTab;
 
     QDialogButtonBox* buttonBox;
 
 public:
-    explicit OutlineNewDialog(
-        const QString& memoryDirPath,
-        Ontology& ontology,
-        QWidget* parent
-    );
+    explicit OutlineNewDialog(Ontology& ontology, QWidget* parent);
     OutlineNewDialog(const OutlineNewDialog&) = delete;
     OutlineNewDialog(const OutlineNewDialog&&) = delete;
     OutlineNewDialog &operator=(const OutlineNewDialog&) = delete;
@@ -77,12 +72,16 @@ public:
     const std::vector<const Tag*>& getTags() const;
 
     void show(
+        const QString& memoryDirPath,
         std::vector<Stencil*>& stencils,
         Repository::RepositoryType repositoryType
     );
 
 private slots:
-    void refreshPath(const QString &);
+    /**
+     * @brief Show where the Notebook will be stored as the tooltip of its name.
+     */
+    void refreshPath(const QString& name);
 };
 
 /**
@@ -146,26 +145,6 @@ public:
 
     void refreshPreambleText(QString& t) { preambleText->setText(t); }
     QString getPreambleText() const { return preambleText->toPlainText(); }
-};
-
-/**
- * @brief Advanced tab of new Outline dialog.
- */
-class OutlineNewDialog::AdvancedTab : public QWidget
-{
-    Q_OBJECT
-
-private:
-    QLabel* fileLabel;
-    QLineEdit* fileLine;
-
-private:
-    const QString memoryDirPath;
-
-public:
-    explicit AdvancedTab(const QString& memoryDirPath, QWidget* parent);
-    void refreshPath(const QString &name);
-    ~AdvancedTab();
 };
 
 }

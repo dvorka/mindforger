@@ -79,6 +79,7 @@ Note* MarkdownOutlineRepresentation::note(vector<MarkdownAstNodeSection*>* ast, 
         note->setReads(ast->at(i)->getMetadata().getReads());
         note->setDeadline(ast->at(i)->getMetadata().getDeadline());
         note->setProgress(ast->at(i)->getMetadata().getProgress());
+        note->setId(ast->at(i)->getMetadata().getId());
 
         if(ast->at(i)->getMetadata().getLinks().size()) {
             for(auto l:ast->at(i)->getMetadata().getLinks()) {
@@ -250,6 +251,9 @@ Note* MarkdownOutlineRepresentation::note(const string *text)
 Note* MarkdownOutlineRepresentation::note(const File& file)
 {
     string* md = fileToString(file.name);
+    if(!md) {
+        return nullptr;
+    }
     Note* n = note(md);
     delete md;
     return n;
@@ -516,6 +520,11 @@ string* MarkdownOutlineRepresentation::to(const Note* note, string* md, bool inc
         }
         if(note->getDeadline()) {
             md->append(" deadline: "); md->append(datetimeToString(note->getDeadline())); md->append(";");
+        }
+        // id MUST be the last property: older MindForger versions skip all properties
+        // after an unknown one
+        if(!note->getId().empty()) {
+            md->append(" id: "); md->append(note->getId()); md->append(";");
         }
         md->append(" -->");
     }

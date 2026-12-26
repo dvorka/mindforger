@@ -328,7 +328,9 @@ TEST(NotebookTreeTestCase, HomeShelfIsUniqueAndPersists)
     // THEN: home round-tripped
     ASSERT_EQ(2, c.getRepositoryConfiguration().getNotebookTrees().size());
     ASSERT_NE(nullptr, c.getRepositoryConfiguration().getHomeNotebookTree());
-    EXPECT_EQ("My Work Shelf", c.getRepositoryConfiguration().getHomeNotebookTree()->getName());
+    EXPECT_EQ(
+        "My Work Shelf",
+        c.getRepositoryConfiguration().getHomeNotebookTree()->getName());
 
     // WHEN: home is cleared, saved and reloaded
     c.getRepositoryConfiguration().setHomeNotebookTree(nullptr);

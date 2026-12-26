@@ -24,20 +24,25 @@
 #include "outline_view.h"
 #include "outline_tree_view.h"
 #include "assoc_leaderboard_view.h"
+#include "semantics/claims_panel.h"
+#include "semantics/semantic_diagram_view.h"
 
 namespace m8r {
 
 /**
  * @brief Outline view splitter.
  *
- * - Splitter ----------
- * | OutlineView       |
- * |   OutlineLabel    |
- * |   OutlineTreeView |
- * ---------------------
- * | AALeaderboardView |
- * ---------------------
+ * - Splitter --------------------------------------
+ * | OutlineView                                   |
+ * |   OutlineLabel                                |
+ * |   OutlineTreeView                             |
+ * -------------------------------------------------
+ * | Associations | Map | Relationships | Attributes |
+ * |   AALeaderboardView, SemanticDiagramView      |
+ * |   or (read-only) ClaimsPanel                  |
+ * -------------------------------------------------
  *
+ * Associations tab is present only if Mind is thinking.
  */
 class OutlineViewSplitter : public QSplitter
 {
@@ -45,7 +50,11 @@ class OutlineViewSplitter : public QSplitter
 
 private:
     OutlineView* outlineView;
+    QTabWidget* bottomTabs;
     AssocLeaderboardView* assocLeaderboardView;
+    SemanticDiagramView* diagramView;
+    ClaimsPanel* attributesView;
+    ClaimsPanel* relationshipsView;
 
 public:
     explicit OutlineViewSplitter(QWidget* parent);
@@ -59,6 +68,61 @@ public:
     const QPushButton* getNameLabel() const { return outlineView->getNameLabel(); }
     OutlineTreeView* getOutlineTree() const { return outlineView->getOutlineTree(); }
     AssocLeaderboardView* getAssocLeaderboard() const { return assocLeaderboardView; }
+    SemanticDiagramView* getDiagramView() const { return diagramView; }
+    ClaimsPanel* getAttributesView() const { return attributesView; }
+    ClaimsPanel* getRelationshipsView() const { return relationshipsView; }
+
+    /**
+     * @brief Show/hide the bottom panel w/ associations, attributes and relationships.
+     */
+    void setBottomPanelVisible(bool visible) {
+        bottomTabs->setVisible(visible && bottomTabs->count());
+    }
+
+    /**
+     * @brief Show/hide associations tab - there are no associations unless Mind thinks.
+     */
+    void refreshAssociationsTab();
+
+    bool isAssociationsTabPresent() const {
+        return bottomTabs->indexOf(assocLeaderboardView) >= 0;
+    }
+    bool isAssociationsTabSelected() const {
+        return bottomTabs->currentWidget() == assocLeaderboardView;
+    }
+
+    /**
+     * @brief Drop associations on Mind sleep, hide the bottom panel if nothing is left.
+     */
+    void onMindSleep();
+
+    /**
+     * @brief Show map and (read-only) attributes and relationships of O/N.
+     */
+    void refreshSemantics(Semantics& semantics, const SemanticTarget& target);
+
+    /**
+     * @brief Show/hide map, attributes and relationships tabs as configured by the
+     * user.
+     */
+    void refreshSemanticsVisibility();
+
+    /**
+     * @brief Show the next tab of the bottom panel, or the panel itself if it is
+     * hidden.
+     */
+    void showNextTab();
+
+signals:
+    void signalAssociationsTabSelected();
+
+private:
+    bool hasVisibleUserClaims() const {
+        return Configuration::getInstance().isUiShowSemantics()
+            && (attributesView->hasUserRows() || relationshipsView->hasUserRows());
+    }
+    void refreshClaimsTabs();
+    void refreshDiagramTab();
 };
 
 }

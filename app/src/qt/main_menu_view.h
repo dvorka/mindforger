@@ -77,12 +77,12 @@ public:
     RecentFilesMenu* submenuMindRelearn;
     QAction* actionMindRemember;
     QAction* actionMindThink;
+    QAction* actionMindSemantics;
     QAction* actionMindAutolink;
 #ifdef MF_WIP
-    QAction* actionMindSemanticSearch;
 #endif
     QAction* actionMindWingman;
-    QAction* actionMindTool;
+    QAction* actionFindOnWeb;
     QAction* actionMindScope;
     QAction* actionMindForget;
     QAction* actionMindSnapshot;
@@ -102,6 +102,10 @@ public:
     QAction* actionFindOutlineByName;
     QAction* actionFindNoteByName;
     QAction* actionFindNoteByMetadata;
+    QAction* actionFindSemantic;
+    // created only in MF_WIP builds - the member is always declared so the class layout
+    // never depends on MF_WIP
+    QAction* actionFindByEmbeddings{nullptr};
     QAction* actionFindOutlineByTag;
     QAction* actionFindNoteByTag;
 #ifdef MF_WIP
@@ -120,6 +124,7 @@ public:
 #endif
     QAction* actionViewTags;
     QAction* actionViewNavigator;
+    QAction* actionViewOntology;
     QAction* actionViewDwell;
     QAction* actionViewStencils;
     QAction* actionViewCli;
@@ -162,6 +167,7 @@ public:
     QAction* actionOutlineNew;
     QAction* actionOutlineEdit;
     QAction* actionOutlineHome;
+    QAction* actionOutlineOntology;
     QAction* actionOutlineStencil;
     QAction* actionOutlineClone;
     QAction* actionOutlineArtExamine;
@@ -179,12 +185,15 @@ public:
     QAction* actionOutlineTWikiImport;
     QMenu* submenuOutlineWingman;
     QAction* actionOutlineWingmanSummarize;
+    QAction* actionOutlineWingmanSuggestValues;
+    QAction* actionOutlineWingmanClassifyItems;
     QAction* actionOutlineWingmanExplain;
     QAction* actionOutlineWingmanFind;
     QAction* actionOutlineWingmanMore;
 
     // menu: Note
     QAction* actionNoteNew;
+    QAction* actionNoteShortcutTarget;
     QAction* actionViewHoist;
     QAction* actionNoteEdit;
     QAction* actionNoteExternalEdit;
@@ -192,6 +201,8 @@ public:
     QAction* actionNoteClose;
     QAction* actionNoteForget;
     QAction* actionNotePromote;
+    QAction* actionNoteClassifyChildren;
+    QAction* actionNoteSuggestFromWikidata;
     QAction* actionNoteDemote;
     QAction* actionNoteFirst;
     QAction* actionNoteUp;
@@ -203,11 +214,13 @@ public:
     QAction* actionNoteClone;
     QAction* actionNoteExport;
     QAction* actionNoteImport;
+    QMenu* submenuNoteSemantics;
     QMenu* submenuNoteWingman;
     QAction* actionNoteWingmanSummarize;
     QAction* actionNoteWingmanFixGrammar;
     QAction* actionNoteWingmanRewrite;
     QAction* actionNoteWingmanMore;
+    QAction* actionNoteWingmanSuggestValues;
 
     // menu: Edit
     QAction* actionEditFind;
@@ -324,6 +337,8 @@ public:
 
     void showFacetMindThink();
     void showFacetMindSleep();
+
+    void showFacetMindSemantics(bool enabled);
 
     void showFacetMindAutolink(bool enabled);
 

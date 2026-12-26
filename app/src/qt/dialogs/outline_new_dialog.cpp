@@ -172,50 +172,10 @@ OutlineNewDialog::PreambleTab::~PreambleTab()
 }
 
 /*
- * Advanced tab
- */
-
-OutlineNewDialog::AdvancedTab::AdvancedTab(const QString& memoryDirPath, QWidget *parent)
-    : QWidget(parent), memoryDirPath(memoryDirPath)
-{
-    fileLabel = new QLabel{tr("Expected file name")+":", this};
-    fileLine = new QLineEdit{this->memoryDirPath, this};
-    fileLine->setDisabled(true);
-
-    QGroupBox* locationGroup = new QGroupBox{tr("Location"), this};
-    QVBoxLayout* locationLayout = new QVBoxLayout{this};
-    locationLayout->addWidget(fileLabel);
-    locationLayout->addWidget(fileLine);
-    locationGroup->setLayout(locationLayout);
-
-    QVBoxLayout *mainLayout = new QVBoxLayout;
-    mainLayout->addWidget(locationGroup);
-    mainLayout->addStretch();
-    setLayout(mainLayout);
-}
-
-OutlineNewDialog::AdvancedTab::~AdvancedTab()
-{
-}
-
-void OutlineNewDialog::AdvancedTab::refreshPath(const QString& name)
-{
-    fileLine->setText(
-        memoryDirPath
-        + FILE_PATH_SEPARATOR
-        + QString::fromStdString(
-            normalizeToNcName(name.toStdString(),'-')
-            + File::EXTENSION_MD_MD
-        )
-    );
-}
-
-/*
  * Dialog
  */
 
 OutlineNewDialog::OutlineNewDialog(
-        const QString& memoryDirPath,
         // IMPROVE Does model belong to View? Set values from presenter & keep model classes in presenter only?
         Ontology& ontology,
         QWidget *parent)
@@ -238,9 +198,6 @@ OutlineNewDialog::OutlineNewDialog(
     preambleTab = new PreambleTab(this);
     tabWidget->addTab(preambleTab, tr("Preamble"));
 
-    advancedTab = new AdvancedTab(memoryDirPath, this);
-    tabWidget->addTab(advancedTab, tr("Advanced"));
-
     buttonBox = new QDialogButtonBox(QDialogButtonBox::Ok | QDialogButtonBox::Cancel);
 
     // signals
@@ -252,6 +209,9 @@ OutlineNewDialog::OutlineNewDialog(
     mainLayout->addWidget(tabWidget);
     mainLayout->addWidget(buttonBox);
     setLayout(mainLayout);
+    // Enter creates it: Qt would choose the first button (Emojis) otherwise,
+    // the button must be in the dialog already to become its default
+    buttonBox->button(QDialogButtonBox::Ok)->setDefault(true);
 
     // dialog
     setWindowTitle(tr("New Notebook"));
@@ -263,7 +223,6 @@ OutlineNewDialog::~OutlineNewDialog()
 {
     if(generalTab) delete generalTab;
     if(preambleTab) delete preambleTab;
-    if(advancedTab) delete advancedTab;
 }
 
 QString OutlineNewDialog::getOutlineName() const
@@ -321,6 +280,7 @@ const std::vector<const Tag*>& OutlineNewDialog::getTags() const
 }
 
 void OutlineNewDialog::show(
+    const QString& memoryDirPath,
     vector<Stencil*>& stencils,
     Repository::RepositoryType repositoryType
 ) {
@@ -338,6 +298,7 @@ void OutlineNewDialog::show(
         combo->setCurrentText("");
     }
 
+    this->memoryDirPath = memoryDirPath;
     refreshPath(generalTab->getNameEdit()->text());
 
     // widgets visibility: Markdown vs. MindForger (repository) mode
@@ -346,9 +307,16 @@ void OutlineNewDialog::show(
     QDialog::show();
 }
 
-void OutlineNewDialog::refreshPath(const QString& path)
+void OutlineNewDialog::refreshPath(const QString& name)
 {
-    advancedTab->refreshPath(path);
+    generalTab->getNameEdit()->setToolTip(
+        memoryDirPath
+        + FILE_PATH_SEPARATOR
+        + QString::fromStdString(
+            normalizeToNcName(name.toStdString(),'-')
+            + File::EXTENSION_MD_MD
+        )
+    );
 }
 
 } // m8r namespace

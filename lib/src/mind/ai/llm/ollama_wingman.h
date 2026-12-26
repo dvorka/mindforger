@@ -51,6 +51,12 @@ private:
     void embeddingsHttpPost(CommandWingmanEmbeddings& command);
 
 public:
+    /**
+     * @brief Context (tokens) to be requested for the prompt, 0 if the default is
+     * sufficient.
+     */
+    static int contextSizeFor(size_t promptBytes);
+
     explicit OllamaWingman(const std::string& url);
     OllamaWingman(const OllamaWingman&) = delete;
     OllamaWingman(const OllamaWingman&&) = delete;

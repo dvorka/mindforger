@@ -272,7 +272,20 @@ HEADERS += \
     ./src/qt/dialogs/emojis_dialog.h \
     ./src/qt/dialogs/configuration_dialog.h \
     ./src/qt/widgets/edit_tags_panel.h \
-    ./src/qt/widgets/labeled_edit_line_panel.h \
+    ./src/qt/semantics/claims_panel.h \
+    ./src/qt/semantics/semantic_diagram_view.h \
+    ./src/qt/semantics/claim_item_delegate.h \
+    ./src/qt/semantics/semantic_edit_tabs.h \
+    ./src/qt/semantics/pick_class_dialog.h \
+    ./src/qt/semantics/semantic_completer.h \
+    ./src/qt/semantics/semantic_query_dialog.h \
+    ./src/qt/semantics/ontology_dialog.h \
+    ./src/qt/semantics/ontology_tab.h \
+    ./src/qt/semantics/ontology_terms_tab.h \
+    ./src/qt/semantics/ontology_notebook_tab.h \
+    ./src/qt/semantics/ontology_references_tab.h \
+    ./src/qt/semantics/ontology_suggestions_tab.h \
+    ./src/qt/semantics/term_look.h \
     ./src/qt/widgets/line_number_panel.h \
     ./src/qt/widgets/minimap_panel.h \
     ./src/qt/dialogs/outline_header_edit_dialog.h \
@@ -405,7 +418,20 @@ SOURCES += \
     ./src/qt/dialogs/emojis_dialog.cpp \
     ./src/qt/dialogs/configuration_dialog.cpp \
     ./src/qt/widgets/edit_tags_panel.cpp \
-    ./src/qt/widgets/labeled_edit_line_panel.cpp \
+    ./src/qt/semantics/claims_panel.cpp \
+    ./src/qt/semantics/semantic_diagram_view.cpp \
+    ./src/qt/semantics/claim_item_delegate.cpp \
+    ./src/qt/semantics/semantic_edit_tabs.cpp \
+    ./src/qt/semantics/pick_class_dialog.cpp \
+    ./src/qt/semantics/semantic_completer.cpp \
+    ./src/qt/semantics/semantic_query_dialog.cpp \
+    ./src/qt/semantics/ontology_dialog.cpp \
+    ./src/qt/semantics/ontology_tab.cpp \
+    ./src/qt/semantics/ontology_terms_tab.cpp \
+    ./src/qt/semantics/ontology_notebook_tab.cpp \
+    ./src/qt/semantics/ontology_references_tab.cpp \
+    ./src/qt/semantics/ontology_suggestions_tab.cpp \
+    ./src/qt/semantics/term_look.cpp \
     ./src/qt/widgets/line_number_panel.cpp \
     ./src/qt/widgets/minimap_panel.cpp \
     ./src/qt/dialogs/outline_header_edit_dialog.cpp \
