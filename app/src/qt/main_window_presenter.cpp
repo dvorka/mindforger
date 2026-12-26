@@ -36,6 +36,26 @@ using namespace m8r::filesystem;
 
 namespace m8r {
 
+namespace {
+
+/**
+ * @brief Model and provider of Wingman, and whether requests leave this machine.
+ */
+QString wingmanName(const LlmProviderConfig* provider)
+{
+    if(!provider) {
+        return QObject::tr("not configured");
+    }
+    QString name = QString::fromStdString(provider->displayName);
+    const QString model = QString::fromStdString(provider->llmModel);
+    // the name usually has the model in it
+    if(!name.contains(model)) name = QString{"%1 (%2)"}.arg(model, name);
+    return provider->isLocal() ? QObject::tr("%1 - runs on this machine").arg(name)
+                               : QObject::tr("%1 - remote").arg(name);
+}
+
+} // anonymous namespace
+
 MainWindowPresenter::MainWindowPresenter(MainWindowView& view)
     : view(view),
       config(Configuration::getInstance())
@@ -234,6 +254,13 @@ MainWindowPresenter::MainWindowPresenter(MainWindowView& view)
     QObject::connect(
         semanticQueryDialog, &SemanticQueryDialog::signalStop, this,
         &MainWindowPresenter::slotStopWingman);
+    semanticQueryDialog->setCommunicationVisible(config.isUiShowWingmanCommunication());
+    QObject::connect(
+        semanticQueryDialog, &SemanticQueryDialog::signalCommunicationVisible, this,
+        [this](bool visible) {
+            config.setUiShowWingmanCommunication(visible);
+            mdConfigRepresentation->save(config);
+        });
     QObject::connect(
         wingmanDialog, &WingmanDialog::signalStopWingman, this,
         &MainWindowPresenter::slotStopWingman);
@@ -1668,7 +1695,7 @@ void MainWindowPresenter::slotAskSemantics(const QString& question)
        || !confirmRemoteProvider(&view, config.getActiveLlmProvider()))
     {
         semanticQueryDialog->showAnswers(
-            question, {},
+            question, QString{}, {},
             tr("Wingman is not available - configure it in the preferences"));
         return;
     }
@@ -1694,7 +1721,10 @@ void MainWindowPresenter::slotAskSemantics(const QString& question)
         showStep(Step::ASK_WINGMAN, attempt
             ? tr("%1 is fixing its queries...").arg(model)
             : tr("%1 is writing queries...").arg(model));
-        if(!runWingmanRequest(command)) {
+        semanticQueryDialog->addRequest(model, command);
+        const bool ok = runWingmanRequest(command);
+        semanticQueryDialog->addResponse(command);
+        if(!ok) {
             error = command.isStopped()
                 ? tr("Stopped - you can change the question and ask again")
                 : tr("Wingman failed: %1")
@@ -1707,6 +1737,7 @@ void MainWindowPresenter::slotAskSemantics(const QString& question)
         for(const SemanticAnswer& a:answers)
             if(!a.result.error.empty()) failed.push_back(a);
         if(failed.empty() || attempt) break;
+        semanticQueryDialog->addFailedQueries(failed);
         command = SemanticSuggester::questionRequest(semantics, q, failed);
     }
     if(error.isEmpty()) {
@@ -1721,7 +1752,7 @@ void MainWindowPresenter::slotAskSemantics(const QString& question)
                 : tr("Wingman answered your question - open %1 to see it")
                       .arg(semanticQueryDialog->windowTitle()));
     }
-    semanticQueryDialog->showAnswers(question, answers, error);
+    semanticQueryDialog->showAnswers(question, model, answers, error);
 }
 
 void MainWindowPresenter::doActionClassifyListItems()
@@ -4567,6 +4598,7 @@ void MainWindowPresenter::handleMindPreferences()
     wingmanRequest.waitForFinished();
     mind->initWingman();
     statusBar->showIndicators();
+    semanticQueryDialog->setWingman(wingmanName(config.getActiveLlmProvider()));
 
     view.getToolBar()->setVisible(config.isUiShowToolbar());
     view.getOrloj()->getNoteView()->setZoomFactor(config.getUiHtmlZoomFactor());

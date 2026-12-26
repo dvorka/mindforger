@@ -376,6 +376,7 @@ public:
     static constexpr const bool DEFAULT_CLICK_NOTE_VIEW_TO_EDIT = true;
     static constexpr const bool DEFAULT_UI_SEMANTIC_FACT_LINE = false;
     static constexpr const bool DEFAULT_UI_SHOW_SEMANTICS = true;
+    static constexpr const bool DEFAULT_UI_SHOW_WINGMAN_COMMUNICATION = false;
     static constexpr const bool DEFAULT_RECENT_NOTES_EDITED_ONLY = false;
 
     static constexpr int EDITOR_MAX_AUTOCOMPLETE_LINES = 1000;
@@ -481,6 +482,8 @@ private:
     bool uiSemanticFactLine;
     // show attributes and relationships in O/N view and editor
     bool uiShowSemantics;
+    // show prompts and raw answers in Recall by Semantics/Ask
+    bool uiShowWingmanCommunication;
     bool uiRecentNotesEditedOnly; // true if edited Ns only, else viewed or edited Ns
 
     // organizers
@@ -811,6 +814,12 @@ public:
     void setUiSemanticFactLine(bool enable) { this->uiSemanticFactLine = enable; }
     bool isUiShowSemantics() const { return this->uiShowSemantics; }
     void setUiShowSemantics(bool show) { this->uiShowSemantics = show; }
+    bool isUiShowWingmanCommunication() const {
+        return this->uiShowWingmanCommunication;
+    }
+    void setUiShowWingmanCommunication(bool show) {
+        this->uiShowWingmanCommunication = show;
+    }
     bool isUiRecentNotesEditedOnly() const { return this->uiRecentNotesEditedOnly; }
     void setUiRecentNotesEditedOnly(bool editedOnly) { this->uiRecentNotesEditedOnly = editedOnly; }
 };

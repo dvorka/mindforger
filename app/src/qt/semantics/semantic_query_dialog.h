@@ -58,6 +58,16 @@ public:
     enum class AskStep { READ_TERMS, ASK_WINGMAN, RUN_QUERIES };
 
 private:
+    /**
+     * @brief Question in the transcript - parts are HTML.
+     */
+    struct AskedQuestion {
+        QString question;
+        // prompts and raw answers - always kept, shown on demand
+        QString communication;
+        QString answer;
+    };
+
     Semantics* semantics;
 
     QTabWidget* tabs;
@@ -65,6 +75,9 @@ private:
     QWidget* queryTab;
     QTextBrowser* helpTab;
 
+    // LLM which writes queries
+    QLabel* wingmanLabel;
+    QCheckBox* communicationCheck;
     QTextBrowser* transcript;
     QLineEdit* askLine;
     QPushButton* askButton;
@@ -75,12 +88,12 @@ private:
     QPushButton* stopButton;
     QTimer* progressTimer;
     QElapsedTimer stepTime;
+    QElapsedTimer questionTime;
     QString progressDetail;
     // queries of the answers in the transcript - its links point here
     std::vector<std::string> answeredQueries;
-    // the whole transcript (append() would inherit the indentation of the previous
-    // block)
-    QString transcriptHtml;
+    // the last one is running if the progress is shown
+    std::vector<AskedQuestion> asked;
 
     QComboBox* queryCombo;
     QPushButton* runButton;
@@ -110,16 +123,35 @@ public:
     void show(Semantics* semantics, const QString& query=QString{});
 
     /**
+     * @brief Show which LLM is asked.
+     */
+    void setWingman(const QString& wingman);
+    void setCommunicationVisible(bool visible);
+
+    /**
      * @brief Show the question and the step which is running - until showAnswers() is
      * called.
      */
     void showProgress(const QString& question, AskStep step, const QString& detail);
     /**
+     * @brief Add the request which is being sent to Wingman to the communication.
+     */
+    void addRequest(const QString& model, const CommandWingmanChat& command);
+    /**
+     * @brief Add the raw answer (or the failure) of Wingman to the communication.
+     */
+    void addResponse(const CommandWingmanChat& command);
+    /**
+     * @brief Add queries which are sent back to Wingman to be fixed.
+     */
+    void addFailedQueries(const std::vector<SemanticAnswer>& failed);
+    /**
      * @brief Answers of the question in the Ask tab: the queries (run by MindForger) or
-     * why there are none.
+     * why there are none. Model is empty if Wingman was not asked.
      */
     void showAnswers(
         const QString& question,
+        const QString& model,
         const std::vector<SemanticAnswer>& answers,
         const QString& error);
 
@@ -129,6 +161,7 @@ signals:
     // thread)
     void signalAsk(const QString& question);
     void signalStop();
+    void signalCommunicationVisible(bool visible);
 
 private slots:
     void slotAsk();
@@ -142,7 +175,12 @@ private slots:
 private:
     void refreshProgressDetail();
     static QString questionHtml(const QString& question);
-    void setTranscript(const QString& html);
+    /**
+     * @brief Text as is (line breaks and spaces) under a title.
+     */
+    static QString verbatimHtml(const QString& title, const std::string& text);
+    void addCommunication(const QString& html);
+    void refreshTranscript();
     /**
      * @brief How to ask and query, examples and the meaning of icons.
      */

@@ -13,7 +13,8 @@
       Notebook or Note as a UML like diagram - click opens or finds related things.
     * Feature: Recall/Recall by Semantics (Ctrl+Shift+Q) finds Notebooks and Notes by
       queries (?x IS laptop, ?x HAS ram >= 32 GB) and shows them as a table. Ask tab
-      turns a question in natural language into queries using the Wingman LLM.
+      turns a question in natural language into queries using the Wingman LLM. It
+      shows which LLM is used and, on demand, the communication with it.
     * Feature: Ontology Notebook defines relationship types, attributes and classes -
       their description, label, color, icon, ... New terms are added when they are used
       for the first time. View/Ontology (Ctrl+Shift+G) shows, checks and repairs them,

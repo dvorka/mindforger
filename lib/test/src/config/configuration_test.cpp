@@ -440,6 +440,38 @@ TEST_F(ConfigurationTestCase, ShowSemanticsSaveAndLoad)
     c.setUiShowSemantics(backupShowSemantics);
 }
 
+TEST_F(ConfigurationTestCase, ShowWingmanCommunicationSaveAndLoad)
+{
+    // GIVEN
+    string configPath{"/tmp/cfg-show-wingman-communication-save-and-load.md"};
+    m8r::MarkdownConfigurationRepresentation configRepresentation{};
+    m8r::Configuration& c = m8r::Configuration::getInstance();
+    string backupConfigPath = c.getConfigFilePath();
+    bool backupShow = c.isUiShowWingmanCommunication();
+    c.setConfigFilePath(configPath);
+
+    for(bool show: {true, false}) {
+        // WHEN: communication is shown/hidden, saved and reloaded
+        c.setUiShowWingmanCommunication(show);
+        configRepresentation.save(c);
+        std::unique_ptr<string> asString{m8r::fileToString(c.getConfigFilePath())};
+        c.setUiShowWingmanCommunication(!show);
+        bool loaded = configRepresentation.load(c);
+
+        // THEN
+        EXPECT_NE(
+            std::string::npos,
+            asString->find(
+                string{"Show communication with Wingman: "} + (show ? "yes" : "no")));
+        ASSERT_TRUE(loaded);
+        EXPECT_EQ(show, c.isUiShowWingmanCommunication());
+    }
+
+    // cleanup
+    c.setConfigFilePath(backupConfigPath);
+    c.setUiShowWingmanCommunication(backupShow);
+}
+
 TEST_F(ConfigurationTestCase, EditorLineNumbersAndMinimapSaveAndLoad)
 {
     // GIVEN

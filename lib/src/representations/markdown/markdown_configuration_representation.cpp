@@ -71,6 +71,8 @@ constexpr const auto CONFIG_SETTING_UI_FULL_O_PREVIEW_LABEL =  "* Full Outline p
 constexpr const auto CONFIG_SETTING_UI_SEMANTIC_FACT_LINE_LABEL =
     "* Show attributes in HTML preview: ";
 constexpr const auto CONFIG_SETTING_UI_SHOW_SEMANTICS_LABEL =  "* Show semantics: ";
+constexpr const auto CONFIG_SETTING_UI_SHOW_WINGMAN_COMMUNICATION_LABEL =
+    "* Show communication with Wingman: ";
 constexpr const auto CONFIG_SETTING_NAVIGATOR_MAX_GRAPH_NODES_LABEL = "* Navigator max knowledge graph nodes: ";
 constexpr const auto CONFIG_SETTING_MD_HIGHLIGHT_LABEL = "* Enable source code syntax highlighting support in Markdown: ";
 constexpr const auto CONFIG_SETTING_MD_MATH_LABEL = "* Enable math support in Markdown: ";
@@ -324,6 +326,12 @@ void MarkdownConfigurationRepresentation::configurationSection(
                         != std::string::npos)
                     {
                         c.setUiShowSemantics(line->find("yes") != std::string::npos);
+                    } else if(
+                        line->find(CONFIG_SETTING_UI_SHOW_WINGMAN_COMMUNICATION_LABEL)
+                        != std::string::npos)
+                    {
+                        c.setUiShowWingmanCommunication(
+                            line->find("yes") != std::string::npos);
                     } else if(
                         line->find(CONFIG_SETTING_UI_FULL_O_PREVIEW_LABEL)
                         != std::string::npos)
@@ -856,6 +864,14 @@ string& MarkdownConfigurationRepresentation::to(Configuration* c, string& md)
       << endl
       << "    * Show Relationships and Attributes tabs (semantic memory) when viewing "
          "and editing Notebooks and Notes."
+      << endl
+      << "    * Examples: yes, no" << endl
+      << CONFIG_SETTING_UI_SHOW_WINGMAN_COMMUNICATION_LABEL
+      << (c ? (c->isUiShowWingmanCommunication() ? "yes" : "no")
+            : (Configuration::DEFAULT_UI_SHOW_WINGMAN_COMMUNICATION ? "yes" : "no"))
+      << endl
+      << "    * Show prompts and raw answers of Wingman when asking questions in "
+         "Recall by Semantics."
       << endl
       << "    * Examples: yes, no" << endl
       << CONFIG_SETTING_EXTERNAL_EDITOR_CMD_LABEL

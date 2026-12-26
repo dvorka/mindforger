@@ -71,6 +71,16 @@ SemanticQueryDialog::SemanticQueryDialog(QWidget* parent)
     askHelp->setEnabled(false);
     transcript = new QTextBrowser{askTab};
     transcript->setOpenLinks(false);
+    wingmanLabel = new QLabel{askTab};
+    wingmanLabel->setTextFormat(Qt::PlainText);
+    wingmanLabel->setToolTip(
+        tr("LLM which turns questions into queries - choose it in the preferences"));
+    communicationCheck = new QCheckBox{tr("Show communication with &Wingman"), askTab};
+    communicationCheck->setToolTip(
+        tr("Show prompts sent to Wingman and its raw answers for all the questions"));
+    QHBoxLayout* wingmanRow = new QHBoxLayout{};
+    wingmanRow->addWidget(wingmanLabel, 1);
+    wingmanRow->addWidget(communicationCheck);
     askLine = new QLineEdit{askTab};
     askLine->setClearButtonEnabled(true);
     askLine->setPlaceholderText(
@@ -107,6 +117,7 @@ SemanticQueryDialog::SemanticQueryDialog(QWidget* parent)
     askLayout->addWidget(askHelp);
     askLayout->addWidget(transcript);
     askLayout->addWidget(progressWidget);
+    askLayout->addLayout(wingmanRow);
     askLayout->addLayout(askRow);
 
     // Query: CAVE-Q
@@ -198,6 +209,11 @@ SemanticQueryDialog::SemanticQueryDialog(QWidget* parent)
         refreshProgressDetail();
         emit signalStop();
     });
+    QObject::connect(
+        communicationCheck, &QCheckBox::toggled, this, [this](bool checked) {
+            refreshTranscript();
+            emit signalCommunicationVisible(checked);
+        });
     QObject::connect(tabs, &QTabWidget::currentChanged, this, [this]() {
         // the answer was seen
         if(tabs->currentWidget() == askTab && askButton->isEnabled())
@@ -289,7 +305,9 @@ QString SemanticQueryDialog::helpHtml() const
              "Query</i> shows all the results, there you can also refine the query.")
         + "</p><p>"
         + tr("The question, the Ontology and names of frequently linked Notes are sent "
-             "to the configured Wingman, the text of your Notes is not.")
+             "to the configured Wingman, the text of your Notes is not. Check <i>Show "
+             "communication with Wingman</i> to see exactly what was sent and "
+             "answered.")
         + "</p><h3>" + tr("Query") + "</h3><p>"
         + TermLook::claimDefinition() + " "
         + tr("A query is a claim with a blank to be filled in, e.g. ?x LIKES "
@@ -333,18 +351,91 @@ QString SemanticQueryDialog::questionHtml(const QString& question)
         + question.toHtmlEscaped() + "</p>";
 }
 
-void SemanticQueryDialog::setTranscript(const QString& html)
+QString SemanticQueryDialog::verbatimHtml(const QString& title, const string& text)
 {
+    return "<p style='margin-left: 16px;'><small><b>" + title.toHtmlEscaped()
+        + "</b></small></p><pre style='margin-left: 32px; white-space: pre-wrap;'>"
+        + QString::fromStdString(text).toHtmlEscaped() + "</pre>";
+}
+
+void SemanticQueryDialog::refreshTranscript()
+{
+    // the whole transcript is set: append() would inherit the indentation of the
+    // previous block
+    QString html{};
+    for(const AskedQuestion& a:asked) {
+        html += a.question;
+        if(communicationCheck->isChecked()) html += a.communication;
+        html += a.answer;
+    }
     transcript->setHtml(html);
     transcript->verticalScrollBar()->setValue(
         transcript->verticalScrollBar()->maximum());
+}
+
+void SemanticQueryDialog::setWingman(const QString& wingman)
+{
+    wingmanLabel->setText(tr("Wingman: %1").arg(wingman));
+}
+
+void SemanticQueryDialog::setCommunicationVisible(bool visible)
+{
+    communicationCheck->setChecked(visible);
+}
+
+void SemanticQueryDialog::addCommunication(const QString& html)
+{
+    asked.back().communication += html;
+    if(communicationCheck->isChecked()) refreshTranscript();
+}
+
+void SemanticQueryDialog::addRequest(
+    const QString& model, const CommandWingmanChat& command)
+{
+    addCommunication(
+        verbatimHtml(tr("Sent to %1 - system prompt:").arg(model), command.system)
+        + verbatimHtml(tr("Sent to %1 - prompt:").arg(model), command.prompt)
+        + verbatimHtml(
+            tr("Sent to %1 - JSON schema of the answer:").arg(model),
+            command.formatSchema));
+}
+
+void SemanticQueryDialog::addResponse(const CommandWingmanChat& command)
+{
+    const qint64 seconds = stepTime.elapsed() / 1000;
+    if(command.status != WingmanStatusCode::WINGMAN_STATUS_CODE_OK) {
+        addCommunication(
+            verbatimHtml(tr("Failed after %1 s:").arg(seconds), command.errorMessage));
+        return;
+    }
+    // not every provider reports tokens
+    const QString title = command.promptTokens > 0 && command.answerTokens > 0
+        ? tr("Raw answer (%1 s, %2 tokens sent, %3 tokens received):")
+              .arg(seconds)
+              .arg(command.promptTokens)
+              .arg(command.answerTokens)
+        : tr("Raw answer (%1 s):").arg(seconds);
+    addCommunication(verbatimHtml(title, command.answerMarkdown));
+}
+
+void SemanticQueryDialog::addFailedQueries(const vector<SemanticAnswer>& failed)
+{
+    string text{};
+    for(const SemanticAnswer& a:failed) {
+        text += (text.empty() ? "" : "\n") + a.query + "\n    " + a.result.error;
+    }
+    addCommunication(verbatimHtml(
+        tr("MindForger could not run these queries - Wingman is asked to fix them:"),
+        text));
 }
 
 void SemanticQueryDialog::showProgress(
     const QString& question, AskStep step, const QString& detail)
 {
     if(!progressTimer->isActive()) {
-        setTranscript(transcriptHtml + questionHtml(question));
+        asked.push_back({questionHtml(question), QString{}, QString{}});
+        questionTime.start();
+        refreshTranscript();
         tabs->setTabText(0, tr("As&k (running)"));
         progressWidget->show();
         progressTimer->start();
@@ -370,23 +461,31 @@ void SemanticQueryDialog::refreshProgressDetail()
 
 void SemanticQueryDialog::showAnswers(
     const QString& question,
+    const QString& model,
     const vector<SemanticAnswer>& answers,
     const QString& error)
 {
+    if(!progressTimer->isActive()) {
+        // refused before the first step
+        asked.push_back({questionHtml(question), QString{}, QString{}});
+    }
     progressTimer->stop();
     progressWidget->hide();
     // tell that the answer is there if it can't be seen now
     tabs->setTabText(
         0, tabs->currentWidget() == askTab ? tr("As&k") : tr("As&k (answered)"));
 
-    QString html = questionHtml(question);
+    QString html = "<p style='margin-left: 0px;'><b>Wingman"
+        + (model.isEmpty() ? QString{}
+                           : tr(" (%1, %2 s)")
+                                 .arg(model.toHtmlEscaped())
+                                 .arg(questionTime.elapsed() / 1000))
+        + ":</b> ";
     if(!error.isEmpty()) {
-        html += "<p style='margin-left: 0px;'><b>Wingman:</b> <font color='#c62828'>"
-            + error.toHtmlEscaped() + "</font></p>";
+        html += "<font color='#c62828'>" + error.toHtmlEscaped() + "</font></p>";
     } else {
-        html += "<p style='margin-left: 0px;'><b>Wingman:</b> "
-            + (answers.size() == 1 ? tr("1 query")
-                                   : tr("%1 queries").arg(answers.size()))
+        html += (answers.size() == 1 ? tr("1 query")
+                                     : tr("%1 queries").arg(answers.size()))
             + "</p>";
     }
     for(const SemanticAnswer& a:answers) {
@@ -422,8 +521,8 @@ void SemanticQueryDialog::showAnswers(
             "&nbsp;&nbsp;<a href='query:" + QString::number(answeredQueries.size() - 1)
             + "'>" + tr("Open in Query") + " ▸</a></p>";
     }
-    transcriptHtml += html;
-    setTranscript(transcriptHtml);
+    asked.back().answer = html;
+    refreshTranscript();
     askButton->setEnabled(true);
     askLine->setEnabled(true);
     // the question can be asked again after a failure or stop
