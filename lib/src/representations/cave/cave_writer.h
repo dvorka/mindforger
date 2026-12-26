@@ -30,7 +30,8 @@ namespace m8r {
  * @brief Deterministic writer of the CAVE subset used by MindForger.
  *
  * Frame layout: IS claims, HAS prefix block (2+ attributes), other
- * relationships, verbatim (opaque) lines - see doc-sm/SM_DESIGN.md §3.2.
+ * relationships, verbatim (opaque) lines - see
+ * skunkworks/semantic-memory/SM_DESIGN.md §3.2.
  */
 class CaveWriter
 {
@@ -43,7 +44,8 @@ public:
     static std::string to(const std::vector<SemanticFrame>& frames);
 
     /**
-     * @brief Claim w/o subject: "key: value ..." for attributes, "VERB object ..." for relationships.
+     * @brief Claim w/o subject: "key: value ..." for attributes, "VERB object ..." for
+     * relationships.
      */
     static std::string toPayload(const CaveClaim& claim);
 
@@ -53,13 +55,18 @@ public:
     static std::string toLine(const std::string& subject, const CaveClaim& claim);
 
     /**
-     * @brief Quote value if it would be ambiguous for the parser.
+     * @brief Quote value if it would not be read back as it is, a quote in it is
+     * doubled.
      */
     static std::string formatValue(const std::string& value);
 
 private:
     static std::string toValueAndQualifiers(const CaveClaim& claim);
-    static void appendClaim(const std::string& prefix, const CaveClaim& claim, const std::string& body, std::string& out);
+    static void appendClaim(
+        const std::string& prefix,
+        const CaveClaim& claim,
+        const std::string& body,
+        std::string& out);
 };
 
 }

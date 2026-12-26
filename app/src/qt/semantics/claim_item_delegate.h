@@ -29,8 +29,10 @@ class ClaimsPanel;
  * @brief Inline editors of claims.
  *
  * - verb / key ... editable combo box w/ completion (open world - any text is accepted)
- * - value      ... editor driven by datatype from the Ontology (date, bool, enum, number, ...)
- * - object     ... line edit w/ completion of O/N CAVE IDs and names, free entities accepted
+ * - value      ... editor driven by datatype from the Ontology (date, bool, enum,
+ * number, ...)
+ * - object     ... line edit w/ completion of O/N CAVE IDs and names, free entities
+ * accepted
  * - confidence ... spin box 0-100% (or unspecified)
  */
 class ClaimItemDelegate : public QStyledItemDelegate
@@ -48,18 +50,27 @@ public:
     ClaimItemDelegate& operator=(const ClaimItemDelegate&&) = delete;
     ~ClaimItemDelegate() override = default;
 
-    QWidget* createEditor(QWidget* parent, const QStyleOptionViewItem& option, const QModelIndex& index) const override;
+    QWidget* createEditor(
+        QWidget* parent,
+        const QStyleOptionViewItem& option,
+        const QModelIndex& index) const override;
     void setEditorData(QWidget* editor, const QModelIndex& index) const override;
-    void setModelData(QWidget* editor, QAbstractItemModel* model, const QModelIndex& index) const override;
+    void setModelData(
+        QWidget* editor,
+        QAbstractItemModel* model,
+        const QModelIndex& index) const override;
 
 protected:
     /**
-     * @brief Template rows show a hint (datatype, unit, values) instead of the empty value.
+     * @brief Template rows show a hint (datatype, unit, values) instead of the empty
+     * value.
      */
-    void initStyleOption(QStyleOptionViewItem* option, const QModelIndex& index) const override;
+    void initStyleOption(
+        QStyleOptionViewItem* option, const QModelIndex& index) const override;
 
 private:
-    QComboBox* createCombo(QWidget* parent, const QStringList& items, bool editableText) const;
+    QComboBox* createCombo(
+        QWidget* parent, const QStringList& items, bool editableText) const;
     bool isObject(const QModelIndex& index) const;
 };
 

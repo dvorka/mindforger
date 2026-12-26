@@ -24,9 +24,11 @@
 namespace m8r {
 
 /**
- * @brief Review of machine suggestions (#suggested claims) of the repository: accept or reject.
+ * @brief Review of machine suggestions (#suggested claims) of the repository: accept or
+ * reject.
  *
- * Sorted by the claim so one decision covers a group (IS book, direction: lower-is-better, ...).
+ * Sorted by the claim so one decision covers a group (IS book, direction:
+ * lower-is-better, ...).
  */
 class OntologySuggestionsTab : public OntologyTab
 {
@@ -44,7 +46,8 @@ public:
     int countToDo() const override { return static_cast<int>(suggestions.size()); }
 
 signals:
-    void signalReview(const std::vector<SemanticSuggestion>& suggestions, bool accepted);
+    void signalReview(
+        const std::vector<SemanticSuggestion>& suggestions, bool accepted);
 
 protected:
     void fill() override;

@@ -38,7 +38,8 @@ namespace m8r {
  * - full-line comments directly above a claim are attached to it
  *
  * Anything else (queries, rules, qualifiers, ...) is kept verbatim
- * so that hand-written content is never lost - see doc-sm/SM_DESIGN.md §3.2.
+ * so that hand-written content is never lost - see
+ * skunkworks/semantic-memory/SM_DESIGN.md §3.2.
  */
 class CaveParser
 {
@@ -54,23 +55,28 @@ public:
     static std::vector<SemanticFrame> parse(const std::string& text);
 
     /**
-     * @brief Parse "key: value [@ctx] [#tag] [@ N%] [!] [; comment]" (quick-add of attribute).
+     * @brief Parse "key: value [@ctx] [#tag] [@ N%] [!] [; comment]" (quick-add of
+     * attribute).
      */
     static bool parseAttribute(const std::string& text, CaveClaim& claim);
 
     /**
-     * @brief Parse "VERB object [@ctx] [#tag] [@ N%] [!] [; comment]" (quick-add of relationship).
+     * @brief Parse "VERB object [@ctx] [#tag] [@ N%] [!] [; comment]" (quick-add of
+     * relationship).
      */
     static bool parseRelationship(const std::string& text, CaveClaim& claim);
 
     /**
      * @brief Parse "subject VERB payload" claim line.
      */
-    static bool parseClaim(const std::string& line, std::string& subject, CaveClaim& claim);
+    static bool parseClaim(
+        const std::string& line, std::string& subject, CaveClaim& claim);
 
 private:
-    static bool parsePayload(const std::string& verb, const std::string& text, CaveClaim& claim);
-    static bool parseValueAndQualifiers(const std::string& text, size_t pos, CaveClaim& claim);
+    static bool parsePayload(
+        const std::string& verb, const std::string& text, CaveClaim& claim);
+    static bool parseValueAndQualifiers(
+        const std::string& text, size_t pos, CaveClaim& claim);
     static bool parseQualifiers(const std::string& text, size_t pos, CaveClaim& claim);
 };
 

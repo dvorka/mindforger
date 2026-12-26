@@ -33,6 +33,29 @@ namespace m8r {
 
 const string KnowledgeTool::TOOL_PHRASE = string{"<<PHRASE>>"};
 
+bool LlmProviderConfig::isLocal() const
+{
+    if(providerType != WINGMAN_PROVIDER_OLLAMA) {
+        return providerType == WINGMAN_PROVIDER_NONE;
+    }
+    // scheme://user@host:port/path
+    string host = stringToLower(url);
+    const size_t scheme = host.find("://");
+    if(scheme != string::npos) host.erase(0, scheme+3);
+    host = host.substr(0, host.find_first_of("/?#"));
+    const size_t user = host.rfind('@');
+    if(user != string::npos) host.erase(0, user+1);
+    if(stringStartsWith(host, "[")) {
+        return stringStartsWith(host, "[::1]");
+    }
+    host = host.substr(0, host.find(':'));
+    return host.empty()
+        || host == "localhost"
+        || host == "0.0.0.0"
+        || (stringStartsWith(host, "127.")
+            && host.find_first_not_of("0123456789.") == string::npos);
+}
+
 // non-primitive constants initializations
 const string Configuration::DEFAULT_ACTIVE_REPOSITORY_PATH = string{FILE_PATH_M8R_REPOSITORY};
 const string Configuration::DEFAULT_STARTUP_VIEW_NAME = string{DEFAULT_STARTUP_VIEW};

@@ -319,33 +319,108 @@ bool fileToLines(const string* filename, vector<string*>& lines, size_t &fileSiz
 string* fileToString(const string& filename)
 {
     ifstream is(filename);
+    if(!is.is_open()) {
+        cerr << "Error: unable to open file for reading: '" << filename << "'" << endl;
+        return nullptr;
+    }
     string* s = new string{};
-
-    is.seekg(0, ios::end);
-    s->reserve(is.tellg());
-    is.seekg(0, ios::beg);
     s->assign((istreambuf_iterator<char>(is)),istreambuf_iterator<char>());
 
     return s;
 }
 
-bool stringToFile(const string& filename, const string& content)
+namespace {
+
+/**
+ * @brief Path of the file to be replaced (symbolic links are followed), empty if it
+ * can't be replaced safely.
+ */
+string replaceablePath(const string& filename)
+{
+#ifdef _WIN32
+    return filename;
+#else
+    struct stat info;
+    if(lstat(filename.c_str(), &info)) {
+        return filename;
+    }
+    char* target = realpath(filename.c_str(), nullptr);
+    const string path{target ? target : ""};
+    free(target);
+    // devices, hard links and files of other users would be changed by the replacement
+    return !path.empty() && !stat(path.c_str(), &info)
+            && S_ISREG(info.st_mode) && info.st_nlink == 1 && info.st_uid == geteuid()
+        ? path
+        : string{};
+#endif
+}
+
+/**
+ * @brief Create empty file which can be read by the same users as the file it will
+ * replace.
+ */
+bool createTemporaryFile(const string& temporary, const string& path)
+{
+    if(!ofstream{temporary}.is_open()) {
+        return false;
+    }
+#ifdef _WIN32
+    UNUSED_ARG(path);
+#else
+    struct stat info;
+    if(!stat(path.c_str(), &info)) {
+        chmod(temporary.c_str(), info.st_mode & 07777);
+    }
+#endif
+    return true;
+}
+
+bool replaceFile(const string& from, const string& to)
+{
+#ifdef _WIN32
+    return MoveFileExA(
+        from.c_str(), to.c_str(), MOVEFILE_REPLACE_EXISTING | MOVEFILE_WRITE_THROUGH);
+#else
+    return rename(from.c_str(), to.c_str()) == 0;
+#endif
+}
+
+bool writeFile(const string& filename, const string& content)
 {
     ofstream out(filename);
-    if(!out.is_open()) {
+    out << content;
+    out.close();
+    // failures like a full disk or an I/O error are reported on flush/close only
+    return out.good();
+}
+
+} // anonymous namespace
+
+bool stringToFile(const string& filename, const string& content)
+{
+    // read-only file must not be replaced, append mode keeps the content
+    if(isDirectoryOrFileExists(filename.c_str())
+       && !ofstream{filename, ofstream::out | ofstream::app}.is_open())
+    {
         cerr << "Error: unable to open file for writing: '" << filename << "'" << endl;
         return false;
     }
 
-    out << content;
-    out.close();
-    // failures like a full disk or an I/O error are reported on flush/close only
-    if(!out.good()) {
-        cerr << "Error: unable to write file: '" << filename << "'" << endl;
-        return false;
+    // the old content is replaced once the new one is complete: a full disk or a crash
+    // must not truncate the file
+    const string path = replaceablePath(filename);
+    const string temporary = path + ".mf-tmp";
+    if(!path.empty() && createTemporaryFile(temporary, path)) {
+        if(writeFile(temporary, content) && replaceFile(temporary, path)) {
+            return true;
+        }
+        remove(temporary.c_str());
+    } else if(writeFile(filename, content)) {
+        // directory where files can't be created
+        return true;
     }
-
-    return true;
+    cerr << "Error: unable to write file: '" << filename << "'" << endl;
+    return false;
 }
 
 time_t fileModificationTime(const string* filename)
@@ -411,7 +486,13 @@ vector<string> listFiles(const string& directory)
 
 bool moveFile(const string &from, const string &to)
 {
-    return copyFile(from, to) && remove(from.c_str()) == 0;
+    const bool existed = isDirectoryOrFileExists(to.c_str());
+    if(copyFile(from, to) && remove(from.c_str()) == 0) {
+        return true;
+    }
+    // the source is still there: 2 files would be 2 Notebooks
+    if(!existed) remove(to.c_str());
+    return false;
 }
 
 #define BUFSIZE 4096

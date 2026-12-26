@@ -43,21 +43,40 @@ struct SemanticTarget
     // nullptr if the target is the O
     Note* note{nullptr};
 
-    static SemanticTarget of(Outline* o) { SemanticTarget t{}; t.outline = o; return t; }
-    static SemanticTarget of(Note* n) { SemanticTarget t{}; t.outline = n ? n->getOutline() : nullptr; t.note = n; return t; }
+    static SemanticTarget of(Outline* o)
+    {
+        SemanticTarget t{};
+        t.outline = o;
+        return t;
+    }
+    static SemanticTarget of(Note* n)
+    {
+        SemanticTarget t{};
+        t.outline = n ? n->getOutline() : nullptr;
+        t.note = n;
+        return t;
+    }
 
     bool isValid() const { return outline != nullptr; }
     bool isNote() const { return note != nullptr; }
-    const std::string& getName() const { return note ? note->getName() : outline->getName(); }
-    SemanticFrame& getFrame() const { return note ? note->getSemantics() : outline->getSemantics(); }
-    const void* identity() const { return note ? static_cast<const void*>(note) : static_cast<const void*>(outline); }
+    const std::string& getName() const
+    { return note ? note->getName() : outline->getName(); }
+    SemanticFrame& getFrame() const
+    { return note ? note->getSemantics() : outline->getSemantics(); }
+    const void* identity() const
+    {
+        return note ? static_cast<const void*>(note)
+                    : static_cast<const void*>(outline);
+    }
 
-    bool operator==(const SemanticTarget& o) const { return outline==o.outline && note==o.note; }
+    bool operator==(const SemanticTarget& o) const
+    { return outline == o.outline && note == o.note; }
     bool operator!=(const SemanticTarget& o) const { return !(*this == o); }
 };
 
 /**
- * @brief What an ID stands for - shown w/ every ID so that a reference can't be misread.
+ * @brief What an ID stands for - shown w/ every ID so that a reference can't be
+ * misread.
  */
 enum class ThingKind {
     NOTEBOOK,
@@ -97,7 +116,8 @@ struct SemanticEntity
 };
 
 /**
- * @brief Class in the taxonomy - the parent is the closest previous class w/ a smaller depth.
+ * @brief Class in the taxonomy - the parent is the closest previous class w/ a smaller
+ * depth.
  */
 struct ClassNode
 {
@@ -119,7 +139,8 @@ struct SemanticFact
 };
 
 /**
- * @brief How many facts use verbs, attribute keys and classes (IS) - health of the Ontology.
+ * @brief How many facts use verbs, attribute keys and classes (IS) - health of the
+ * Ontology.
  */
 struct SemanticUses
 {
@@ -138,12 +159,8 @@ struct SemanticTermUse
 };
 
 /**
- * @brief What instances of a class should have: CAVE "class EXPECTS term".
- *
- * Term is an attribute key (lowercase) or a VERB (uppercase).
- */
-/**
- * @brief Machine suggestion (#suggested claim) somewhere in the repository - for review.
+ * @brief Machine suggestion (#suggested claim) somewhere in the repository - for
+ * review.
  */
 struct SemanticSuggestion
 {
@@ -155,7 +172,8 @@ struct SemanticSuggestion
 };
 
 /**
- * @brief Checkbox list item extracted from a Notebook w/ "extract: list-items" (derived entity).
+ * @brief Checkbox list item extracted from a Notebook w/ "extract: list-items" (derived
+ * entity).
  */
 struct SemanticItem
 {
@@ -167,13 +185,19 @@ struct SemanticItem
     std::vector<CaveClaim> claims;
 };
 
+/**
+ * @brief What instances of a class should have: CAVE "class EXPECTS term".
+ *
+ * Term is an attribute key (lowercase) or a VERB (uppercase).
+ */
 struct SemanticExpectation
 {
     std::string clazz;
     std::string term;
 
     bool isAttribute() const;
-    bool operator==(const SemanticExpectation& o) const { return clazz==o.clazz && term==o.term; }
+    bool operator==(const SemanticExpectation& o) const
+    { return clazz == o.clazz && term == o.term; }
 };
 
 /**
@@ -193,7 +217,8 @@ enum class OntologyState
 };
 
 /**
- * @brief What the check of the Ontology Notebook found - see doc-sm/SM_DESIGN.md §20.
+ * @brief What the check of the Ontology Notebook found - see
+ * skunkworks/semantic-memory/SM_DESIGN.md §20.
  */
 struct OntologyFinding
 {
@@ -212,12 +237,16 @@ struct OntologyFinding
     std::string similar;
     // reported: O/N w/ the definition
     SemanticTarget definition;
+    // duplicate: O/N w/ the definition which is used instead of it
+    SemanticTarget used{};
 
-    bool isRepairable() const { return problem == Problem::NO_SECTION || problem == Problem::UNDEFINED; }
+    bool isRepairable() const
+    { return problem == Problem::NO_SECTION || problem == Problem::UNDEFINED; }
 };
 
 /**
- * @brief Reference or claims which MindForger can't safely attach - see doc-sm/SM_DESIGN.md §21.
+ * @brief Reference or claims which MindForger can't safely attach - see
+ * skunkworks/semantic-memory/SM_DESIGN.md §21.
  */
 struct ReferenceFinding
 {
@@ -226,7 +255,8 @@ struct ReferenceFinding
         SHARED_ID,
         // claims of a N (or O) which was not found: which one is it?
         DETACHED,
-        // the ID is used, nothing has it, but the name of a new O/N gives it: is it the same thing?
+        // the ID is used, nothing has it, but the name of a new O/N gives it: is it the
+        // same thing?
         SAME_NAME,
         // the ID of a N which does not exist (anymore) is used
         MISSING,
@@ -262,7 +292,7 @@ enum class ReferenceDecision {
  *
  * Provides CAVE IDs, vocabulary, generated and incoming claims, identity
  * assignment and open world definition of unknown terms. The index is
- * rebuilt lazily after invalidate() - see doc-sm/SM_DESIGN.md §9.
+ * rebuilt lazily after invalidate() - see skunkworks/semantic-memory/SM_DESIGN.md §9.
  */
 class Semantics
 {
@@ -270,8 +300,8 @@ public:
     // defaults of a new Ontology O - it is identified by its tag, both can be changed
     static constexpr const char* ONTOLOGY_FILE_NAME = "mindforger-ontology";
     static constexpr const char* ONTOLOGY_NAME = "MindForger Ontology";
-    // sections of the Ontology O - relationships are CAVE verbs
-    static constexpr const char* SECTION_RELATIONSHIPS = "Relationships";
+    // sections of the Ontology O - a relationship type is a CAVE verb
+    static constexpr const char* SECTION_RELATIONSHIP_TYPES = "Relationship Types";
     static constexpr const char* SECTION_CLASSES = "Classes";
     // for order only - a taxonomy is marked by IS mf/taxonomy anywhere in the Ontology
     static constexpr const char* SECTION_TAXONOMIES = "Taxonomies";
@@ -333,7 +363,8 @@ private:
     std::map<std::string,std::vector<SemanticRow>> incoming;
     std::vector<std::string> foreignSubjects;
     /**
-     * @brief Links found in a text - kept until the text is changed, parsing of all texts is slow.
+     * @brief Links found in a text - kept until the text is changed, parsing of all
+     * texts is slow.
      */
     // web domains (true) and paths of the other links in the order of the text
     typedef std::vector<std::pair<bool,std::string>> Links;
@@ -344,13 +375,15 @@ private:
     };
     std::unordered_map<const void*,TextLinks> textLinks;
     std::unordered_map<const void*,TextLinks> previousTextLinks;
-    // fingerprints of Os when they were indexed - save of an O which has the same one keeps the index
+    // fingerprints of Os when they were indexed - save of an O which has the same one
+    // keeps the index
     std::unordered_map<const Outline*,size_t> indexedOutlines;
     // O > anchor > N
     std::map<const Outline*,std::unordered_map<std::string,Note*>> anchors;
     // O/N > O/Ns linked from its description
     std::unordered_map<const void*,std::vector<SemanticTarget>> links;
-    // O/N > generated attributes derived from its description (web domains, attachments, broken links)
+    // O/N > generated attributes derived from its description (web domains,
+    // attachments, broken links)
     std::unordered_map<const void*,std::vector<CaveClaim>> linkClaims;
     // Os w/ anchor claims - other Os skip the (linear) ancestor walk
     std::set<const Outline*> anchoredOutlines;
@@ -367,10 +400,15 @@ private:
     bool itemIdsReady;
     std::map<const Note*,std::vector<CaveClaim>> headerCache;
 
-    // repository wide fact base - built lazily: custom claims (cheap), then generated claims (queries)
+    // repository wide fact base - built lazily: custom claims (cheap), then generated
+    // claims (queries)
     enum class FactsLevel { NONE, CUSTOM, ALL };
     FactsLevel factsLevel;
     std::vector<SemanticFact> facts;
+    // claims of the user are the first ones
+    size_t customFacts;
+    SemanticUses uses;
+    bool usesCounted;
     std::map<std::string,std::vector<size_t>> factsBySubject;
     // relationship facts by object
     std::map<std::string,std::vector<size_t>> factsByObject;
@@ -395,9 +433,11 @@ public:
      */
     void invalidate() { dirty = true; factsLevel = FactsLevel::NONE; }
     void setIncludeSuggested(bool include) {
-        if(include != includeSuggested) { includeSuggested = include; factsLevel = FactsLevel::NONE; }
+        if(include != includeSuggested) {
+            includeSuggested = include;
+            factsLevel = FactsLevel::NONE;
+        }
     }
-    bool isIncludeSuggested() const { return includeSuggested; }
 
     const SemanticVocabulary& getVocabulary();
 
@@ -412,39 +452,48 @@ public:
     bool isDangling(const std::string& id);
     ThingKind getKind(const std::string& id);
     /**
-     * @brief ID to be used in claims about O/N: class ID if it defines a class, its own ID otherwise.
+     * @brief ID to be used in claims about O/N: class ID if it defines a class, its own
+     * ID otherwise.
      */
     std::string getClaimId(const SemanticTarget& target);
 
-    std::vector<SemanticRow> getCustomRows(const SemanticTarget& target, bool attributes);
-    std::vector<SemanticRow> getSystemRows(const SemanticTarget& target, bool attributes);
+    std::vector<SemanticRow> getCustomRows(
+        const SemanticTarget& target, bool attributes);
+    std::vector<SemanticRow> getSystemRows(
+        const SemanticTarget& target, bool attributes);
     std::vector<SemanticRow> getIncomingRows(const SemanticTarget& target);
     /**
-     * @brief What the user might have meant: known term whose name differs by a typo only,
-     * or the last segment of a class name w/ a path (bike/tire > tire); empty if there is none.
+     * @brief What the user might have meant: known term whose name differs by a typo
+     * only, or the last segment of a class name w/ a path (bike/tire > tire); empty if
+     * there is none.
      */
     std::string findSimilar(const TermId& term) const;
     std::vector<SemanticEntity> getEntities();
     /**
-     * @brief Claims derived by anchors of the N's ancestors (children-are, children-claim, EXCLUDES).
+     * @brief Claims derived by anchors of the N's ancestors (children-are,
+     * children-claim, EXCLUDES).
      */
     std::vector<CaveClaim> getAnchorClaims(const Note* note);
     /**
      * @brief Where is the subject of the Shortcut N ("X >>>") described?
      *
-     * SHORTCUT-TO claim (survives renames), the first link to O/N, or N of the same name (extract: headers).
+     * SHORTCUT-TO claim (survives renames), the first link to O/N, or N of the same
+     * name (extract: headers).
      */
     SemanticTarget getShortcutTarget(const Note* note);
     /**
-     * @brief Broken link of the Shortcut N which can be repaired as its target is known, empty otherwise.
+     * @brief Broken link of the Shortcut N which can be repaired as its target is
+     * known, empty otherwise.
      */
     std::string getRepairableShortcutLink(const Note* note);
     /**
-     * @brief Shortcut Ns which lose their target when O, or N w/ its children, is deleted.
+     * @brief Shortcut Ns which lose their target when O, or N w/ its children, is
+     * deleted.
      */
     std::vector<Note*> getShortcutsTo(const SemanticTarget& target);
     /**
-     * @brief List items of the Os which opted in (extract: list-items) w/ their derived claims.
+     * @brief List items of the Os which opted in (extract: list-items) w/ their derived
+     * claims.
      */
     std::vector<SemanticItem> getItems(Outline* outline);
     /**
@@ -452,53 +501,92 @@ public:
      */
     std::vector<SemanticSuggestion> getSuggestions();
     /**
-     * @brief Add a suggestion (machine claim) to the frame of the subject - skipped if rejected or present.
+     * @brief Add suggestions (machine claims) to the frame of the subject - rejected
+     * and present ones are skipped.
      *
      * @return the O to be saved or nullptr if nothing was added.
      */
-    Outline* suggest(const std::string& subject, const CaveClaim& suggested, Outline* owner);
+    Outline* suggest(
+        const std::string& subject,
+        const std::vector<CaveClaim>& suggested,
+        Outline* owner);
+    Outline* suggest(
+        const std::string& subject, const CaveClaim& suggested, Outline* owner)
+    {
+        return suggest(subject, std::vector<CaveClaim>{suggested}, owner);
+    }
     /**
-     * @brief Canonical entity for an alias (alias: attribute) or the exact name of an O/N (if unambiguous),
-     * the name itself if none.
+     * @brief Accept or reject the suggestions. Accepted claims become facts, new terms
+     * which they use are added to the Ontology (which must exist) as if the user wrote
+     * them.
+     *
+     * @return Os to be saved.
+     */
+    std::set<Outline*> review(
+        const std::vector<SemanticSuggestion>& suggestions, bool accepted);
+    /**
+     * @brief Canonical entity for an alias (alias: attribute) or the exact name of an
+     * O/N (if unambiguous), the name itself if none.
      */
     std::string canonical(const std::string& name);
     /**
      * @brief Keyword dictionary: keyword > class (keywords: of class definitions).
      */
-    const std::map<std::string,std::string>& getKeywords() { refresh(); return keywordClasses; }
+    const std::map<std::string, std::string>& getKeywords()
+    {
+        refresh();
+        return keywordClasses;
+    }
 
     /**
      * @brief All custom and generated claims of the repository (subject is CAVE ID).
      */
     const std::vector<SemanticFact>& getFacts();
     /**
-     * @brief Names of direct super classes (EXTENDS relationships and extends attributes).
+     * @brief Names of direct super classes (EXTENDS relationships and extends
+     * attributes).
      */
     std::vector<std::string> getParentClasses(const std::string& clazz);
     /**
-     * @brief Taxonomy of classes (w/o generated ones) from roots to leaves, siblings by name.
+     * @brief Where the class is in the tree of classes: path from the root to every
+     * parent, e.g. "ml > problem-types", empty if it has no parent.
+     */
+    std::vector<std::string> getClassPlaces(const std::string& clazz);
+    /**
+     * @brief Taxonomy of classes (w/o generated ones) from roots to leaves, siblings by
+     * name.
      *
-     * A class w/ more parents is below each of them, classes extending each other start as a root.
+     * A class w/ more parents is below each of them, classes extending each other start
+     * as a root.
      */
     std::vector<ClassNode> getClassTree();
     /**
-     * @brief IDs of the class (name or ID) and all its super classes (EXTENDS+), cycle safe.
+     * @brief IDs of the class (name or ID) and all its super classes (EXTENDS+), cycle
+     * safe.
      */
     std::vector<std::string> getClassClosure(const std::string& clazz);
     /**
-     * @brief IDs of the class (name or ID) and all its sub classes (EXTENDED-BY+), cycle safe.
+     * @brief IDs of the class (name or ID) and all its sub classes (EXTENDED-BY+),
+     * cycle safe.
      */
     std::set<std::string> getSubClasses(const std::string& clazz);
     /**
-     * @brief IDs of classes of the thing (own claims and anchors) followed by their super classes.
+     * @brief IDs of classes of the thing (own claims and anchors) followed by their
+     * super classes.
      */
     std::vector<std::string> getClassesOf(const std::string& id);
     /**
      * @brief Uses of terms by all facts (custom, derived and generated).
      */
-    SemanticUses getUses();
+    const SemanticUses& getUses();
     /**
-     * @brief Used terms whose definitions would be lost if the Ontology N was deleted w/ its children.
+     * @brief Uses of terms by claims of the user - fast, generated facts are not
+     * needed.
+     */
+    SemanticUses getCustomUses();
+    /**
+     * @brief Used terms whose definitions would be lost if the Ontology N was deleted
+     * w/ its children.
      *
      * Uses by the deleted Ns themselves are not counted.
      */
@@ -506,7 +594,8 @@ public:
     /**
      * @brief Expectations of classes of the claims (IS class) - class templates.
      */
-    std::vector<SemanticExpectation> getExpectations(const std::vector<CaveClaim>& claims);
+    std::vector<SemanticExpectation> getExpectations(
+        const std::vector<CaveClaim>& claims);
     /**
      * @brief Expectations which are not satisfied by O/N.
      */
@@ -521,22 +610,26 @@ public:
      */
     Outline* getOntology() const;
     /**
-     * @brief Os which can become the Ontology: marked ones and Os w/ definitions (O > their number).
+     * @brief Os which can become the Ontology: marked ones and Os w/ definitions (O >
+     * their number).
      */
     std::map<Outline*,size_t> getOntologyCandidates() const;
     /**
-     * @brief Can unknown terms and templates be defined? MindForger never guesses which O to use.
+     * @brief Can unknown terms and templates be defined? MindForger never guesses which
+     * O to use.
      */
     bool canDefine() const {
         OntologyState s = getOntologyState();
-        return s == OntologyState::READY || s == OntologyState::MISSING;
+        return s == OntologyState::MISSING
+            || (s == OntologyState::READY && !getOntology()->isReadOnly());
     }
     /**
      * @brief New Ontology O w/ empty sections - to be remembered by the caller.
      */
     Outline* createOntology() const;
     /**
-     * @brief Define a used or customize a builtin term: its new definition N has what is known about the term.
+     * @brief Define a used or customize a builtin term: its new definition N has what
+     * is known about the term.
      *
      * @return the N, its O must be remembered (nullptr if the term can't be defined).
      */
@@ -544,8 +637,8 @@ public:
     /**
      * @brief Add the root N of a new taxonomy to the Ontology.
      *
-     * @return the N, its O must be remembered (nullptr if the class is defined already, the
-     *         name has no Latin letter or digit, or terms can't be defined).
+     * @return the N, its O must be remembered (nullptr if the class is defined already,
+     * the name has no Latin letter or digit, or terms can't be defined).
      */
     Note* defineTaxonomy(const std::string& name);
     std::vector<OntologyFinding> checkOntology();
@@ -560,7 +653,8 @@ public:
      *
      * @return Ontology O which must be remembered (nullptr if nothing changed).
      */
-    Outline* addExpectations(const std::string& classIdOrName, const std::vector<std::string>& terms);
+    Outline* addExpectations(
+        const std::string& classIdOrName, const std::vector<std::string>& terms);
 
     /**
      * @brief IDs, claims and files which need a decision of the user.
@@ -572,31 +666,45 @@ public:
      * @return changed Os which must be remembered.
      */
     std::set<Outline*> resolveReference(
-        ReferenceFinding finding, ReferenceDecision decision, const SemanticTarget& target);
+        ReferenceFinding finding,
+        ReferenceDecision decision,
+        const SemanticTarget& target);
     const std::vector<std::string>& getLostFiles() const { return lostFiles; }
-    void setLostFiles(const std::vector<std::string>& files) { lostFiles = files; invalidate(); }
+    void setLostFiles(const std::vector<std::string>& files)
+    {
+        lostFiles = files;
+        invalidate();
+    }
     /**
-     * @brief Os whose identities were assigned since the last call - whatever refers to them must find them.
+     * @brief Os whose identities were assigned since the last call - whatever refers to
+     * them must find them.
      */
     std::set<Outline*> takeUnsavedIdentities();
 
     /**
-     * @brief Assign identities (O CAVE ID, N id + CAVE ID) needed to persist O semantics - call before O save.
+     * @brief Assign identities (O CAVE ID, N id + CAVE ID) needed to persist O
+     * semantics - call before O save.
      */
     void assignIdentities(Outline* outline);
 
     /**
-     * @brief Class defined by the frame (IS mf/class + class: name), empty if it is not a definition.
+     * @brief Class defined by the frame (IS mf/class + class: name), empty if it is not
+     * a definition.
      */
     static std::string definedClass(const SemanticFrame& frame);
     /**
      * @brief Class defined by N: by its claims, or by its position in a taxonomy.
+     *
+     * Empty if N is a duplicate which is ignored, because the class is defined by
+     * another N.
      */
     std::string getDefinedClass(Note* note);
     /**
-     * @brief New name of the class whose definition N was changed, empty if it was not renamed.
+     * @brief New name of the class whose definition N was changed, empty if it was not
+     * renamed.
      *
-     * The class is renamed by its attribute (class: name), or by the name of N if they were the same.
+     * The class is renamed by its attribute (class: name), or by the name of N if they
+     * were the same.
      */
     std::string renamedClass(
         Note* definition, const std::string& oldNoteName, const std::string& oldClass);
@@ -615,33 +723,57 @@ public:
      * @brief Set custom claims of O/N.
      *
      * Normalizes claims, gives identity to O/Ns which are objects of relationships
-     * and defines new relationships (verbs), attribute keys and classes in the Ontology O. Terms which are
-     * used already, but not defined, are left to the user (Ontology check).
+     * and defines new relationships (verbs), attribute keys and classes in the Ontology
+     * O. Terms which are used already, but not defined, are left to the user (Ontology
+     * check).
      *
-     * @param newClassParents class > its parent, used only for classes which are defined by this commit.
+     * @param newClassParents class > its parent, used only for classes which are
+     * defined by this commit.
      * @return Os (other than the owner's O) which must be remembered.
      */
     std::set<Outline*> commit(
         const SemanticTarget& owner,
         const std::vector<CaveClaim>& claims,
         const std::map<std::string,std::string>& newClassParents = {});
+    /**
+     * @brief Descendants of N (and its list items) will be instances of the class
+     * instead of the former ones.
+     *
+     * @return Os (other than O of N) which must be remembered - see commit().
+     */
+    std::set<Outline*> classifyChildren(Note* note, const std::string& classIdOrName);
 
 private:
     void refresh();
     void refreshFacts(FactsLevel level);
     /**
-     * @brief Visit claims which refer to the class (its definition does not) - Os which can be changed only.
+     * @brief Uses of terms by the first count facts.
+     */
+    SemanticUses countUses(size_t count) const;
+    bool isClassAttribute(const std::string& key) const;
+    /**
+     * @brief Visit claims which refer to the class (its definition does not) - Os which
+     * can be changed only.
      *
-     * @param visit gets the claim and position of the class (w/ or w/o prefix) in its value.
+     * @param visit gets the claim and position of the class (w/ or w/o prefix) in its
+     * value.
      */
     void eachClassUse(
         const std::string& clazz,
-        const std::function<void(Outline*, SemanticFrame&, CaveClaim&, size_t)>& visit) const;
+        const std::function<void(Outline*, SemanticFrame&, CaveClaim&, size_t)>& visit)
+        const;
     /**
-     * @brief Does the fact use the term, its reverse relationship or expect it (template)?
+     * @brief Does the fact use the term, its reverse relationship or expect it
+     * (template)?
      */
     bool isUse(const SemanticFact& fact, const TermId& term) const;
-    void addFacts(const std::string& subject, const SemanticFrame& frame);
+    /**
+     * @brief Class defined by the frame of N (nullptr if it is not a frame of N), empty
+     * if the definition is ignored: a class has just one.
+     */
+    std::string usedClass(const SemanticFrame& frame, const Note* note) const;
+    void addFacts(
+        const std::string& subject, const SemanticFrame& frame, const Note* note);
     /**
      * @brief Definitions of classes given by trees of Ns below IS mf/taxonomy.
      */
@@ -657,24 +789,35 @@ private:
      */
     std::vector<SemanticRow> superClassRows(const SemanticTarget& target);
     void addFact(const std::string& subject, const CaveClaim& claim);
-    std::vector<SemanticExpectation> expectationsOf(const std::vector<std::string>& classes);
-    bool isSatisfied(const SemanticTarget& target, const SemanticExpectation& expectation);
-    std::vector<SemanticRow> systemRows(const SemanticTarget& target, bool attributes, bool anchors=true);
+    std::vector<SemanticExpectation> expectationsOf(
+        const std::vector<std::string>& classes);
+    bool isSatisfied(
+        const SemanticTarget& target, const SemanticExpectation& expectation);
+    std::vector<SemanticRow> systemRows(
+        const SemanticTarget& target, bool attributes, bool anchors = true);
     bool ensureIdentity(const SemanticTarget& target);
     /**
-     * @brief Can't the ID be given to a new O/N? IDs which are used by claims are never reused silently.
+     * @brief Can't the ID be given to a new O/N? IDs which are used by claims are never
+     * reused silently.
      */
     bool isTaken(const std::string& id, bool notebook) const;
     std::string provisionalId(const Outline* outline) const;
     /**
-     * @brief Visit (and optionally change) IDs of things in the claim: object, children-claim, ref attribute.
+     * @brief Visit (and optionally change) IDs of things in the claim: object,
+     * children-claim, ref attribute.
      */
-    void visitReferences(CaveClaim& claim, const std::function<void(std::string&)>& visit) const;
+    void visitReferences(
+        CaveClaim& claim, const std::function<void(std::string&)>& visit) const;
     /**
-     * @brief The thing is going to be referred to: it must have an ID which is not given to anything else.
+     * @brief The thing is going to be referred to: it must have an ID which is not
+     * given to anything else.
      */
     std::string secureReference(const std::string& id, std::set<Outline*>& changed);
-    void renameId(const std::string& from, const std::string& to, const std::vector<Outline*>& where, std::set<Outline*>& changed);
+    void renameId(
+        const std::string& from,
+        const std::string& to,
+        const std::vector<Outline*>& where,
+        std::set<Outline*>& changed);
     void findSharedIds();
     void findDetached();
     void findUnresolved();
@@ -683,18 +826,29 @@ private:
     std::string uniqueNoteId(const Outline* outline) const;
     static Links findLinks(const std::vector<std::string*>& text);
     /**
-     * @brief Hash of everything in O what the index depends on: structure, names, IDs, claims, links.
+     * @brief Hash of everything in O what the index depends on: structure, names, IDs,
+     * claims, links.
      *
-     * Metadata like timestamps, progress or tags are not indexed, generated claims read them from O/N.
+     * Metadata like timestamps, progress or tags are not indexed, generated claims read
+     * them from O/N.
      */
     size_t fingerprint(
         Outline* outline,
-        const std::function<const Links&(const void*, const std::vector<std::string*>&)>& linksOf) const;
-    const TextLinks& getTextLinks(const void* owner, const std::vector<std::string*>& text);
+        const std::function<const Links&(
+            const void*, const std::vector<std::string*>&)>& linksOf) const;
+    const TextLinks& getTextLinks(
+        const void* owner, const std::vector<std::string*>& text);
     Note* getNoteByAnchor(const Outline* outline, const std::string& anchor);
-    std::vector<SemanticTarget> scanLinks(const SemanticTarget& source, const std::vector<std::string*>& description, std::vector<CaveClaim>& claims);
-    std::string resolveLinkPath(const std::string& path, const std::string& directory) const;
-    std::vector<CaveClaim> anchorClaims(const std::vector<Note*>& ancestors, const std::string& subject, const SemanticFrame* own);
+    std::vector<SemanticTarget> scanLinks(
+        const SemanticTarget& source,
+        const std::vector<std::string*>& description,
+        std::vector<CaveClaim>& claims);
+    std::string resolveLinkPath(
+        const std::string& path, const std::string& directory) const;
+    std::vector<CaveClaim> anchorClaims(
+        const std::vector<Note*>& ancestors,
+        const std::string& subject,
+        const SemanticFrame* own);
     std::vector<CaveClaim> headerRows(const SemanticTarget& target);
     static const CaveClaim* shortcutClaim(const Note* note);
     SemanticTarget linkedShortcutTarget(const Note* note) const;
@@ -707,7 +861,9 @@ private:
     /**
      * @brief All frames w/ their owners: the Ontology first - its definitions win.
      */
-    void forEachFrame(const std::function<void(const SemanticFrame&, const SemanticTarget&)>& visit) const;
+    void forEachFrame(
+        const std::function<void(const SemanticFrame&, const SemanticTarget&)>& visit)
+        const;
     Note* newNote(Outline* o, const std::string& name, u_int16_t depth) const;
     /**
      * @brief Offset of the section N in O - the section is added if it is missing.

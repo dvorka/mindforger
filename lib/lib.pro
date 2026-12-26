@@ -89,6 +89,7 @@ SOURCES += \
     ./src/gear/datetime_utils.cpp \
     ./src/gear/file_utils.cpp \
     ./src/gear/string_utils.cpp \
+    ./src/gear/http_utils.cpp \
     ./src/mind/ontology/ontology.cpp \
     ./src/mind/semantics/cave_id.cpp \
     ./src/mind/semantics/semantic_vocabulary.cpp \
@@ -99,6 +100,7 @@ SOURCES += \
     ./src/mind/semantics/semantic_diagram.cpp \
     ./src/mind/semantics/semantic_rules.cpp \
     ./src/mind/semantics/semantic_suggester.cpp \
+    ./src/mind/semantics/wikidata.cpp \
     ./src/representations/cave/cave_parser.cpp \
     ./src/representations/cave/cave_writer.cpp \
     ./src/representations/cave/cave_outline_representation.cpp \
@@ -209,6 +211,7 @@ HEADERS += \
     ./src/gear/hash_map.h \
     ./src/gear/lang_utils.h \
     ./src/gear/string_utils.h \
+    ./src/gear/http_utils.h \
     ./src/mind/ontology/ontology_vocabulary.h \
     ./src/mind/ontology/ontology.h \
     ./src/model/semantic_frame.h \
@@ -220,6 +223,7 @@ HEADERS += \
     ./src/mind/semantics/semantic_diagram.h \
     ./src/mind/semantics/semantic_rules.h \
     ./src/mind/semantics/semantic_suggester.h \
+    ./src/mind/semantics/wikidata.h \
     ./src/representations/cave/cave_parser.h \
     ./src/representations/cave/cave_writer.h \
     ./src/representations/cave/cave_outline_representation.h \

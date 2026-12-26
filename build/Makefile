@@ -389,6 +389,65 @@ test-lib-valgrind: clean ## compile and run lib/ unit tests w/ Valgrind to check
 	cd make && OPTION_RUN_VALGRIND=yes ./test-lib-units.sh
 
 
+# static analysis and sanitizers - LINT_BASE is the branch to compare with
+# (uncommitted changes are checked too)
+LINT_BASE ?= master
+LINT_CPUS ?= 4
+TEST ?= *
+SANITIZE_DIR ?= $(CURDIR)/../../mindforger-sanitize
+SANITIZE_FLAGS = -O0 -g1 -fsanitize=address,undefined -fno-omit-frame-pointer
+LINT_FILES = $(shell cd .. && git diff --merge-base --name-only --diff-filter=d $(LINT_BASE) -- 'lib/src/*.cpp')
+LINT_CXX_DIRS = $(shell echo | g++ -xc++ -E -v - 2>&1 | sed -n '/<...>/,/End of/p' | grep '^ ' | sed 's/^ /-isystem /')
+
+.PHONY: lint-style
+lint-style: ## check lines added since LINT_BASE=master: length, tabs, trailing whitespace
+	@cd .. && git diff --merge-base -U0 $(LINT_BASE) -- 'lib/*.cpp' 'lib/*.h' 'app/*.cpp' 'app/*.h' | awk '\
+	    /^\+\+\+ /{f=substr($$2,3)} \
+	    /^@@/{split($$3,a,","); n=substr(a[1],2)-1} \
+	    /^\+/ && !/^\+\+\+ /{n++; l=substr($$0,2); \
+	        if(length(l)>88 || l ~ /[ \t]$$/ || l ~ /\t/) {print f":"n": "length(l); e++}} \
+	    END{if(e) {print "ERROR: "e" lines"; exit 1} print "DONE"}'
+
+
+.PHONY: lint-cppcheck
+lint-cppcheck: ## static analysis of the semantic memory (lib/ and app/) w/ cppcheck
+	@command -v cppcheck > /dev/null || { echo "ERROR: cppcheck not found"; exit 1; }
+	cd .. && cppcheck -j $(LINT_CPUS) --quiet --std=c++14 --language=c++ --enable=warning,performance,portability \
+	    --inline-suppr --suppress=missingInclude --suppress=passedByValue --suppress=uninitvar \
+	    --suppress=containerOutOfBounds:lib/src/mind/semantics/semantic_completion.cpp \
+	    --error-exitcode=1 lib/src/mind/semantics lib/src/representations/cave app/src/qt/semantics
+
+
+.PHONY: lint-tidy
+lint-tidy: ## clang-tidy of lib/ files changed since LINT_BASE=master
+	@command -v clang-tidy > /dev/null || { echo "ERROR: clang-tidy not found"; exit 1; }
+	cd .. && printf '%s\n' $(LINT_FILES) | xargs -P $(LINT_CPUS) -I{} clang-tidy --quiet \
+	    --checks='-*,clang-analyzer-*,bugprone-*,performance-*,-clang-analyzer-optin.performance.Padding,-bugprone-easily-swappable-parameters,-bugprone-narrowing-conversions,-bugprone-implicit-widening-of-multiplication-result,-bugprone-branch-clone,-performance-noexcept-move-constructor' \
+	    {} -- -std=gnu++14 $(LINT_CXX_DIRS) -Ilib -Ilib/src -Ideps/cmark-gfm/src -Ideps/cmark-gfm/extensions -Ideps/cmark-gfm/build/src -Ideps/cmark-gfm/build/extensions -DMF_MD_2_HTML_CMARK -DCMARK_GFM_STATIC_DEFINE
+
+
+.PHONY: test-lib-sanitize
+test-lib-sanitize: ## incremental build + lib/ unit tests w/ ASAN and UBSAN: TEST='CaveTestCase.*'
+	mkdir -p $(SANITIZE_DIR)/lib/test
+	cd $(SANITIZE_DIR)/lib/test && qmake -r $(CURDIR)/../lib/test/mindforger-lib-unit-tests.pro CONFIG+=mfnoccache \
+	    "QMAKE_CXXFLAGS_RELEASE=$(SANITIZE_FLAGS)" "QMAKE_LFLAGS+=-fsanitize=address,undefined"
+	$(MAKE) -C $(SANITIZE_DIR)/lib/test -j $(LINT_CPUS)
+	cd $(SANITIZE_DIR)/lib/test/src && M8R_GIT_PATH=$(abspath $(CURDIR)/..) \
+	    UBSAN_OPTIONS=halt_on_error=1:print_stacktrace=1 ./mindforger-lib-unit-tests --gtest_filter='$(TEST)'
+
+
+.PHONY: test-lib-memcheck
+test-lib-memcheck: ## Valgrind of selected lib/ unit tests w/o clean: TEST='CaveTestCase.*'
+	@command -v valgrind > /dev/null || { echo "ERROR: Valgrind not found"; exit 1; }
+	cd ../lib/test && $(MAKE) -j $(LINT_CPUS)
+	cd ../lib/test/src && M8R_GIT_PATH=$(abspath $(CURDIR)/..) valgrind -q --leak-check=full \
+	    --errors-for-leak-kinds=definite --error-exitcode=1 ./mindforger-lib-unit-tests --gtest_filter='$(TEST)'
+
+
+.PHONY: verify
+verify: lint-style lint-cppcheck lint-tidy test-lib-sanitize ## all checks before a push
+
+
 .PHONY: distro-work-clean
 distro-work-clean:
 	rm -rvf $(MF_MAKER_WORKING_DIR)

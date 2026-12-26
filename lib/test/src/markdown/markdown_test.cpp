@@ -742,7 +742,8 @@ TEST(MarkdownParserTestCase, FileSystemPersistence)
 
 TEST(MarkdownParserBugsTestCase, EmptyNameSkipsEof)
 {
-    // GIVEN sections w/o name: w/ metadata, w/ spaces, w/o anything and the last one in the file
+    // GIVEN sections w/o name: w/ metadata, w/ spaces, w/o anything and the last one in
+    // the file
     m8r::TestSandbox box{"", true};
     string filePath{box.addMdFile(
         "bug-37.md",
@@ -768,9 +769,9 @@ TEST(MarkdownParserBugsTestCase, EmptyNameSkipsEof)
     config.clear();
     config.setConfigFilePath(box.configPath);
     config.setActiveRepository(
-        config.addRepository(m8r::RepositoryIndexer::getRepositoryForPath(box.repositoryPath)),
-        repositoryConfigRepresentation
-    );
+        config.addRepository(
+            m8r::RepositoryIndexer::getRepositoryForPath(box.repositoryPath)),
+        repositoryConfigRepresentation);
     m8r::Ontology ontology{};
     m8r::MarkdownOutlineRepresentation mdr{ontology, nullptr};
 
@@ -782,7 +783,8 @@ TEST(MarkdownParserBugsTestCase, EmptyNameSkipsEof)
     unique_ptr<m8r::Outline> again{mdr.outline(m8r::filesystem::File{filePath})};
     ASSERT_NE(nullptr, again);
 
-    // THEN nothing is skipped up to the end of the file, sections w/o name get the default one
+    // THEN nothing is skipped up to the end of the file, sections w/o name get the
+    // default one
     const vector<pair<string,string>> expected{
         {"First", "First text."},
         {"Note", "Metadata text."},
@@ -800,7 +802,8 @@ TEST(MarkdownParserBugsTestCase, EmptyNameSkipsEof)
             EXPECT_EQ(expected[i].first, n->getName()) << "Note " << i;
             EXPECT_EQ(
                 expected[i].second,
-                n->getDescription().empty() ? "" : *n->getDescription()[0]) << "Note " << i;
+                n->getDescription().empty() ? "" : *n->getDescription()[0])
+                << "Note " << i;
         }
     }
 }

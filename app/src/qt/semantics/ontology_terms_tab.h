@@ -33,7 +33,15 @@ class OntologyTermsTab : public OntologyTab
     Q_OBJECT
 
 private:
-    enum Show { ALL, RELATIONSHIPS, ATTRIBUTES, CLASSES, UNDOCUMENTED, UNUSED, SHOW_COUNT };
+    enum Show {
+        ALL,
+        RELATIONSHIPS,
+        ATTRIBUTES,
+        CLASSES,
+        UNDOCUMENTED,
+        UNUSED,
+        SHOW_COUNT
+    };
 
     struct Row {
         TermKind kind;

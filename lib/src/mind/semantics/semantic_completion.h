@@ -29,8 +29,9 @@ namespace m8r {
 /**
  * @brief Completion of claims and queries while the user types.
  *
- * What is offered is given by the position only: subject RELATIONSHIP object, HAS attribute: value.
- * IS and EXTENDS relate to classes, other relationships to Notebooks, Notes and entities.
+ * What is offered is given by the position only: subject RELATIONSHIP object, HAS
+ * attribute: value. IS and EXTENDS relate to classes, other relationships to Notebooks,
+ * Notes and entities.
  */
 class SemanticCompletion
 {
@@ -65,7 +66,8 @@ public:
         // label of the term or name of the Notebook / Note
         std::string name;
         size_t uses;
-        // instance of the class which the relationship expects, or a term which is not generated
+        // instance of the class which the relationship expects, or a term which is not
+        // generated
         bool fits;
     };
 
@@ -74,19 +76,26 @@ public:
     SemanticCompletion() = delete;
 
     /**
-     * @brief What is expected at the end of the text (which is the text before the cursor).
+     * @brief What is expected at the end of the text (which is the text before the
+     * cursor).
      */
-    static Context at(const std::string& text, Syntax syntax, const std::string& verb = std::string{});
+    static Context at(
+        const std::string& text,
+        Syntax syntax,
+        const std::string& verb = std::string{});
     /**
      * @brief Everything what can be written at the position.
      */
-    static std::vector<Proposal> candidates(Semantics& semantics, const Context& context, Syntax syntax);
+    static std::vector<Proposal> candidates(
+        Semantics& semantics, const Context& context, Syntax syntax);
     /**
      * @brief Candidates whose text or name has the typed word, the best first.
      */
-    static std::vector<Proposal> match(const std::vector<Proposal>& candidates, const Context& context);
+    static std::vector<Proposal> match(
+        const std::vector<Proposal>& candidates, const Context& context);
     /**
-     * @brief Uppercase finished NOT, HAS and known relationships, nothing else is changed (nor the length).
+     * @brief Uppercase finished NOT, HAS and known relationships, nothing else is
+     * changed (nor the length).
      */
     static std::string uppercaseKeywords(
         const SemanticVocabulary& vocabulary, const std::string& text, Syntax syntax);

@@ -30,7 +30,8 @@ constexpr int MAX_COLUMN_CHARS = 36;
 
 } // anonymous namespace
 
-OntologyTab::OntologyTab(const QString& help, const QStringList& columns, int stretchColumn, QWidget* parent)
+OntologyTab::OntologyTab(
+    const QString& help, const QStringList& columns, int stretchColumn, QWidget* parent)
     : QWidget(parent),
       stretchColumn{stretchColumn},
       semantics{nullptr}
@@ -59,11 +60,13 @@ OntologyTab::OntologyTab(const QString& help, const QStringList& columns, int st
     table->verticalHeader()->setSectionResizeMode(QHeaderView::Fixed);
     table->verticalHeader()->setDefaultSectionSize(fontMetrics().lineSpacing()*3/2);
     table->horizontalHeader()->setHighlightSections(false);
-    table->horizontalHeader()->setSectionResizeMode(stretchColumn, QHeaderView::Stretch);
+    table->horizontalHeader()->setSectionResizeMode(
+        stretchColumn, QHeaderView::Stretch);
 
     details = new QTextBrowser{this};
     details->setOpenLinks(false);
-    details->setFixedHeight(fontMetrics().lineSpacing()*DETAILS_LINES + 2*details->frameWidth() + 8);
+    details->setFixedHeight(
+        fontMetrics().lineSpacing() * DETAILS_LINES + 2 * details->frameWidth() + 8);
 
     top = new QVBoxLayout{};
     bottom = new QVBoxLayout{};
@@ -76,7 +79,8 @@ OntologyTab::OntologyTab(const QString& help, const QStringList& columns, int st
     setLayout(layout);
 
     QObject::connect(
-        table->selectionModel(), &QItemSelectionModel::selectionChanged, this, [this]() { onSelection(); });
+        table->selectionModel(), &QItemSelectionModel::selectionChanged, this,
+        [this]() { onSelection(); });
     QObject::connect(table, &QTableView::activated, this, [this]() {
         int row = selectedRow();
         if(row >= 0) onActivated(row);
@@ -92,7 +96,10 @@ void OntologyTab::refresh(Semantics* semantics)
         if(c != stretchColumn) {
             table->resizeColumnToContents(c);
             table->setColumnWidth(
-                c, qMin(table->columnWidth(c), fontMetrics().averageCharWidth()*MAX_COLUMN_CHARS));
+                c,
+                qMin(
+                    table->columnWidth(c),
+                    fontMetrics().averageCharWidth() * MAX_COLUMN_CHARS));
         }
     }
     if(proxy->rowCount()) {
@@ -101,7 +108,8 @@ void OntologyTab::refresh(Semantics* semantics)
     onSelection();
 }
 
-void OntologyTab::addRow(int row, const QList<QStandardItem*>& items, const QString& tooltip)
+void OntologyTab::addRow(
+    int row, const QList<QStandardItem*>& items, const QString& tooltip)
 {
     items[0]->setData(row, ROLE_ROW);
     for(QStandardItem* i:items) if(i->toolTip().isEmpty()) i->setToolTip(tooltip);

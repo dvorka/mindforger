@@ -141,12 +141,14 @@ void HtmlOutlineRepresentation::factsToHtml(const SemanticFrame& frame, string& 
     size_t count{0};
     for(const CaveClaim& c:frame.claims) {
         if(!c.isAttribute() || count >= max) continue;
-        html += count++ ? " &middot; " : "<div style='font-size: smaller; opacity: 0.75;'>";
+        html +=
+            count++ ? " &middot; " : "<div style='font-size: smaller; opacity: 0.75;'>";
         html += "<b>" + escape(c.key) + "</b>: " + escape(c.value);
         if(c.value.size() == 7 && c.value[0] == '#'
            && c.value.find_first_not_of("0123456789abcdefABCDEF", 1) == string::npos)
         {
-            html += " <span style='background-color: " + c.value + ";'>&nbsp;&nbsp;&nbsp;</span>";
+            html += " <span style='background-color: " + c.value
+                + ";'>&nbsp;&nbsp;&nbsp;</span>";
         }
     }
     if(count) {

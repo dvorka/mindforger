@@ -28,12 +28,15 @@
 namespace m8r {
 
 /**
- * @brief How terms and things look in the UI - one place for the look defined in the Ontology.
+ * @brief How terms and things look in the UI - one place for the look defined in the
+ * Ontology.
  *
- * Terms (verbs, attributes, classes) are shown by their label, icon and color w/ the description
- * as a tooltip; things by the icon of their kind (Notebook, Note, class, ...), the icon of
- * their class, name and ID - see doc-sm/SM_DESIGN.md §17 and §19. Icons are never
- * the only explanation: the legend and tooltips say in words what they mean.
+ * Terms (verbs, attributes, classes) are shown by their label, icon and color w/ the
+ * description as a tooltip; things by the icon of their kind (Notebook, Note, class,
+ * ...), the icon of their class, name and ID - see
+ * skunkworks/semantic-memory/SM_DESIGN.md §17 and §19.
+ * Icons are never the only explanation: the legend and tooltips say in words what they
+ * mean.
  */
 class TermLook
 {
@@ -52,23 +55,28 @@ public:
     static const QStringList& emojis();
 
     /**
-     * @brief Display name of the term (icon + label), its name if the term is not known.
+     * @brief Display name of the term (icon + label), its name if the term is not
+     * known.
      */
     static QString displayName(const SemanticTerm* term, const std::string& name);
     /**
-     * @brief Rich text tooltip: display name, name, description, example and what the kind of term adds.
+     * @brief Rich text tooltip: display name, name, description, example and what the
+     * kind of term adds.
      */
     static QString tooltip(const VerbTerm* verb, const std::string& name);
     static QString tooltip(const AttributeTerm* attribute, const std::string& name);
     static QString tooltip(const ClassTerm* clazz, const std::string& name);
     /**
-     * @brief Tooltip of an attribute value: description of the enum value, empty if not described.
+     * @brief Tooltip of an attribute value: description of the enum value, empty if not
+     * described.
      */
-    static QString valueTooltip(const AttributeTerm* attribute, const std::string& value);
+    static QString valueTooltip(
+        const AttributeTerm* attribute, const std::string& value);
 
     static QString kindName(TermKind kind);
     /**
-     * @brief Icon of the kind of term - explained by termLegendDetails(), filter buttons and tooltips.
+     * @brief Icon of the kind of term - explained by termLegendDetails(), filter
+     * buttons and tooltips.
      */
     static QString kindIcon(TermKind kind);
     /**
@@ -76,11 +84,21 @@ public:
      */
     static QString classIcon(const ClassTerm* clazz);
     /**
-     * @brief Term in one column: its icon and label (if any) and the name used in claims.
+     * @brief Term in one column: its icon and label (if any) and the name used in
+     * claims.
      */
     static QString term(TermKind kind, const SemanticTerm* term);
     /**
-     * @brief Where the O/N is, so that things w/ the same name can be told: position, name, Notebook and file.
+     * @brief Class and its place in the tree of classes: cls/metric (ml > scoring).
+     */
+    static QString classInTree(Semantics& semantics, const ClassTerm* clazz);
+    /**
+     * @brief Path to N from the top of its Notebook, e.g. Taxonomies > ml > metric.
+     */
+    static QString path(const Note* note);
+    /**
+     * @brief Where the O/N is, so that things w/ the same name can be told: position,
+     * name, Notebook and file.
      */
     static QString place(const SemanticTarget& target);
     /**
@@ -109,15 +127,18 @@ public:
      */
     static QString thing(Semantics& semantics, const std::string& id);
     /**
-     * @brief O/N itself: the thing its claims are about and, if it is a class, the N which defines it.
+     * @brief O/N itself: the thing its claims are about and, if it is a class, the N
+     * which defines it.
      */
     static QString self(Semantics& semantics, const SemanticTarget& target);
     /**
-     * @brief Rich text tooltip of the thing: name, ID, kind and meaning of its icons in words.
+     * @brief Rich text tooltip of the thing: name, ID, kind and meaning of its icons in
+     * words.
      */
     static QString thingTooltip(Semantics& semantics, const std::string& id);
     /**
-     * @brief Visible legend of the kind icons - to be placed next to every list of things.
+     * @brief Visible legend of the kind icons - to be placed next to every list of
+     * things.
      */
     static QLabel* legend(QWidget* parent);
     /**
@@ -129,17 +150,29 @@ public:
      */
     static QString termLegendDetails();
     /**
+     * @brief What a claim is in one sentence (plain text) - the only definition used in
+     * the UI.
+     */
+    static QString claimDefinition();
+    /**
+     * @brief Rich text: what a claim is w/ examples, and what terms are.
+     */
+    static QString claimHelpHtml();
+    /**
      * @brief Sections of a help: what to write > what it means.
      */
-    using HelpSections = std::vector<std::pair<QString,std::vector<std::pair<QString,QString>>>>;
+    using HelpSections =
+        std::vector<std::pair<QString, std::vector<std::pair<QString, QString>>>>;
     static QString helpHtml(const HelpSections& sections, const QPalette& palette);
 
 private:
     /**
-     * @brief The term which gives the thing its icon: the class itself or the class of the thing.
+     * @brief The term which gives the thing its icon: the class itself or the class of
+     * the thing.
      */
     static const ClassTerm* iconClass(Semantics& semantics, const std::string& id);
-    static QString tooltip(const SemanticTerm* term, const std::string& name, const QStringList& details);
+    static QString tooltip(
+        const SemanticTerm* term, const std::string& name, const QStringList& details);
     /**
      * @brief Kinds of things and their explanation in the order of the legend.
      */

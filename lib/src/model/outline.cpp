@@ -1027,7 +1027,8 @@ void Outline::moveNoteUnder(Note* note, Note* parent, Outline::Patch* patch)
     notes.erase(notes.begin()+noteOffset, notes.begin()+noteOffset+subtreeSize);
     vector<Note*> parentDescendants{};
     getAllNoteChildren(parent, &parentDescendants);
-    const int newOffset = getNoteOffset(parent) + 1 + static_cast<int>(parentDescendants.size());
+    const int newOffset =
+        getNoteOffset(parent) + 1 + static_cast<int>(parentDescendants.size());
     notes.insert(notes.begin()+newOffset, subtree.begin(), subtree.end());
 
     for(Note* n:subtree) {
@@ -1181,6 +1182,9 @@ void Outline::setMemoryLocation(OutlineMemoryLocation memoryLocation)
 Note* Outline::getOutlineDescriptorAsNote()
 {
     outlineDescriptorAsNote->setName(name);
+    // lines are owned by this O: the ones given before are released, not deleted
+    vector<string*> released{};
+    outlineDescriptorAsNote->moveDescription(released);
     outlineDescriptorAsNote->setDescription(description);
 
     outlineDescriptorAsNote->setTags(&tags);

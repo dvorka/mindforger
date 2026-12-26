@@ -37,7 +37,7 @@ struct SemanticQueryResult
     std::vector<bool> things;
     // empty if the query was parsed and evaluated
     std::string error;
-    // more rows than MAX_ROWS were found
+    // there were too many rows: some of the found ones might be missing
     bool truncated{false};
 };
 
@@ -47,16 +47,14 @@ struct SemanticQueryResult
  * Premises separated by comma are joined (AND):
  *
  * ```
- * ?x IS cls/regression-metric       ; class membership incl. sub classes (EXTENDS), cls/ is optional
- * ?x USES core                      ; relationship, reverse verbs work too (?x USED-BY y)
- * ?x USES+ core                     ; one or more hops (* zero or more)
- * ?x HAS price                      ; attribute exists
- * ?x HAS price: ?p                  ; attribute value binding
- * ?x HAS direction: lower-is-better ; attribute value
- * ?x HAS price < 1000               ; comparison (= != < <= > >= ~ contains)
- * ?p >= 100                         ; filter on a bound variable
- * NOT ?x HAS price                  ; negation as failure
- * _                                 ; wildcard
+ * ?x IS cls/regression-metric       ; class membership incl. sub classes (EXTENDS),
+ * cls/ is optional ?x USES core                      ; relationship, reverse verbs work
+ * too (?x USED-BY y) ?x USES+ core                     ; one or more hops (* zero or
+ * more) ?x HAS price                      ; attribute exists ?x HAS price: ?p ;
+ * attribute value binding ?x HAS direction: lower-is-better ; attribute value ?x HAS
+ * price < 1000               ; comparison (= != < <= > >= ~ contains) ?p >= 100 ;
+ * filter on a bound variable NOT ?x HAS price                  ; negation as failure _
+ * ; wildcard
  * ```
  *
  * Numbers w/ units, ISO dates and text are compared - see CAVE book §5.2.
@@ -65,6 +63,8 @@ class SemanticQuery
 {
 public:
     static constexpr size_t MAX_ROWS = 10000;
+    // rows between premises - the next ones might leave just a few of them
+    static constexpr size_t MAX_JOINED_ROWS = 200000;
     // queries run in the UI thread - a too general one must not freeze it
     static constexpr int MAX_MILLISECONDS = 5000;
 
@@ -74,12 +74,16 @@ public:
      * @brief Run the query, a query over the time limit ends w/ an error and no rows.
      */
     static SemanticQueryResult run(
-        Semantics& semantics, const std::string& query, int maxMilliseconds = MAX_MILLISECONDS);
+        Semantics& semantics,
+        const std::string& query,
+        int maxMilliseconds = MAX_MILLISECONDS);
 
     /**
-     * @brief Queries derived from the vocabulary used in the repository: (description, query).
+     * @brief Queries derived from the vocabulary used in the repository: (description,
+     * query).
      */
-    static std::vector<std::pair<std::string,std::string>> suggestions(Semantics& semantics);
+    static std::vector<std::pair<std::string, std::string>> suggestions(
+        Semantics& semantics);
 
     /**
      * @brief Query which finds the uses of the term.
@@ -90,18 +94,23 @@ public:
      */
     static std::string similarTo(const CaveClaim& claim);
     /**
-     * @brief Why the (valid) query finds nothing: the first term which is not in the Ontology, empty if all are.
+     * @brief Why the (valid) query finds nothing: the first term which is not in the
+     * Ontology, empty if all are.
      */
-    static std::string unknownTerm(const SemanticVocabulary& vocabulary, const std::string& query);
+    static std::string unknownTerm(
+        const SemanticVocabulary& vocabulary, const std::string& query);
     /**
      * @brief Compare attribute values: numbers (w/ units), ISO dates, text.
      */
-    static bool compare(const std::string& value, const std::string& op, const std::string& operand);
+    static bool compare(
+        const std::string& value, const std::string& op, const std::string& operand);
     static bool isOperator(const std::string& token);
     /**
-     * @brief Rows per value of the column, most frequent first - aggregation w/o COUNT in CAVE-Q.
+     * @brief Rows per value of the column, most frequent first - aggregation w/o COUNT
+     * in CAVE-Q.
      */
-    static std::vector<std::pair<std::string,size_t>> groupCounts(const SemanticQueryResult& result, size_t column);
+    static std::vector<std::pair<std::string, size_t>> groupCounts(
+        const SemanticQueryResult& result, size_t column);
 };
 
 }

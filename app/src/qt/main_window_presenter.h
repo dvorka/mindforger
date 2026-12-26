@@ -20,6 +20,7 @@
 #define M8RUI_MAIN_WINDOW_PRESENTER_H
 
 #include <chrono>
+#include <functional>
 
 #include "../../lib/src/mind/mind.h"
 #include "../../lib/src/mind/ai/autolinking_preprocessor.h"
@@ -149,6 +150,8 @@ private:
     // the running Wingman request, set stop to true to abort it (null if nothing runs)
     QFuture<CommandWingmanChat> wingmanRequest;
     std::shared_ptr<std::atomic<bool>> stopWingman;
+    // files which could not be saved and the user does not know about them yet
+    QStringList unsavedFiles;
     OntologyDialog* ontologyDialog;
     RefactorNoteToOutlineDialog* refactorNoteToOutlineDialog;
     ConfigurationDialog* configDialog;
@@ -250,19 +253,30 @@ public slots:
     void slotOntologyDefine(const TermId& term);
     void slotOntologyRepair(const std::vector<OntologyFinding>& findings);
     void slotOntologyResolve(
-        const ReferenceFinding& finding, ReferenceDecision decision, const SemanticTarget& target);
-    void slotOntologyReview(const std::vector<SemanticSuggestion>& suggestions, bool accepted);
+        const ReferenceFinding& finding,
+        ReferenceDecision decision,
+        const SemanticTarget& target);
+    void slotOntologyReview(
+        const std::vector<SemanticSuggestion>& suggestions, bool accepted);
     void doActionSuggestMissingValues();
     void doActionSuggestMissingValuesOfNotebook();
     void slotAskSemantics(const QString& question);
     /**
-     * @brief Abort the running Wingman request (if any) - it ends within a second or so.
+     * @brief Abort the running Wingman request (if any) - it ends within a second or
+     * so.
      */
     void slotStopWingman();
+    void slotShowUnsavedFiles();
     void doActionClassifyListItems();
     void doActionClassifyChildren();
     /**
-     * @brief Open O/N found by semantics (query, relationship) - unless O/N is being edited.
+     * @brief Suggest claims of the Note from Wikidata - the only place which connects
+     * to it.
+     */
+    void doActionSuggestFromWikidata();
+    /**
+     * @brief Open O/N found by semantics (query, relationship) - unless O/N is being
+     * edited.
      */
     void showFoundThing(Outline* outline, Note* note);
     void doActionFindOutlineByTag(const std::string& tag="");
@@ -404,14 +418,16 @@ public slots:
     // Note
     void doActionNoteNew();
     /**
-     * @brief O/N editor would overwrite changes made elsewhere: show error and return `false` if it is open.
+     * @brief O/N editor would overwrite changes made elsewhere: show error and return
+     * `false` if it is open.
      */
     bool withoutOpenEditor();
     bool withChangeableOntology();
     void rememberOntology(Outline* o);
     void openDefinition(Note* definition);
     /**
-     * @brief Make O the only Ontology Notebook, return `false` if a file can't be written.
+     * @brief Make O the only Ontology Notebook, return `false` if a file can't be
+     * written.
      */
     bool makeOntology(Outline* o);
     bool withWriteableOutline(const std::string& outlineKey);
@@ -478,12 +494,24 @@ private:
      */
     bool suggestMissingValues(Note* note, std::set<Outline*>& changed);
     /**
-     * @brief Run the Wingman request in a worker thread, the UI is responsive and the request can be stopped.
-     * @return false if Wingman failed or was stopped (it is in the status bar and in the command).
+     * @brief Run the Wingman request in a worker thread, the UI is responsive and the
+     * request can be stopped.
+     * @return false if Wingman failed or was stopped (it is in the status bar and in
+     * the command).
      */
     bool runWingmanRequest(CommandWingmanChat& command);
     /**
-     * @brief Show the modal progress dialog whose button stops the running Wingman request.
+     * @brief Read the URLs in a worker thread, the user can stop it.
+     *
+     * @param parse returns an error, empty if the response is fine.
+     * @return false if it failed or was stopped (it is in the status bar).
+     */
+    bool readWikidata(
+        const std::vector<std::string>& urls,
+        const std::function<std::string(const std::string&)>& parse);
+    /**
+     * @brief Show the modal progress dialog whose button stops the running Wingman
+     * request.
      */
     void showWingmanProgress(QProgressDialog& progress, const QString& title);
     void injectMarkdownText(const QString& text, bool newline=false, int offset=0);

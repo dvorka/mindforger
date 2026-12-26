@@ -38,7 +38,8 @@ NoteNewDialog::GeneralTab::GeneralTab(Ontology& ontology, QWidget *parent)
 
     // Shortcut Note is given by the suffix of its name, so that it can be just typed
     shortcutCheck = new QCheckBox{tr("&Shortcut Note >>>"), this};
-    shortcutCheck->setToolTip(tr("The Note says that its subject is described elsewhere"));
+    shortcutCheck->setToolTip(
+        tr("The Note says that its subject is described elsewhere"));
     targetPanel = new QWidget{this};
     targetEdit = new QLineEdit{targetPanel};
     targetEdit->setReadOnly(true);
@@ -49,7 +50,8 @@ NoteNewDialog::GeneralTab::GeneralTab(Ontology& ontology, QWidget *parent)
     QObject::connect(
         nameEdit, SIGNAL(textChanged(const QString&)),
         this, SLOT(slotNameChanged(const QString&)));
-    QObject::connect(shortcutCheck, SIGNAL(toggled(bool)), this, SLOT(slotShortcutToggled(bool)));
+    QObject::connect(
+        shortcutCheck, SIGNAL(toggled(bool)), this, SLOT(slotShortcutToggled(bool)));
 
     // moving edit tags to this position changes TAB ORDER ~ it's selected as 2nd field
     editTagsGroup = new EditTagsPanel{MfWidgetMode::CREATE_MODE, ontology, this};
@@ -127,7 +129,8 @@ void NoteNewDialog::GeneralTab::slotNameChanged(const QString& name)
     shortcutCheck->setChecked(Note::isShortcutName(name.toStdString()));
     // where the Note will be stored
     nameEdit->setToolTip(
-        outlinePath + "#" + QString::fromStdString(Note::mangleName(name.toStdString())));
+        outlinePath + "#"
+        + QString::fromStdString(Note::mangleName(name.toStdString())));
 }
 
 void NoteNewDialog::GeneralTab::slotShortcutToggled(bool shortcut)

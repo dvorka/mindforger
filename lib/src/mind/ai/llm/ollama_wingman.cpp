@@ -113,7 +113,8 @@ void OllamaWingman::listModelsHttpGet() {
 
     std::string headerString;
     curl_easy_setopt(curl, CURLOPT_HTTPGET, 1);
-    curl_easy_setopt(curl, CURLOPT_TIMEOUT, static_cast<long>(LIST_MODELS_TIMEOUT_SECONDS));
+    curl_easy_setopt(
+        curl, CURLOPT_TIMEOUT, static_cast<long>(LIST_MODELS_TIMEOUT_SECONDS));
     curl_easy_setopt(curl, CURLOPT_NOSIGNAL, 1L);
     curl_easy_setopt(curl, CURLOPT_URL, url.c_str());
     curl_easy_setopt(curl, CURLOPT_NOPROGRESS, 1L);
@@ -214,17 +215,20 @@ void OllamaWingman::chatHttpPost(CommandWingmanChat& command) {
             requestJSon["system"] = command.system;
         }
         if(command.isStructured()) {
-            // constrained decoding: the answer is valid JSON of the schema (deterministic, no reasoning trace)
+            // constrained decoding: the answer is valid JSON of the schema
+            // (deterministic, no reasoning trace)
             requestJSon["format"] = nlohmann::json::parse(command.formatSchema);
             requestJSon["think"] = false;
             requestJSon["options"] = {{"temperature", 0}};
-            int contextSize = contextSizeFor(command.system.size() + command.prompt.size());
+            int contextSize =
+                contextSizeFor(command.system.size() + command.prompt.size());
             if(contextSize) {
                 requestJSon["options"]["num_ctx"] = contextSize;
             }
         }
 
-        string requestJSonStr = requestJSon.dump(4);
+        string requestJSonStr = requestJSon.dump(
+            4, ' ', false, nlohmann::json::error_handler_t::replace);
 
         string url =
             this->url +
@@ -462,7 +466,8 @@ void OllamaWingman::embeddingsHttpPost(CommandWingmanEmbeddings& command) {
         requestJSon["model"] = llmModel;
         requestJSon["prompt"] = command.prompt;
 
-        string requestJSonStr = requestJSon.dump(4);
+        string requestJSonStr = requestJSon.dump(
+            4, ' ', false, nlohmann::json::error_handler_t::replace);
 
         string url =
             this->url +

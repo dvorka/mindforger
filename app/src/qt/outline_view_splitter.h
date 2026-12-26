@@ -102,12 +102,14 @@ public:
     void refreshSemantics(Semantics& semantics, const SemanticTarget& target);
 
     /**
-     * @brief Show/hide map, attributes and relationships tabs as configured by the user.
+     * @brief Show/hide map, attributes and relationships tabs as configured by the
+     * user.
      */
     void refreshSemanticsVisibility();
 
     /**
-     * @brief Show the next tab of the bottom panel, or the panel itself if it is hidden.
+     * @brief Show the next tab of the bottom panel, or the panel itself if it is
+     * hidden.
      */
     void showNextTab();
 

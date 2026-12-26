@@ -33,7 +33,8 @@ string FilesystemPersistence::getUniqueDirOrFileName(
 ) {
     const string path = directory + FILE_PATH_SEPARATOR + normalizeToNcName(*text, '-');
     string fullname = path + extension;
-    // .cave w/o its Markdown has claims of another O - a new O must neither adopt nor overwrite it
+    // .cave w/o its Markdown has claims of another O - a new O must neither adopt nor
+    // overwrite it
     for(int discriminator=1;
         isDirectoryOrFileExists(fullname.c_str())
         || isFile(CaveOutlineRepresentation::sidecarPath(fullname).c_str());
@@ -95,8 +96,9 @@ bool FilesystemPersistence::isWriteable(const string& outlineKey)
     return true;
 }
 
-void FilesystemPersistence::save(Outline* outline)
+bool FilesystemPersistence::save(Outline* outline)
 {
+    bool saved{false};
     string* text = mdRepresentation.to(outline);
     if(text!=nullptr) {
         MF_DEBUG("Saving O: " << outline->getKey() << endl);
@@ -108,7 +110,8 @@ void FilesystemPersistence::save(Outline* outline)
             createDirectory(directory);
         }
 
-        if(stringToFile(outline->getKey(), *text)) {
+        saved = stringToFile(outline->getKey(), *text);
+        if(saved) {
             MF_DEBUG("O saved: " << outline->getKey() << endl);
 
             outline->clearDirty();
@@ -118,6 +121,7 @@ void FilesystemPersistence::save(Outline* outline)
         }
         delete text;
     }
+    return saved;
 }
 
 bool FilesystemPersistence::saveAsHtml(Outline* outline, const string& fileName)

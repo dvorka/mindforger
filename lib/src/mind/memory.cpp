@@ -141,9 +141,11 @@ void Memory::learn()
         } // else wrong number of files (typically none)
     }
 
-    // open world: unknown semantic terms are defined in the Ontology O - repositories only
+    // open world: unknown semantic terms are defined in the Ontology O - repositories
+    // only
     semantics.setMemoryPath(
-        config.getActiveRepository()->getMode() == Repository::RepositoryMode::REPOSITORY
+        config.getActiveRepository()->getMode()
+                == Repository::RepositoryMode::REPOSITORY
             ? config.getMemoryPath()
             : string{});
     findDeletedOntology();
@@ -218,7 +220,12 @@ Note* Memory::createNote(Stencil* stencil)
 
 bool Memory::canRemember(const std::string& outlineKey)
 {
-    return persistence->isWriteable(outlineKey);
+    const bool writeable = persistence->isWriteable(outlineKey);
+    // permissions might have been changed since the start
+    if(Outline* o = getOutline(outlineKey)) {
+        o->setReadOnly(!writeable);
+    }
+    return writeable;
 }
 
 void Memory::remember(const std::string& outlineKey)
@@ -257,7 +264,11 @@ void Memory::remember(Outline* outline)
 Outline* Memory::learnFile(const string& path)
 {
     Outline* outline = mdRepresentation.outline(File(path));
-    MF_DEBUG(endl << "  '" << path << "' format " << (outline->getFormat()==MarkdownDocument::Format::MINDFORGER?"MF":"MD"));
+    MF_DEBUG(
+        endl
+        << "  '" << path << "' format "
+        << (outline->getFormat() == MarkdownDocument::Format::MINDFORGER ? "MF"
+                                                                         : "MD"));
 
     // fix O type according to repository type
     switch(config.getActiveRepository()->getType()) {
@@ -280,6 +291,7 @@ Outline* Memory::learnFile(const string& path)
 
 void Memory::learnOutline(Outline* outline)
 {
+    outline->setReadOnly(!persistence->isWriteable(outline->getKey()));
     bool ontologyInCave = caveRepresentation.load(outline);
     // the tag decides, but it can't be saved to plain Markdown
     if(ontologyInCave && !outline->isOntology()
@@ -293,19 +305,46 @@ void Memory::learnOutline(Outline* outline)
 
 void Memory::rememberOutline(Outline* outline)
 {
-    // identities (N ids written to Markdown metadata) MUST be assigned before Markdown is saved
+    // identities (N ids written to Markdown metadata) MUST be assigned before Markdown
+    // is saved
     semantics.assignIdentities(outline);
     saveOutline(outline);
     // O/Ns referred to by saved claims must have the same IDs after the next start
     set<Outline*> others = semantics.takeUnsavedIdentities();
     others.erase(outline);
-    for(Outline* o:others) saveOutline(o);
+    for(Outline* o:others) {
+        if(o->isReadOnly()) {
+            // Markdown can't have IDs of Ns: frames are attached by names
+            saveSemantics(o);
+        } else {
+            saveOutline(o);
+        }
+    }
 }
 
 void Memory::saveOutline(Outline* outline)
 {
-    persistence->save(outline);
-    caveRepresentation.save(outline);
+    // claims refer to IDs of Ns, which are in Markdown > they are saved only together
+    // with it
+    if(persistence->save(outline)) {
+        saveSemantics(outline);
+    } else {
+        reportSaveError(outline->getKey());
+    }
+}
+
+void Memory::saveSemantics(Outline* outline)
+{
+    if(!caveRepresentation.save(outline)) {
+        reportSaveError(CaveOutlineRepresentation::sidecarPath(outline->getKey()));
+    }
+}
+
+void Memory::reportSaveError(const string& path)
+{
+    if(saveErrorHandler) {
+        saveErrorHandler(path);
+    }
 }
 
 void Memory::findLostFiles()
@@ -315,9 +354,13 @@ void Memory::findLostFiles()
         sidecars.insert(CaveOutlineRepresentation::sidecarPath(*md));
     }
     vector<string> lost{};
-    if(config.getActiveRepository()->getMode() == Repository::RepositoryMode::REPOSITORY) {
+    if(config.getActiveRepository()->getMode()
+       == Repository::RepositoryMode::REPOSITORY)
+    {
         for(const string* path:repositoryIndexer.getAllOutlineFileNames()) {
-            if(stringEndsWith(*path, CaveOutlineRepresentation::EXTENSION) && !sidecars.count(*path)) {
+            if(stringEndsWith(*path, CaveOutlineRepresentation::EXTENSION)
+               && !sidecars.count(*path))
+            {
                 lost.push_back(*path);
             }
         }
@@ -337,7 +380,8 @@ void Memory::resolveReference(
     ReferenceFinding finding, ReferenceDecision decision, const SemanticTarget& target)
 {
     if(finding.problem != ReferenceFinding::Problem::LOST_FILE) {
-        for(Outline* o:semantics.resolveReference(finding, decision, target)) rememberOutline(o);
+        for(Outline* o:semantics.resolveReference(finding, decision, target))
+            rememberOutline(o);
         return;
     }
     if(decision == ReferenceDecision::SEPARATE) {
@@ -345,17 +389,24 @@ void Memory::resolveReference(
     }
     if(decision == ReferenceDecision::ASSIGN) {
         // claims of O would be replaced > candidates do not have any
-        if(find(finding.candidates.begin(), finding.candidates.end(), target) == finding.candidates.end()) {
+        if(find(finding.candidates.begin(), finding.candidates.end(), target)
+           == finding.candidates.end())
+        {
             return;
         }
         adoptLostFile(finding.id, target.outline);
     }
     // the file is never deleted
     string name = basenameWithoutExtension(finding.id);
-    // directory w/ Markdown files has no limbo: another extension > MindForger does not read it
-    const bool hasLimbo = config.getActiveRepository()->getType() == Repository::RepositoryType::MINDFORGER;
-    const string extension = string{CaveOutlineRepresentation::EXTENSION} + (hasLimbo ? "" : ".bak");
-    if(moveFile(finding.id, persistence->createFileName(config.getLimboPath(), &name, extension)))
+    // directory w/ Markdown files has no limbo: another extension > MindForger does not
+    // read it
+    const bool hasLimbo = config.getActiveRepository()->getType()
+        == Repository::RepositoryType::MINDFORGER;
+    const string extension =
+        string{CaveOutlineRepresentation::EXTENSION} + (hasLimbo ? "" : ".bak");
+    if(moveFile(
+           finding.id,
+           persistence->createFileName(config.getLimboPath(), &name, extension)))
     {
         vector<string> lost = semantics.getLostFiles();
         lost.erase(std::remove(lost.begin(), lost.end(), finding.id), lost.end());

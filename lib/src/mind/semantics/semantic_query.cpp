@@ -37,36 +37,19 @@ namespace {
 using Binding = map<string,string>;
 using Pairs = vector<pair<string,string>>;
 
-string lower(string s)
-{
-    transform(s.begin(), s.end(), s.begin(), [](unsigned char c) { return tolower(c); });
-    return s;
-}
-
-string trim(const string& s)
-{
-    size_t b = s.find_first_not_of(" \t");
-    size_t e = s.find_last_not_of(" \t");
-    return b == string::npos ? string{} : s.substr(b, e-b+1);
-}
-
 bool isDate(const string& s)
 {
     // 2026-12, 2026-12-20, 2026-12-20 10:00
-    return s.size() >= 7 && isdigit(s[0]) && isdigit(s[3]) && s[4]=='-' && isdigit(s[5]) && isdigit(s[6])
-        && (s.size() == 7 || s[7]=='-');
+    auto isDigit = [](char c) { return c >= '0' && c <= '9'; };
+    return s.size() >= 7 && isDigit(s[0]) && isDigit(s[3]) && s[4] == '-'
+        && isDigit(s[5]) && isDigit(s[6]) && (s.size() == 7 || s[7] == '-');
 }
 
 bool parseNumber(const string& s, double& number, string& unit)
 {
-    const char* begin = s.c_str();
-    char* end{nullptr};
-    number = strtod(begin, &end);
-    if(end == begin) {
-        return false;
-    }
-    unit = trim(string{end});
-    return true;
+    const size_t end = stringToNumber(s, number);
+    unit = stringStrip(s.substr(end));
+    return end > 0;
 }
 
 /**
@@ -140,8 +123,10 @@ vector<string> tokenize(const string& text)
 {
     vector<string> tokens{};
     for(const string& t:splitTopLevel(text, ' ')) {
-        string token = trim(t);
-        if(token.size() >= 2 && (token[0] == '"' || token[0] == '`') && token.back() == token[0]) {
+        string token = stringStrip(t);
+        if(token.size() >= 2 && (token[0] == '"' || token[0] == '`')
+           && token.back() == token[0])
+        {
             token = token.substr(1, token.size()-2);
         }
         if(!token.empty()) tokens.push_back(token);
@@ -160,12 +145,12 @@ bool parsePremise(const string& text, Premise& p, string& error)
 {
     vector<string> t = tokenize(text);
     // keywords are case insensitive as relationships are
-    if(!t.empty() && lower(t[0]) == "not") {
+    if(!t.empty() && stringToLower(t[0]) == "not") {
         p.negated = true;
         t.erase(t.begin());
     }
     if(t.size() < 2) {
-        error = "incomplete premise '" + trim(text) + "' - use e.g. ?x IS class";
+        error = "incomplete premise '" + stringStrip(text) + "' - use e.g. ?x IS class";
         return false;
     }
     p.subject.text = t[0];
@@ -177,10 +162,11 @@ bool parsePremise(const string& text, Premise& p, string& error)
         return true;
     }
 
-    if(lower(t[1]) == "has") {
+    if(stringToLower(t[1]) == "has") {
         p.kind = Premise::Kind::ATTRIBUTE;
         if(t.size() < 3) {
-            error = "attribute key expected in '" + trim(text) + "' - use ?x HAS key: ?value";
+            error = "attribute key expected in '" + stringStrip(text)
+                + "' - use ?x HAS key: ?value";
             return false;
         }
         string key = t[2];
@@ -192,7 +178,7 @@ bool parsePremise(const string& text, Premise& p, string& error)
         }
         p.predicate = CaveId::normalizeKey(key);
         if(!inlineValue.empty()) {
-            p.object.text = trim(inlineValue + " " + join(t, 3));
+            p.object.text = stringStrip(inlineValue + " " + join(t, 3));
         } else if(t.size() > 4 && SemanticQuery::isOperator(t[3])) {
             p.op = t[3];
             p.operand = join(t, 4);
@@ -203,7 +189,8 @@ bool parsePremise(const string& text, Premise& p, string& error)
     }
 
     if(t.size() != 3) {
-        error = "use 'subject RELATIONSHIP object' e.g. '?x USES ml' in '" + trim(text) + "'";
+        error = "use 'subject RELATIONSHIP object' e.g. '?x USES ml' in '"
+            + stringStrip(text) + "'";
         return false;
     }
     string verb = t[1];
@@ -213,7 +200,8 @@ bool parsePremise(const string& text, Premise& p, string& error)
     }
     p.predicate = CaveId::normalizeVerb(verb);
     if(verb[0] == '?' || !CaveId::isVerb(p.predicate)) {
-        error = "unknown relationship type '" + t[1] + "' - types are UPPERCASE e.g. USES";
+        error =
+            "unknown relationship type '" + t[1] + "' - types are UPPERCASE e.g. USES";
         return false;
     }
     p.object.text = t[2];
@@ -221,7 +209,8 @@ bool parsePremise(const string& text, Premise& p, string& error)
 }
 
 /**
- * @brief Relationship edges (subject, object) of the verb - reverse verb claims are flipped.
+ * @brief Relationship edges (subject, object) of the verb - reverse verb claims are
+ * flipped.
  */
 Pairs relationshipEdges(Semantics& semantics, const string& verb)
 {
@@ -230,7 +219,8 @@ Pairs relationshipEdges(Semantics& semantics, const string& verb)
     for(const SemanticFact& f:semantics.getFacts()) {
         if(f.verb == CAVE_VERB_HAS) continue;
         if(f.verb == verb) edges.emplace_back(f.subject, f.value);
-        if(!reverse.empty() && f.verb == reverse) edges.emplace_back(f.value, f.subject);
+        if(!reverse.empty() && f.verb == reverse)
+            edges.emplace_back(f.value, f.subject);
     }
     return edges;
 }
@@ -243,17 +233,23 @@ bool isOver(const Deadline& deadline)
 }
 
 /**
- * @brief Transitive closure (subject, object) pairs from the given start nodes (all nodes if empty).
+ * @brief Transitive closure (subject, object) pairs from the given start nodes (all
+ * nodes if empty).
  */
 Pairs transitiveEdges(
-    const Pairs& edges, bool zeroHops, const string& from, const string& to, const Deadline& deadline)
+    const Pairs& edges,
+    bool zeroHops,
+    const string& from,
+    const string& to,
+    const Deadline& deadline)
 {
     map<string,vector<string>> forward{}, backward{};
     for(const auto& e:edges) {
         forward[e.first].push_back(e.second);
         backward[e.second].push_back(e.first);
     }
-    auto reach = [](const map<string,vector<string>>& graph, const string& start, bool zero) {
+    auto reach = [](const map<string, vector<string>>& graph, const string& start,
+                    bool zero) {
         vector<string> reached{};
         set<string> seen{};
         vector<string> stack{start};
@@ -275,32 +271,63 @@ Pairs transitiveEdges(
 
     Pairs result{};
     if(!from.empty()) {
-        for(const string& o:reach(forward, from, zeroHops)) result.emplace_back(from, o);
+        for(const string& o:reach(forward, from, zeroHops))
+            result.emplace_back(from, o);
     } else if(!to.empty()) {
         for(const string& s:reach(backward, to, zeroHops)) result.emplace_back(s, to);
     } else {
         for(const auto& node:forward) {
             if(isOver(deadline)) break;
-            for(const string& o:reach(forward, node.first, zeroHops)) result.emplace_back(node.first, o);
+            for(const string& o:reach(forward, node.first, zeroHops))
+                result.emplace_back(node.first, o);
         }
     }
     return result;
 }
 
 /**
- * @brief Join the premise w/ bindings - the result is incomplete if the deadline is over.
+ * @brief Evaluate filters as soon as their variables are bound: less rows are joined.
+ */
+void moveFiltersForward(vector<Premise>& premises)
+{
+    for(size_t i=0; i<premises.size(); i++) {
+        if(premises[i].kind != Premise::Kind::FILTER) continue;
+        const string name = premises[i].subject.name();
+        size_t at{0};
+        auto binds = [&name](const Premise& p) {
+            return p.kind != Premise::Kind::FILTER && !p.negated
+                && ((p.subject.isVariable() && p.subject.name() == name)
+                    || (p.object.isVariable() && p.object.name() == name));
+        };
+        while(at < i && !binds(premises[at])) at++;
+        // bound by a negated premise only: keep it where it is
+        if(at < i) {
+            rotate(
+                premises.begin()+static_cast<long>(at)+1,
+                premises.begin()+static_cast<long>(i),
+                premises.begin()+static_cast<long>(i)+1);
+        }
+    }
+}
+
+/**
+ * @brief Join the premise w/ bindings - the result is incomplete if the deadline is
+ * over or there are too many rows.
  */
 vector<Binding> evaluate(
-    Semantics& semantics, const Premise& p, const vector<Binding>& bindings, const Deadline& deadline)
+    Semantics& semantics, const Premise& p, const vector<Binding>& bindings,
+    size_t maxRows, const Deadline& deadline, bool& truncated)
 {
     vector<Binding> result{};
 
-    // candidates are computed once per premise, bindings are joined using subject/object indices
+    // candidates are computed once per premise, bindings are joined using
+    // subject/object indices
     Pairs pairs{};
     set<string> acceptedObjects{};
     if(p.kind == Premise::Kind::ATTRIBUTE) {
         for(const SemanticFact& f:semantics.getFacts()) {
-            if(f.verb == CAVE_VERB_HAS && f.key == p.predicate) pairs.emplace_back(f.subject, f.value);
+            if(f.verb == CAVE_VERB_HAS && f.key == p.predicate)
+                pairs.emplace_back(f.subject, f.value);
         }
     } else if(p.kind == Premise::Kind::RELATIONSHIP) {
         pairs = relationshipEdges(semantics, p.predicate);
@@ -325,13 +352,16 @@ vector<Binding> evaluate(
             if(SemanticQuery::compare(value, p.op, p.operand)) matches.push_back(b);
         } else {
             string s = p.subject.valueIn(b);
-            string o = p.kind == Premise::Kind::RELATIONSHIP ? p.object.valueIn(b) : string{};
+            string o =
+                p.kind == Premise::Kind::RELATIONSHIP ? p.object.valueIn(b) : string{};
             Pairs transitive{};
             const Pairs* candidates = &pairs;
             vector<size_t> indices{};
             bool indexed{false};
             if(!p.hops.empty()) {
-                transitive = transitiveEdges(pairs, p.hops == "*", s, acceptedObjects.empty() ? o : string{}, deadline);
+                transitive = transitiveEdges(
+                    pairs, p.hops == "*", s, acceptedObjects.empty() ? o : string{},
+                    deadline);
                 candidates = &transitive;
             } else if(!s.empty() || (!o.empty() && acceptedObjects.empty())) {
                 auto& index = !s.empty() ? bySubject : byObject;
@@ -340,16 +370,24 @@ vector<Binding> evaluate(
                 indexed = true;
             }
             size_t count = indexed ? indices.size() : candidates->size();
-            for(size_t k=0; k<count; k++) {
+            // things w/ more values: ?x HAS tag gives ?x once
+            set<pair<string,string>> matched{};
+            // one match is enough to refute NOT
+            const size_t enough = p.negated ? 1 : maxRows-min(maxRows, result.size())+1;
+            for(size_t k=0; k<count && matches.size()<enough; k++) {
                 const auto& pair = (*candidates)[indexed ? indices[k] : k];
                 Binding n = b;
                 if(!p.subject.bind(n, pair.first)) continue;
                 if(p.kind == Premise::Kind::ATTRIBUTE) {
                     if(!p.op.empty()) {
-                        if(!SemanticQuery::compare(pair.second, p.op, p.operand)) continue;
+                        if(!SemanticQuery::compare(pair.second, p.op, p.operand))
+                            continue;
                     } else if(p.object.isVariable()) {
                         if(!p.object.bind(n, pair.second)) continue;
-                    } else if(!p.object.isWildcard() && !SemanticQuery::compare(pair.second, "=", p.object.text)) {
+                    } else if(
+                        !p.object.isWildcard()
+                        && !SemanticQuery::compare(pair.second, "=", p.object.text))
+                    {
                         continue;
                     }
                 } else if(!acceptedObjects.empty()) {
@@ -357,7 +395,12 @@ vector<Binding> evaluate(
                 } else if(!p.object.bind(n, pair.second)) {
                     continue;
                 }
-                matches.push_back(n);
+                if(matched.emplace(
+                    p.subject.isVariable() ? pair.first : string{},
+                    p.object.isVariable() ? pair.second : string{}).second)
+                {
+                    matches.push_back(n);
+                }
             }
         }
 
@@ -366,7 +409,10 @@ vector<Binding> evaluate(
         } else {
             result.insert(result.end(), matches.begin(), matches.end());
         }
-        if(result.size() > SemanticQuery::MAX_ROWS) break;
+        if(result.size() > maxRows) {
+            truncated = true;
+            break;
+        }
     }
     return result;
 }
@@ -375,31 +421,37 @@ vector<Binding> evaluate(
 
 bool SemanticQuery::isOperator(const string& token)
 {
-    return token=="=" || token=="!=" || token=="<" || token=="<=" || token==">" || token==">=" || token=="~";
+    return token == "=" || token == "!=" || token == "<" || token == "<="
+        || token == ">" || token == ">=" || token == "~";
 }
 
-bool SemanticQuery::compare(const string& rawValue, const string& op, const string& rawOperand)
+bool SemanticQuery::compare(
+    const string& rawValue, const string& op, const string& rawOperand)
 {
-    string value = trim(rawValue);
-    string operand = trim(rawOperand);
+    string value = stringStrip(rawValue);
+    string operand = stringStrip(rawOperand);
     if(op == "~") {
-        return lower(value).find(lower(operand)) != string::npos;
+        return stringToLower(value).find(stringToLower(operand)) != string::npos;
     }
 
     int c;
     double a, b;
     string ua, ub;
     if(isDate(value) && isDate(operand)) {
-        // ISO dates and datetimes compare as text, the operand precision wins (2026-12 vs. 2026-12-20 10:00)
+        // ISO dates and datetimes compare as text, the operand precision wins (2026-12
+        // vs. 2026-12-20 10:00)
         c = value.compare(0, operand.size(), operand);
-    } else if(!isDate(value) && !isDate(operand) && parseNumber(value, a, ua) && parseNumber(operand, b, ub)) {
+    } else if(
+        !isDate(value) && !isDate(operand) && parseNumber(value, a, ua)
+        && parseNumber(operand, b, ub))
+    {
         // no unit conversion: 10 EUR vs. 10 CZK are not comparable (CAVE book §5.2)
-        if(!ua.empty() && !ub.empty() && lower(ua) != lower(ub)) {
+        if(!ua.empty() && !ub.empty() && stringToLower(ua) != stringToLower(ub)) {
             return op == "!=";
         }
         c = a < b ? -1 : (a > b ? 1 : 0);
     } else {
-        c = lower(value).compare(lower(operand));
+        c = stringToLower(value).compare(stringToLower(operand));
     }
 
     if(op == "=") return c == 0;
@@ -411,19 +463,22 @@ bool SemanticQuery::compare(const string& rawValue, const string& op, const stri
     return false;
 }
 
-SemanticQueryResult SemanticQuery::run(Semantics& semantics, const string& query, int maxMilliseconds)
+SemanticQueryResult SemanticQuery::run(
+    Semantics& semantics, const string& query, int maxMilliseconds)
 {
     SemanticQueryResult result{};
 
     vector<Premise> premises{};
     for(const string& text:splitTopLevel(query, ',')) {
-        if(trim(text).empty()) continue;
+        if(stringStrip(text).empty()) continue;
         Premise p{};
         if(!parsePremise(text, p, result.error)) {
             return result;
         }
         // constants may be names or aliases of entities (Marketka > person/marketa)
-        if(p.kind != Premise::Kind::FILTER && !p.subject.isVariable() && !p.subject.isWildcard()) {
+        if(p.kind != Premise::Kind::FILTER && !p.subject.isVariable()
+           && !p.subject.isWildcard())
+        {
             p.subject.text = semantics.canonical(p.subject.text);
         }
         if(p.kind == Premise::Kind::RELATIONSHIP && !CaveId::isClassVerb(p.predicate)
@@ -453,7 +508,8 @@ SemanticQueryResult SemanticQuery::run(Semantics& semantics, const string& query
     set<string> bound{};
     for(const Premise& p:premises) {
         if(p.kind == Premise::Kind::FILTER && !bound.count(p.subject.name())) {
-            result.error = "variable " + p.subject.text + " must be bound by a premise before it is compared";
+            result.error = "variable " + p.subject.text
+                + " must be bound by a premise before it is compared";
             return result;
         }
         for(const Term* t:{&p.subject, &p.object}) {
@@ -463,14 +519,22 @@ SemanticQueryResult SemanticQuery::run(Semantics& semantics, const string& query
         }
     }
 
-    // values must not be shown as things: 'laptop' in ?x HAS kind: ?k is a text, not a Notebook
+    if(result.variables.empty() && !bound.empty()) {
+        result.error = "NOT excludes what the other premises find, add some of them"
+            " - try e.g. ?x IS class, NOT ?x HAS price";
+        return result;
+    }
+
+    // values must not be shown as things: 'laptop' in ?x HAS kind: ?k is a text, not a
+    // Notebook
     for(const string& v:result.variables) {
         bool thing{false};
         for(const Premise& p:premises) {
             if(p.kind == Premise::Kind::FILTER) continue;
             thing |= p.subject.isVariable() && p.subject.name() == v;
             if(p.object.isVariable() && p.object.name() == v) {
-                const AttributeTerm* a = semantics.getVocabulary().getAttribute(p.predicate);
+                const AttributeTerm* a =
+                    semantics.getVocabulary().getAttribute(p.predicate);
                 thing |= p.kind == Premise::Kind::RELATIONSHIP
                     || (a && a->datatype == SemanticVocabulary::DATATYPE_REF);
             }
@@ -478,12 +542,18 @@ SemanticQueryResult SemanticQuery::run(Semantics& semantics, const string& query
         result.things.push_back(thing);
     }
 
-    const Deadline deadline = chrono::steady_clock::now() + chrono::milliseconds{maxMilliseconds};
+    const Deadline deadline =
+        chrono::steady_clock::now() + chrono::milliseconds{maxMilliseconds};
+    moveFiltersForward(premises);
     vector<Binding> bindings{Binding{}};
-    for(const Premise& p:premises) {
-        bindings = evaluate(semantics, p, bindings, deadline);
+    for(size_t i=0; i<premises.size(); i++) {
+        const bool last = i+1 == premises.size();
+        bindings = evaluate(
+            semantics, premises[i], bindings, last ? MAX_ROWS : MAX_JOINED_ROWS,
+            deadline, result.truncated);
         if(isOver(deadline)) {
-            result.error = "the query takes too long - it was stopped, start it w/ a more specific premise";
+            result.error = "the query takes too long - it was stopped, start it w/ a "
+                           "more specific premise";
             return result;
         }
         if(bindings.empty()) break;
@@ -536,14 +606,17 @@ string SemanticQuery::similarTo(const CaveClaim& claim)
     return "?x " + claim.verb + " " + claim.value;
 }
 
-string SemanticQuery::unknownTerm(const SemanticVocabulary& vocabulary, const string& query)
+string SemanticQuery::unknownTerm(
+    const SemanticVocabulary& vocabulary, const string& query)
 {
     const string notInOntology{" - it is not in the Ontology"};
     for(const string& premise:splitTopLevel(query, ',')) {
         vector<string> t = tokenize(premise);
-        if(!t.empty() && lower(t[0]) == "not") t.erase(t.begin());
+        if(!t.empty() && stringToLower(t[0]) == "not") t.erase(t.begin());
         // filters have no terms
-        if(t.size() < 3 || t[1][0] == '?' || t[1].find_first_of("<>=!~") != string::npos) continue;
+        if(t.size() < 3 || t[1][0] == '?'
+           || t[1].find_first_of("<>=!~") != string::npos)
+            continue;
         string word = t[1];
         if(word.back() == '+' || word.back() == '*') word.pop_back();
         string verb = CaveId::normalizeVerb(word);
@@ -557,28 +630,35 @@ string SemanticQuery::unknownTerm(const SemanticVocabulary& vocabulary, const st
             return "'" + word + "' is an attribute - use ?x HAS " + word + ": <value>";
         } else if(!vocabulary.getVerb(verb)) {
             return "unknown relationship type '" + word + "'" + notInOntology;
-        } else if(verb == CAVE_VERB_IS && t[2][0] != '?' && t[2] != "_" && !vocabulary.getClass(t[2])) {
+        } else if(
+            verb == CAVE_VERB_IS && t[2][0] != '?' && t[2] != "_"
+            && !vocabulary.getClass(t[2]))
+        {
             return "unknown class '" + t[2] + "'" + notInOntology;
         }
     }
     return string{};
 }
 
-vector<pair<string,size_t>> SemanticQuery::groupCounts(const SemanticQueryResult& result, size_t column)
+vector<pair<string, size_t>> SemanticQuery::groupCounts(
+    const SemanticQueryResult& result, size_t column)
 {
     map<string,size_t> counts{};
     for(const vector<string>& row:result.rows) {
         if(column < row.size()) counts[row[column]]++;
     }
     vector<pair<string,size_t>> sorted(counts.begin(), counts.end());
-    stable_sort(sorted.begin(), sorted.end(), [](const auto& a, const auto& b) { return a.second > b.second; });
+    stable_sort(sorted.begin(), sorted.end(), [](const auto& a, const auto& b) {
+        return a.second > b.second;
+    });
     return sorted;
 }
 
 vector<pair<string,string>> SemanticQuery::suggestions(Semantics& semantics)
 {
     const SemanticVocabulary& vocabulary = semantics.getVocabulary();
-    // Ontology definitions (IS mf/verb, ...) describe the vocabulary, they are not knowledge
+    // Ontology definitions (IS mf/verb, ...) describe the vocabulary, they are not
+    // knowledge
     set<string> definitions{};
     for(const SemanticFact& f:semantics.getFacts()) {
         if(f.verb == CAVE_VERB_IS
@@ -611,7 +691,9 @@ vector<pair<string,string>> SemanticQuery::suggestions(Semantics& semantics)
             if(!SemanticVocabulary::isSystemName(f.value)) classes[f.value]++;
         } else {
             const VerbTerm* v = vocabulary.getVerb(f.verb);
-            if((!v || v->origin != TermOrigin::SYSTEM) && f.verb != Semantics::VERB_EXPECTS) verbs[f.verb]++;
+            if((!v || v->origin != TermOrigin::SYSTEM)
+               && f.verb != Semantics::VERB_EXPECTS)
+                verbs[f.verb]++;
         }
     }
 
@@ -619,33 +701,49 @@ vector<pair<string,string>> SemanticQuery::suggestions(Semantics& semantics)
     vector<tuple<int,string,string>> ranked{};
     for(const auto& c:classes) {
         const ClassTerm* t = vocabulary.getClass(c.first);
-        ranked.emplace_back(c.second, "Things which are " + (t ? t->getDisplayName() : c.first) + " (" + to_string(c.second) + ")", "?x IS " + c.first);
+        ranked.emplace_back(
+            c.second,
+            "Things which are " + (t ? t->getDisplayName() : c.first) + " ("
+                + to_string(c.second) + ")",
+            "?x IS " + c.first);
     }
     for(const auto& v:verbs) {
         const VerbTerm* t = vocabulary.getVerb(v.first);
-        ranked.emplace_back(v.second, "Relationships " + (t ? t->getDisplayName() : v.first) + " (" + to_string(v.second) + ")", "?x " + v.first + " ?y");
+        ranked.emplace_back(
+            v.second,
+            "Relationships " + (t ? t->getDisplayName() : v.first) + " ("
+                + to_string(v.second) + ")",
+            "?x " + v.first + " ?y");
     }
     for(const auto& k:keys) {
         const AttributeTerm* t = vocabulary.getAttribute(k.first);
-        ranked.emplace_back(k.second, "Things with " + (t ? t->getDisplayName() : k.first) + " (" + to_string(k.second) + ")",
+        ranked.emplace_back(
+            k.second,
+            "Things with " + (t ? t->getDisplayName() : k.first) + " ("
+                + to_string(k.second) + ")",
             "?x HAS " + k.first + ": ?" + CaveId::slug(k.first, 12));
     }
-    stable_sort(ranked.begin(), ranked.end(), [](const auto& a, const auto& b) { return get<0>(a) > get<0>(b); });
+    stable_sort(ranked.begin(), ranked.end(), [](const auto& a, const auto& b) {
+        return get<0>(a) > get<0>(b);
+    });
 
     vector<pair<string,string>> result{};
     if(missing) {
         result.emplace_back(
-            "Incomplete things - missing what their class expects (" + to_string(missing) + ")",
+            "Incomplete things - missing what their class expects ("
+                + to_string(missing) + ")",
             "?x HAS mf/missing: ?what");
     }
     if(brokenLinks) {
         result.emplace_back(
-            "Broken links to files, Notebooks and Notes (" + to_string(brokenLinks) + ")",
+            "Broken links to files, Notebooks and Notes (" + to_string(brokenLinks)
+                + ")",
             "?x HAS mf/broken-link: ?link");
     }
     if(brokenShortcuts) {
         result.emplace_back(
-            "Shortcut Notes (X >>>) without target or with a broken link (" + to_string(brokenShortcuts) + ")",
+            "Shortcut Notes (X >>>) without target or with a broken link ("
+                + to_string(brokenShortcuts) + ")",
             "?x HAS mf/broken-shortcut: ?why");
     }
     for(const auto& r:ranked) {
@@ -656,8 +754,10 @@ vector<pair<string,string>> SemanticQuery::suggestions(Semantics& semantics)
     char weekAgo[11];
     time_t t = time(nullptr) - 7*24*60*60;
     strftime(weekAgo, sizeof(weekAgo), "%Y-%m-%d", localtime(&t));
-    result.emplace_back("Modified in the last 7 days", string{"?x HAS mf/modified >= "} + weekAgo);
-    result.emplace_back("Notes without description", "?n IS mf/note, ?n HAS mf/description-length < 2");
+    result.emplace_back(
+        "Modified in the last 7 days", string{"?x HAS mf/modified >= "} + weekAgo);
+    result.emplace_back(
+        "Notes without description", "?n IS mf/note, ?n HAS mf/description-length < 2");
     return result;
 }
 

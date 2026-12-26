@@ -18,6 +18,8 @@
  */
 #include "note.h"
 
+#include <set>
+
 using namespace std;
 
 namespace m8r {
@@ -338,6 +340,11 @@ size_t Note::getDescriptionSize() const
 
 void Note::setDescription(const vector<string*>& description)
 {
+    // replaced lines are deleted, the ones which are used again are kept
+    const set<const string*> kept{description.begin(), description.end()};
+    for(string* line:this->description) {
+        if(!kept.count(line)) delete line;
+    }
     this->description = description;
 }
 
@@ -354,7 +361,7 @@ void Note::moveDescription(std::vector<std::string*>& target)
 
 void Note::clearDescription()
 {
-    this->description.clear();
+    setDescription({});
 }
 
 void Note::addDescription(const vector<string*>& d)

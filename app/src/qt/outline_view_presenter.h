@@ -64,7 +64,8 @@ public:
     AssocLeaderboardPresenter* getAssocLeaderboard() const { return assocLeaderboardPresenter; }
 
     /**
-     * @brief Refresh (read-only) attributes and relationships of O/N in the bottom panel.
+     * @brief Refresh (read-only) attributes and relationships of O/N in the bottom
+     * panel.
      */
     void refreshSemantics(const SemanticTarget& target);
     /**

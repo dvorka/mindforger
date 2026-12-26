@@ -1,146 +1,53 @@
 202?-??-??  Martin Dvorak  <martin.dvorak@mindforger.com>
     * Released v3.0.0 - CAVE inspired semantic memory.
-    * Feature: taxonomies - a Note of the Ontology Notebook which IS mf/taxonomy is
-      the root of a tree of classes: its child Notes are classes and parent Notes are
-      their super classes. Notebooks and Notes show all super classes up to the root
-      for the class they are (IS), or deal with (ABOUT). Pick Class adds a new class
-      below its parent in the taxonomy.
-    * Feature: standard relationship type ABOUT (SUBJECT-OF). Queries for a class find
-      its sub classes for all relationships, not only for IS: ?x ABOUT cls/book
-    * Enhancement: View/Ontology has Help tab - how to create, use and change
-      a taxonomy and what the icons of terms and things mean. Ontology Notebook has
-      section Taxonomies, Repair adds it to the existing one. New Taxonomy... button
-      in tab Ontology Notebook adds the root of a taxonomy.
-    * Enhancement: Relationships and Attributes tabs show the ID of the viewed or edited
-      Notebook or Note (cls/... if it defines a class) with Copy ID button, Map shows
-      it below the name.
-    * Enhancement: a new class with / in its name is questioned (did you mean tire?),
-      because bike/tire does not make a hierarchy of classes.
-    * Cleanup: removed the Semantic Search stub (it computed text embeddings of all
-      Notes and dropped them) and its configuration setting; Mind menu has Scope
-      below Wingman, Recall menu ends with Recall by Semantics and Find on Web.
-    * Enhancement: View/Tags has a new shortcut Ctrl+Shift+T, Ctrl+Shift+G opens
-      View/Ontology; Knowledge Graph Navigator has a new menu icon and
-      Wingman LLM menu icons are gray as all others.
-    * Enhancement: main toolbar has Ontology button and Knowledge Graph Navigator
-      button has the same icon as its menu item.
-    * Feature: Map tab shows the viewed Notebook or Note as UML like diagram - its
-      attributes, classes (IS), incoming and outgoing relationships. Click opens
-      the related Notebook or Note, or finds things which share the class or value.
-      Attributes which are expected by the class, but missing are dimmed (direction: ?).
-    * Enhancement: associations of the viewed Notebook or Note are searched for only if
-      Associations tab is selected.
-    * Fix: associations were deleted twice.
-    * Feature: Mind/Semantics shows/hides Map, Relationships and Attributes tabs when
-      viewing and editing Notebooks and Notes.
-    * Feature: Ctrl+Shift+J shows the next tab: Associations, Map, Relationships
-      and Attributes when viewing, Description, Relationships and Attributes when editing a Notebook
-      or Note.
-    * Feature: Shortcut Notes - a Note 'X >>>' says that X is described elsewhere. The
-      link in its text is used to derive relationship SHORTCUT-TO (SHORTCUT-FROM), it is
-      an instance of mf/shortcut-note. New Note dialog has Shortcut Note >>> check box (it
-      is checked when >>> is typed) which allows to choose the target, Note/Follow
-      Shortcut Note (Alt+Right) opens the target and offers to repair the link if the
-      target was renamed. Deletion of a Notebook or Note shows Shortcut Notes which would
-      lose their target, shortcuts without target are found by
-      ?x HAS mf/broken-shortcut: ?why
-    * Enhancement: Find Note by Name, Insert Link and Pick Note dialogs hide Shortcut Notes
-      unless 'include >>>' is checked.
-    * Fix: link to a section opens the Note X, not the Shortcut Note 'X >>>' above it.
-    * Enhancement: Ask in Recall by Semantics tells Wingman about all generated attributes
-      and relationships (broken links, deadlines, attachments, ...), long requests are
-      no longer cut by the default context size of Ollama.
-    * Enhancement: Recall by Semantics has Help tab w/ query examples and the meaning of
-      icons; Group by and Copy as Markdown buttons are shown only if there are results.
-    * Feature: Ontology integrity protection - deletion of a Note which defines used
-      relationship type, attribute or class shows a warning with the terms and their uses.
-    * Cleanup: removed Advanced tab from New and Edit dialogs of Notebooks and Notes -
-      created, modified, read, ... and path (mf/path, a Note has #section in it) are shown
-      among generated Attributes; path of the new Notebook/Note is in the tooltip of its
-      name.
-    * Feature: Copy Value in the context menu of attributes copies the value only
-      e.g. path of the Notebook file (mf/path).
-    * Feature: semantic memory inspired by CAVE - Notebook and Note editors have
-      Description, Relationships (DEPRECATES ml/mse) and Attributes (price: 10000 CZK)
-      tabs, attributes and relationships (custom, incoming and generated ones)
-      are shown next to associations in the view mode and are stored in the .cave
-      file next to the Notebook's Markdown file (ml.md > ml.cave). New verbs,
-      attributes and classes are defined in the Ontology Notebook automatically.
-      Classes have explicit IDs (cls/laptop), so that they are never mistaken for
-      Notebooks, and every related thing is shown with its kind, name and ID - icons
-      are explained by a legend and tooltips.
+    * Feature: semantic memory - Notebooks and Notes have relationships
+      (DEPRECATES ml/mse) and attributes (price: 10000 CZK), which are edited in new
+      Relationships and Attributes tabs of the editor, shown next to associations in
+      the view and stored in a .cave file next to the Markdown file (ml.md > ml.cave).
+      Mind/Semantics shows or hides the tabs, Ctrl+Shift+J shows the next one.
+    * Feature: generated relationships and attributes (structure, tags, backlinks, web
+      domains, attachments, broken links, deadlines, ...) are derived from Notebooks
+      and Notes, they are never stored. Created, modified, reads, path, ... are among
+      them, therefore Advanced tab was removed from New and Edit dialogs.
+    * Feature: Map tab shows attributes, classes and relationships of the viewed
+      Notebook or Note as a UML like diagram - click opens or finds related things.
     * Feature: Recall/Recall by Semantics (Ctrl+Shift+Q) finds Notebooks and Notes by
-      attributes and relationships (?x IS laptop, ?x HAS ram >= 32 GB, ?x REPLACES+ ?old)
-      and shows them as a table with their attributes - suggested queries are derived
-      from the repository, double click on an attribute or entity finds similar things.
-    * Feature: class templates - Make Template turns attributes of a Note into what
-      every Note of its class (IS laptop) is offered to fill in, missing values are
-      shown in the view and found by ?x HAS mf/missing: ?what. Class definitions in
-      the Ontology list their instances.
-    * Feature: rename of a class - when the definition of a class is renamed, MindForger
-      offers to use the new name in all Notebooks. A class is defined by any Note of the
-      Ontology w/ relationship IS mf/class (Pick Class..., completion).
-    * Enhancement: Help tab in the Notebook and Note editor - tips and explained icons.
-    * Performance: save of a Notebook/Note no longer reads links of all Notes again.
-    * Feature: backlinks - Notebooks and Notes linking to the current one are shown
-      as LINKED-FROM incoming relationships.
-    * Feature: semantic memory extraction rules (no AI) - web domains, attachments and
-      broken links of every Note, header grammar (extract: headers) turns 'RMSE: Root
-      Mean Squared Error | alias' into abbreviation, expansion and aliases, anchors
-      (Note/Semantics/Classify Children As..., children-claim, EXCLUDES) classify whole subtrees
-      and checkbox list items become things (extract: list-items) - derived on the
-      fly, so they are never stale. Incoming relationships and class instances include
-      what anchors derive.
-    * Feature: Wingman suggestions - Note and Notebook/Wingman LLM/Suggest Missing Values
-      and Notebook/Wingman LLM/Classify List Items ask a local (Ollama) or cloud LLM
-      for values from the Ontology; suggestions are not facts until accepted in
-      View/Ontology/Suggestions or in the claims panel, rejected ones are never
-      suggested again. Cloud providers are confirmed before Note text is sent.
-    * Feature: Recall/Recall by Semantics (Find by Semantics) has Ask and Query tabs - Ask
-      turns a question in natural language into queries using the Wingman LLM, MindForger
-      runs them; exact names of Notebooks and Notes can be used in queries and
-      ?x HAS mf/name ~ word finds them by name.
-    * Enhancement: Recall/Recall by Semantics/Ask shows what is being done (steps, LLM
-      model, elapsed time) and it can be stopped, the question can be then asked again.
-      Queries which take too long are stopped, a query which finds nothing tells which
-      of its terms is unknown and broken links are among suggested queries.
-    * Enhancement: completion of relationships, attributes, their values, classes,
-      Notebooks and Notes by any part of their name in Recall by Semantics/Query and in
-      Attributes and Relationships tabs - IS and EXTENDS offer classes only. HAS, NOT and
-      known relationships are written in upper case, new terms are announced in the row
-      (did you mean...) and Pick Note can't be used where a class is needed.
-    * Enhancement: the same attribute or relationship can't be added more than once - its
-      row is selected instead, and a row edited to be the same as another one is marked.
-    * Feature: Pick Class in the Relationships tab shows classes as a tree w/ their
-      descriptions and uses, a new class can be given its parent.
-    * Fix: parent of a class (EXTENDS) is defined in the Ontology on save as well.
-    * Enhancement: every Wingman request can be stopped, MindForger does not freeze when
-      the LLM provider does not answer - closing Wingman Chat stops its request too.
-    * Enhancement: View/Ontology/Terms has Find Uses (button and context menu) which finds
-      Notebooks and Notes using the selected relationship type, attribute or class.
-    * Feature: Recall/Recall by Semantics has Include suggested and Group by, aliases can be used
-      instead of IDs.
-    * Feature: Ontology as documentation - every verb, attribute and class has a label,
-      color, icon and example, its Note text is its description (shown as tooltips,
-      used by Wingman), enum values are described by '- value: description' lines,
-      verbs have reverse-label, subject-class, object-class, transitive and symmetric.
-      The look is shown in the claims panel, editors, queries and reviews.
-      View/Ontology shows all terms with descriptions and uses - terms without
-      description and unused terms tell what to polish. The UI uses one vocabulary:
-      relationship types (CAVE verbs), attributes, classes. Relationship is one
-      connection (RMSE USES core), relationship type is its kind (USES).
-    * Feature: Ontology management in View/Ontology (Ctrl+Shift+G) - exactly one Ontology
-      Notebook with any name, it is known by its mindforger-ontology tag (by default
-      mindforger-ontology.md). It can be opened, created, changed (also by Notebook/Make
-      Ontology), or restored from limbo when it is deleted. The repair finds missing sections, undefined terms,
-      typos and duplicates, and it adds what is missing without changing existing Notes.
-      Undefined terms can be defined and standard terms customized by one click.
-    * Feature: safe references - MindForger never guesses which Notebook or Note
-      a claim belongs to. Copied files with the same IDs, Notes with the same name which
-      lost their ids, claims of missing Notes, new Notes with the name of a deleted one
-      and .cave files without their Markdown file are listed in View/Ontology/References,
-      where the user decides. A .cave file is never taken over by a new Notebook.
-    * Fix: the file of a Notebook which can't be copied to limbo is not deleted.
+      queries (?x IS laptop, ?x HAS ram >= 32 GB) and shows them as a table. Ask tab
+      turns a question in natural language into queries using the Wingman LLM.
+    * Feature: Ontology Notebook defines relationship types, attributes and classes -
+      their description, label, color, icon, ... New terms are added when they are used
+      for the first time. View/Ontology (Ctrl+Shift+G) shows, checks and repairs them,
+      Notebook/Make Ontology chooses the Notebook, deletion of a used term is warned.
+    * Feature: taxonomies - child Notes of a Note which IS mf/taxonomy are a tree of
+      classes in the Ontology. Queries for a class find its sub classes too.
+    * Feature: class templates - Make Template says which attributes and relationships
+      Notes of a class should have, missing ones are offered to be filled in.
+    * Feature: rename of a class offers to use the new name in all Notebooks.
+    * Feature: extraction rules (no AI) - abbreviations and aliases from Note names
+      (extract: headers), things from checkbox lists (extract: list-items) and
+      Note/Semantics/Classify Children As... for whole subtrees.
+    * Feature: Wingman LLM/Suggest Missing Values and Classify List Items (Notebook and
+      Note menu) - suggestions are not facts until they are accepted in View/Ontology.
+      Cloud providers are confirmed before text of Notes is sent.
+    * Feature: Note/Semantics/Suggest from Wikidata... finds the thing which the Note is
+      about in Wikidata, a free knowledge base on the Internet, and suggests its
+      relationships and attributes. MindForger connects to it only when asked to.
+    * Feature: safe references - if it is not certain which Notebook or Note a claim
+      belongs to (copied, renamed or merged files), View/Ontology/References asks.
+    * Feature: Shortcut Notes - 'X >>>' says that X is described elsewhere. New Note
+      dialog chooses the target, Note/Follow Shortcut Note (Alt+Right) opens it and
+      offers to repair a broken link. Find Note by Name hides Shortcut Notes by default.
+    * Enhancement: every Wingman request can be stopped and MindForger does not freeze
+      when the LLM provider does not answer.
+    * Enhancement: associations are searched for only if Associations tab is selected.
+    * Enhancement: Ctrl+Shift+T opens View/Tags (it was Ctrl+Shift+G), main toolbar has
+      Ontology button, Find on Web was moved from Mind to Recall menu.
+    * Fix: link to a section opens Note X, not the Note 'X >>>' above it.
+    * Fix: associations were deleted twice.
+    * Fix: a failed save of a Notebook is reported. The file is replaced when the new
+      content is complete, so a crash or a full disk does not damage it.
+    * Fix: a Notebook which can't be moved to limbo is not forgotten and its file is
+      not deleted.
 
 202?-??-??  Martin Dvorak  <martin.dvorak@mindforger.com>
     * Released v2.7.0 - home shelf and UX enhancements.

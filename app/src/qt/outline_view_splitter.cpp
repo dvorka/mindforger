@@ -31,7 +31,8 @@ OutlineViewSplitter::OutlineViewSplitter(QWidget* parent)
     assocLeaderboardView = new AssocLeaderboardView(bottomTabs);
     diagramView = new SemanticDiagramView{bottomTabs};
     attributesView = new ClaimsPanel{ClaimsPanel::Kind::ATTRIBUTES, false, bottomTabs};
-    relationshipsView = new ClaimsPanel{ClaimsPanel::Kind::RELATIONSHIPS, false, bottomTabs};
+    relationshipsView =
+        new ClaimsPanel{ClaimsPanel::Kind::RELATIONSHIPS, false, bottomTabs};
     bottomTabs->addTab(assocLeaderboardView, tr("Associations"));
     refreshClaimsTabs();
     addWidget(bottomTabs);
@@ -52,8 +53,8 @@ OutlineViewSplitter::~OutlineViewSplitter()
 
 void OutlineViewSplitter::refreshAssociationsTab()
 {
-    bool thinking
-        = Configuration::getInstance().getMindState() == Configuration::MindState::THINKING;
+    bool thinking = Configuration::getInstance().getMindState()
+        == Configuration::MindState::THINKING;
     int index = bottomTabs->indexOf(assocLeaderboardView);
     // QTabWidget::setTabVisible() is not available in Qt < 5.15
     if(thinking && index < 0) {
@@ -72,7 +73,8 @@ void OutlineViewSplitter::showNextTab()
     if(bottomTabs->isHidden()) {
         setBottomPanelVisible(true);
     } else if(bottomTabs->count()) {
-        bottomTabs->setCurrentIndex((bottomTabs->currentIndex() + 1) % bottomTabs->count());
+        bottomTabs->setCurrentIndex(
+            (bottomTabs->currentIndex() + 1) % bottomTabs->count());
     }
 }
 
@@ -133,7 +135,8 @@ void OutlineViewSplitter::refreshSemanticsVisibility()
         hasVisibleUserClaims() || isAssociationsTabPresent());
 }
 
-void OutlineViewSplitter::refreshSemantics(Semantics& semantics, const SemanticTarget& target)
+void OutlineViewSplitter::refreshSemantics(
+    Semantics& semantics, const SemanticTarget& target)
 {
     diagramView->setTarget(&semantics, target);
     attributesView->setTarget(&semantics, target);

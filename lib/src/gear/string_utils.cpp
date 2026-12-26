@@ -79,6 +79,54 @@ bool stringEndsWith(const string& s, const char* suffix)
     return strncmp(s.c_str() + sLng - suffixLng, suffix, suffixLng) == 0;
 }
 
+size_t stringToNumber(const string& s, double& number)
+{
+    auto isDigit = [&s](size_t i) {
+        return i < s.size() && s[i] >= '0' && s[i] <= '9';
+    };
+    auto isDigits = [&isDigit](size_t i, size_t count) {
+        while(count && isDigit(i)) { i++; count--; }
+        return !count;
+    };
+    size_t i{0};
+    while(i < s.size() && (s[i] == ' ' || s[i] == '\t')) i++;
+    const bool negative = i < s.size() && s[i] == '-';
+    if(i < s.size() && (s[i] == '-' || s[i] == '+')) i++;
+
+    double value{0};
+    const size_t begin = i;
+    for(; isDigit(i); i++) value = value*10 + (s[i]-'0');
+    const size_t digits = i - begin;
+    // space or non-breaking space, 3 digits and no other digit or letter: 1 000 CZK,
+    // but not 3 200W
+    auto separator = [&s](size_t at) -> size_t {
+        return s.compare(at, 1, " ") == 0       ? 1
+            : s.compare(at, 2, "\xC2\xA0") == 0 ? 2
+                                                : 0;
+    };
+    auto isThousands = [&](size_t at) {
+        const size_t e = at + separator(at) + 3;
+        return separator(at) && isDigits(e - 3, 3)
+            && (e == s.size() || separator(e) || s[e] == '.' || s[e] == ','
+                || s[e] == '%');
+    };
+    while(digits && digits <= 3 && i < s.size() && isThousands(i)) {
+        i += separator(i);
+        for(const size_t e=i+3; i<e; i++) value = value*10 + (s[i]-'0');
+    }
+    if(i < s.size() && (s[i] == '.' || s[i] == ',') && isDigit(i + 1)
+       && (digits || s[i] == '.'))
+    {
+        double scale{1};
+        for(i++; isDigit(i); i++, scale*=10) value = value*10 + (s[i]-'0');
+        value /= scale;
+    } else if(!digits) {
+        return 0;
+    }
+    number = negative ? -value : value;
+    return i;
+}
+
 /**
  * @brief Split spring using delimiter and return array of tokens.
  *

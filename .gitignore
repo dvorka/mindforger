@@ -19,7 +19,6 @@
 .vibe/
 .vs/
 .vscode/
-aac/
 CC*.md
 CLAUDE.md
 Debug/
@@ -37,4 +36,5 @@ distro/fedora/
 distro/flatpak/
 distro/winget/
 moc_*.cpp
+skunkworks/
 snapcraft.yaml

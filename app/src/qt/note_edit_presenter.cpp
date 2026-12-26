@@ -118,12 +118,14 @@ void NoteEditPresenter::slotSaveNote()
         currentNote->makeModified();
 
         // semantics (attributes and relationships)
-        view->getSemanticTabs()->commit();
+        const QString others = view->getSemanticTabs()->commit();
         renameClass(oldName, oldClass);
 
         // remember
         mwp->getMind()->remember(currentNote->getOutlineKey());
-        mwp->getStatusBar()->showInfo(tr("Note '%1' successfully saved").arg(QString::fromStdString(currentNote->getName())));
+        mwp->getStatusBar()->showInfo(
+            tr("Note '%1' successfully saved")
+                .arg(QString::fromStdString(currentNote->getName())) + others);
     } else {
         mwp->getStatusBar()->showError(tr("Attempt to save data from UI to Note, but no Note is set."));
     }

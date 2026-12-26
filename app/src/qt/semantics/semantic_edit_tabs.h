@@ -30,7 +30,7 @@ class Mind;
 /**
  * @brief Description | Relationships | Attributes | Help tabs of O/N editor.
  *
- * See doc-sm/SM_DESIGN.md §7.1.
+ * See skunkworks/semantic-memory/SM_DESIGN.md §7.1.
  */
 class SemanticEditTabs : public QTabWidget
 {
@@ -78,8 +78,10 @@ public:
      * @brief Set edited claims to O/N, remember other changed Os (objects, Ontology).
      *
      * Owner's O is NOT remembered - it is remembered by the caller w/ the description.
+     *
+     * @return message for the user if other Os were changed, empty string otherwise.
      */
-    void commit();
+    QString commit();
 
 signals:
     void signalQuery(const QString& query);

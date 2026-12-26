@@ -32,7 +32,10 @@ constexpr int MAX_POPUP_WIDTH = 800;
 } // anonymous namespace
 
 SemanticCompleter::SemanticCompleter(
-    QLineEdit* line, const function<Semantics*()>& getSemantics, SemanticCompletion::Syntax syntax, const string& verb)
+    QLineEdit* line,
+    const function<Semantics*()>& getSemantics,
+    SemanticCompletion::Syntax syntax,
+    const string& verb)
     : QObject(line),
       line{line},
       getSemantics{getSemantics},
@@ -42,7 +45,8 @@ SemanticCompleter::SemanticCompleter(
       stale{true}
 {
     model = new QStandardItemModel{this};
-    // the model has only proposals which match, a word (not the whole line) is completed
+    // the model has only proposals which match, a word (not the whole line) is
+    // completed
     completer = new QCompleter{model, this};
     completer->setCompletionMode(QCompleter::UnfilteredPopupCompletion);
     completer->setMaxVisibleItems(12);
@@ -52,9 +56,9 @@ SemanticCompleter::SemanticCompleter(
     line->installEventFilter(this);
 
     QObject::connect(line, &QLineEdit::textEdited, this, [this]() { complete(); });
-    QObject::connect(completer, QOverload<const QModelIndex&>::of(&QCompleter::activated), this, [this](const QModelIndex& i) {
-        pick(i.row());
-    });
+    QObject::connect(
+        completer, QOverload<const QModelIndex&>::of(&QCompleter::activated), this,
+        [this](const QModelIndex& i) { pick(i.row()); });
 }
 
 bool SemanticCompleter::eventFilter(QObject* watched, QEvent* event)
@@ -65,7 +69,9 @@ bool SemanticCompleter::eventFilter(QObject* watched, QEvent* event)
     } else if(event->type() == QEvent::KeyPress) {
         const int key = static_cast<QKeyEvent*>(event)->key();
         const int row = completer->popup()->currentIndex().row();
-        if(key == Qt::Key_Tab || (row >= 0 && (key == Qt::Key_Return || key == Qt::Key_Enter))) {
+        if(key == Qt::Key_Tab
+           || (row >= 0 && (key == Qt::Key_Return || key == Qt::Key_Enter)))
+        {
             pick(max(row, 0));
             return true;
         }
@@ -73,7 +79,8 @@ bool SemanticCompleter::eventFilter(QObject* watched, QEvent* event)
     return QObject::eventFilter(watched, event);
 }
 
-QStandardItem* SemanticCompleter::createItem(const SemanticCompletion::Proposal& proposal) const
+QStandardItem* SemanticCompleter::createItem(
+    const SemanticCompletion::Proposal& proposal) const
 {
     using Expected = SemanticCompletion::Expected;
     Semantics& semantics = *getSemantics();
@@ -89,24 +96,24 @@ QStandardItem* SemanticCompleter::createItem(const SemanticCompletion::Proposal&
             details << tr("it has the attribute");
         }
         term = v;
-        text = TermLook::kindIcon(TermKind::VERB) + " " + (v ? TermLook::term(TermKind::VERB, v) : text);
+        text = TermLook::kindIcon(TermKind::VERB) + " "
+            + (v ? TermLook::term(TermKind::VERB, v) : text);
         tooltip = v ? TermLook::tooltip(v, proposal.text) : QString{};
         break;
     }
     case Expected::ATTRIBUTE: {
         const AttributeTerm* a = vocabulary.getAttribute(proposal.text);
         term = a;
-        text = TermLook::kindIcon(TermKind::ATTRIBUTE) + " " + TermLook::term(TermKind::ATTRIBUTE, a);
+        text = TermLook::kindIcon(TermKind::ATTRIBUTE) + " "
+            + (a ? TermLook::term(TermKind::ATTRIBUTE, a) : text);
         tooltip = TermLook::tooltip(a, proposal.text);
         break;
     }
     case Expected::CLASS: {
         const ClassTerm* c = vocabulary.getClass(proposal.text);
         term = c;
-        text = TermLook::classIcon(c) + " " + TermLook::term(TermKind::CLASS, c);
-        for(const string& parent:semantics.getParentClasses(proposal.text)) {
-            details << tr("extends %1").arg(QString::fromStdString(parent));
-        }
+        text = TermLook::classIcon(c) + " "
+            + (c ? TermLook::classInTree(semantics, c) : text);
         tooltip = TermLook::tooltip(c, proposal.text);
         break;
     }
@@ -115,15 +122,18 @@ QStandardItem* SemanticCompleter::createItem(const SemanticCompletion::Proposal&
         tooltip = TermLook::thingTooltip(semantics, proposal.text);
         break;
     default:
-        tooltip = TermLook::valueTooltip(vocabulary.getAttribute(context.term), proposal.text);
+        tooltip = TermLook::valueTooltip(
+            vocabulary.getAttribute(context.term), proposal.text);
     }
     if(term) {
         QString description = QString::fromStdString(term->description);
-        if(description.size() > MAX_DETAILS) description = description.left(MAX_DETAILS) + "…";
+        if(description.size() > MAX_DETAILS)
+            description = description.left(MAX_DETAILS) + "…";
         if(!description.isEmpty()) details << description;
         if(proposal.uses) details << tr("uses: %1").arg(proposal.uses);
     }
-    QStandardItem* item = new QStandardItem{details.isEmpty() ? text : text + "   –   " + details.join(", ")};
+    QStandardItem* item = new QStandardItem{
+        details.isEmpty() ? text : text + "   –   " + details.join(", ")};
     item->setToolTip(tooltip);
     return item;
 }
@@ -142,14 +152,19 @@ void SemanticCompleter::complete()
         line->setCursorPosition(cursor);
     }
 
-    auto c = SemanticCompletion::at(line->text().left(cursor).toStdString(), syntax, verb);
-    if(stale || c.expected != context.expected || c.begin != context.begin || c.term != context.term) {
+    auto c =
+        SemanticCompletion::at(line->text().left(cursor).toStdString(), syntax, verb);
+    if(stale || c.expected != context.expected || c.begin != context.begin
+       || c.term != context.term)
+    {
         candidates = SemanticCompletion::candidates(*semantics, c, syntax);
         stale = false;
     }
     context = c;
     proposals = SemanticCompletion::match(candidates, context);
-    if(proposals.empty() || (proposals.size() == 1 && proposals[0].text == context.word)) {
+    if(proposals.empty()
+       || (proposals.size() == 1 && proposals[0].text == context.word))
+    {
         completer->popup()->hide();
         return;
     }
@@ -159,7 +174,8 @@ void SemanticCompleter::complete()
     QAbstractItemView* popup = completer->popup();
     popup->setCurrentIndex(QModelIndex{});
     QRect area = line->rect();
-    int width = popup->sizeHintForColumn(0) + popup->verticalScrollBar()->sizeHint().width() + 2*popup->frameWidth();
+    int width = popup->sizeHintForColumn(0)
+        + popup->verticalScrollBar()->sizeHint().width() + 2 * popup->frameWidth();
     area.setWidth(max(area.width(), min(width, MAX_POPUP_WIDTH)));
     completer->complete(area);
 }
@@ -171,13 +187,18 @@ void SemanticCompleter::pick(int row)
         return;
     }
     const auto& p = proposals[static_cast<size_t>(row)];
-    string before = line->text().left(line->cursorPosition()).toStdString().substr(0, context.begin);
+    string before = line->text()
+                        .left(line->cursorPosition())
+                        .toStdString()
+                        .substr(0, context.begin);
     // key:value > key: value
     if(!before.empty() && before.back() == ':') before += " ";
     before += p.text;
     const bool goesOn = p.kind == SemanticCompletion::Expected::RELATIONSHIP
-        || (p.kind == SemanticCompletion::Expected::ATTRIBUTE && syntax == SemanticCompletion::Syntax::ATTRIBUTE);
-    if(goesOn) before += p.kind == SemanticCompletion::Expected::RELATIONSHIP ? " " : ": ";
+        || (p.kind == SemanticCompletion::Expected::ATTRIBUTE
+            && syntax == SemanticCompletion::Syntax::ATTRIBUTE);
+    if(goesOn)
+        before += p.kind == SemanticCompletion::Expected::RELATIONSHIP ? " " : ": ";
     QString text = QString::fromStdString(before);
     line->setText(text + line->text().mid(line->cursorPosition()));
     line->setCursorPosition(text.size());

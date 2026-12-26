@@ -65,7 +65,8 @@ TEST(WingmanTestCase, RunningRequestCanBeStopped)
     ASSERT_EQ(0, bind(server, reinterpret_cast<sockaddr*>(&address), size));
     ASSERT_EQ(0, listen(server, 1));
     ASSERT_EQ(0, getsockname(server, reinterpret_cast<sockaddr*>(&address), &size));
-    m8r::OllamaWingman wingman{"http://127.0.0.1:" + std::to_string(ntohs(address.sin_port))};
+    m8r::OllamaWingman wingman{
+        "http://127.0.0.1:" + std::to_string(ntohs(address.sin_port))};
     m8r::CommandWingmanChat command{};
     command.prompt = "question";
     command.stop = make_shared<atomic<bool>>(false);

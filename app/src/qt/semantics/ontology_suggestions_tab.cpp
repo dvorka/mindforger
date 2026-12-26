@@ -33,7 +33,8 @@ enum Column { COL_THING, COL_CLAIM, COL_SOURCE, COL_NOTEBOOK };
 QString sourceOf(const CaveClaim& c)
 {
     for(const string& context:c.contexts) {
-        if(context.compare(0, 4, "src:") == 0) return QString::fromStdString(context.substr(4));
+        if(context.compare(0, 4, "src:") == 0)
+            return QString::fromStdString(context.substr(4));
     }
     return QString{};
 }
@@ -42,17 +43,24 @@ QString sourceOf(const CaveClaim& c)
 
 OntologySuggestionsTab::OntologySuggestionsTab(QWidget* parent)
     : OntologyTab(
-        tr("Suggestions by Wingman are not facts until you accept them, rejected ones are never suggested again. "
-           "Select more rows to decide a whole group."),
-        {tr("Thing"), tr("Claim"), tr("Source"), tr("Notebook")}, COL_CLAIM, parent)
+          TermLook::claimDefinition() + " "
+              + tr("These were proposed by Wingman or Wikidata when you asked for it. "
+                   "Accept the right ones - they become facts "
+                   "which queries find. Rejected ones are never suggested again. "
+                   "Select more rows to decide a whole group."),
+          {tr("Thing"), tr("Claim"), tr("Suggested by"), tr("Notebook")},
+          COL_CLAIM,
+          parent)
 {
     table->setSelectionMode(QAbstractItemView::ExtendedSelection);
-    bottom->addWidget(TermLook::legend(this));
 
-    acceptButton = addButton(tr("&Accept"), tr("Accept the selected suggestions - they become facts (A)"));
+    acceptButton = addButton(
+        tr("&Accept"), tr("Accept the selected suggestions - they become facts (A)"));
     acceptButton->setShortcut(QKeySequence(Qt::Key_A));
     rejectButton = addButton(
-        tr("&Reject"), tr("Reject the selected suggestions - they are false and never suggested again (R)"));
+        tr("&Reject"),
+        tr("Reject the selected suggestions - they are false and never suggested again "
+           "(R)"));
     rejectButton->setShortcut(QKeySequence(Qt::Key_R));
 
     QObject::connect(acceptButton, &QPushButton::clicked, this, [this]() {
@@ -84,25 +92,30 @@ void OntologySuggestionsTab::fill()
         QString claim{}, tooltip{};
         if(c.isAttribute()) {
             const AttributeTerm* a = vocabulary.getAttribute(c.key);
-            claim = TermLook::displayName(a, c.key) + ": " + QString::fromStdString(c.value);
-            tooltip = TermLook::tooltip(a, c.key) + "<br/>" + TermLook::valueTooltip(a, c.value);
+            claim = TermLook::displayName(a, c.key) + ": "
+                + QString::fromStdString(c.value);
+            tooltip = TermLook::tooltip(a, c.key) + "<br/>"
+                + TermLook::valueTooltip(a, c.value);
         } else {
             const VerbTerm* v = vocabulary.getVerb(c.verb);
-            const ClassTerm* clazz = c.verb == CAVE_VERB_IS ? vocabulary.getClass(c.value) : nullptr;
+            const ClassTerm* clazz =
+                c.verb == CAVE_VERB_IS ? vocabulary.getClass(c.value) : nullptr;
             claim = TermLook::displayName(v, c.verb) + " "
                 + TermLook::thing(*semantics, c.value);
-            tooltip = clazz
-                ? TermLook::tooltip(clazz, c.value)
-                : TermLook::tooltip(v, c.verb) + "<br/>" + TermLook::thingTooltip(*semantics, c.value);
+            tooltip = clazz ? TermLook::tooltip(clazz, c.value)
+                            : TermLook::tooltip(v, c.verb) + "<br/>"
+                    + TermLook::thingTooltip(*semantics, c.value);
         }
-        QStandardItem* thing = new QStandardItem{TermLook::thing(*semantics, s.subject)};
+        QStandardItem* thing =
+            new QStandardItem{TermLook::thing(*semantics, s.subject)};
         thing->setToolTip(TermLook::thingTooltip(*semantics, s.subject));
-        addRow(static_cast<int>(i), {
-            thing,
-            new QStandardItem{claim},
-            new QStandardItem{sourceOf(c)},
-            new QStandardItem{QString::fromStdString(s.outline->getName())}},
-            tooltip + "<br/><code>" + QString::fromStdString(CaveWriter::toPayload(shown)).toHtmlEscaped() + "</code>");
+        addRow(
+            static_cast<int>(i),
+            {thing, new QStandardItem{claim}, new QStandardItem{sourceOf(c)},
+             new QStandardItem{QString::fromStdString(s.outline->getName())}},
+            tooltip + "<br/><code>"
+                + QString::fromStdString(CaveWriter::toPayload(shown)).toHtmlEscaped()
+                + "</code>");
     }
     table->sortByColumn(COL_CLAIM, Qt::AscendingOrder);
 }
@@ -113,12 +126,21 @@ void OntologySuggestionsTab::onSelection()
     acceptButton->setEnabled(!rows.empty());
     rejectButton->setEnabled(!rows.empty());
     // the claim in words is its tooltip
-    details->setHtml(rows.empty()
-        ? QString{}
-        : model->item(rows[0], COL_THING)->toolTip() + "<br/>" + model->item(rows[0], COL_CLAIM)->toolTip());
-    setStatus(suggestions.empty()
-        ? tr("Nothing to review - ask Wingman to Suggest Missing Values or Classify List Items")
-        : rows.size() > 1 ? tr("%1 selected").arg(rows.size()) : QString{});
+    details->setHtml(
+        rows.empty()
+            ? tr("Claims are suggested only when you ask for it:<br/>"
+                 "<b>Suggest Missing Values</b> (menu Notebook or Note, Wingman LLM) - "
+                 "values of attributes which the class template of a Note expects<br/>"
+                 "<b>Classify List Items</b> (menu Notebook, Wingman LLM) - classes of "
+                 "checkbox list items<br/>"
+                 "<b>Suggest from Wikidata</b> (menu Note, Semantics) - what a free "
+                 "knowledge base on the Internet knows about the thing")
+            : model->item(rows[0], COL_THING)->toolTip() + "<br/>"
+                + model->item(rows[0], COL_CLAIM)->toolTip());
+    setStatus(
+        suggestions.empty()   ? tr("Nothing to review")
+            : rows.size() > 1 ? tr("%1 selected").arg(rows.size())
+                              : QString{});
 }
 
 void OntologySuggestionsTab::onActivated(int i)

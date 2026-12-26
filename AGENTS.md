@@ -52,6 +52,12 @@ cd lib/test/src && ./mindforger-lib-unit-tests    # all unit tests
 
 - A change is done when it compiles **without warnings** and the relevant tests
   pass.
+- Semantic memory only: `--gtest_filter='CaveTestCase.*'` (102 tests, ~1 s). Tests
+  use fixed `/tmp/mf-unit-*` paths: never run 2 instances at the same time.
+- Before a push: `cd build && make verify` = `lint-style` (added lines: 88 columns, tabs,
+  trailing whitespace), `lint-cppcheck`, `lint-tidy` and `test-lib-sanitize` (ASAN, UBSAN
+  and leaks, `TEST='CaveTestCase.*'` selects tests). `test-lib-memcheck` is Valgrind.
+  `LINT_BASE` is the branch to compare with (default `master`).
 - `build/Makefile` is the Swiss knife for everything else (`cd build && make
   help`): `build-dev`, `test-lib` (clean full rebuild - slow), `l10n-*`,
   `api-reference` (Doxygen - always build docs using this target), `distro-*`,
@@ -88,6 +94,34 @@ Key places in `app/src/qt`:
 - `main_toolbar_view.cpp` - main toolbar.
 - `orloj_presenter.cpp` - facets (which view is shown).
 - `app/mf-resources.qrc` - icons and resources (`app/resources/`).
+
+Semantic memory (attributes and relationships of Notebooks and Notes, ontology,
+queries; `.cave` file next to `.md`):
+
+- `lib/src/representations/cave/` - parser, writer and load/save of `.cave`;
+  `lib/src/model/semantic_frame.h` - claims owned by `Outline` and `Note`.
+- `lib/src/mind/semantics/` - `Semantics` is the facade (IDs, index, facts,
+  ontology, `commit()`), `semantic_vocabulary` terms, `semantic_query` queries,
+  `semantic_rules` extraction w/o AI, `semantic_suggester` Wingman prompts,
+  `wikidata` suggestions from Wikidata.
+- MindForger never connects anywhere unless the user asks for it by an action.
+- `app/src/qt/semantics/` - `ClaimsPanel` (view and editor), `OntologyDialog`,
+  `SemanticQueryDialog`; `TermLook` is the only place which renders terms.
+- Generated and derived claims are **never** stored; `#suggested` claims are not
+  facts. Uncertain references are reported to the user, never guessed.
+- Call `Semantics::invalidate()` after a change of the model outside of
+  `Memory`; the index and facts are rebuilt lazily (facts take ~1 s on 25k Notes).
+- What the parser does not understand must survive load + save: every change of
+  the parser or writer needs a round trip test.
+- Say "semantic memory" and "relationship type", see `SM_GLOSSARY.md`.
+- Technical documentation is in `skunkworks/semantic-memory/` (~45k words). Do NOT
+  load all of it: open its `README.md` (index and backlog) and then only the section
+  you need, e.g. `grep -n '^##' skunkworks/semantic-memory/SM_DESIGN.md`. Design
+  changes are recorded in its decision log (§13); do not renumber its sections, code
+  comments refer to them.
+- `skunkworks/` is a **private** Git repository checked out inside of this one, which
+  ignores it. It might be missing (public clones): work without it then. Never copy
+  its content to the public repository, and commit to each repository separately.
 
 Checklists:
 

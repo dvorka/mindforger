@@ -235,8 +235,14 @@ std::string platformSpecificPath(const char* path);
 std::string getNewTempFilePath(const std::string& extension);
 bool stringToLines(const std::string* text, std::vector<std::string*>& lines);
 bool fileToLines(const std::string* filename, std::vector<std::string*>& lines, size_t& filesize);
+/**
+ * @brief Content of the file, `nullptr` if it can't be read.
+ */
 std::string* fileToString(const std::string& filename);
-// writes content to file - returns `false` if the file cannot be written
+/**
+ * @brief Write the file at once: it has either the old, or the new content.
+ * @return `false` if the file cannot be written.
+ */
 bool stringToFile(const std::string& filename, const std::string& content);
 time_t fileModificationTime(const std::string* filename);
 bool copyFile(const std::string& from, const std::string& to);

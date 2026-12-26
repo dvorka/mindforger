@@ -132,7 +132,8 @@ void OpenAiWingman::listModelsHttpGet()
 #else
     // CURL implementation
     curl_easy_setopt(curl, CURLOPT_HTTPGET, 1);
-    curl_easy_setopt(curl, CURLOPT_TIMEOUT, static_cast<long>(LIST_MODELS_TIMEOUT_SECONDS));
+    curl_easy_setopt(
+        curl, CURLOPT_TIMEOUT, static_cast<long>(LIST_MODELS_TIMEOUT_SECONDS));
     curl_easy_setopt(curl, CURLOPT_NOSIGNAL, 1L);
     curl_easy_setopt(curl, CURLOPT_URL, url.c_str());
     curl_easy_setopt(curl, CURLOPT_WRITEFUNCTION, openaiCurlWriteCallback);
@@ -190,7 +191,8 @@ void OpenAiWingman::listModelsHttpGet()
     }
 }
 
-string OpenAiWingman::chatRequest(const string& llmModel, const CommandWingmanChat& command)
+string OpenAiWingman::chatRequest(
+    const string& llmModel, const CommandWingmanChat& command)
 {
     string escapedPrompt{command.prompt};
     if(!command.isStructured()) {
@@ -200,24 +202,29 @@ string OpenAiWingman::chatRequest(const string& llmModel, const CommandWingmanCh
     nlohmann::json messageSystemJSon{};
     // system (instruct LLM who it is), user (user prompts), assistant (LLM answers)
     messageSystemJSon["role"] = "system";
-    messageSystemJSon["content"] = command.system.empty() ? "You are a helpful assistant." : command.system;
+    messageSystemJSon["content"] =
+        command.system.empty() ? "You are a helpful assistant." : command.system;
     nlohmann::json messageUserJSon{};
     messageUserJSon["role"] = "user";
     messageUserJSon["content"] = escapedPrompt;
 
     nlohmann::json requestJSon;
     requestJSon["model"] = llmModel;
-    requestJSon["messages"] = nlohmann::json::array({messageSystemJSon, messageUserJSon});
+    requestJSon["messages"] =
+        nlohmann::json::array({messageSystemJSon, messageUserJSon});
     if(command.isStructured()) {
-        // structured outputs - not strict: strict mode rejects some keywords (minItems); answers are validated anyway
+        // structured outputs - not strict: strict mode rejects some keywords
+        // (minItems); answers are validated anyway
         requestJSon["response_format"] = {
             {"type", "json_schema"},
-            {"json_schema", {{"name", "answer"}, {"strict", false}, {"schema", nlohmann::json::parse(command.formatSchema)}}}
-        };
-        // no temperature: reasoning models (e.g. gpt-5 and newer) reject anything but the default - the schema
-        // constrains the answer and MindForger validates it
+            {"json_schema",
+             {{"name", "answer"},
+              {"strict", false},
+              {"schema", nlohmann::json::parse(command.formatSchema)}}}};
+        // no temperature: reasoning models (e.g. gpt-5 and newer) reject anything but
+        // the default - the schema constrains the answer and MindForger validates it
     }
-    return requestJSon.dump(4);
+    return requestJSon.dump(4, ' ', false, nlohmann::json::error_handler_t::replace);
 }
 
 // TODO refactor to parent class so that all wingmans can use it

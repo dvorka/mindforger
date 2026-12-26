@@ -30,10 +30,12 @@
 namespace m8r {
 
 /**
- * @brief Popup w/ proposals for the word which is being written to the line - see SemanticCompletion.
+ * @brief Popup w/ proposals for the word which is being written to the line - see
+ * SemanticCompletion.
  *
- * Nothing is written until the user picks a proposal (Down + Enter, Tab, click). The only change made
- * on its own is upper case of HAS, NOT and known relationships when the word is finished by a space.
+ * Nothing is written until the user picks a proposal (Down + Enter, Tab, click). The
+ * only change made on its own is upper case of HAS, NOT and known relationships when
+ * the word is finished by a space.
  */
 class SemanticCompleter : public QObject
 {

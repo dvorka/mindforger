@@ -30,7 +30,8 @@ namespace m8r {
 /**
  * @brief Choose a class from the taxonomy, or name a new one and choose its parent.
  *
- * The dialog changes nothing - a new class is added to the Ontology when the claim is saved.
+ * The dialog changes nothing - a new class is added to the Ontology when the claim is
+ * saved.
  */
 class PickClassDialog : public QDialog
 {
@@ -57,7 +58,8 @@ public:
     /**
      * @param clazz name of the class to start with, might be empty or new.
      */
-    explicit PickClassDialog(Semantics& semantics, const std::string& clazz, QWidget* parent);
+    explicit PickClassDialog(
+        Semantics& semantics, const std::string& clazz, QWidget* parent);
     PickClassDialog(const PickClassDialog&) = delete;
     PickClassDialog(const PickClassDialog&&) = delete;
     PickClassDialog& operator=(const PickClassDialog&) = delete;
@@ -69,7 +71,8 @@ public:
      */
     std::string getClass() const;
     /**
-     * @brief Parent of the new class - empty if there is none, or if an existing class was chosen.
+     * @brief Parent of the new class - empty if there is none, or if an existing class
+     * was chosen.
      */
     std::string getParentOfNew() const;
 

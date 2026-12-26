@@ -44,14 +44,20 @@ QString originDescription(TermOrigin origin)
 {
     switch(origin) {
     case TermOrigin::BUILTIN:
-        return QObject::tr("Shipped with MindForger for your claims - use Customize to change it");
+        return QObject::tr(
+            "Shipped with MindForger for your claims - use Customize to change it");
     case TermOrigin::SYSTEM:
         return QObject::tr(
-            "Shipped with MindForger for claims which it generates from your Notebooks and Notes");
+            "Shipped with MindForger for claims which it generates from your Notebooks "
+            "and Notes");
     case TermOrigin::DEFINED:
-        return QObject::tr("Defined by a Note: its text is the description, its attributes the label, color, icon, ...");
+        return QObject::tr(
+            "Defined by a Note: its text is the description, its attributes the label, "
+            "color, icon, ...");
     default:
-        return QObject::tr("Used in a claim, but no Note defines it - check it for typos, or use Define");
+        return QObject::tr(
+            "Used in a claim, but no Note defines it - check it for typos, or use "
+            "Define");
     }
 }
 
@@ -59,8 +65,12 @@ QString originDescription(TermOrigin origin)
 
 OntologyTermsTab::OntologyTermsTab(QWidget* parent)
     : OntologyTab(
-        tr("Vocabulary of your claims. Every term can be described and customized by a Note."),
-        {"", tr("Term"), tr("Description"), tr("Uses"), tr("Origin")}, COL_DESCRIPTION, parent)
+          TermLook::claimDefinition() + " "
+              + tr("Terms are the words you build claims from. Every term can be "
+                   "described and customized by a Note."),
+          {"", tr("Term"), tr("Description"), tr("Uses"), tr("Origin")},
+          COL_DESCRIPTION,
+          parent)
 {
     // buttons filter the table and explain icons of kinds
     showButtons = new QButtonGroup{this};
@@ -71,11 +81,13 @@ OntologyTermsTab::OntologyTermsTab(QWidget* parent)
         b->setCheckable(true);
         b->setAutoRaise(true);
         showButtons->addButton(b, i);
-        QObject::connect(b, &QToolButton::clicked, this, [this]() { refresh(semantics); });
+        QObject::connect(
+            b, &QToolButton::clicked, this, [this]() { refresh(semantics); });
         filters->addWidget(b);
     }
     showButtons->button(ALL)->setChecked(true);
-    showButtons->button(UNUSED)->setToolTip(tr("Defined by you, but not used by any claim"));
+    showButtons->button(UNUSED)->setToolTip(
+        tr("Defined by you, but not used by any claim"));
     filters->addStretch(1);
     filterLine = new QLineEdit{this};
     filterLine->setClearButtonEnabled(true);
@@ -84,17 +96,25 @@ OntologyTermsTab::OntologyTermsTab(QWidget* parent)
     top->addLayout(filters);
 
     usesButton = addButton(
-        tr("Find &Uses"), tr("Find Notebooks and Notes which use the selected term - opens the query and its results"));
+        tr("Find &Uses"),
+        tr("Find Notebooks and Notes which use the selected term - opens the query and "
+           "its results"));
     termButton = addButton(tr("&Define"));
     table->setContextMenuPolicy(Qt::CustomContextMenu);
 
-    QObject::connect(filterLine, &QLineEdit::textChanged, this, [this](const QString& text) {
-        proxy->setFilterFixedString(text);
-        if(proxy->rowCount() && selectedRow() < 0) table->selectRow(0);
+    QObject::connect(
+        filterLine, &QLineEdit::textChanged, this, [this](const QString& text) {
+            proxy->setFilterFixedString(text);
+            if(proxy->rowCount() && selectedRow() < 0) table->selectRow(0);
+        });
+    QObject::connect(
+        table, &QTableView::customContextMenuRequested, this,
+        &OntologyTermsTab::showContextMenu);
+    QObject::connect(
+        usesButton, &QPushButton::clicked, this, &OntologyTermsTab::findUses);
+    QObject::connect(termButton, &QPushButton::clicked, this, [this]() {
+        onActivated(selectedRow());
     });
-    QObject::connect(table, &QTableView::customContextMenuRequested, this, &OntologyTermsTab::showContextMenu);
-    QObject::connect(usesButton, &QPushButton::clicked, this, &OntologyTermsTab::findUses);
-    QObject::connect(termButton, &QPushButton::clicked, this, [this]() { onActivated(selectedRow()); });
 }
 
 void OntologyTermsTab::findUses()
@@ -102,7 +122,8 @@ void OntologyTermsTab::findUses()
     const int i = selectedRow();
     if(i >= 0) {
         const Row& row = rows[static_cast<size_t>(i)];
-        emit signalQuery(QString::fromStdString(SemanticQuery::usesOf(row.kind, row.term->name)));
+        emit signalQuery(
+            QString::fromStdString(SemanticQuery::usesOf(row.kind, row.term->name)));
     }
 }
 
@@ -127,7 +148,8 @@ bool OntologyTermsTab::isShown(const Row& row, int show)
     case RELATIONSHIPS: return row.kind == TermKind::VERB;
     case ATTRIBUTES: return row.kind == TermKind::ATTRIBUTE;
     case CLASSES: return row.kind == TermKind::CLASS;
-    case UNDOCUMENTED: return row.term->description.empty() && row.term->origin != TermOrigin::SYSTEM;
+    case UNDOCUMENTED:
+        return row.term->description.empty() && row.term->origin != TermOrigin::SYSTEM;
     case UNUSED: return row.uses == 0 && row.term->origin == TermOrigin::DEFINED;
     default: return true;
     }
@@ -150,16 +172,20 @@ void OntologyTermsTab::fill()
         if(v.second.reverseOf.empty()) {
             size_t n = count(uses.verbs, v.first)
                 + (v.second.isSymmetric() ? 0 : count(uses.verbs, v.second.reverse));
-            rows.push_back(Row{TermKind::VERB, &v.second, TermLook::tooltip(&v.second, v.first), n});
+            rows.push_back(
+                Row{TermKind::VERB, &v.second, TermLook::tooltip(&v.second, v.first),
+                    n});
         }
     }
     for(const auto& a:vocabulary.getAttributes()) {
-        rows.push_back(Row{
-            TermKind::ATTRIBUTE, &a.second, TermLook::tooltip(&a.second, a.first), count(uses.attributes, a.first)});
+        rows.push_back(
+            Row{TermKind::ATTRIBUTE, &a.second, TermLook::tooltip(&a.second, a.first),
+                count(uses.attributes, a.first)});
     }
     for(const auto& c:vocabulary.getClasses()) {
-        rows.push_back(Row{
-            TermKind::CLASS, &c.second, TermLook::tooltip(&c.second, c.first), count(uses.classes, c.first)});
+        rows.push_back(
+            Row{TermKind::CLASS, &c.second, TermLook::tooltip(&c.second, c.first),
+                count(uses.classes, c.first)});
     }
 
     const QStringList titles{
@@ -170,7 +196,9 @@ void OntologyTermsTab::fill()
         tr("No description"),
         tr("Unused")};
     for(int show=0; show<SHOW_COUNT; show++) {
-        auto n = count_if(rows.begin(), rows.end(), [show](const Row& r) { return isShown(r, show); });
+        auto n = count_if(rows.begin(), rows.end(), [show](const Row& r) {
+            return isShown(r, show);
+        });
         showButtons->button(show)->setText(QString{"%1 (%2)"}.arg(titles[show]).arg(n));
     }
 
@@ -187,12 +215,18 @@ void OntologyTermsTab::fill()
         usesItem->setData(static_cast<qulonglong>(r.uses), Qt::DisplayRole);
         QStandardItem* origin = new QStandardItem{originOf(r.term->origin)};
         origin->setToolTip(originDescription(r.term->origin));
-        addRow(static_cast<int>(i), {
-            kind,
-            new QStandardItem{TermLook::colorIcon(r.term->color), TermLook::term(r.kind, r.term)},
-            new QStandardItem{QString::fromStdString(r.term->description)},
-            usesItem,
-            origin}, r.tooltip);
+        addRow(
+            static_cast<int>(i),
+            {kind,
+             new QStandardItem{
+                 TermLook::colorIcon(r.term->color),
+                 r.kind == TermKind::CLASS
+                     ? TermLook::classInTree(
+                           *semantics, static_cast<const ClassTerm*>(r.term))
+                     : TermLook::term(r.kind, r.term)},
+             new QStandardItem{QString::fromStdString(r.term->description)}, usesItem,
+             origin},
+            r.tooltip);
     }
     table->sortByColumn(COL_TERM, Qt::AscendingOrder);
 }
@@ -208,18 +242,22 @@ void OntologyTermsTab::onSelection()
         ? tr("Open &Definition")
         : origin == TermOrigin::BUILTIN ? tr("Customi&ze") : tr("&Define"));
     termButton->setEnabled(
-        open || (semantics->canDefine() && (origin == TermOrigin::USED || origin == TermOrigin::BUILTIN)));
-    termButton->setToolTip(open
-        ? tr("Open the Note which defines the term")
-        : tr("Add a definition Note of the selected term to the Ontology Notebook and open it - "
-             "it starts with the current settings of the term"));
-    details->setHtml(row
-        ? TermLook::kindIcon(row->kind) + " " + TermLook::kindName(row->kind) + " " + row->tooltip
-            + "<br/><i>" + originDescription(origin) + "</i>"
-        : QString{});
-    setStatus(semantics->canDefine() || semantics->getOntologyState() == OntologyState::UNAVAILABLE
-        ? QString{}
-        : tr("⚠ New terms are not defined, see tab Ontology Notebook"));
+        open
+        || (semantics->canDefine()
+            && (origin == TermOrigin::USED || origin == TermOrigin::BUILTIN)));
+    termButton->setToolTip(
+        open ? tr("Open the Note which defines the term")
+             : tr("Add a definition Note of the selected term to the Ontology Notebook "
+                  "and open it - it starts with the current settings of the term"));
+    details->setHtml(
+        row ? TermLook::kindIcon(row->kind) + " " + TermLook::kindName(row->kind) + " "
+                + row->tooltip + "<br/><i>" + originDescription(origin) + "</i>"
+            : QString{});
+    setStatus(
+        semantics->canDefine()
+                || semantics->getOntologyState() == OntologyState::UNAVAILABLE
+            ? QString{}
+            : tr("⚠ New terms are not defined, see tab Ontology Notebook"));
 }
 
 void OntologyTermsTab::onActivated(int i)

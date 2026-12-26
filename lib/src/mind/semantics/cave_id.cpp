@@ -79,7 +79,10 @@ string kebab(const string& text, MAP map)
         char out{0};
         if(c >= 0x80) {
             // UTF-8 multi-byte sequence: transliterate 2-byte letters, drop the rest
-            size_t len = (c & 0xE0) == 0xC0 ? 2 : (c & 0xF0) == 0xE0 ? 3 : (c & 0xF8) == 0xF0 ? 4 : 1;
+            size_t len = (c & 0xE0) == 0xC0 ? 2
+                : (c & 0xF0) == 0xE0        ? 3
+                : (c & 0xF8) == 0xF0        ? 4
+                                            : 1;
             auto t = transliterations().find(text.substr(i, len));
             if(t != transliterations().end()) {
                 out = map(t->second);
@@ -107,7 +110,8 @@ string kebab(const string& text, MAP map)
 string CaveId::slug(const string& text, size_t maxLength)
 {
     string s = kebab(text, [](char c) -> char {
-        return isalnum(static_cast<unsigned char>(c)) ? static_cast<char>(tolower(c)) : 0;
+        return isalnum(static_cast<unsigned char>(c)) ? static_cast<char>(tolower(c))
+                                                      : 0;
     });
     if(s.size() > maxLength) {
         s.resize(maxLength);
@@ -152,7 +156,8 @@ string CaveId::crockfordHash(const string& text, size_t length)
 string CaveId::normalizeVerb(const string& verb)
 {
     return kebab(verb, [](char c) -> char {
-        return isalnum(static_cast<unsigned char>(c)) ? static_cast<char>(toupper(c)) : 0;
+        return isalnum(static_cast<unsigned char>(c)) ? static_cast<char>(toupper(c))
+                                                      : 0;
     });
 }
 
@@ -162,7 +167,9 @@ bool CaveId::isVerb(const string& token)
         return false;
     }
     for(char c:token) {
-        if(!(isupper(static_cast<unsigned char>(c)) || isdigit(static_cast<unsigned char>(c)) || c=='-')) {
+        if(!(isupper(static_cast<unsigned char>(c))
+             || isdigit(static_cast<unsigned char>(c)) || c == '-'))
+        {
             return false;
         }
     }

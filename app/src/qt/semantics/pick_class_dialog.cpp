@@ -25,7 +25,8 @@ namespace m8r {
 
 using namespace std;
 
-PickClassDialog::PickClassDialog(Semantics& semantics, const string& clazz, QWidget* parent)
+PickClassDialog::PickClassDialog(
+    Semantics& semantics, const string& clazz, QWidget* parent)
     : QDialog(parent),
       semantics(semantics),
       isNew{false}
@@ -33,10 +34,11 @@ PickClassDialog::PickClassDialog(Semantics& semantics, const string& clazz, QWid
     setWindowTitle(tr("Pick Class"));
 
     QLabel* help = new QLabel{
-        tr("A class says what a thing is. A child class is a special case of its parent - "
-           "queries for the parent find instances of its children too. "
-           "Choose mf/class to define a class by this Note, or mf/taxonomy to make it the root of "
-           "a tree of classes. Other mf classes are generated."), this};
+        tr("A class says what a thing is. A child class is a special case of its "
+           "parent - queries for the parent find instances of its children too. Choose "
+           "mf/class to define a class by this Note, or mf/taxonomy to make it the "
+           "root of a tree of classes. Other mf classes are generated."),
+        this};
     help->setWordWrap(true);
     help->setEnabled(false);
     nameLine = new QLineEdit{this};
@@ -59,7 +61,8 @@ PickClassDialog::PickClassDialog(Semantics& semantics, const string& clazz, QWid
     tree->header()->setStretchLastSection(false);
     details = new QTextBrowser{this};
     details->setOpenLinks(false);
-    details->setFixedHeight(fontMetrics().lineSpacing()*4 + 2*details->frameWidth() + 8);
+    details->setFixedHeight(
+        fontMetrics().lineSpacing() * 4 + 2 * details->frameWidth() + 8);
 
     newLabel = new QLabel{this};
     newLabel->setWordWrap(true);
@@ -96,13 +99,17 @@ PickClassDialog::PickClassDialog(Semantics& semantics, const string& clazz, QWid
     tree->header()->setSectionResizeMode(2, QHeaderView::ResizeToContents);
 
     QObject::connect(nameLine, &QLineEdit::textChanged, this, [this]() { refresh(); });
-    QObject::connect(tree->selectionModel(), &QItemSelectionModel::currentChanged, this, [this]() {
-        const string selected = getSelected();
-        details->setHtml(selected.empty()
-            ? QString{}
-            : TermLook::tooltip(this->semantics.getVocabulary().getClass(selected), CaveId::classId(selected)));
-        chooseButton->setEnabled(!selected.empty());
-    });
+    QObject::connect(
+        tree->selectionModel(), &QItemSelectionModel::currentChanged, this, [this]() {
+            const string selected = getSelected();
+            details->setHtml(
+                selected.empty()
+                    ? QString{}
+                    : TermLook::tooltip(
+                          this->semantics.getVocabulary().getClass(selected),
+                          CaveId::classId(selected)));
+            chooseButton->setEnabled(!selected.empty());
+        });
     QObject::connect(tree, &QTreeView::doubleClicked, this, [this]() { accept(); });
     QObject::connect(chooseButton, &QPushButton::clicked, this, &QDialog::accept);
     QObject::connect(newButton, &QPushButton::clicked, this, [this]() {
@@ -135,12 +142,16 @@ void PickClassDialog::fill()
         item->setData(name, ROLE_CLASS);
         QStandardItem* usesItem = new QStandardItem{};
         auto u = uses.classes.find(node.name);
-        usesItem->setData(static_cast<qulonglong>(u == uses.classes.end() ? 0 : u->second), Qt::DisplayRole);
+        usesItem->setData(
+            static_cast<qulonglong>(u == uses.classes.end() ? 0 : u->second),
+            Qt::DisplayRole);
         path.resize(node.depth+1);
-        path.back()->appendRow({item, new QStandardItem{QString::fromStdString(c->description)}, usesItem});
+        path.back()->appendRow(
+            {item, new QStandardItem{QString::fromStdString(c->description)},
+             usesItem});
         path.push_back(item);
         if(parentCombo->findData(name) < 0) {
-            parentCombo->addItem(TermLook::term(TermKind::CLASS, c), name);
+            parentCombo->addItem(TermLook::classInTree(semantics, c), name);
         }
     }
     // generated classes which say that the Note is a definition of a term
@@ -153,8 +164,12 @@ void PickClassDialog::fill()
         item->setData(name, ROLE_CLASS);
         QStandardItem* usesItem = new QStandardItem{};
         auto u = uses.classes.find(c.first);
-        usesItem->setData(static_cast<qulonglong>(u == uses.classes.end() ? 0 : u->second), Qt::DisplayRole);
-        model->appendRow({item, new QStandardItem{QString::fromStdString(c.second.description)}, usesItem});
+        usesItem->setData(
+            static_cast<qulonglong>(u == uses.classes.end() ? 0 : u->second),
+            Qt::DisplayRole);
+        model->appendRow(
+            {item, new QStandardItem{QString::fromStdString(c.second.description)},
+             usesItem});
     }
     proxy->setFilterRole(Qt::UserRole);
 }
@@ -166,8 +181,11 @@ void PickClassDialog::refresh()
     // the first class which has the text, not its parent
     QModelIndex found{};
     const QString text = nameLine->text().trimmed();
-    for(QModelIndex i=proxy->index(0, 0); !text.isEmpty() && i.isValid() && !found.isValid(); i=tree->indexBelow(i)) {
-        if(i.data(Qt::UserRole).toString().contains(text, Qt::CaseInsensitive)) found = i;
+    for(QModelIndex i = proxy->index(0, 0);
+        !text.isEmpty() && i.isValid() && !found.isValid(); i = tree->indexBelow(i))
+    {
+        if(i.data(Qt::UserRole).toString().contains(text, Qt::CaseInsensitive))
+            found = i;
     }
     tree->setCurrentIndex(found);
     chooseButton->setEnabled(found.isValid());
@@ -183,23 +201,36 @@ void PickClassDialog::refresh()
         newLabel->setText(tr("To add a new class, type its name above."));
         return;
     }
-    const QString similar = QString::fromStdString(semantics.findSimilar(TermId{TermKind::CLASS, typed}));
+    const QString similar =
+        QString::fromStdString(semantics.findSimilar(TermId{TermKind::CLASS, typed}));
     newLabel->setText(
-        (similar.isEmpty() ? QString{} : tr("Did you mean %1?").arg("<b>" + similar.toHtmlEscaped() + "</b>") + " ")
-        + tr("New class %1:").arg("<b>" + QString::fromStdString(CaveId::classId(typed)).toHtmlEscaped() + "</b>") + " "
-        + (semantics.canDefine()
-            ? tr("it will be added to the Ontology on save.")
-            : tr("it will stay undefined: %1").arg(TermLook::ontologyProblem(semantics))));
+        (similar.isEmpty()
+             ? QString{}
+             : tr("Did you mean %1?").arg("<b>" + similar.toHtmlEscaped() + "</b>")
+                 + " ")
+        + tr("New class %1:")
+              .arg(
+                  "<b>" + QString::fromStdString(CaveId::classId(typed)).toHtmlEscaped()
+                  + "</b>")
+        + " "
+        + (semantics.canDefine() ? tr("it will be added to the Ontology on save.")
+                                 : tr("it will stay undefined: %1")
+                                       .arg(TermLook::ontologyProblem(semantics))));
 }
 
 string PickClassDialog::getSelected() const
 {
-    return tree->currentIndex().sibling(tree->currentIndex().row(), 0).data(ROLE_CLASS).toString().toStdString();
+    return tree->currentIndex()
+        .sibling(tree->currentIndex().row(), 0)
+        .data(ROLE_CLASS)
+        .toString()
+        .toStdString();
 }
 
 string PickClassDialog::getTyped() const
 {
-    return CaveId::className(CaveId::normalizeEntity(nameLine->text().trimmed().toStdString()));
+    return CaveId::className(
+        CaveId::normalizeEntity(nameLine->text().trimmed().toStdString()));
 }
 
 string PickClassDialog::getClass() const
@@ -209,7 +240,9 @@ string PickClassDialog::getClass() const
 
 string PickClassDialog::getParentOfNew() const
 {
-    return isNew && parentCombo->isEnabled() ? parentCombo->currentData().toString().toStdString() : string{};
+    return isNew && parentCombo->isEnabled()
+        ? parentCombo->currentData().toString().toStdString()
+        : string{};
 }
 
 bool PickClassDialog::eventFilter(QObject* watched, QEvent* event)

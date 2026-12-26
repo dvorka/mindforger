@@ -209,3 +209,51 @@ TEST(FileGearTestCase, GuiSessionAvailableForX11OrWayland)
     // THEN a GUI session is detected
     EXPECT_TRUE(m8r::isGuiSessionAvailable(":0", "wayland-0"));
 }
+
+#ifndef _WIN32
+TEST(FileGearTestCase, StringToFileReplacesFileSafely)
+{
+    // GIVEN private file, link to it and read-only file
+    const string dir{"/tmp/mf-unit-file-replace"};
+    m8r::removeDirectoryRecursively(dir.c_str());
+    m8r::createDirectory(dir);
+    const string file{dir + "/file.md"}, link{dir + "/link.md"},
+        readOnly{dir + "/ro.md"};
+    ASSERT_TRUE(m8r::stringToFile(file, "old"));
+    ASSERT_TRUE(m8r::stringToFile(readOnly, "old"));
+    chmod(file.c_str(), 0600);
+    chmod(readOnly.c_str(), 0400);
+    ASSERT_EQ(0, symlink(file.c_str(), link.c_str()));
+
+    // WHEN
+    const bool written = m8r::stringToFile(link, "new");
+    const bool readOnlyWritten = m8r::stringToFile(readOnly, "new");
+
+    // THEN link is still a link, permissions are kept and there is no temporary file
+    struct stat info;
+    EXPECT_TRUE(written);
+    ASSERT_EQ(0, lstat(link.c_str(), &info));
+    EXPECT_TRUE(S_ISLNK(info.st_mode));
+    ASSERT_EQ(0, stat(file.c_str(), &info));
+    EXPECT_EQ(0600u, info.st_mode & 0777u);
+    EXPECT_EQ("new", *unique_ptr<string>{m8r::fileToString(file)});
+    EXPECT_EQ(2u, m8r::listFiles(dir).size() - 1);
+    // root can write everything
+    if(geteuid()) {
+        EXPECT_FALSE(readOnlyWritten);
+        EXPECT_EQ("old", *unique_ptr<string>{m8r::fileToString(readOnly)});
+    }
+}
+#endif
+
+TEST(FileGearTestCase, FileToStringOfMissingFile)
+{
+    // GIVEN
+    const string missing{"/tmp/mf-unit-no-such-directory/file.md"};
+
+    // WHEN
+    unique_ptr<string> text{m8r::fileToString(missing)};
+
+    // THEN
+    EXPECT_EQ(nullptr, text);
+}

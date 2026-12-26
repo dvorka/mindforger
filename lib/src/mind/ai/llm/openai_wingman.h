@@ -40,9 +40,11 @@ class OpenAiWingman: Wingman
 {
 public:
     /**
-     * @brief OpenAI compatible chat request (system prompt, structured output) - shared by OpenAI and OpenRouter.
+     * @brief OpenAI compatible chat request (system prompt, structured output) - shared
+     * by OpenAI and OpenRouter.
      */
-    static std::string chatRequest(const std::string& llmModel, const CommandWingmanChat& command);
+    static std::string chatRequest(
+        const std::string& llmModel, const CommandWingmanChat& command);
 
     static const std::string LLM_MODEL_OPENAI_GPT35;
     static const std::string LLM_MODEL_OPENAI_GPT4;

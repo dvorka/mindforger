@@ -20,23 +20,58 @@
 
 #include <algorithm>
 
+#include "cave_parser.h"
+
 namespace m8r {
 
 using namespace std;
 
-string CaveWriter::formatValue(const string& value)
+namespace {
+
+/**
+ * @brief A claim is one line.
+ */
+string toSingleLine(string s)
 {
-    if(value.size() >= 2 && value.front()=='`' && value.back()=='`') {
+    for(size_t i; (i = s.find("\r\n")) != string::npos;) s.erase(i, 1);
+    replace(s.begin(), s.end(), '\n', ' ');
+    replace(s.begin(), s.end(), '\r', ' ');
+    return s;
+}
+
+/**
+ * @brief Is the value w/o quotes read back as it is?
+ */
+bool isPlain(const string& value)
+{
+    const bool code = value.size() >= 2 && value.front() == '`'
+        && value.find('`', 1) == value.size() - 1;
+    if(!code && (value.empty()
+                 || value.find_first_of("@#;") != string::npos
+                 || value.find("=>") != string::npos
+                 || value.back() == '!'))
+    {
+        return false;
+    }
+    CaveClaim c{};
+    return CaveParser::parseAttribute("key: " + value, c) && c.value == value;
+}
+
+} // anonymous namespace
+
+string CaveWriter::formatValue(const string& rawValue)
+{
+    const string value = toSingleLine(rawValue);
+    if(isPlain(value)) {
         return value;
     }
-    bool quote = value.empty()
-        || value.find_first_of("@#;\"") != string::npos
-        || value.back()=='!'
-        || value.front()==' ' || value.back()==' ';
-    if(!quote) {
-        return value;
+    string quoted{"\""};
+    for(char c:value) {
+        quoted += c;
+        // a quote is doubled
+        if(c == '"') quoted += c;
     }
-    return value.find('"') == string::npos ? "\"" + value + "\"" : "`" + value + "`";
+    return quoted + "\"";
 }
 
 string CaveWriter::toValueAndQualifiers(const CaveClaim& claim)
@@ -44,9 +79,10 @@ string CaveWriter::toValueAndQualifiers(const CaveClaim& claim)
     string s = formatValue(claim.value);
     for(const string& c:claim.contexts) s += " @" + c;
     for(const string& t:claim.tags) s += " #" + t;
-    if(claim.confidence != CAVE_CONFIDENCE_UNSPECIFIED) s += " @ " + to_string(claim.confidence) + "%";
+    if(claim.confidence != CAVE_CONFIDENCE_UNSPECIFIED)
+        s += " @ " + to_string(claim.confidence) + "%";
     if(claim.important) s += " !";
-    if(!claim.comment.empty()) s += " ; " + claim.comment;
+    if(!claim.comment.empty()) s += " ; " + toSingleLine(claim.comment);
     return s;
 }
 
@@ -66,7 +102,8 @@ string CaveWriter::toLine(const string& subject, const CaveClaim& claim)
     return s + toValueAndQualifiers(claim);
 }
 
-void CaveWriter::appendClaim(const string& prefix, const CaveClaim& claim, const string& body, string& out)
+void CaveWriter::appendClaim(
+    const string& prefix, const CaveClaim& claim, const string& body, string& out)
 {
     for(const string& c:claim.before) out += prefix + c + "\n";
     out += prefix + body + "\n";
@@ -93,7 +130,8 @@ string CaveWriter::to(const vector<SemanticFrame>& frames)
         out += "\n";
         // IS claims first
         for(const CaveClaim& c:frame.claims) {
-            if(c.verb == CAVE_VERB_IS) appendClaim("", c, toLine(frame.subject, c), out);
+            if(c.verb == CAVE_VERB_IS)
+                appendClaim("", c, toLine(frame.subject, c), out);
         }
         // attributes - simple ones in the prefix block, the rest as lines
         vector<const CaveClaim*> block{};
@@ -113,7 +151,8 @@ string CaveWriter::to(const vector<SemanticFrame>& frames)
         }
         // other relationships
         for(const CaveClaim& c:frame.claims) {
-            if(!c.isAttribute() && c.verb != CAVE_VERB_IS) appendClaim("", c, toLine(frame.subject, c), out);
+            if(!c.isAttribute() && c.verb != CAVE_VERB_IS)
+                appendClaim("", c, toLine(frame.subject, c), out);
         }
         for(const string& line:frame.opaque) out += line + "\n";
     }

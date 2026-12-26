@@ -53,14 +53,16 @@ struct TermId
     TermKind kind;
     std::string name;
 
-    bool operator<(const TermId& o) const { return kind != o.kind ? kind < o.kind : name < o.name; }
+    bool operator<(const TermId& o) const
+    { return kind != o.kind ? kind < o.kind : name < o.name; }
 };
 
 /**
  * @brief Term of the vocabulary: what every verb, attribute key and class has.
  *
- * Definition N in the Ontology: claims (label, color, icon, example, ...) give the look,
- * the N text gives the description (first paragraph) - see doc-sm/SM_DESIGN.md §17.
+ * Definition N in the Ontology: claims (label, color, icon, example, ...) give the
+ * look, the N text gives the description (first paragraph) - see
+ * skunkworks/semantic-memory/SM_DESIGN.md §17.
  */
 struct SemanticTerm {
     // verb, attribute key or class as written in claims
@@ -99,7 +101,8 @@ struct AttributeTerm : SemanticTerm {
     std::string datatype;
     std::string unit;
     std::vector<std::string> values;
-    // enum value > its description ("- value: description" lines of the definition N text)
+    // enum value > its description ("- value: description" lines of the definition N
+    // text)
     std::map<std::string,std::string> valueDescriptions;
     bool multiple{true};
 };
@@ -114,7 +117,7 @@ struct ClassTerm : SemanticTerm {
  * @brief Vocabulary of the semantic memory: verbs, attribute keys and classes.
  *
  * Builtin and generated terms are complemented by terms defined in Ontology
- * Ns and by terms used in claims - see doc-sm/SM_DESIGN.md §5.
+ * Ns and by terms used in claims - see skunkworks/semantic-memory/SM_DESIGN.md §5.
  */
 class SemanticVocabulary
 {
@@ -194,15 +197,18 @@ public:
     void reset();
 
     /**
-     * @brief Terms defined by the frame - the name is empty if the definition does not say it.
+     * @brief Terms defined by the frame - the name is empty if the definition does not
+     * say it.
      */
     static std::vector<TermId> definedTerms(const SemanticFrame& frame);
     /**
-     * @brief Claims which define the term as it is known now (defaults for unknown terms).
+     * @brief Claims which define the term as it is known now (defaults for unknown
+     * terms).
      */
     std::vector<CaveClaim> toDefinition(const TermId& id) const;
     /**
-     * @brief Register terms defined by the frame - the first definition of the term wins.
+     * @brief Register terms defined by the frame - the first definition of the term
+     * wins.
      */
     void define(const SemanticFrame& frame, const Note* definition);
 
@@ -223,7 +229,8 @@ public:
     const SemanticTerm* getTerm(const TermId& id) const;
 
     /**
-     * @brief Verb used to show the claim from the object's perspective (USES > USED-BY), empty if unknown.
+     * @brief Verb used to show the claim from the object's perspective (USES >
+     * USED-BY), empty if unknown.
      */
     std::string getReverse(const std::string& verb) const;
 
@@ -235,16 +242,30 @@ public:
     bool isKnownClass(const std::string& name) const;
 
     const std::map<std::string,VerbTerm>& getVerbs() const { return verbs; }
-    const std::map<std::string,AttributeTerm>& getAttributes() const { return attributes; }
+    const std::map<std::string, AttributeTerm>& getAttributes() const
+    { return attributes; }
     const std::map<std::string,ClassTerm>& getClasses() const { return classes; }
 
 private:
-    VerbTerm& addVerb(const std::string& name, const std::string& reverse, TermOrigin origin, const std::string& description="");
+    VerbTerm& addVerb(
+        const std::string& name,
+        const std::string& reverse,
+        TermOrigin origin,
+        const std::string& description = "");
     AttributeTerm& addAttribute(
-        const std::string& key, const std::string& datatype, TermOrigin origin, bool multiple=false, const std::string& description="");
-    void addEnumAttribute(const std::string& key, const std::vector<std::string>& values, bool multiple, const std::string& description);
+        const std::string& key,
+        const std::string& datatype,
+        TermOrigin origin,
+        bool multiple = false,
+        const std::string& description = "");
+    void addEnumAttribute(
+        const std::string& key,
+        const std::vector<std::string>& values,
+        bool multiple,
+        const std::string& description);
     bool isDefined(const TermId& id) const;
-    void defineVerb(const std::string& name, const SemanticFrame& frame, const SemanticTerm& look);
+    void defineVerb(
+        const std::string& name, const SemanticFrame& frame, const SemanticTerm& look);
 };
 
 }

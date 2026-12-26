@@ -30,7 +30,8 @@ namespace m8r {
 using namespace std;
 
 /*
- * Safe references: MindForger never guesses what a reference or claims belong to - the user decides.
+ * Safe references: MindForger never guesses what a reference or claims belong to - the
+ * user decides.
  */
 
 namespace {
@@ -51,7 +52,9 @@ vector<SemanticTarget> notesOf(Outline* o, const string& name)
     vector<SemanticTarget> result{};
     const string slug = CaveId::slug(name);
     for(bool same:{true, false}) {
-        for(Note* n:o->getNotes()) if((CaveId::slug(n->getName()) == slug) == same) result.push_back(SemanticTarget::of(n));
+        for(Note* n:o->getNotes())
+            if((CaveId::slug(n->getName()) == slug) == same)
+                result.push_back(SemanticTarget::of(n));
     }
     return result;
 }
@@ -67,9 +70,11 @@ void addUnique(vector<SemanticTarget>& targets, const SemanticTarget& t)
 vector<CaveClaim> contentOf(const SemanticFrame& frame)
 {
     vector<CaveClaim> claims{};
-    copy_if(frame.claims.begin(), frame.claims.end(), back_inserter(claims), [](const CaveClaim& c) {
-        return !CaveOutlineRepresentation::isIdentityClaim(c);
-    });
+    copy_if(
+        frame.claims.begin(), frame.claims.end(), back_inserter(claims),
+        [](const CaveClaim& c) {
+            return !CaveOutlineRepresentation::isIdentityClaim(c);
+        });
     return claims;
 }
 
@@ -106,7 +111,8 @@ vector<string> Semantics::claimsWith(const string& id)
     for(Outline* o:used->second) {
         auto add = [&](const SemanticFrame& f, const string& subject) {
             for(CaveClaim c:f.claims) {
-                bool uses = f.subject == id && !CaveOutlineRepresentation::isIdentityClaim(c);
+                bool uses =
+                    f.subject == id && !CaveOutlineRepresentation::isIdentityClaim(c);
                 visitReferences(c, [&](string& r) { uses |= r == id; });
                 if(uses) lines.push_back(CaveWriter::toLine(subject, c));
             }
@@ -120,7 +126,8 @@ vector<string> Semantics::claimsWith(const string& id)
 
 void Semantics::findSharedIds()
 {
-    // copied O shares IDs of all its Ns > one finding (and one decision) for the same Os
+    // copied O shares IDs of all its Ns > one finding (and one decision) for the same
+    // Os
     map<set<Outline*>,size_t> groups{};
     for(const auto& shared:sharedIds) {
         set<Outline*> os{};
@@ -132,8 +139,15 @@ void Semantics::findSharedIds()
             continue;
         }
         if(copied) groups[os] = referenceFindings.size();
-        referenceFindings.push_back(ReferenceFinding{
-            ReferenceFinding::Problem::SHARED_ID, shared.first, "", "", {shared.first}, shared.second, os});
+        referenceFindings.push_back(
+            ReferenceFinding{
+                ReferenceFinding::Problem::SHARED_ID,
+                shared.first,
+                "",
+                "",
+                {shared.first},
+                shared.second,
+                os});
     }
 }
 
@@ -159,12 +173,15 @@ void Semantics::findDetached()
                 // N moved to another O by an external editor has the same id and name
                 for(Outline* x:outlines) {
                     for(Note* n:x->getNotes()) {
-                        if(!finding.noteId.empty() && n->getId() == finding.noteId && n->getName() == finding.name) {
+                        if(!finding.noteId.empty() && n->getId() == finding.noteId
+                           && n->getName() == finding.name)
+                        {
                             addUnique(finding.candidates, SemanticTarget::of(n));
                         }
                     }
                 }
-                for(const SemanticTarget& t:notesOf(o, finding.name)) addUnique(finding.candidates, t);
+                for(const SemanticTarget& t:notesOf(o, finding.name))
+                    addUnique(finding.candidates, t);
             }
             referenceFindings.push_back(finding);
         }
@@ -181,11 +198,13 @@ void Semantics::findUnresolved()
     map<string,vector<SemanticTarget>> sameName{};
     for(Outline* o:outlines) {
         string file = CaveId::slug(basenameWithoutExtension(o->getKey()));
-        if(o->getSemantics().subject.empty()) sameName[file].push_back(SemanticTarget::of(o));
+        if(o->getSemantics().subject.empty())
+            sameName[file].push_back(SemanticTarget::of(o));
         for(Note* n:o->getNotes()) {
             if(n->getSemantics().subject.empty()) {
                 for(const string& notebook:set<string>{file, ids[o]}) {
-                    sameName[notebook + "/" + CaveId::slug(n->getName())].push_back(SemanticTarget::of(n));
+                    sameName[notebook + "/" + CaveId::slug(n->getName())].push_back(
+                        SemanticTarget::of(n));
                 }
             }
         }
@@ -203,8 +222,14 @@ void Semantics::findUnresolved()
             continue;
         }
         ReferenceFinding finding{
-            isSame ? ReferenceFinding::Problem::SAME_NAME : ReferenceFinding::Problem::MISSING,
-            id, "", "", claims, {}, r.second};
+            isSame ? ReferenceFinding::Problem::SAME_NAME
+                   : ReferenceFinding::Problem::MISSING,
+            id,
+            "",
+            "",
+            claims,
+            {},
+            r.second};
         if(isSame) {
             finding.candidates = same->second;
         } else {
@@ -218,35 +243,46 @@ void Semantics::findUnresolved()
 void Semantics::findLostFiles()
 {
     for(const string& path:lostFiles) {
-        ReferenceFinding finding{ReferenceFinding::Problem::LOST_FILE, path, "", "", {}, {}, {}};
+        ReferenceFinding finding{
+            ReferenceFinding::Problem::LOST_FILE, path, "", "", {}, {}, {}};
         // ids and names of its Ns tell which O it is
         set<string> known{};
         for(const SemanticFrame& f:CaveOutlineRepresentation::loadFrames(path)) {
-            if(f.isInstanceOf(CAVE_CLASS_NOTEBOOK)) finding.name = f.getAttribute(CAVE_KEY_NAME);
+            if(f.isInstanceOf(CAVE_CLASS_NOTEBOOK))
+                finding.name = f.getAttribute(CAVE_KEY_NAME);
             if(f.isDetached()) {
                 known.insert(f.getAttribute(CAVE_KEY_ID));
                 known.insert(f.getAttribute(CAVE_KEY_NAME));
             }
-            for(const string& line:toLines(f.subject, contentOf(f))) finding.claims.push_back(line);
+            for(const string& line:toLines(f.subject, contentOf(f)))
+                finding.claims.push_back(line);
         }
         known.erase("");
         vector<pair<size_t,SemanticTarget>> candidates{};
         for(Outline* o:outlines) {
             bool hasClaims{!o->getForeignSemantics().empty()};
             size_t matches = known.count(o->getName());
-            for(Note* n:o->getNotes()) matches += known.count(n->getId()) + known.count(n->getName());
-            eachFrameOf(o, [&hasClaims](const SemanticFrame& f) { hasClaims |= !f.isEmpty(); });
-            if(!hasClaims && matches) candidates.emplace_back(matches, SemanticTarget::of(o));
+            for(Note* n:o->getNotes())
+                matches += known.count(n->getId()) + known.count(n->getName());
+            eachFrameOf(
+                o, [&hasClaims](const SemanticFrame& f) { hasClaims |= !f.isEmpty(); });
+            if(!hasClaims && matches)
+                candidates.emplace_back(matches, SemanticTarget::of(o));
         }
-        stable_sort(candidates.begin(), candidates.end(), [](const pair<size_t,SemanticTarget>& a, const pair<size_t,SemanticTarget>& b) {
-            return a.first > b.first;
-        });
+        stable_sort(
+            candidates.begin(), candidates.end(),
+            [](const pair<size_t, SemanticTarget>& a,
+               const pair<size_t, SemanticTarget>& b) { return a.first > b.first; });
         for(const auto& c:candidates) finding.candidates.push_back(c.second);
         referenceFindings.push_back(finding);
     }
 }
 
-void Semantics::renameId(const string& from, const string& to, const vector<Outline*>& where, set<Outline*>& changed)
+void Semantics::renameId(
+    const string& from,
+    const string& to,
+    const vector<Outline*>& where,
+    set<Outline*>& changed)
 {
     if(from == to) {
         return;
@@ -306,11 +342,14 @@ set<Outline*> Semantics::resolveReference(
             }
         }
     } else if(finding.problem == Problem::DETACHED) {
-        vector<SemanticFrame>& frames = (*finding.outlines.begin())->getForeignSemantics();
-        auto frame = find_if(frames.begin(), frames.end(), [&finding](const SemanticFrame& f) {
-            return f.isDetached() && f.subject == finding.id
-                && f.getAttribute(CAVE_KEY_ID) == finding.noteId && f.getAttribute(CAVE_KEY_NAME) == finding.name;
-        });
+        vector<SemanticFrame>& frames =
+            (*finding.outlines.begin())->getForeignSemantics();
+        auto frame =
+            find_if(frames.begin(), frames.end(), [&finding](const SemanticFrame& f) {
+                return f.isDetached() && f.subject == finding.id
+                    && f.getAttribute(CAVE_KEY_ID) == finding.noteId
+                    && f.getAttribute(CAVE_KEY_NAME) == finding.name;
+            });
         if(frame == frames.end() || decision == ReferenceDecision::SEPARATE) {
             return changed;
         }
@@ -322,7 +361,9 @@ set<Outline*> Semantics::resolveReference(
             const bool free = !targets.count(f.subject) && !sharedIds.count(f.subject);
             t.addClaims(contentOf(f));
             t.opaque.insert(t.opaque.end(), f.opaque.begin(), f.opaque.end());
-            if(target.isNote() && target.note->getId().empty() && !target.outline->getNoteById(finding.noteId)) {
+            if(target.isNote() && target.note->getId().empty()
+               && !target.outline->getNoteById(finding.noteId))
+            {
                 target.note->setId(finding.noteId);
             }
             if(t.subject.empty() && free) t.subject = f.subject;
@@ -330,7 +371,9 @@ set<Outline*> Semantics::resolveReference(
             if(free) renameId(f.subject, t.subject, outlines, changed);
             changed.insert(target.outline);
         }
-    } else if(finding.problem == Problem::SAME_NAME || finding.problem == Problem::MISSING) {
+    } else if(
+        finding.problem == Problem::SAME_NAME || finding.problem == Problem::MISSING)
+    {
         if(targets.count(finding.id)) {
             // solved by a previous decision
             return changed;
@@ -338,23 +381,34 @@ set<Outline*> Semantics::resolveReference(
         if(decision == ReferenceDecision::REMOVE) {
             for(Outline* o:finding.outlines) {
                 eachFrameOf(o, [&](SemanticFrame& f) {
-                    f.claims.erase(remove_if(f.claims.begin(), f.claims.end(), [&](CaveClaim& c) {
-                        bool uses{false};
-                        visitReferences(c, [&](string& id) { uses |= id == finding.id; });
-                        return uses;
-                    }), f.claims.end());
+                    f.claims.erase(
+                        remove_if(
+                            f.claims.begin(), f.claims.end(),
+                            [&](CaveClaim& c) {
+                                bool uses{false};
+                                visitReferences(
+                                    c, [&](string& id) { uses |= id == finding.id; });
+                                return uses;
+                            }),
+                        f.claims.end());
                 });
                 vector<SemanticFrame>& foreign = o->getForeignSemantics();
-                foreign.erase(remove_if(foreign.begin(), foreign.end(), [&](const SemanticFrame& f) {
-                    return f.subject == finding.id && !f.isDetached();
-                }), foreign.end());
+                foreign.erase(
+                    remove_if(
+                        foreign.begin(), foreign.end(),
+                        [&](const SemanticFrame& f) {
+                            return f.subject == finding.id && !f.isDetached();
+                        }),
+                    foreign.end());
                 changed.insert(o);
             }
         } else {
             SemanticFrame& t = target.getFrame();
-            if(decision == ReferenceDecision::ASSIGN && t.subject.empty()) t.subject = finding.id;
+            if(decision == ReferenceDecision::ASSIGN && t.subject.empty())
+                t.subject = finding.id;
             ensureIdentity(target);
-            if(decision == ReferenceDecision::ASSIGN) renameId(finding.id, t.subject, outlines, changed);
+            if(decision == ReferenceDecision::ASSIGN)
+                renameId(finding.id, t.subject, outlines, changed);
             changed.insert(target.outline);
         }
     }

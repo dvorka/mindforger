@@ -134,7 +134,8 @@ public:
         return KEY_PROBLEM;
     }
 
-    // the Ontology Notebook of the repository: Semantics expects exactly one O w/ this tag
+    // the Ontology Notebook of the repository: Semantics expects exactly one O w/ this
+    // tag
     static const std::string& KeyMindForgerOntology() {
         static const std::string KEY_ONTOLOGY = std::string{"mindforger-ontology"};
         return KEY_ONTOLOGY;

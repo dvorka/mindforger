@@ -30,14 +30,17 @@ FindNoteByNameDialog::FindNoteByNameDialog(QWidget *parent)
     label->setText(tr("Note &name:"));
     findButton->setText(tr("&Open Note"));
 
-    // Shortcut Notes are hidden by default: the Note which describes the thing is searched
+    // Shortcut Notes are hidden by default: the Note which describes the thing is
+    // searched
     shortcutsCheckBox = new QCheckBox{tr("inc&lude >>>"), this};
-    shortcutsCheckBox->setToolTip(tr("Shortcut Notes (X >>>) - X is described elsewhere"));
+    shortcutsCheckBox->setToolTip(
+        tr("Shortcut Notes (X >>>) - X is described elsewhere"));
     shortcutsCheckBox->setVisible(false);
     QBoxLayout* boxLayout = static_cast<QBoxLayout*>(layout());
     boxLayout->insertWidget(boxLayout->indexOf(scopeCheckBox)+1, shortcutsCheckBox);
     setTabOrder(scopeCheckBox, shortcutsCheckBox);
-    QObject::connect(shortcutsCheckBox, SIGNAL(toggled(bool)), this, SLOT(slotIncludeShortcuts()));
+    QObject::connect(
+        shortcutsCheckBox, SIGNAL(toggled(bool)), this, SLOT(slotIncludeShortcuts()));
 
     // dialog
     setWindowTitle(tr("Find Note by Name"));
@@ -47,7 +50,8 @@ FindNoteByNameDialog::~FindNoteByNameDialog()
 {
 }
 
-void FindNoteByNameDialog::show(const vector<Note*>& notes, const vector<Outline*>& outlines)
+void FindNoteByNameDialog::show(
+    const vector<Note*>& notes, const vector<Outline*>& outlines)
 {
     this->notes = notes;
     this->outlines = outlines;
@@ -80,7 +84,8 @@ void FindNoteByNameDialog::showThings(bool init)
         things.push_back(n);
         // IMPROVE make this Note's method: getScopedName()
         names.push_back(
-            scope ? n->getName() : n->getName() + " (" + n->getOutline()->getName() + ")");
+            scope ? n->getName()
+                  : n->getName() + " (" + n->getOutline()->getName() + ")");
     }
 
     FindOutlineByNameDialog::show(things, &names, scope!=nullptr, init);

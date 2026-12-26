@@ -27,7 +27,7 @@ namespace m8r {
 /**
  * @brief Human friendly identifiers, verbs and keys of the semantic memory.
  *
- * See doc-sm/SM_DESIGN.md §4.
+ * See skunkworks/semantic-memory/SM_DESIGN.md §4.
  */
 class CaveId
 {
@@ -49,49 +49,59 @@ public:
      */
     static std::string crockford(uint64_t value, size_t minLength=1);
     static std::string crockfordRandom(size_t length=NOTE_ID_LENGTH);
-    static std::string crockfordHash(const std::string& text, size_t length=NOTE_ID_LENGTH);
+    static std::string crockfordHash(
+        const std::string& text, size_t length = NOTE_ID_LENGTH);
 
     /**
-     * @brief Normalize verb: uppercase, whitespace/_ to hyphens (is cheaper than > IS-CHEAPER-THAN).
+     * @brief Normalize verb: uppercase, whitespace/_ to hyphens (is cheaper than >
+     * IS-CHEAPER-THAN).
      */
     static std::string normalizeVerb(const std::string& verb);
     static bool isVerb(const std::string& token);
 
     /**
-     * @brief Normalize attribute key: lowercase kebab-case, / . _ kept (Owned Since > owned-since).
+     * @brief Normalize attribute key: lowercase kebab-case, / . _ kept (Owned Since >
+     * owned-since).
      */
     static std::string normalizeKey(const std::string& key);
 
     /**
-     * @brief Normalize entity ID: whitespace to hyphens, case kept (person/Alice Smith > person/Alice-Smith).
+     * @brief Normalize entity ID: whitespace to hyphens, case kept (person/Alice Smith
+     * > person/Alice-Smith).
      */
     static std::string normalizeEntity(const std::string& entity);
 
     /**
-     * @brief Explicit class ID (laptop > cls/laptop) - a class is never mistaken for O/N or entity.
+     * @brief Explicit class ID (laptop > cls/laptop) - a class is never mistaken for
+     * O/N or entity.
      *
      * Generated classes have their own prefix (mf/note, mf-type/action) and are kept.
      */
     static std::string classId(const std::string& name);
     /**
-     * @brief Class name used by the vocabulary and class attributes (cls/laptop > laptop).
+     * @brief Class name used by the vocabulary and class attributes (cls/laptop >
+     * laptop).
      */
     static std::string className(const std::string& id);
     static bool isClassId(const std::string& id);
     /**
-     * @brief Is the object of the relationship always a class (IS, EXTENDS, EXTENDED-BY)?
+     * @brief Is the object of the relationship always a class (IS, EXTENDS,
+     * EXTENDED-BY)?
      */
     static bool isClassVerb(const std::string& verb);
     /**
-     * @brief Is the object a class: always (IS laptop), or by its ID (ABOUT cls/laptop)?
+     * @brief Is the object a class: always (IS laptop), or by its ID (ABOUT
+     * cls/laptop)?
      */
     static bool isClassObject(const std::string& verb, const std::string& object);
     /**
-     * @brief Object as stored in the claim: explicit class ID if the verb relates to a class.
+     * @brief Object as stored in the claim: explicit class ID if the verb relates to a
+     * class.
      */
     static std::string objectId(const std::string& verb, const std::string& object);
     /**
-     * @brief Is it a prefix of classes or of the generated vocabulary (cls, mf, mf-type)?
+     * @brief Is it a prefix of classes or of the generated vocabulary (cls, mf,
+     * mf-type)?
      */
     static bool isReserved(const std::string& id);
 };

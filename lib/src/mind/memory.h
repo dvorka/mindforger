@@ -20,7 +20,10 @@
 #define M8R_MEMORY_H_
 
 #include <vector>
+#include <functional>
 #include <map>
+#include <set>
+#include <string>
 
 #include "../debug.h"
 #include "../exceptions.h"
@@ -87,6 +90,7 @@ private:
     // semantic memory: .cave sidecar representation and facade
     CaveOutlineRepresentation caveRepresentation;
     Semantics semantics;
+    std::function<void(const std::string&)> saveErrorHandler;
 
 public:
     explicit Memory(
@@ -142,6 +146,20 @@ public:
      * @brief Verify whether Outline can be remembered (written).
      */
     bool canRemember(const std::string& outlineKey);
+
+    /**
+     * @brief Set the function which tells the user that the file (its path is given)
+     * was not saved.
+     */
+    void setSaveErrorHandler(const std::function<void(const std::string&)>& handler) {
+        saveErrorHandler = handler;
+    }
+    /**
+     * @brief .cave files which exist, but can't be read: they are never overwritten.
+     */
+    const std::set<std::string>& getUnreadableSemantics() const {
+        return caveRepresentation.getUnreadable();
+    }
 
     /**
      * @brief Remember known Outline by saving it.
@@ -200,15 +218,21 @@ public:
     Ontology& getOntology() { return ontology; }
     Semantics& getSemantics() { return semantics; }
     /**
-     * @brief Look for a deleted Ontology O in limbo (the last deleted one) - unless there is one in the memory.
+     * @brief Look for a deleted Ontology O in limbo (the last deleted one) - unless
+     * there is one in the memory.
      */
     void findDeletedOntology();
     /**
-     * @brief Apply user's decision about references and save changed Os - see Semantics::checkReferences().
+     * @brief Apply user's decision about references and save changed Os - see
+     * Semantics::checkReferences().
      */
-    void resolveReference(ReferenceFinding finding, ReferenceDecision decision, const SemanticTarget& target);
+    void resolveReference(
+        ReferenceFinding finding,
+        ReferenceDecision decision,
+        const SemanticTarget& target);
     /**
-     * @brief Copy the deleted Ontology O from limbo back to the memory, nullptr if it can't be done.
+     * @brief Copy the deleted Ontology O from limbo back to the memory, nullptr if it
+     * can't be done.
      */
     Outline* restoreOntology();
 
@@ -273,8 +297,11 @@ private:
     void learnOutline(Outline* outline);
     void rememberOutline(Outline* outline);
     void saveOutline(Outline* outline);
+    void saveSemantics(Outline* outline);
+    void reportSaveError(const std::string& path);
     /**
-     * @brief Look for .cave files whose Markdown file is gone (renamed or deleted by other application).
+     * @brief Look for .cave files whose Markdown file is gone (renamed or deleted by
+     * other application).
      */
     void findLostFiles();
     void adoptLostFile(const std::string& path, Outline* outline);

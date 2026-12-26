@@ -59,7 +59,7 @@ constexpr const auto CAVE_CLASS_TAXONOMY = "mf/taxonomy";
  * (subject VERB object). The subject is NOT part of the claim - it
  * is given by the semantic frame which owns the claim.
  *
- * See doc-sm/SM_DESIGN.md.
+ * See skunkworks/semantic-memory/SM_DESIGN.md.
  */
 struct CaveClaim
 {
@@ -97,6 +97,15 @@ struct CaveClaim
     }
 
     bool isAttribute() const { return verb == CAVE_VERB_HAS; }
+    /**
+     * @brief Has the claim anything but the statement itself: qualifiers, comments or
+     * unparsed lines?
+     */
+    bool isAnnotated() const {
+        return !contexts.empty() || !tags.empty()
+            || confidence != CAVE_CONFIDENCE_UNSPECIFIED || important
+            || !comment.empty() || !before.empty() || !after.empty();
+    }
 
     bool hasTag(const std::string& tag) const {
         return std::find(tags.begin(), tags.end(), tag) != tags.end();
@@ -106,31 +115,38 @@ struct CaveClaim
      */
     bool isSuggested() const { return hasTag(CAVE_TAG_SUGGESTED); }
     /**
-     * @brief The suggestion becomes a fact: #suggested and confidence are dropped, @src: stays (provenance).
+     * @brief The suggestion becomes a fact: #suggested and confidence are dropped,
+     * @src: stays (provenance).
      */
     void accept() {
-        tags.erase(std::remove(tags.begin(), tags.end(), std::string{CAVE_TAG_SUGGESTED}), tags.end());
+        tags.erase(
+            std::remove(tags.begin(), tags.end(), std::string{CAVE_TAG_SUGGESTED}),
+            tags.end());
         confidence = CAVE_CONFIDENCE_UNSPECIFIED;
     }
     /**
-     * @brief The suggestion is false: CAVE negation, which blocks the same suggestion from any source.
+     * @brief The suggestion is false: CAVE negation, which blocks the same suggestion
+     * from any source.
      */
     void reject() {
         accept();
         negated = true;
     }
     /**
-     * @brief Same statement (subject aside) regardless of qualifiers - used to match rejections.
+     * @brief Same statement (subject aside) regardless of qualifiers - used to match
+     * rejections.
      */
     bool isSameStatement(const CaveClaim& o) const {
         return verb==o.verb && key==o.key && value==o.value;
     }
     /**
-     * @brief Contexts w/o the provenance (@src:) - who says it does not make another fact.
+     * @brief Contexts w/o the provenance (@src:) - who says it does not make another
+     * fact.
      */
     std::set<std::string> getScope() const {
         std::set<std::string> scope{};
-        for(const std::string& c:contexts) if(c.compare(0, 4, "src:") != 0) scope.insert(c);
+        for(const std::string& c:contexts)
+            if(c.compare(0, 4, "src:") != 0) scope.insert(c);
         return scope;
     }
     /**
@@ -162,15 +178,20 @@ struct SemanticFrame
     std::vector<CaveClaim> claims;
     // verbatim top-level lines which were not parsed (kept and written back)
     std::vector<std::string> opaque;
+    // identity claims (mf/id, mf/name, ...) of O/N w/ comments, qualifiers or unparsed
+    // lines of the user
+    std::vector<CaveClaim> identity;
 
-    bool hasContent() const { return !claims.empty() || !opaque.empty(); }
+    bool hasContent() const
+    { return !claims.empty() || !opaque.empty() || !identity.empty(); }
     /**
      * @brief Definition of a verb, attribute or class (Ontology N).
      */
     bool isDefinition() const {
         return std::any_of(claims.begin(), claims.end(), [](const CaveClaim& c) {
             return c.verb == CAVE_VERB_IS && !c.negated
-                && (c.value == CAVE_CLASS_VERB || c.value == CAVE_CLASS_ATTRIBUTE || c.value == CAVE_CLASS_CLASS);
+                && (c.value == CAVE_CLASS_VERB || c.value == CAVE_CLASS_ATTRIBUTE
+                    || c.value == CAVE_CLASS_CLASS);
         });
     }
     bool isEmpty() const { return subject.empty() && !hasContent(); }
@@ -183,13 +204,15 @@ struct SemanticFrame
      * @brief Value of the attribute, empty if there is none.
      */
     std::string getAttribute(const std::string& key) const {
-        for(const CaveClaim& c:claims) if(c.isAttribute() && !c.negated && c.key == key) return c.value;
+        for(const CaveClaim& c:claims)
+            if(c.isAttribute() && !c.negated && c.key == key) return c.value;
         return std::string{};
     }
     /**
      * @brief Frame of O/N which is not attached to it (kept among foreign frames).
      */
-    bool isDetached() const { return isInstanceOf(CAVE_CLASS_NOTE) || isInstanceOf(CAVE_CLASS_NOTEBOOK); }
+    bool isDetached() const
+    { return isInstanceOf(CAVE_CLASS_NOTE) || isInstanceOf(CAVE_CLASS_NOTEBOOK); }
 
     size_t countAttributes() const {
         size_t c{0};
@@ -199,10 +222,12 @@ struct SemanticFrame
     size_t countRelationships() const { return claims.size() - countAttributes(); }
 
     /**
-     * @brief True if the frame says the statement is false (rejected suggestion or negated claim).
+     * @brief True if the frame says the statement is false (rejected suggestion or
+     * negated claim).
      */
     bool rejects(const CaveClaim& claim) const {
-        for(const CaveClaim& c:claims) if(c.negated && c.isSameStatement(claim)) return true;
+        for(const CaveClaim& c:claims)
+            if(c.negated && c.isSameStatement(claim)) return true;
         return false;
     }
 
@@ -211,7 +236,8 @@ struct SemanticFrame
      */
     void addClaims(const std::vector<CaveClaim>& others) {
         for(const CaveClaim& c:others) {
-            if(std::find(claims.begin(), claims.end(), c) == claims.end()) claims.push_back(c);
+            if(std::find(claims.begin(), claims.end(), c) == claims.end())
+                claims.push_back(c);
         }
     }
     /**
@@ -223,7 +249,8 @@ struct SemanticFrame
     }
 
     bool operator==(const SemanticFrame& o) const {
-        return subject==o.subject && claims==o.claims && opaque==o.opaque;
+        return subject == o.subject && claims == o.claims && opaque == o.opaque
+            && identity == o.identity;
     }
 };
 

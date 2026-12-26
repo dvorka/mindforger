@@ -233,6 +233,11 @@ struct LlmProviderConfig {
         : providerType(WINGMAN_PROVIDER_NONE),
           isValid(false),
           useEnvVar(false) {}
+
+    /**
+     * @brief Does the provider run on this machine, i.e. nothing is sent out?
+     */
+    bool isLocal() const;
 };
 
 // improve platform/language specific

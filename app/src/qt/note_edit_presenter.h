@@ -63,7 +63,8 @@ public:
 
 private:
     /**
-     * @brief Definition of a class was renamed > offer to rename the class in claims of all Notebooks.
+     * @brief Definition of a class was renamed > offer to rename the class in claims of
+     * all Notebooks.
      */
     void renameClass(const std::string& oldNoteName, const std::string& oldClass);
 

@@ -354,7 +354,8 @@ public:
     SemanticFrame& getSemantics() { return semantics; }
     const SemanticFrame& getSemantics() const { return semantics; }
     std::vector<SemanticFrame>& getForeignSemantics() { return foreignSemantics; }
-    const std::vector<SemanticFrame>& getForeignSemantics() const { return foreignSemantics; }
+    const std::vector<SemanticFrame>& getForeignSemantics() const
+    { return foreignSemantics; }
     Note* getNoteById(const std::string& id) const;
 
     Note* getOutlineDescriptorAsNote();

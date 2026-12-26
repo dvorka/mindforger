@@ -24,7 +24,8 @@
 namespace m8r {
 
 /**
- * @brief The Ontology Notebook: which one it is, what is missing or wrong in it and its repair.
+ * @brief The Ontology Notebook: which one it is, what is missing or wrong in it and its
+ * repair.
  */
 class OntologyNotebookTab : public OntologyTab
 {

@@ -42,7 +42,7 @@ class FindNoteByNameDialog;
  * - Incoming  ... relationships of other O/Ns pointing here (read-only)
  * - Generated ... claims computed from O/N (read-only)
  *
- * See doc-sm/SM_DESIGN.md §7 and §8.
+ * See skunkworks/semantic-memory/SM_DESIGN.md §7 and §8.
  */
 class ClaimsPanel : public QWidget
 {
@@ -50,8 +50,22 @@ class ClaimsPanel : public QWidget
 
 public:
     enum class Kind { ATTRIBUTES, RELATIONSHIPS };
-    enum class AddResult { NOT_PARSED, ADDED, ADDED_TO_OTHER, PRESENT, PRESENT_IN_OTHER };
-    enum Column { COL_TERM, COL_VALUE, COL_CONTEXT, COL_TAGS, COL_CONFIDENCE, COL_COMMENT, COL_COUNT };
+    enum class AddResult {
+        NOT_PARSED,
+        ADDED,
+        ADDED_TO_OTHER,
+        PRESENT,
+        PRESENT_IN_OTHER
+    };
+    enum Column {
+        COL_TERM,
+        COL_VALUE,
+        COL_CONTEXT,
+        COL_TAGS,
+        COL_CONFIDENCE,
+        COL_COMMENT,
+        COL_COUNT
+    };
 
     // CaveClaim (w/ the fields not shown in the table) @ COL_TERM
     static constexpr int ROLE_CLAIM = Qt::UserRole + 1;
@@ -62,7 +76,8 @@ public:
     static constexpr int ROLE_ID = Qt::UserRole + 4;
     // class which expects the row (template row) @ COL_TERM
     static constexpr int ROLE_EXPECTED = Qt::UserRole + 5;
-    // what is new and will be added to the Ontology - shown next to the value @ COL_VALUE
+    // what is new and will be added to the Ontology - shown next to the value @
+    // COL_VALUE
     static constexpr int ROLE_NOTICE = Qt::UserRole + 6;
 
 private:
@@ -95,7 +110,8 @@ private:
     FindOutlineByNameDialog* findOutlineDialog;
     FindNoteByNameDialog* findNoteDialog;
 
-    // parents of new classes chosen by the user (class > parent) - they are defined on save
+    // parents of new classes chosen by the user (class > parent) - they are defined on
+    // save
     std::map<std::string,std::string> newClassParents;
 
     bool dirty;
@@ -124,13 +140,16 @@ public:
      * @brief Custom claims as edited by the user.
      */
     std::vector<CaveClaim> getClaims() const;
-    const std::map<std::string,std::string>& getNewClassParents() const { return newClassParents; }
+    const std::map<std::string, std::string>& getNewClassParents() const
+    { return newClassParents; }
     /**
      * @brief Custom claims w/o template rows which were not filled in.
      */
-    int getCustomCount() const { return customGroup ? customGroup->rowCount() - getMissingCount() : 0; }
+    int getCustomCount() const
+    { return customGroup ? customGroup->rowCount() - getMissingCount() : 0; }
     int getMissingCount() const;
-    int getIncomingCount() const { return incomingGroup ? incomingGroup->rowCount() : 0; }
+    int getIncomingCount() const
+    { return incomingGroup ? incomingGroup->rowCount() : 0; }
     int getSystemCount() const { return systemGroup ? systemGroup->rowCount() : 0; }
     /**
      * @brief Is there anything but generated claims (which every O/N has)?
@@ -150,7 +169,8 @@ public:
      */
     QString getTabToolTip() const;
     /**
-     * @brief Shortcut which rotates tabs - for tooltips of all tabs in the view and editor.
+     * @brief Shortcut which rotates tabs - for tooltips of all tabs in the view and
+     * editor.
      */
     static QKeySequence nextTabShortcut() {
         return QKeySequence{Qt::CTRL + Qt::SHIFT + Qt::Key_J};
@@ -165,7 +185,8 @@ public:
      */
     bool addClaim(const CaveClaim& added);
     /**
-     * @brief Add claim written in CAVE: key: value, VERB object or a whole claim (its subject is ignored).
+     * @brief Add claim written in CAVE: key: value, VERB object or a whole claim (its
+     * subject is ignored).
      */
     AddResult addCave(QString text);
     /**
@@ -178,7 +199,8 @@ public:
      */
     void setExpectations(const std::vector<SemanticExpectation>& expectations);
     /**
-     * @brief Query which finds O/Ns w/ the same attribute value or relationship as the row.
+     * @brief Query which finds O/Ns w/ the same attribute value or relationship as the
+     * row.
      */
     QString getSimilarQuery(const QModelIndex& index) const;
     /**
@@ -200,7 +222,8 @@ public:
     QString getObjectDisplay(const QString& id) const;
     void decorateRow(int row);
     /**
-     * @brief Warning if the subject or the object is not of the class the verb expects, empty if it fits.
+     * @brief Warning if the subject or the object is not of the class the verb expects,
+     * empty if it fits.
      */
     QString getClassMisfit(const VerbTerm* verb, const std::string& object) const;
 
@@ -210,7 +233,8 @@ signals:
     void signalQuery(const QString& query);
     void signalMakeTemplate();
     /**
-     * @brief Quick-add line got a claim for the other panel (relationship in attributes or vice versa).
+     * @brief Quick-add line got a claim for the other panel (relationship in attributes
+     * or vice versa).
      */
     void signalOtherKindClaim(const CaveClaim& claim, bool& added);
 
@@ -231,24 +255,35 @@ private slots:
 
 private:
     QStandardItem* addGroup(const QString& title);
-    QList<QStandardItem*> createRow(const CaveClaim& claim, const SemanticTarget& t, bool editableRow, bool dimmed) const;
-    void addRows(QStandardItem* group, const std::vector<SemanticRow>& rows, bool editableRow, bool dimmed);
+    QList<QStandardItem*> createRow(
+        const CaveClaim& claim,
+        const SemanticTarget& t,
+        bool editableRow,
+        bool dimmed) const;
+    void addRows(
+        QStandardItem* group,
+        const std::vector<SemanticRow>& rows,
+        bool editableRow,
+        bool dimmed);
     int currentCustomRow() const;
     /**
      * @brief Custom claim as edited by the user.
      */
     CaveClaim customClaim(int row) const;
     /**
-     * @brief The first custom row before the end which says the same, -1 if there is none.
+     * @brief The first custom row before the end which says the same, -1 if there is
+     * none.
      */
     int findDuplicate(const CaveClaim& claim, int end) const;
     void decorateRows();
     /**
-     * @brief Notebooks and Notes can't be picked for IS and EXTENDS - these relate to classes.
+     * @brief Notebooks and Notes can't be picked for IS and EXTENDS - these relate to
+     * classes.
      */
     void updatePickers();
     /**
-     * @brief Notice that the term is new or used w/o a definition, and the known one which might have been meant.
+     * @brief Notice that the term is new or used w/o a definition, and the known one
+     * which might have been meant.
      */
     QString getUndefinedTermNotice(const TermId& term) const;
     QString getUndefinedTermTooltip(const TermId& term) const;

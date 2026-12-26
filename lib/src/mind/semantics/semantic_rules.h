@@ -55,19 +55,23 @@ public:
     SemanticRules() = delete;
 
     /**
-     * @brief Abbreviation check: uppercase letters of the abbreviation are a subsequence of word initials.
+     * @brief Abbreviation check: uppercase letters of the abbreviation are a
+     * subsequence of word initials.
      *
      * "RMSE" / "Root Mean Squared Error" is valid, "Analyst" / "domain" is not.
      */
-    static bool isAcronymOf(const std::string& abbreviation, const std::string& expansion);
+    static bool isAcronymOf(
+        const std::string& abbreviation, const std::string& expansion);
 
     /**
-     * @brief Header grammar of a Note name: "[category] ABBR: Expansion | alias | alias >>>".
+     * @brief Header grammar of a Note name: "[category] ABBR: Expansion | alias | alias
+     * >>>".
      *
-     * Returns abbreviation, expansion and alias attributes. Shortcut suffix (>>> or ^^^) is reported
-     * w/ base name - "described elsewhere".
+     * Returns abbreviation, expansion and alias attributes. Shortcut suffix (>>> or
+     * ^^^) is reported w/ base name - "described elsewhere".
      */
-    static std::vector<CaveClaim> headerClaims(const std::string& name, bool& shortcut, std::string& base);
+    static std::vector<CaveClaim> headerClaims(
+        const std::string& name, bool& shortcut, std::string& base);
 
     /**
      * @brief Web link domains in the text (www. stripped, lowercase).
@@ -77,21 +81,26 @@ public:
     /**
      * @brief Checkbox list items of a description.
      */
-    static std::vector<SemanticListItem> listItems(const std::vector<std::string*>& description);
+    static std::vector<SemanticListItem> listItems(
+        const std::vector<std::string*>& description);
 
     /**
-     * @brief Class of the label by the keyword dictionary (keyword > class): "prefix:" first, then whole words.
+     * @brief Class of the label by the keyword dictionary (keyword > class): "prefix:"
+     * first, then whole words.
      */
-    static std::string categorize(const std::string& label, const std::map<std::string,std::string>& keywords);
+    static std::string categorize(
+        const std::string& label, const std::map<std::string, std::string>& keywords);
 
     /**
      * @brief Documentation of a term from the text of its definition N in the Ontology.
      *
-     * The first paragraph is the description, "- value: description" lines describe enum
-     * values, HTML comments (hints for the author) are skipped.
+     * The first paragraph is the description, "- value: description" lines describe
+     * enum values, HTML comments (hints for the author) are skipped.
      */
     static void termDocumentation(
-        const std::vector<std::string*>& text, std::string& description, std::map<std::string,std::string>& values);
+        const std::vector<std::string*>& text,
+        std::string& description,
+        std::map<std::string, std::string>& values);
 };
 
 }

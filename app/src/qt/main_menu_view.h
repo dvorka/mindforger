@@ -103,7 +103,8 @@ public:
     QAction* actionFindNoteByName;
     QAction* actionFindNoteByMetadata;
     QAction* actionFindSemantic;
-    // created only in MF_WIP builds - the member is always declared so the class layout never depends on MF_WIP
+    // created only in MF_WIP builds - the member is always declared so the class layout
+    // never depends on MF_WIP
     QAction* actionFindByEmbeddings{nullptr};
     QAction* actionFindOutlineByTag;
     QAction* actionFindNoteByTag;
@@ -201,6 +202,7 @@ public:
     QAction* actionNoteForget;
     QAction* actionNotePromote;
     QAction* actionNoteClassifyChildren;
+    QAction* actionNoteSuggestFromWikidata;
     QAction* actionNoteDemote;
     QAction* actionNoteFirst;
     QAction* actionNoteUp;

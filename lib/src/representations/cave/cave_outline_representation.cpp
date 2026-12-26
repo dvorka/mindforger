@@ -34,18 +34,41 @@ using namespace std;
 namespace {
 
 SemanticFrame identityFrame(
-    const SemanticFrame& frame, const vector<const char*>& classes, const string& name, const string& id="",
-    const string& occurrence="")
+    const SemanticFrame& frame,
+    const vector<const char*>& classes,
+    const string& name,
+    const string& id = "",
+    const string& occurrence = "")
 {
     SemanticFrame f{};
     f.subject = frame.subject;
-    for(const char* c:classes) f.claims.push_back(CaveClaim::relationship(CAVE_VERB_IS, c));
+    for(const char* c:classes)
+        f.claims.push_back(CaveClaim::relationship(CAVE_VERB_IS, c));
     f.claims.push_back(CaveClaim::attribute(CAVE_KEY_NAME, name));
     if(!id.empty()) {
         f.claims.push_back(CaveClaim::attribute(CAVE_KEY_ID, id));
     }
     if(!occurrence.empty()) {
         f.claims.push_back(CaveClaim::attribute(CAVE_KEY_OCCURRENCE, occurrence));
+    }
+    // values are given by O/N, everything else the user wrote to these claims is kept
+    for(const CaveClaim& written:frame.identity) {
+        auto same =
+            find_if(f.claims.begin(), f.claims.end(), [&written](const CaveClaim& c) {
+                return c.verb == written.verb && c.key == written.key
+                    && (c.isAttribute() || c.value == written.value);
+            });
+        if(same != f.claims.end()) {
+            const string value = same->value;
+            *same = written;
+            same->value = value;
+        } else {
+            CaveClaim& first = f.claims.front();
+            first.before.insert(
+                first.before.end(), written.before.begin(), written.before.end());
+            first.after.insert(
+                first.after.end(), written.after.begin(), written.after.end());
+        }
     }
     f.claims.insert(f.claims.end(), frame.claims.begin(), frame.claims.end());
     f.opaque = frame.opaque;
@@ -75,9 +98,11 @@ void normalizeClasses(vector<SemanticFrame>& frames)
 }
 
 /**
- * @brief Git merge of 2 branches w/ a new N of the same name gives one subject w/ claims of both Ns.
+ * @brief Git merge of 2 branches w/ a new N of the same name gives one subject w/
+ * claims of both Ns.
  *
- * Claims of every N start by IS mf/note > split them, claims of one N (the same id) stay together.
+ * Claims of every N start by IS mf/note > split them, claims of one N (the same id)
+ * stay together.
  */
 void splitMergedNotes(vector<SemanticFrame>& frames)
 {
@@ -85,8 +110,10 @@ void splitMergedNotes(vector<SemanticFrame>& frames)
     for(const SemanticFrame& f:frames) {
         vector<SemanticFrame> parts(1);
         for(const CaveClaim& c:f.claims) {
-            bool start = c.verb == CAVE_VERB_IS && !c.negated && c.value == CAVE_CLASS_NOTE;
-            if(start && parts.back().isInstanceOf(CAVE_CLASS_NOTE)) parts.emplace_back();
+            bool start =
+                c.verb == CAVE_VERB_IS && !c.negated && c.value == CAVE_CLASS_NOTE;
+            if(start && parts.back().isInstanceOf(CAVE_CLASS_NOTE))
+                parts.emplace_back();
             parts.back().claims.push_back(c);
         }
         if(parts.size() == 1) {
@@ -96,9 +123,11 @@ void splitMergedNotes(vector<SemanticFrame>& frames)
         const size_t first = result.size();
         for(SemanticFrame& p:parts) {
             const string id = p.getAttribute(CAVE_KEY_ID);
-            auto same = find_if(result.begin()+static_cast<long>(first), result.end(), [&id](const SemanticFrame& r) {
-                return !id.empty() && r.getAttribute(CAVE_KEY_ID) == id;
-            });
+            auto same = find_if(
+                result.begin() + static_cast<long>(first), result.end(),
+                [&id](const SemanticFrame& r) {
+                    return !id.empty() && r.getAttribute(CAVE_KEY_ID) == id;
+                });
             if(same == result.end()) {
                 p.subject = f.subject;
                 result.push_back(p);
@@ -106,10 +135,12 @@ void splitMergedNotes(vector<SemanticFrame>& frames)
                 same->addClaims(p.claims);
             }
         }
-        // 2 things can't have one ID: references to it are reported and the user decides
+        // 2 things can't have one ID: references to it are reported and the user
+        // decides
         for(size_t i=first; result.size()-first > 1 && i<result.size(); i++) {
             const string id = result[i].getAttribute(CAVE_KEY_ID);
-            result[i].subject += CaveId::COLLISION_SEPARATOR + (id.empty() ? std::to_string(i-first+1) : id);
+            result[i].subject += CaveId::COLLISION_SEPARATOR
+                + (id.empty() ? std::to_string(i - first + 1) : id);
         }
         result[first].opaque = f.opaque;
     }
@@ -117,7 +148,8 @@ void splitMergedNotes(vector<SemanticFrame>& frames)
 }
 
 /**
- * @brief Conflict of a Git merge might mix claims of 2 Ns - it is not known which claim is whose.
+ * @brief Conflict of a Git merge might mix claims of 2 Ns - it is not known which claim
+ * is whose.
  */
 bool isMixed(const SemanticFrame& frame)
 {
@@ -140,12 +172,16 @@ vector<Note*> notesByName(const Outline* outline, const string& name)
 string occurrenceOf(const Outline* outline, const Note* note)
 {
     vector<Note*> notes = notesByName(outline, note->getName());
-    size_t position = static_cast<size_t>(find(notes.begin(), notes.end(), note) - notes.begin());
-    return notes.size() < 2 ? string{} : std::to_string(position+1) + "/" + std::to_string(notes.size());
+    size_t position =
+        static_cast<size_t>(find(notes.begin(), notes.end(), note) - notes.begin());
+    return notes.size() < 2
+        ? string{}
+        : std::to_string(position + 1) + "/" + std::to_string(notes.size());
 }
 
 /**
- * @brief N w/ the id of the frame - if external editor copied the N (and its id), then the name decides.
+ * @brief N w/ the id of the frame - if external editor copied the N (and its id), then
+ * the name decides.
  */
 Note* findNoteById(const Outline* outline, const SemanticFrame& frame)
 {
@@ -166,22 +202,30 @@ Note* findNoteById(const Outline* outline, const SemanticFrame& frame)
 /**
  * @brief Fallback: N w/o id (older MindForger, external editor, Markdown repository).
  *
- * The name identifies the N only if there is one such N and one such frame, nothing is guessed.
+ * The name identifies the N only if there is one such N and one such frame, nothing is
+ * guessed.
  */
-Note* findNoteByName(const Outline* outline, const SemanticFrame& frame, const vector<const SemanticFrame*>& unmapped)
+Note* findNoteByName(
+    const Outline* outline,
+    const SemanticFrame& frame,
+    const vector<const SemanticFrame*>& unmapped)
 {
     if(!frame.getAttribute(CAVE_KEY_DETACHED).empty() || isMixed(frame)) {
         return nullptr;
     }
     const string name = frame.getAttribute(CAVE_KEY_NAME);
     const string occurrence = frame.getAttribute(CAVE_KEY_OCCURRENCE);
-    auto frames = count_if(unmapped.begin(), unmapped.end(), [&](const SemanticFrame* f) {
-        return f->getAttribute(CAVE_KEY_NAME) == name && f->getAttribute(CAVE_KEY_OCCURRENCE) == occurrence;
-    });
+    auto frames =
+        count_if(unmapped.begin(), unmapped.end(), [&](const SemanticFrame* f) {
+            return f->getAttribute(CAVE_KEY_NAME) == name
+                && f->getAttribute(CAVE_KEY_OCCURRENCE) == occurrence;
+        });
     if(frames != 1) {
         return nullptr;
     }
-    if(!occurrence.empty() && outline->getFormat() == MarkdownDocument::Format::MARKDOWN) {
+    if(!occurrence.empty()
+       && outline->getFormat() == MarkdownDocument::Format::MARKDOWN)
+    {
         for(Note* n:outline->getNotes()) {
             if(n->getName() == name && occurrenceOf(outline, n) == occurrence) return n;
         }
@@ -210,8 +254,9 @@ bool CaveOutlineRepresentation::isIdentityClaim(const CaveClaim& c)
         return c.key==CAVE_KEY_ID || c.key==CAVE_KEY_NAME
             || c.key==CAVE_KEY_DETACHED || c.key==CAVE_KEY_OCCURRENCE;
     }
-    return c.verb==CAVE_VERB_IS
-        && (c.value==CAVE_CLASS_NOTE || c.value==CAVE_CLASS_NOTEBOOK || c.value==CAVE_CLASS_ONTOLOGY);
+    return c.verb == CAVE_VERB_IS
+        && (c.value == CAVE_CLASS_NOTE || c.value == CAVE_CLASS_NOTEBOOK
+            || c.value == CAVE_CLASS_ONTOLOGY);
 }
 
 void CaveOutlineRepresentation::attach(Outline* outline, vector<SemanticFrame>& frames)
@@ -225,7 +270,8 @@ void CaveOutlineRepresentation::attach(Outline* outline, vector<SemanticFrame>& 
 
     splitMergedNotes(frames);
 
-    // identify frames of O and Ns - ids first, names must not take what belongs to an id
+    // identify frames of O and Ns - ids first, names must not take what belongs to an
+    // id
     map<const SemanticFrame*,SemanticFrame*> targets{};
     set<const Note*> attached{};
     vector<const SemanticFrame*> unmapped{};
@@ -246,7 +292,10 @@ void CaveOutlineRepresentation::attach(Outline* outline, vector<SemanticFrame>& 
         if(f.isInstanceOf(CAVE_CLASS_NOTEBOOK)) {
             if(!hasNotebook) targets[&f] = &outline->getSemantics();
             hasNotebook = true;
-        } else if(f.isInstanceOf(CAVE_CLASS_NOTE) && !attachNote(&f, findNoteById(outline, f))) {
+        } else if(
+            f.isInstanceOf(CAVE_CLASS_NOTE)
+            && !attachNote(&f, findNoteById(outline, f)))
+        {
             unmapped.push_back(&f);
         }
     }
@@ -260,12 +309,19 @@ void CaveOutlineRepresentation::attach(Outline* outline, vector<SemanticFrame>& 
         if(t != targets.end()) {
             t->second->subject = f.subject;
             for(const CaveClaim& c:f.claims) {
-                if(!isIdentityClaim(c)) t->second->claims.push_back(c);
+                if(!isIdentityClaim(c)) {
+                    t->second->claims.push_back(c);
+                } else if(c.isAnnotated()) {
+                    t->second->identity.push_back(c);
+                }
             }
             t->second->opaque = f.opaque;
         } else if(!f.isEmpty()) {
-            // from now on only the id or the user can attach it: N created later is another N
-            if(f.isInstanceOf(CAVE_CLASS_NOTE) && f.getAttribute(CAVE_KEY_DETACHED).empty()) {
+            // from now on only the id or the user can attach it: N created later is
+            // another N
+            if(f.isInstanceOf(CAVE_CLASS_NOTE)
+               && f.getAttribute(CAVE_KEY_DETACHED).empty())
+            {
                 f.claims.push_back(CaveClaim::attribute(CAVE_KEY_DETACHED, "true"));
             }
             outline->getForeignSemantics().push_back(f);
@@ -290,7 +346,9 @@ vector<SemanticFrame> CaveOutlineRepresentation::detach(Outline* outline)
         if(!ns.subject.empty()) {
             frames.push_back(identityFrame(
                 ns, {CAVE_CLASS_NOTE}, n->getName(), n->getId(),
-                outline->getFormat() == MarkdownDocument::Format::MARKDOWN ? occurrenceOf(outline, n) : ""));
+                outline->getFormat() == MarkdownDocument::Format::MARKDOWN
+                    ? occurrenceOf(outline, n)
+                    : ""));
         }
     }
     for(const SemanticFrame& f:outline->getForeignSemantics()) {
@@ -305,9 +363,17 @@ vector<SemanticFrame> CaveOutlineRepresentation::loadFrames(const string& path)
     return text ? CaveParser::parse(*text) : vector<SemanticFrame>{};
 }
 
-bool CaveOutlineRepresentation::load(Outline* outline) const
+bool CaveOutlineRepresentation::load(Outline* outline)
 {
-    vector<SemanticFrame> frames = loadFrames(sidecarPath(outline->getKey()));
+    const string path = sidecarPath(outline->getKey());
+    unique_ptr<string> text{isFile(path.c_str()) ? fileToString(path) : nullptr};
+    if(!text && isFile(path.c_str())) {
+        unreadable.insert(path);
+    } else {
+        unreadable.erase(path);
+    }
+    vector<SemanticFrame> frames =
+        text ? CaveParser::parse(*text) : vector<SemanticFrame>{};
     attach(outline, frames);
     return any_of(frames.begin(), frames.end(), [](const SemanticFrame& f) {
         return f.isInstanceOf(CAVE_CLASS_ONTOLOGY);
@@ -317,6 +383,9 @@ bool CaveOutlineRepresentation::load(Outline* outline) const
 bool CaveOutlineRepresentation::save(Outline* outline) const
 {
     string path = sidecarPath(outline->getKey());
+    if(unreadable.count(path)) {
+        return false;
+    }
     vector<SemanticFrame> frames = detach(outline);
     bool hasContent{false};
     for(const SemanticFrame& f:frames) hasContent |= f.hasContent();

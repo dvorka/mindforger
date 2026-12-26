@@ -54,7 +54,8 @@ public:
     /**
      * @brief Choose N, or O if there are any - Os are listed before Ns.
      */
-    void show(const std::vector<Note*>& notes, const std::vector<Outline*>& outlines = {});
+    void show(
+        const std::vector<Note*>& notes, const std::vector<Outline*>& outlines = {});
 
 private:
     void showThings(bool init);

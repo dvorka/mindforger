@@ -227,6 +227,8 @@ function checkoutMindforger {
     rm -rf${OPT_VERBOSE} ./lib/.qmake.stash ./lib/lib.pro.user ./lib/src/mindforger-lib-unit-tests
     rm -rf${OPT_VERBOSE} ./deps/cmark-gfm/.github
     rm -rf${OPT_VERBOSE} ./deps/mitie
+    # private repository, cp above does NOT respect .gitignore
+    rm -rf${OPT_VERBOSE} ./skunkworks
     # remove stray packaging artifacts (e.g. locally built .snap) that may be
     # sitting in MFSRC working directory - cp above does NOT respect .gitignore
     rm -rf${OPT_VERBOSE} ./*.snap

@@ -128,16 +128,25 @@ ClaimsPanel::ClaimsPanel(Kind kind, bool editable, QWidget* parent)
         quickAddLine->setPlaceholderText(isAttributes()
             ? tr("price: 10000 CZK  [@context]  [#tag]  [@ 90%]  [; comment]")
             : tr("USES ml/mse  [@context]  [#tag]  [@ 90%]  [; comment]"));
-        quickAddLine->setToolTip(isAttributes()
-            ? tr("Type an attribute in CAVE syntax and hit Enter, e.g. 'price: 10000 CZK'")
-            : tr("Type a relationship in CAVE syntax and hit Enter, e.g. 'DEPRECATES ml/mse'.\n"
-                 "Unknown relationship types are added to the Ontology on save."));
-        quickAddLine->setToolTip(quickAddLine->toolTip() + "\n" + tr("Paste more lines of CAVE to add more claims at once."));
-        quickAddLine->setToolTip(quickAddLine->toolTip() + "\n" + tr(
-            "Proposals are shown as you type - choose one by arrows and Enter, or take the first one by Tab."));
+        quickAddLine->setToolTip(
+            isAttributes()
+                ? tr("Type an attribute in CAVE syntax and hit Enter, e.g. 'price: "
+                     "10000 CZK'")
+                : tr("Type a relationship in CAVE syntax and hit Enter, e.g. "
+                     "'DEPRECATES ml/mse'.\n"
+                     "Unknown relationship types are added to the Ontology on save."));
+        quickAddLine->setToolTip(
+            quickAddLine->toolTip() + "\n"
+            + tr("Paste more lines of CAVE to add more claims at once."));
+        quickAddLine->setToolTip(
+            quickAddLine->toolTip() + "\n"
+            + tr(
+                "Proposals are shown as you type - choose one by arrows and Enter, or "
+                "take the first one by Tab."));
         new SemanticCompleter{
             quickAddLine, [this]() { return this->semantics; },
-            isAttributes() ? SemanticCompletion::Syntax::ATTRIBUTE : SemanticCompletion::Syntax::RELATIONSHIP};
+            isAttributes() ? SemanticCompletion::Syntax::ATTRIBUTE
+                           : SemanticCompletion::Syntax::RELATIONSHIP};
         addButton = new QPushButton{tr("&Add"), this};
 
         QHBoxLayout* quickAddLayout = new QHBoxLayout{};
@@ -146,8 +155,10 @@ ClaimsPanel::ClaimsPanel(Kind kind, bool editable, QWidget* parent)
         layout->addLayout(quickAddLayout);
 
         quickAddLine->installEventFilter(this);
-        QObject::connect(quickAddLine, SIGNAL(returnPressed()), this, SLOT(slotQuickAdd()));
-        QObject::connect(quickAddLine, &QLineEdit::textChanged, this, [this]() { updatePickers(); });
+        QObject::connect(
+            quickAddLine, SIGNAL(returnPressed()), this, SLOT(slotQuickAdd()));
+        QObject::connect(
+            quickAddLine, &QLineEdit::textChanged, this, [this]() { updatePickers(); });
         QObject::connect(addButton, SIGNAL(clicked()), this, SLOT(slotQuickAdd()));
     }
 
@@ -166,9 +177,10 @@ ClaimsPanel::ClaimsPanel(Kind kind, bool editable, QWidget* parent)
     tree->setUniformRowHeights(true);
     tree->setSelectionBehavior(QAbstractItemView::SelectRows);
     tree->setSelectionMode(QAbstractItemView::SingleSelection);
-    tree->setEditTriggers(editable
-        ? QAbstractItemView::DoubleClicked | QAbstractItemView::EditKeyPressed | QAbstractItemView::AnyKeyPressed
-        : QAbstractItemView::NoEditTriggers);
+    tree->setEditTriggers(
+        editable ? QAbstractItemView::DoubleClicked | QAbstractItemView::EditKeyPressed
+                | QAbstractItemView::AnyKeyPressed
+                 : QAbstractItemView::NoEditTriggers);
     // term fits its content, value/object takes the remaining width
     tree->header()->setStretchLastSection(false);
     tree->header()->setSectionResizeMode(QHeaderView::Interactive);
@@ -177,7 +189,9 @@ ClaimsPanel::ClaimsPanel(Kind kind, bool editable, QWidget* parent)
     tree->header()->setMinimumSectionSize(60);
     tree->installEventFilter(this);
     tree->setContextMenuPolicy(Qt::CustomContextMenu);
-    QObject::connect(tree, SIGNAL(customContextMenuRequested(QPoint)), this, SLOT(slotContextMenu(QPoint)));
+    QObject::connect(
+        tree, SIGNAL(customContextMenuRequested(QPoint)), this,
+        SLOT(slotContextMenu(QPoint)));
     layout->addWidget(tree);
     // the editor explains icons in its Help tab
     if(!isAttributes() && !editable) layout->addWidget(TermLook::legend(this));
@@ -202,23 +216,31 @@ ClaimsPanel::ClaimsPanel(Kind kind, bool editable, QWidget* parent)
             pickNoteButton = new QPushButton{tr("Pick Note..."), this};
             buttons->addWidget(pickNotebookButton);
             pickClassButton = new QPushButton{tr("Pick Class..."), this};
-            pickClassButton->setToolTip(tr(
-                "Choose a class from the taxonomy to be the object of the selected (or new) relationship,\n"
-                "or name a new class and its parent"));
+            pickClassButton->setToolTip(
+                tr("Choose a class from the taxonomy to be the object of the selected "
+                   "(or new) relationship,\n"
+                   "or name a new class and its parent"));
             buttons->addWidget(pickNoteButton);
             buttons->addWidget(pickClassButton);
-            QObject::connect(pickClassButton, SIGNAL(clicked()), this, SLOT(slotPickClass()));
-            QObject::connect(pickNotebookButton, SIGNAL(clicked()), this, SLOT(slotPickNotebook()));
-            QObject::connect(pickNoteButton, SIGNAL(clicked()), this, SLOT(slotPickNote()));
             QObject::connect(
-                tree->selectionModel(), &QItemSelectionModel::currentChanged, this, [this]() { updatePickers(); });
+                pickClassButton, SIGNAL(clicked()), this, SLOT(slotPickClass()));
+            QObject::connect(
+                pickNotebookButton, SIGNAL(clicked()), this, SLOT(slotPickNotebook()));
+            QObject::connect(
+                pickNoteButton, SIGNAL(clicked()), this, SLOT(slotPickNote()));
+            QObject::connect(
+                tree->selectionModel(), &QItemSelectionModel::currentChanged, this,
+                [this]() { updatePickers(); });
         } else {
             templateButton = new QPushButton{tr("Make &Template..."), this};
-            templateButton->setToolTip(tr(
-                "Use this Notebook/Note as an example of its class (IS class): choose which of its attributes\n"
-                "all things of the class should have - they will be offered to be filled in"));
+            templateButton->setToolTip(
+                tr("Use this Notebook/Note as an example of its class (IS class): "
+                   "choose which of its attributes\n"
+                   "all things of the class should have - they will be offered to be "
+                   "filled in"));
             buttons->addWidget(templateButton);
-            QObject::connect(templateButton, SIGNAL(clicked()), this, SIGNAL(signalMakeTemplate()));
+            QObject::connect(
+                templateButton, SIGNAL(clicked()), this, SIGNAL(signalMakeTemplate()));
         }
         buttons->addWidget(upButton);
         buttons->addWidget(downButton);
@@ -230,11 +252,16 @@ ClaimsPanel::ClaimsPanel(Kind kind, bool editable, QWidget* parent)
         QObject::connect(removeButton, SIGNAL(clicked()), this, SLOT(slotRemove()));
         QObject::connect(upButton, SIGNAL(clicked()), this, SLOT(slotUp()));
         QObject::connect(downButton, SIGNAL(clicked()), this, SLOT(slotDown()));
-        QObject::connect(advancedCheck, SIGNAL(toggled(bool)), this, SLOT(slotAdvancedColumns(bool)));
-        QObject::connect(model, SIGNAL(itemChanged(QStandardItem*)), this, SLOT(slotItemChanged(QStandardItem*)));
+        QObject::connect(
+            advancedCheck, SIGNAL(toggled(bool)), this,
+            SLOT(slotAdvancedColumns(bool)));
+        QObject::connect(
+            model, SIGNAL(itemChanged(QStandardItem*)), this,
+            SLOT(slotItemChanged(QStandardItem*)));
     }
     // double click or Enter
-    QObject::connect(tree, SIGNAL(activated(QModelIndex)), this, SLOT(slotActivated(QModelIndex)));
+    QObject::connect(
+        tree, SIGNAL(activated(QModelIndex)), this, SLOT(slotActivated(QModelIndex)));
 
     setLayout(layout);
     slotAdvancedColumns(false);
@@ -270,17 +297,24 @@ QString ClaimsPanel::getObjectDisplay(const QString& id) const
     return TermLook::thing(*semantics, id.toStdString());
 }
 
-QList<QStandardItem*> ClaimsPanel::createRow(const CaveClaim& claim, const SemanticTarget& t, bool editableRow, bool dimmed) const
+QList<QStandardItem*> ClaimsPanel::createRow(
+    const CaveClaim& claim,
+    const SemanticTarget& t,
+    bool editableRow,
+    bool dimmed) const
 {
     QString id = QString::fromStdString(claim.value);
     QList<QStandardItem*> row{
-        new QStandardItem{QString::fromStdString(claim.isAttribute() ? claim.key : claim.verb)},
+        new QStandardItem{
+            QString::fromStdString(claim.isAttribute() ? claim.key : claim.verb)},
         new QStandardItem{claim.isAttribute() ? id : getObjectDisplay(id)},
         new QStandardItem{join(claim.contexts, "@")},
         new QStandardItem{join(claim.tags, "#")},
-        new QStandardItem{claim.confidence==CAVE_CONFIDENCE_UNSPECIFIED ? QString{} : QString::number(claim.confidence)},
-        new QStandardItem{QString::fromStdString(claim.comment)}
-    };
+        new QStandardItem{
+            claim.confidence == CAVE_CONFIDENCE_UNSPECIFIED
+                ? QString{}
+                : QString::number(claim.confidence)},
+        new QStandardItem{QString::fromStdString(claim.comment)}};
     row[COL_TERM]->setData(QVariant::fromValue(claim), ROLE_CLAIM);
     row[COL_TERM]->setData(QVariant::fromValue(t.outline), ROLE_OUTLINE);
     row[COL_TERM]->setData(QVariant::fromValue(t.note), ROLE_NOTE);
@@ -291,9 +325,11 @@ QList<QStandardItem*> ClaimsPanel::createRow(const CaveClaim& claim, const Seman
     }
     // the look of the term (Ontology) - the claim in CAVE below it
     QString term = QString::fromStdString(claim.isAttribute() ? claim.key : claim.verb);
-    row[COL_TERM]->setToolTip(getTermTooltip(term) + "<br/><code>" + cave.toHtmlEscaped() + "</code>");
-    if(claim.isAttribute()) {
-        QString valueTooltip = TermLook::valueTooltip(semantics->getVocabulary().getAttribute(claim.key), claim.value);
+    row[COL_TERM]->setToolTip(
+        getTermTooltip(term) + "<br/><code>" + cave.toHtmlEscaped() + "</code>");
+    if(semantics && claim.isAttribute()) {
+        QString valueTooltip = TermLook::valueTooltip(
+            semantics->getVocabulary().getAttribute(claim.key), claim.value);
         if(!valueTooltip.isEmpty()) row[COL_VALUE]->setToolTip(valueTooltip);
     }
     for(QStandardItem* item:row) {
@@ -312,7 +348,9 @@ QList<QStandardItem*> ClaimsPanel::createRow(const CaveClaim& claim, const Seman
         }
     }
     if(claim.isSuggested()) {
-        row[COL_TERM]->setToolTip(tr("Suggestion - not a fact until accepted (right click: Accept or Reject)") + "\n" + cave);
+        row[COL_TERM]->setToolTip(
+            tr("Suggestion - not a fact until accepted (right click: Accept or Reject)")
+            + "\n" + cave);
     }
     if(!claim.isAttribute() && semantics) {
         row[COL_VALUE]->setToolTip(TermLook::thingTooltip(*semantics, claim.value));
@@ -320,7 +358,11 @@ QList<QStandardItem*> ClaimsPanel::createRow(const CaveClaim& claim, const Seman
     return row;
 }
 
-void ClaimsPanel::addRows(QStandardItem* group, const vector<SemanticRow>& rows, bool editableRow, bool dimmed)
+void ClaimsPanel::addRows(
+    QStandardItem* group,
+    const vector<SemanticRow>& rows,
+    bool editableRow,
+    bool dimmed)
 {
     for(const SemanticRow& r:rows) {
         group->appendRow(createRow(r.claim, r.target, editableRow, dimmed));
@@ -331,9 +373,11 @@ QString ClaimsPanel::getUndefinedTermNotice(const TermId& term) const
 {
     const QString similar = QString::fromStdString(semantics->findSimilar(term));
     // the question is first as the end of the text is elided in a narrow table
-    const QString question = similar.isEmpty() ? QString{} : tr("did you mean %1?").arg(similar) + " ";
+    const QString question =
+        similar.isEmpty() ? QString{} : tr("did you mean %1?").arg(similar) + " ";
     if(semantics->getVocabulary().getTerm(term)) {
-        return question + tr("%1 is used, but not defined").arg(TermLook::kindName(term.kind));
+        return question
+            + tr("%1 is used, but not defined").arg(TermLook::kindName(term.kind));
     }
     auto parent = newClassParents.find(term.name);
     return question + tr("new %1").arg(TermLook::kindName(term.kind))
@@ -348,19 +392,26 @@ QString ClaimsPanel::getUndefinedTermNotice(const TermId& term) const
 QString ClaimsPanel::getUndefinedTermTooltip(const TermId& term) const
 {
     if(semantics->getVocabulary().getTerm(term)) {
-        return tr("Used, but not defined - its definition might be in a Notebook which is not here, "
-                  "so it is not created on save. Define it in the Ontology if it is really missing.");
+        return tr(
+            "Used, but not defined - its definition might be in a Notebook which is "
+            "not here, so it is not created on save. Define it in the Ontology if it "
+            "is really missing.");
     }
-    const bool path = term.kind == TermKind::CLASS && term.name.find('/') != string::npos;
-    return (term.kind == TermKind::CLASS ? tr("New class")
-        : term.kind == TermKind::ATTRIBUTE ? tr("New attribute") : tr("New relationship type")) + " - "
-        + (semantics->canDefine()
-            ? tr("it will be added to the Ontology on save")
-            : tr("it will stay undefined: %1").arg(TermLook::ontologyProblem(*semantics)))
-        + (path
-            ? "<br/>" + tr("/ in the name does not make a hierarchy - use the last name only, "
-                           "its place is given by a taxonomy (menu View/Ontology, tab Help)")
-            : QString{});
+    const bool path =
+        term.kind == TermKind::CLASS && term.name.find('/') != string::npos;
+    return (term.kind == TermKind::CLASS           ? tr("New class")
+                : term.kind == TermKind::ATTRIBUTE ? tr("New attribute")
+                                                   : tr("New relationship type"))
+        + " - "
+        + (semantics->canDefine() ? tr("it will be added to the Ontology on save")
+                                  : tr("it will stay undefined: %1")
+                                        .arg(TermLook::ontologyProblem(*semantics)))
+        + (path ? "<br/>"
+                   + tr(
+                       "/ in the name does not make a hierarchy - use the last name "
+                       "only, its place is given by a taxonomy (menu View/Ontology, "
+                       "tab Help)")
+                : QString{});
 }
 
 void ClaimsPanel::decorateRow(int row)
@@ -377,7 +428,9 @@ void ClaimsPanel::decorateRow(int row)
     QStringList notices{};
     if(isAttributes()) {
         known = vocabulary.isKnownAttribute(CaveId::normalizeKey(name));
-        if(!known) notices << getUndefinedTermNotice(TermId{TermKind::ATTRIBUTE, CaveId::normalizeKey(name)});
+        if(!known)
+            notices << getUndefinedTermNotice(
+                TermId{TermKind::ATTRIBUTE, CaveId::normalizeKey(name)});
     } else {
         name = CaveId::normalizeVerb(name);
         known = vocabulary.isKnownVerb(name);
@@ -392,9 +445,14 @@ void ClaimsPanel::decorateRow(int row)
         }
         bool dangling = semantics->isDangling(object);
         // open world: a class which does not fit is a warning, not an error
-        QString misfit = dangling ? QString{} : getClassMisfit(vocabulary.getVerb(name), object);
-        value->setForeground(dangling ? QColor(TermLook::COLOR_MISSING) : palette().color(QPalette::Text));
-        value->setIcon(misfit.isEmpty() ? QIcon{} : style()->standardIcon(QStyle::SP_MessageBoxWarning));
+        QString misfit =
+            dangling ? QString{} : getClassMisfit(vocabulary.getVerb(name), object);
+        value->setForeground(
+            dangling ? QColor(TermLook::COLOR_MISSING)
+                     : palette().color(QPalette::Text));
+        value->setIcon(
+            misfit.isEmpty() ? QIcon{}
+                             : style()->standardIcon(QStyle::SP_MessageBoxWarning));
         QString toolTip = TermLook::thingTooltip(*semantics, object);
         if(CaveId::isClassId(object) && !vocabulary.isKnownClass(object)) {
             const TermId clazz{TermKind::CLASS, CaveId::className(object)};
@@ -407,23 +465,28 @@ void ClaimsPanel::decorateRow(int row)
     if(!isMissing(row)) {
         const int same = findDuplicate(customClaim(row), row);
         if(same >= 0) {
-            notices.prepend(customClaim(row) == customClaim(same)
-                ? tr("it is there twice - only one will be saved")
-                : tr("it is there twice w/ another source, tags, confidence or comment - remove one"));
+            notices.prepend(
+                customClaim(row) == customClaim(same)
+                    ? tr("it is there twice - only one will be saved")
+                    : tr("it is there twice w/ another source, tags, confidence or "
+                         "comment - remove one"));
         }
     }
-    value->setData(editable && !isMissing(row) ? notices.join("; ") : QString{}, ROLE_NOTICE);
+    value->setData(
+        editable && !isMissing(row) ? notices.join("; ") : QString{}, ROLE_NOTICE);
     QFont font = term->font();
     font.setItalic(!known);
     term->setFont(font);
     if(isMissing(row)) {
         QString clazz = term->data(ROLE_EXPECTED).toString();
         term->setForeground(palette().color(QPalette::Disabled, QPalette::Text));
-        term->setToolTip(clazz.isEmpty()
-            ? tr("Missing - expected by the class of this Notebook/Note")
-            : editable
-                ? tr("Expected by class '%1' - fill in the value, empty rows are not saved").arg(clazz)
-                : tr("Missing - expected by class '%1'").arg(clazz));
+        term->setToolTip(
+            clazz.isEmpty()
+                ? tr("Missing - expected by the class of this Notebook/Note")
+                : editable ? tr("Expected by class '%1' - fill in the value, empty "
+                                "rows are not saved")
+                                 .arg(clazz)
+                           : tr("Missing - expected by class '%1'").arg(clazz));
         return;
     }
     term->setForeground(palette().color(QPalette::Text));
@@ -438,11 +501,14 @@ void ClaimsPanel::decorateRow(int row)
         const AttributeTerm* a = vocabulary.getAttribute(CaveId::normalizeKey(name));
         bool duplicate{false};
         for(int r=0; a && !a->multiple && r<customGroup->rowCount(); r++) {
-            duplicate |= r != row && customGroup->child(r, COL_TERM)->text() == term->text();
+            duplicate |=
+                r != row && customGroup->child(r, COL_TERM)->text() == term->text();
         }
-        term->setIcon(duplicate ? style()->standardIcon(QStyle::SP_MessageBoxWarning) : QIcon{});
+        term->setIcon(
+            duplicate ? style()->standardIcon(QStyle::SP_MessageBoxWarning) : QIcon{});
         if(duplicate) {
-            term->setToolTip(tr("Attribute '%1' should have a single value").arg(term->text()));
+            term->setToolTip(
+                tr("Attribute '%1' should have a single value").arg(term->text()));
         }
     }
 }
@@ -459,8 +525,10 @@ void ClaimsPanel::updateGroupTitles()
         if(getMissingCount()) title += " · " + tr("%1 missing").arg(getMissingCount());
         customGroup->setText(title);
     }
-    if(incomingGroup) incomingGroup->setText(tr("Incoming (%1)").arg(incomingGroup->rowCount()));
-    if(systemGroup) systemGroup->setText(tr("Generated (%1)").arg(systemGroup->rowCount()));
+    if(incomingGroup)
+        incomingGroup->setText(tr("Incoming (%1)").arg(incomingGroup->rowCount()));
+    if(systemGroup)
+        systemGroup->setText(tr("Generated (%1)").arg(systemGroup->rowCount()));
 }
 
 void ClaimsPanel::clear()
@@ -489,14 +557,16 @@ void ClaimsPanel::setTarget(Semantics* semantics, const SemanticTarget& target)
     const string claimId = semantics->getClaimId(target);
     selfLabel->setText(TermLook::self(*semantics, target));
     selfLabel->setToolTip(TermLook::thingTooltip(*semantics, claimId));
-    copyIdButton->setToolTip(
-        tr("Copy %1 to use it in claims and queries").arg(QString::fromStdString(claimId)));
+    copyIdButton->setToolTip(tr("Copy %1 to use it in claims and queries")
+                                 .arg(QString::fromStdString(claimId)));
 
     loading = true;
     vector<SemanticRow> custom = semantics->getCustomRows(target, isAttributes());
-    vector<SemanticRow> incoming = isAttributes() ? vector<SemanticRow>{} : semantics->getIncomingRows(target);
+    vector<SemanticRow> incoming =
+        isAttributes() ? vector<SemanticRow>{} : semantics->getIncomingRows(target);
     vector<SemanticRow> system = semantics->getSystemRows(target, isAttributes());
-    // view mode shows what is missing, the editor gets expectations of unsaved classes from SemanticEditTabs
+    // view mode shows what is missing, the editor gets expectations of unsaved classes
+    // from SemanticEditTabs
     vector<SemanticExpectation> missing{};
     if(!editable) {
         for(const SemanticExpectation& e:semantics->getMissing(target)) {
@@ -534,13 +604,20 @@ void ClaimsPanel::setTarget(Semantics* semantics, const SemanticTarget& target)
         : TermLook::ontologyProblem(*semantics);
     QStringList problems{};
     if(editable && !problem.isEmpty()) {
-        problems << tr("⚠ New terms will not be defined: %1 (menu View/Ontology, tab Ontology Notebook)").arg(problem);
+        problems << tr("⚠ New terms will not be defined: %1 (menu View/Ontology, tab "
+                       "Ontology Notebook)")
+                        .arg(problem);
     }
     const vector<ReferenceFinding>& references = semantics->checkReferences();
-    if(any_of(references.begin(), references.end(), [&target](const ReferenceFinding& f) {
-        return f.outlines.count(target.outline) > 0;
-    })) {
-        problems << tr("⚠ Some claims or IDs of this Notebook wait for your decision (menu View/Ontology, tab References)");
+    if(any_of(
+           references.begin(), references.end(),
+           [&target](const ReferenceFinding& f) {
+               return f.outlines.count(target.outline) > 0;
+           }))
+    {
+        problems << tr(
+            "⚠ Some claims or IDs of this Notebook wait for your decision (menu "
+            "View/Ontology, tab References)");
     }
     problemLabel->setText(problems.join("\n"));
     problemLabel->setVisible(!problems.isEmpty());
@@ -550,7 +627,8 @@ void ClaimsPanel::setTarget(Semantics* semantics, const SemanticTarget& target)
 
 CaveClaim ClaimsPanel::customClaim(int row) const
 {
-    CaveClaim c = customGroup->child(row, COL_TERM)->data(ROLE_CLAIM).value<CaveClaim>();
+    CaveClaim c =
+        customGroup->child(row, COL_TERM)->data(ROLE_CLAIM).value<CaveClaim>();
     string term = customGroup->child(row, COL_TERM)->text().trimmed().toStdString();
     if(isAttributes()) {
         c.verb = CAVE_VERB_HAS;
@@ -559,7 +637,11 @@ CaveClaim ClaimsPanel::customClaim(int row) const
     } else {
         c.verb = term;
         c.key.clear();
-        c.value = customGroup->child(row, COL_VALUE)->data(ROLE_ID).toString().trimmed().toStdString();
+        c.value = customGroup->child(row, COL_VALUE)
+                      ->data(ROLE_ID)
+                      .toString()
+                      .trimmed()
+                      .toStdString();
     }
     c.contexts = split(customGroup->child(row, COL_CONTEXT)->text(), '@');
     c.tags = split(customGroup->child(row, COL_TAGS)->text(), '#');
@@ -612,8 +694,11 @@ bool ClaimsPanel::addClaim(const CaveClaim& added)
     }
     CaveClaim claim = added;
     claim.value = CaveId::objectId(claim.verb, claim.value);
-    SemanticTarget t = !claim.isAttribute() && semantics ? semantics->resolve(claim.value) : SemanticTarget{};
-    QString term = QString::fromStdString(claim.isAttribute() ? CaveId::normalizeKey(claim.key) : claim.verb);
+    SemanticTarget t = !claim.isAttribute() && semantics
+        ? semantics->resolve(claim.value)
+        : SemanticTarget{};
+    QString term = QString::fromStdString(
+        claim.isAttribute() ? CaveId::normalizeKey(claim.key) : claim.verb);
     loading = true;
     // the claim fills its template row, other claims go above template rows
     int row{-1};
@@ -650,10 +735,13 @@ void ClaimsPanel::focusQuickAdd()
 ClaimsPanel::AddResult ClaimsPanel::addCave(QString text)
 {
     text = text.trimmed();
-    // whole claim (Copy as CAVE, .cave file): subject VERB ... > VERB ..., HAS key: value > key: value
+    // whole claim (Copy as CAVE, .cave file): subject VERB ... > VERB ..., HAS key:
+    // value > key: value
     string first = text.section(' ', 0, 0).toStdString();
     string second = text.section(' ', 1, 1).toStdString();
-    if(!CaveId::isVerb(first) && first.find(':') == string::npos && CaveId::isVerb(second)) {
+    if(!CaveId::isVerb(first) && first.find(':') == string::npos
+       && CaveId::isVerb(second))
+    {
         text = text.section(' ', 1).trimmed();
         first = second;
     }
@@ -662,7 +750,8 @@ ClaimsPanel::AddResult ClaimsPanel::addCave(QString text)
         first = text.section(' ', 0, 0).toStdString();
     }
 
-    // relationship in attributes (VERB object) or attribute in relationships (key: value) goes to the other panel
+    // relationship in attributes (VERB object) or attribute in relationships (key:
+    // value) goes to the other panel
     bool relationship = isAttributes()
         ? CaveId::isVerb(first) && first != CAVE_VERB_HAS
         : first.find(':') == string::npos;
@@ -698,12 +787,14 @@ void ClaimsPanel::slotQuickAdd()
         break;
     case AddResult::ADDED_TO_OTHER:
         quickAddLine->clear();
-        message = isAttributes() ? tr("Added to Relationships") : tr("Added to Attributes");
+        message =
+            isAttributes() ? tr("Added to Relationships") : tr("Added to Attributes");
         break;
     case AddResult::PRESENT:
         // the text is kept: it might have a comment or tags which the row does not have
         message = claimAt(tree->currentIndex()).isSuggested()
-            ? tr("Not added - it is suggested already: right click the selected row to accept or reject it")
+            ? tr("Not added - it is suggested already: right click the selected row to "
+                 "accept or reject it")
             : tr("Not added - it is there already (the selected row)");
         break;
     case AddResult::PRESENT_IN_OTHER:
@@ -717,7 +808,9 @@ void ClaimsPanel::slotQuickAdd()
             : tr("Unable to parse relationship - use e.g. USES ml/mse");
     }
     if(!message.isEmpty()) {
-        QToolTip::showText(quickAddLine->mapToGlobal(QPoint(0, quickAddLine->height())), message, quickAddLine);
+        QToolTip::showText(
+            quickAddLine->mapToGlobal(QPoint(0, quickAddLine->height())), message,
+            quickAddLine);
     }
 }
 
@@ -726,21 +819,27 @@ void ClaimsPanel::pasteCave(const QString& text)
     int added{0}, present{0}, skipped{0};
     for(const QString& raw:text.split('\n')) {
         QString line = raw.trimmed();
-        // comments and prefix block headers (subject HAS) - the indented lines below are claims
+        // comments and prefix block headers (subject HAS) - the indented lines below
+        // are claims
         if(line.isEmpty() || line.startsWith(';')
-           || (line.count(' ') == 1 && CaveId::isVerb(line.section(' ', 1).toStdString())))
+           || (line.count(' ') == 1
+               && CaveId::isVerb(line.section(' ', 1).toStdString())))
         {
             continue;
         }
         const AddResult result = addCave(line);
         if(result == AddResult::NOT_PARSED) skipped++;
-        else if(result == AddResult::PRESENT || result == AddResult::PRESENT_IN_OTHER) present++;
+        else if(result == AddResult::PRESENT || result == AddResult::PRESENT_IN_OTHER)
+            present++;
         else added++;
     }
     QString message = tr("%1 claim(s) pasted").arg(added);
-    if(present) message += " " + tr("(%1 not added, they are there already)").arg(present);
+    if(present)
+        message += " " + tr("(%1 not added, they are there already)").arg(present);
     if(skipped) message += " " + tr("(%1 line(s) skipped)").arg(skipped);
-    QToolTip::showText(quickAddLine->mapToGlobal(QPoint(0, quickAddLine->height())), message, quickAddLine);
+    QToolTip::showText(
+        quickAddLine->mapToGlobal(QPoint(0, quickAddLine->height())), message,
+        quickAddLine);
 }
 
 int ClaimsPanel::currentCustomRow() const
@@ -760,7 +859,9 @@ bool ClaimsPanel::isMissing(int row) const
         return false;
     }
     QStandardItem* value = customGroup->child(row, COL_VALUE);
-    return (isAttributes() ? value->text() : value->data(ROLE_ID).toString()).trimmed().isEmpty();
+    return (isAttributes() ? value->text() : value->data(ROLE_ID).toString())
+        .trimmed()
+        .isEmpty();
 }
 
 QString ClaimsPanel::getTabLabel() const
@@ -794,7 +895,8 @@ QString ClaimsPanel::getTabToolTip() const
 
 QString ClaimsPanel::nextTabHint()
 {
-    return tr("%1 shows the next tab").arg(nextTabShortcut().toString(QKeySequence::NativeText));
+    return tr("%1 shows the next tab")
+        .arg(nextTabShortcut().toString(QKeySequence::NativeText));
 }
 
 int ClaimsPanel::getMissingCount() const
@@ -826,8 +928,10 @@ void ClaimsPanel::setExpectations(const vector<SemanticExpectation>& expectation
             present |= customGroup->child(r, COL_TERM)->text() == term;
         }
         if(!present) {
-            CaveClaim claim = isAttributes() ? CaveClaim::attribute(e.term, "") : CaveClaim::relationship(e.term, "");
-            QList<QStandardItem*> row = createRow(claim, SemanticTarget{}, editable, false);
+            CaveClaim claim = isAttributes() ? CaveClaim::attribute(e.term, "")
+                                             : CaveClaim::relationship(e.term, "");
+            QList<QStandardItem*> row =
+                createRow(claim, SemanticTarget{}, editable, false);
             row[COL_TERM]->setData(QString::fromStdString(e.clazz), ROLE_EXPECTED);
             for(QStandardItem* item:row) item->setToolTip(QString{});
             customGroup->appendRow(row);
@@ -927,12 +1031,15 @@ void ClaimsPanel::slotActivated(const QModelIndex& index)
         QDesktopServices::openUrl(QUrl{value});
         return;
     }
-    // O/N > open it, anything else (value, class, free entity) > find things which share it
+    // O/N > open it, anything else (value, class, free entity) > find things which
+    // share it
     Outline* o = termIndex.data(ROLE_OUTLINE).value<Outline*>();
     Note* n = termIndex.data(ROLE_NOTE).value<Note*>();
     if(o) {
         if(!editable) emit signalNavigate(o, n);
-    } else if(!(customGroup && index.parent() == customGroup->index() && isMissing(index.row()))) {
+    } else if(!(customGroup && index.parent() == customGroup->index()
+                && isMissing(index.row())))
+    {
         emit signalQuery(getSimilarQuery(index));
     }
 }
@@ -950,7 +1057,8 @@ bool ClaimsPanel::eventFilter(QObject* watched, QEvent* event)
         }
     }
     if(editable && watched == tree && event->type() == QEvent::KeyPress) {
-        // inline editors get their own key events - these are tree (navigation) keys only
+        // inline editors get their own key events - these are tree (navigation) keys
+        // only
         QKeyEvent* key = static_cast<QKeyEvent*>(event);
         if(key->key() == Qt::Key_Delete) {
             slotRemove();
@@ -978,11 +1086,13 @@ void ClaimsPanel::updatePickers()
         ? customGroup->child(row, COL_TERM)->text()
         : quickAddLine->text().section(' ', 0, 0);
     const bool clazz = CaveId::isClassVerb(CaveId::normalizeVerb(verb.toStdString()));
-    const QString needsClass = tr("%1 needs a class - use Pick Class...").arg(verb.toUpper());
+    const QString needsClass =
+        tr("%1 needs a class - use Pick Class...").arg(verb.toUpper());
     pickNotebookButton->setEnabled(!clazz);
-    pickNotebookButton->setToolTip(clazz
-        ? needsClass
-        : tr("Choose a Notebook to be the object of the selected (or new) relationship"));
+    pickNotebookButton->setToolTip(
+        clazz ? needsClass
+              : tr("Choose a Notebook to be the object of the selected (or new) "
+                   "relationship"));
     pickNoteButton->setEnabled(!clazz);
     pickNoteButton->setToolTip(clazz
         ? needsClass
@@ -1000,7 +1110,9 @@ void ClaimsPanel::setObjectOfCurrentRow(const string& id)
     } else {
         // new relationship: keep verb typed in quick-add line (if any)
         QString verb = quickAddLine->text().section(' ', 0, 0);
-        quickAddLine->setText((CaveId::isVerb(verb.toStdString()) ? verb + " " : QString{}) + QString::fromStdString(id));
+        quickAddLine->setText(
+            (CaveId::isVerb(verb.toStdString()) ? verb + " " : QString{})
+            + QString::fromStdString(id));
         if(verb.isEmpty() || !CaveId::isVerb(verb.toStdString())) {
             quickAddLine->setCursorPosition(0);
         }
@@ -1014,9 +1126,12 @@ void ClaimsPanel::slotPickNotebook()
     if(!findOutlineDialog) {
         findOutlineDialog = new FindOutlineByNameDialog{this};
         findOutlineDialog->setWindowTitle(tr("Pick Notebook"));
-        QObject::connect(findOutlineDialog, SIGNAL(searchFinished()), this, SLOT(slotPickNotebookChosen()));
+        QObject::connect(
+            findOutlineDialog, SIGNAL(searchFinished()), this,
+            SLOT(slotPickNotebookChosen()));
     }
-    vector<Thing*> outlines{semantics->getOutlines().begin(), semantics->getOutlines().end()};
+    vector<Thing*> outlines{
+        semantics->getOutlines().begin(), semantics->getOutlines().end()};
     findOutlineDialog->show(outlines);
 }
 
@@ -1026,7 +1141,8 @@ void ClaimsPanel::slotPickNote()
     if(!findNoteDialog) {
         findNoteDialog = new FindNoteByNameDialog{this};
         findNoteDialog->setWindowTitle(tr("Pick Note"));
-        QObject::connect(findNoteDialog, SIGNAL(searchFinished()), this, SLOT(slotPickNoteChosen()));
+        QObject::connect(
+            findNoteDialog, SIGNAL(searchFinished()), this, SLOT(slotPickNoteChosen()));
     }
     vector<Note*> notes{};
     for(Outline* o:semantics->getOutlines()) {
@@ -1049,7 +1165,8 @@ void ClaimsPanel::slotPickClass()
         : quickAddLine->text().section(' ', 0, 0);
     const bool clazz = CaveId::isClassId(object.toStdString())
         || CaveId::isClassVerb(CaveId::normalizeVerb(verb.toStdString()));
-    PickClassDialog dialog{*semantics, clazz ? CaveId::className(object.toStdString()) : string{}, this};
+    PickClassDialog dialog{
+        *semantics, clazz ? CaveId::className(object.toStdString()) : string{}, this};
     if(dialog.exec() != QDialog::Accepted || dialog.getClass().empty()) {
         return;
     }
@@ -1095,11 +1212,13 @@ QStringList ClaimsPanel::getTermCompletions() const
         const SemanticVocabulary& vocabulary = semantics->getVocabulary();
         if(isAttributes()) {
             for(const auto& a:vocabulary.getAttributes()) {
-                if(a.second.origin != TermOrigin::SYSTEM) terms << QString::fromStdString(a.first);
+                if(a.second.origin != TermOrigin::SYSTEM)
+                    terms << QString::fromStdString(a.first);
             }
         } else {
             for(const auto& v:vocabulary.getVerbs()) {
-                if(v.second.origin != TermOrigin::SYSTEM) terms << QString::fromStdString(v.first);
+                if(v.second.origin != TermOrigin::SYSTEM)
+                    terms << QString::fromStdString(v.first);
             }
         }
     }
@@ -1113,7 +1232,8 @@ const SemanticTerm* ClaimsPanel::getTerm(const QString& name) const
     }
     const SemanticVocabulary& vocabulary = semantics->getVocabulary();
     return isAttributes()
-        ? static_cast<const SemanticTerm*>(vocabulary.getAttribute(CaveId::normalizeKey(name.toStdString())))
+        ? static_cast<const SemanticTerm*>(
+              vocabulary.getAttribute(CaveId::normalizeKey(name.toStdString())))
         : vocabulary.getVerb(CaveId::normalizeVerb(name.toStdString()));
 }
 
@@ -1121,7 +1241,10 @@ QIcon ClaimsPanel::getTermIcon(const QString& name) const
 {
     const SemanticTerm* t = getTerm(name);
     // verbs are always colored (palette), attributes when the Ontology says so
-    return TermLook::colorIcon(t ? t->color : isAttributes() ? string{} : SemanticVocabulary::defaultColor(name.toStdString()));
+    return TermLook::colorIcon(
+        t ? t->color
+            : isAttributes() ? string{}
+                             : SemanticVocabulary::defaultColor(name.toStdString()));
 }
 
 QString ClaimsPanel::getTermTooltip(const QString& name) const
@@ -1131,8 +1254,12 @@ QString ClaimsPanel::getTermTooltip(const QString& name) const
     }
     const SemanticVocabulary& vocabulary = semantics->getVocabulary();
     return isAttributes()
-        ? TermLook::tooltip(vocabulary.getAttribute(CaveId::normalizeKey(name.toStdString())), name.toStdString())
-        : TermLook::tooltip(vocabulary.getVerb(CaveId::normalizeVerb(name.toStdString())), name.toStdString());
+        ? TermLook::tooltip(
+              vocabulary.getAttribute(CaveId::normalizeKey(name.toStdString())),
+              name.toStdString())
+        : TermLook::tooltip(
+              vocabulary.getVerb(CaveId::normalizeVerb(name.toStdString())),
+              name.toStdString());
 }
 
 QString ClaimsPanel::getClassMisfit(const VerbTerm* verb, const string& object) const
@@ -1140,21 +1267,29 @@ QString ClaimsPanel::getClassMisfit(const VerbTerm* verb, const string& object) 
     if(!verb || !semantics) {
         return QString{};
     }
-    if(!verb->objectClass.empty() && !contains(semantics->getClassesOf(object), CaveId::classId(verb->objectClass))) {
-        return tr("%1 expects the object to be %2").arg(
-            QString::fromStdString(verb->name), QString::fromStdString(verb->objectClass));
+    if(!verb->objectClass.empty()
+       && !contains(
+           semantics->getClassesOf(object), CaveId::classId(verb->objectClass)))
+    {
+        return tr("%1 expects the object to be %2")
+            .arg(
+                QString::fromStdString(verb->name),
+                QString::fromStdString(verb->objectClass));
     }
     if(!verb->subjectClass.empty()) {
         // classes of the edited thing include its unsaved IS claims
         vector<string> classes = semantics->getClassesOf(semantics->getId(target));
         for(const CaveClaim& c:getClaims()) {
             if(c.verb == CAVE_VERB_IS) {
-                for(const string& s:semantics->getClassClosure(c.value)) classes.push_back(s);
+                for(const string& s:semantics->getClassClosure(c.value))
+                    classes.push_back(s);
             }
         }
         if(!contains(classes, CaveId::classId(verb->subjectClass))) {
-            return tr("%1 expects the subject to be %2").arg(
-                QString::fromStdString(verb->name), QString::fromStdString(verb->subjectClass));
+            return tr("%1 expects the subject to be %2")
+                .arg(
+                    QString::fromStdString(verb->name),
+                    QString::fromStdString(verb->subjectClass));
         }
     }
     return QString{};
@@ -1168,7 +1303,8 @@ void ClaimsPanel::slotContextMenu(const QPoint& pos)
     }
     QMenu menu{this};
     QString query = getSimilarQuery(index);
-    QAction* find = menu.addAction(QIcon(":/menu-icons/find.svg"), tr("Find Similar: %1").arg(query));
+    QAction* find = menu.addAction(
+        QIcon(":/menu-icons/find.svg"), tr("Find Similar: %1").arg(query));
     QAction* copy = menu.addAction(tr("Copy as CAVE"));
     QAction* copyValue{nullptr};
     const QString value = QString::fromStdString(claimAt(index).value);
@@ -1177,7 +1313,9 @@ void ClaimsPanel::slotContextMenu(const QPoint& pos)
     }
     QAction* accept{nullptr};
     QAction* reject{nullptr};
-    if(editable && customGroup && index.parent() == customGroup->index() && claimAt(index).isSuggested()) {
+    if(editable && customGroup && index.parent() == customGroup->index()
+       && claimAt(index).isSuggested())
+    {
         menu.addSeparator();
         accept = menu.addAction(tr("&Accept Suggestion"));
         reject = menu.addAction(tr("&Reject Suggestion"));
@@ -1189,7 +1327,8 @@ void ClaimsPanel::slotContextMenu(const QPoint& pos)
         emit signalQuery(query);
     } else if(chosen == copy) {
         string subject = semantics ? semantics->getId(target) : string{};
-        QApplication::clipboard()->setText(QString::fromStdString(CaveWriter::toLine(subject, claimAt(index))));
+        QApplication::clipboard()->setText(
+            QString::fromStdString(CaveWriter::toLine(subject, claimAt(index))));
     } else if(chosen && chosen == copyValue) {
         QApplication::clipboard()->setText(value);
     }
@@ -1197,7 +1336,8 @@ void ClaimsPanel::slotContextMenu(const QPoint& pos)
 
 void ClaimsPanel::reviewSuggestion(int row, bool accepted)
 {
-    CaveClaim c = customGroup->child(row, COL_TERM)->data(ROLE_CLAIM).value<CaveClaim>();
+    CaveClaim c =
+        customGroup->child(row, COL_TERM)->data(ROLE_CLAIM).value<CaveClaim>();
     accepted ? c.accept() : c.reject();
     QList<QStandardItem*> cells{};
     for(int col=0; col<COL_COUNT; col++) cells << customGroup->child(row, col);
@@ -1222,7 +1362,8 @@ const AttributeTerm* ClaimsPanel::getAttributeTerm(const QModelIndex& index) con
     if(!semantics || !isAttributes()) {
         return nullptr;
     }
-    string key = CaveId::normalizeKey(index.sibling(index.row(), COL_TERM).data().toString().toStdString());
+    string key = CaveId::normalizeKey(
+        index.sibling(index.row(), COL_TERM).data().toString().toStdString());
     return semantics->getVocabulary().getAttribute(key);
 }
 

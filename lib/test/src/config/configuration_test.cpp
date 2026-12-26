@@ -39,7 +39,8 @@ protected:
     {
         // sandbox - repository configuration is written, fixtures must not be changed
         m8r::TestSandbox box{"", true};
-        m8r::MarkdownRepositoryConfigurationRepresentation repositoryConfigRepresentation{};
+        m8r::MarkdownRepositoryConfigurationRepresentation
+            repositoryConfigRepresentation{};
         m8r::Configuration& config = m8r::Configuration::getInstance();
         config.clear();
         config.setConfigFilePath("/tmp/cfg-ctc-setup.md");
@@ -428,7 +429,8 @@ TEST_F(ConfigurationTestCase, ShowSemanticsSaveAndLoad)
         // THEN
         EXPECT_NE(
             std::string::npos,
-            asString.get()->find(string{"Show semantics: "} + (showSemantics?"yes":"no")));
+            asString.get()->find(
+                string{"Show semantics: "} + (showSemantics ? "yes" : "no")));
         ASSERT_TRUE(loaded);
         EXPECT_EQ(showSemantics, c.isUiShowSemantics());
     }
@@ -562,4 +564,31 @@ TEST_F(ConfigurationTestCase, HtmlRenderingWebEngineBackendCanBeToggled)
 
     // cleanup
     c.setHtmlRenderingWebEngineBackend(backup);
+}
+
+TEST_F(ConfigurationTestCase, LocalLlmProvider)
+{
+    // GIVEN ollama which runs on this machine and elsewhere
+    const vector<string> local{
+        "", "http://localhost:11434", "http://127.0.0.1:11434/", "HTTP://LOCALHOST",
+        "localhost:11434", "http://[::1]:11434"};
+    const vector<string> remote{
+        "https://ollama.example.com", "http://192.168.1.5:11434",
+        "http://localhost.example.com", "http://127.0.0.1.example.com",
+        "http://localhost@example.com", "http://example.com/localhost"};
+    m8r::LlmProviderConfig provider{};
+    provider.providerType = m8r::WINGMAN_PROVIDER_OLLAMA;
+
+    // WHEN / THEN
+    for(const string& url:local) {
+        provider.url = url;
+        EXPECT_TRUE(provider.isLocal()) << url;
+    }
+    for(const string& url:remote) {
+        provider.url = url;
+        EXPECT_FALSE(provider.isLocal()) << url;
+    }
+    provider.providerType = m8r::WINGMAN_PROVIDER_OPENAI;
+    provider.url.clear();
+    EXPECT_FALSE(provider.isLocal());
 }

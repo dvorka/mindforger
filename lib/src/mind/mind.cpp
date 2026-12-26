@@ -970,6 +970,19 @@ bool Mind::outlineForget(string outlineKey)
 {
     Outline* o = memory.getOutline(outlineKey);
     if(o) {
+        // files first: if they can't be moved, then O would be back after restart
+        auto k = memory.createLimboKey(&o->getName());
+        const string caveKey = CaveOutlineRepresentation::sidecarPath(outlineKey);
+        const string caveLimboKey = CaveOutlineRepresentation::sidecarPath(k);
+        if(isFile(outlineKey.c_str()) && !moveFile(outlineKey, k)) {
+            return false;
+        }
+        // semantic sidecar follows its Markdown file to limbo
+        if(isFile(caveKey.c_str()) && !moveFile(caveKey, caveLimboKey)) {
+            moveFile(k, outlineKey);
+            return false;
+        }
+
         deleteWatermark++;
 
         // remove the Outline from every Notebook tree BEFORE it's forgotten
@@ -977,14 +990,7 @@ bool Mind::outlineForget(string outlineKey)
         notebookTreeRemoveOutlineFromAll(outlineKey);
 
         forget(o);
-        auto k = memory.createLimboKey(&o->getName());
         o->setKey(k);
-        moveFile(outlineKey, k);
-        // semantic sidecar follows its Markdown file to limbo
-        string caveKey = CaveOutlineRepresentation::sidecarPath(outlineKey);
-        if(isFile(caveKey.c_str())) {
-            moveFile(caveKey, CaveOutlineRepresentation::sidecarPath(k));
-        }
         if(o->isOntology()) memory.findDeletedOntology();
         return true;
     }
@@ -1415,11 +1421,14 @@ void Mind::noteShortcutTo(Note* note, const SemanticTarget& target)
         return;
     }
     vector<string*> text{
-        new string{"[" + target.getName() + "](" + getLinkTo(target, note->getOutline()) + ")"},
+        new string{
+            "[" + target.getName() + "](" + getLinkTo(target, note->getOutline())
+            + ")"},
         new string{}};
     // text of the stencil is kept below the link
     if(note->getDescriptionAsString().find_first_not_of(" \n") != string::npos) {
-        text.insert(text.end(), note->getDescription().begin(), note->getDescription().end());
+        text.insert(
+            text.end(), note->getDescription().begin(), note->getDescription().end());
     }
     note->setDescription(text);
 
@@ -1443,17 +1452,24 @@ bool Mind::noteShortcutRepair(Note* note)
     }
     const string link = getLinkTo(
         semantics.getShortcutTarget(note), note->getOutline());
+    bool repaired{false};
     for(string* line:note->getDescription()) {
-        size_t i = line->find("](" + broken);
-        if(i != string::npos) {
-            line->replace(i+2, broken.size(), link);
-            note->makeModified();
-            semantics.invalidate();
-            memory.remember(note->getOutline());
-            return true;
+        const string wrong = "](" + broken;
+        for(size_t i=line->find(wrong); i!=string::npos; i=line->find(wrong, i+1)) {
+            // #a must not repair #ab
+            const size_t end = i + wrong.size();
+            if(end < line->size() && (line->at(end) == ')' || line->at(end) == ' ')) {
+                line->replace(i+2, broken.size(), link);
+                repaired = true;
+            }
         }
     }
-    return false;
+    if(repaired) {
+        note->makeModified();
+        semantics.invalidate();
+        memory.remember(note->getOutline());
+    }
+    return repaired;
 }
 
 Note* Mind::noteClone(const string& outlineKey, const Note* newNote, const bool deep)

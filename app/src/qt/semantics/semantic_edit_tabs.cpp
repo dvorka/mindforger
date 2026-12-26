@@ -44,7 +44,9 @@ SemanticEditTabs::SemanticEditTabs(QWidget* descriptionEditor, QWidget* parent)
     setDocumentMode(true);
     addTab(descriptionEditor, tr("Description"));
     refreshSemanticsVisibility();
-    setTabToolTip(TAB_DESCRIPTION, tr("Markdown description") + "\n" + ClaimsPanel::nextTabHint());
+    setTabToolTip(
+        TAB_DESCRIPTION,
+        tr("Markdown description") + "\n" + ClaimsPanel::nextTabHint());
 
     QShortcut* previous = new QShortcut{QKeySequence(Qt::CTRL + Qt::Key_PageUp), this};
     previous->setContext(Qt::WidgetWithChildrenShortcut);
@@ -62,17 +64,29 @@ SemanticEditTabs::SemanticEditTabs(QWidget* descriptionEditor, QWidget* parent)
     });
     QObject::connect(previous, SIGNAL(activated()), this, SLOT(slotPreviousTab()));
     QObject::connect(next, SIGNAL(activated()), this, SLOT(slotNextTab()));
-    QObject::connect(attributesPanel, SIGNAL(signalChanged()), this, SLOT(slotRefreshLabels()));
-    QObject::connect(relationshipsPanel, SIGNAL(signalChanged()), this, SLOT(slotRefreshExpectations()));
-    QObject::connect(attributesPanel, SIGNAL(signalMakeTemplate()), this, SLOT(slotMakeTemplate()));
-    QObject::connect(attributesPanel, &ClaimsPanel::signalOtherKindClaim, this, [this](const CaveClaim& c, bool& added) {
-        added = relationshipsPanel->addClaim(c);
-    });
-    QObject::connect(relationshipsPanel, &ClaimsPanel::signalOtherKindClaim, this, [this](const CaveClaim& c, bool& added) {
-        added = attributesPanel->addClaim(c);
-    });
-    QObject::connect(attributesPanel, SIGNAL(signalQuery(QString)), this, SIGNAL(signalQuery(QString)));
-    QObject::connect(relationshipsPanel, SIGNAL(signalQuery(QString)), this, SIGNAL(signalQuery(QString)));
+    QObject::connect(
+        attributesPanel, SIGNAL(signalChanged()), this, SLOT(slotRefreshLabels()));
+    QObject::connect(
+        relationshipsPanel, SIGNAL(signalChanged()), this,
+        SLOT(slotRefreshExpectations()));
+    QObject::connect(
+        attributesPanel, SIGNAL(signalMakeTemplate()), this, SLOT(slotMakeTemplate()));
+    QObject::connect(
+        attributesPanel, &ClaimsPanel::signalOtherKindClaim, this,
+        [this](const CaveClaim& c, bool& added) {
+            added = relationshipsPanel->addClaim(c);
+        });
+    QObject::connect(
+        relationshipsPanel, &ClaimsPanel::signalOtherKindClaim, this,
+        [this](const CaveClaim& c, bool& added) {
+            added = attributesPanel->addClaim(c);
+        });
+    QObject::connect(
+        attributesPanel, SIGNAL(signalQuery(QString)), this,
+        SIGNAL(signalQuery(QString)));
+    QObject::connect(
+        relationshipsPanel, SIGNAL(signalQuery(QString)), this,
+        SIGNAL(signalQuery(QString)));
 }
 
 void SemanticEditTabs::setTarget(Mind* mind, const SemanticTarget& target)
@@ -90,40 +104,50 @@ QString SemanticEditTabs::helpHtml() const
 {
     // what to write > what it says
     const TermLook::HelpSections sections{
-        {tr("Relationships - what it is and how it relates to other things"), {
-            {"IS book", tr("its class - Pick Class... shows the ones you have")},
-            {"ABOUT cls/laptop", tr("deals with the class, but is not its instance")},
-            {"USES ml/mse", tr("the object is a Notebook or a Note - Pick Note... finds it")}}},
-        {tr("Attributes - its properties"), {
-            {"price: 1000 CZK", tr("name and value")},
-            {"since: 2026-12-23", tr("dates and numbers can be compared by queries")}}},
-        {tr("Ontology - your own terms"), {
-            {tr("write a new term"), tr(
-                "a new class, relationship type or attribute is added to the Ontology on save, describe it there")},
-            {"IS mf/taxonomy", tr(
-                "this Note of the Ontology is the root of a tree of classes - its child Notes, "
-                "see menu View/Ontology, tab Help")},
-            {"IS mf/class", tr("this Note of the Ontology defines a class - its name is the name of the Note")},
-            {tr("rename the definition"), tr("you will be asked whether to use the new name everywhere")},
-            {"Make Template...", tr(
-                "choose which attributes of this Note all things of its class should have - "
-                "they are offered to be filled in, and what is not filled in can be found by ?x HAS mf/missing")}}}};
+        {tr("Relationships - what it is and how it relates to other things"),
+         {{"IS book", tr("its class - Pick Class... shows the ones you have")},
+          {"ABOUT cls/laptop", tr("deals with the class, but is not its instance")},
+          {"USES ml/mse",
+           tr("the object is a Notebook or a Note - Pick Note... finds it")}}},
+        {tr("Attributes - its properties"),
+         {{"price: 1000 CZK", tr("name and value")},
+          {"since: 2026-12-23", tr("dates and numbers can be compared by queries")}}},
+        {tr("Ontology - your own terms"),
+         {{tr("write a new term"),
+           tr("a new class, relationship type or attribute is added to the Ontology on "
+              "save, describe it there")},
+          {"IS mf/taxonomy",
+           tr("this Note of the Ontology is the root of a tree of classes - its child "
+              "Notes, see menu View/Ontology, tab Help")},
+          {"IS mf/class",
+           tr("this Note of the Ontology defines a class - its name is the name of the "
+              "Note")},
+          {tr("rename the definition"),
+           tr("you will be asked whether to use the new name everywhere")},
+          {"Make Template...",
+           tr("choose which attributes of this Note all things of its class should "
+              "have - they are offered to be filled in, and what is not filled in can "
+              "be found by ?x HAS mf/missing")}}}};
 
-    return "<p>" + tr(
-        "Relationships and attributes make your Notes findable by their meaning: "
-        "write them here, then use <i>Recall by Semantics</i>.") + "</p>"
-        + TermLook::helpHtml(sections, palette())
-        + "<h4>" + tr("Editing") + "</h4><p>"
-        + tr("Write a claim to the line at the top and hit Enter, Tab takes the first proposal. "
-             "Double click a value to change it, Delete removes the selected claim, Alt+Up and Alt+Down move it. "
-             "Right click offers more. Generated and incoming claims are read only.")
+    return "<p>"
+        + tr("Relationships and attributes make your Notes findable by their meaning: "
+             "write them here, then use <i>Recall by Semantics</i>.")
+        + "</p>" + TermLook::claimHelpHtml()
+        + TermLook::helpHtml(sections, palette()) + "<h4>" + tr("Editing")
+        + "</h4><p>"
+        + tr("Write a claim to the line at the top and hit Enter, Tab takes the first "
+             "proposal. Double click a value to change it, Delete removes the selected "
+             "claim, Alt+Up and Alt+Down move it. Right click offers more. Generated "
+             "and incoming claims are read only.")
         + "</p><h4>" + tr("Icons") + "</h4><p>" + TermLook::legendDetails() + "</p>";
 }
 
 void SemanticEditTabs::refreshSemanticsVisibility()
 {
     bool show = Configuration::getInstance().isUiShowSemantics();
-    for(QWidget* panel:vector<QWidget*>{relationshipsPanel, attributesPanel, helpPanel}) {
+    for(QWidget* panel:
+        vector<QWidget*>{relationshipsPanel, attributesPanel, helpPanel})
+    {
         int index = indexOf(panel);
         // QTabWidget::setTabVisible() is not available in Qt < 5.15
         if(show && index < 0) {
@@ -149,20 +173,30 @@ void SemanticEditTabs::rememberOutlines(const set<Outline*>& outlines)
     }
 }
 
-void SemanticEditTabs::commit()
+QString SemanticEditTabs::commit()
 {
-    if(!mind || !target.isValid() || !(attributesPanel->isDirty() || relationshipsPanel->isDirty())) {
-        return;
+    if(!mind || !target.isValid()
+       || !(attributesPanel->isDirty() || relationshipsPanel->isDirty()))
+    {
+        return QString{};
     }
     vector<CaveClaim> claims = attributesPanel->getClaims();
     vector<CaveClaim> relationships = relationshipsPanel->getClaims();
     claims.insert(claims.end(), relationships.begin(), relationships.end());
 
-    rememberOutlines(mind->remind().getSemantics().commit(
-        target, claims, relationshipsPanel->getNewClassParents()));
+    const set<Outline*> changed = mind->remind().getSemantics().commit(
+        target, claims, relationshipsPanel->getNewClassParents());
+    rememberOutlines(changed);
+    QStringList names{};
+    for(const Outline* o:changed) {
+        if(o != target.outline) names << QString::fromStdString(o->getName());
+    }
 
     // normalized claims (IDs, uppercase verbs, ...)
     reload();
+    return names.isEmpty()
+        ? QString{}
+        : " - " + tr("also changed: %1").arg(names.join(", "));
 }
 
 void SemanticEditTabs::reload()
@@ -176,13 +210,17 @@ QStringList SemanticEditTabs::getClasses() const
 {
     QStringList classes{};
     for(const CaveClaim& c:relationshipsPanel->getClaims()) {
-        if(CaveId::normalizeVerb(c.verb) == CAVE_VERB_IS && !SemanticVocabulary::isSystemName(c.value)) {
+        if(CaveId::normalizeVerb(c.verb) == CAVE_VERB_IS
+           && !SemanticVocabulary::isSystemName(c.value))
+        {
             classes << QString::fromStdString(CaveId::className(c.value));
         }
     }
     // classes given by anchors of the ancestors > their templates apply too
     if(mind && target.isNote()) {
-        for(const CaveClaim& c:mind->remind().getSemantics().getAnchorClaims(target.note)) {
+        for(const CaveClaim& c:
+            mind->remind().getSemantics().getAnchorClaims(target.note))
+        {
             QString clazz = QString::fromStdString(CaveId::className(c.value));
             if(c.verb == CAVE_VERB_IS && !classes.contains(clazz)) classes << clazz;
         }
@@ -202,11 +240,16 @@ void SemanticEditTabs::slotRefreshExpectations()
         // what the anchors of the ancestors give is not to be filled in
         if(target.isNote()) {
             vector<CaveClaim> anchored = semantics.getAnchorClaims(target.note);
-            expectations.erase(remove_if(expectations.begin(), expectations.end(), [&](const SemanticExpectation& e) {
-                return any_of(anchored.begin(), anchored.end(), [&](const CaveClaim& c) {
-                    return e.term == (c.isAttribute() ? c.key : c.verb);
-                });
-            }), expectations.end());
+            expectations.erase(
+                remove_if(
+                    expectations.begin(), expectations.end(),
+                    [&](const SemanticExpectation& e) {
+                        return any_of(
+                            anchored.begin(), anchored.end(), [&](const CaveClaim& c) {
+                                return e.term == (c.isAttribute() ? c.key : c.verb);
+                            });
+                    }),
+                expectations.end());
         }
         attributesPanel->setExpectations(expectations);
         relationshipsPanel->setExpectations(expectations);
@@ -220,6 +263,11 @@ void SemanticEditTabs::slotMakeTemplate()
         return;
     }
     Semantics& semantics = mind->remind().getSemantics();
+    if(!semantics.canDefine()) {
+        QMessageBox::critical(
+            this, tr("Make Template"), TermLook::ontologyProblem(semantics));
+        return;
+    }
 
     // class: the one of O/N, or chosen/named by the user (and given to O/N)
     QStringList classes = getClasses();
@@ -228,24 +276,27 @@ void SemanticEditTabs::slotMakeTemplate()
         QStringList choices = classes;
         if(choices.isEmpty()) {
             for(const auto& c:semantics.getVocabulary().getClasses()) {
-                if(!SemanticVocabulary::isSystemName(c.first)) choices << QString::fromStdString(c.first);
+                if(!SemanticVocabulary::isSystemName(c.first))
+                    choices << QString::fromStdString(c.first);
             }
         }
         bool ok{false};
-        clazz = QInputDialog::getItem(
-            this,
-            tr("Make Template"),
-            classes.isEmpty()
-                ? tr("What is this? Name its class (e.g. bike, book, person) - it gets 'IS class' relationship:")
-                : tr("Make template of class:"),
-            choices, 0, classes.isEmpty(), &ok).trimmed();
+        clazz =
+            QInputDialog::getItem(
+                this, tr("Make Template"),
+                classes.isEmpty() ? tr("What is this? Name its class (e.g. bike, book, "
+                                       "person) - it gets 'IS class' relationship:")
+                                  : tr("Make template of class:"),
+                choices, 0, classes.isEmpty(), &ok)
+                .trimmed();
         if(!ok || clazz.isEmpty()) {
             return;
         }
         clazz = QString::fromStdString(
             CaveId::className(CaveId::normalizeEntity(clazz.toStdString())));
         if(!classes.contains(clazz)) {
-            relationshipsPanel->addClaim(CaveClaim::relationship(CAVE_VERB_IS, clazz.toStdString()));
+            relationshipsPanel->addClaim(
+                CaveClaim::relationship(CAVE_VERB_IS, clazz.toStdString()));
         }
     }
 
@@ -254,11 +305,15 @@ void SemanticEditTabs::slotMakeTemplate()
     dialog.setWindowTitle(tr("Make Template of '%1'").arg(clazz));
     QVBoxLayout* layout = new QVBoxLayout{&dialog};
     layout->addWidget(new QLabel{
-        tr("Choose what every '%1' should have. The template will be stored in the Ontology\n"
+        tr("Choose what every '%1' should have. The template will be stored in the "
+           "Ontology\n"
            "and Notebooks and Notes which are '%1':\n"
-           "  - will be offered the checked attributes and relationships to be filled in\n"
+           "  - will be offered the checked attributes and relationships to be filled "
+           "in\n"
            "  - can be found by query ?x HAS mf/missing if something is not filled in\n"
-           "Values of this Note are not copied.").arg(clazz), &dialog});
+           "Values of this Note are not copied.")
+            .arg(clazz),
+        &dialog});
     QListWidget* list = new QListWidget{&dialog};
     QStringList terms{};
     auto addTerm = [&](const string& term, bool checked) {
@@ -269,7 +324,8 @@ void SemanticEditTabs::slotMakeTemplate()
         item->setFlags(item->flags() | Qt::ItemIsUserCheckable);
         item->setCheckState(checked ? Qt::Checked : Qt::Unchecked);
     };
-    for(const CaveClaim& c:attributesPanel->getClaims()) addTerm(CaveId::normalizeKey(c.key), true);
+    for(const CaveClaim& c:attributesPanel->getClaims())
+        addTerm(CaveId::normalizeKey(c.key), true);
     for(const CaveClaim& c:relationshipsPanel->getClaims()) {
         string verb = CaveId::normalizeVerb(c.verb);
         if(verb != CAVE_VERB_IS) addTerm(verb, false);
@@ -277,11 +333,14 @@ void SemanticEditTabs::slotMakeTemplate()
     if(terms.isEmpty()) {
         QMessageBox::information(
             this, tr("Make Template"),
-            tr("Add attributes (like 'price: 1000 CZK') or relationships first - they become the template of '%1'.").arg(clazz));
+            tr("Add attributes (like 'price: 1000 CZK') or relationships first - they "
+               "become the template of '%1'.")
+                .arg(clazz));
         return;
     }
     layout->addWidget(list);
-    QDialogButtonBox* buttons = new QDialogButtonBox{QDialogButtonBox::Ok | QDialogButtonBox::Cancel, &dialog};
+    QDialogButtonBox* buttons =
+        new QDialogButtonBox{QDialogButtonBox::Ok | QDialogButtonBox::Cancel, &dialog};
     buttons->button(QDialogButtonBox::Ok)->setText(tr("&Make Template"));
     QObject::connect(buttons, SIGNAL(accepted()), &dialog, SLOT(accept()));
     QObject::connect(buttons, SIGNAL(rejected()), &dialog, SLOT(reject()));
@@ -292,11 +351,18 @@ void SemanticEditTabs::slotMakeTemplate()
 
     vector<string> chosen{};
     for(int i=0; i<list->count(); i++) {
-        if(list->item(i)->checkState() == Qt::Checked) chosen.push_back(list->item(i)->text().toStdString());
+        if(list->item(i)->checkState() == Qt::Checked)
+            chosen.push_back(list->item(i)->text().toStdString());
     }
     Outline* o = semantics.addExpectations(clazz.toStdString(), chosen);
     if(o) {
         rememberOutlines({o});
+    } else if(!chosen.empty()) {
+        QMessageBox::critical(
+            this, tr("Make Template"),
+            tr("The template was not stored, the Notebook which defines '%1' is "
+               "read-only.")
+                .arg(clazz));
     }
     slotRefreshExpectations();
 }
@@ -318,7 +384,8 @@ void SemanticEditTabs::slotRefreshLabels()
 void SemanticEditTabs::rotateTabs(int offset)
 {
     setCurrentIndex((currentIndex() + count() + offset) % count());
-    // continue writing w/o mouse - attributes and relationships focus their quick-add line
+    // continue writing w/o mouse - attributes and relationships focus their quick-add
+    // line
     if(currentIndex() == TAB_DESCRIPTION) {
         currentWidget()->setFocus();
     }

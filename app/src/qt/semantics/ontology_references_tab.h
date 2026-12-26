@@ -38,7 +38,8 @@ private:
     };
 
     std::vector<ReferenceFinding> findings;
-    // choices of the selected finding, the first item of the combo box is "decide later"
+    // choices of the selected finding, the first item of the combo box is "decide
+    // later"
     std::vector<Choice> choices;
 
     QComboBox* decisionCombo;
@@ -51,7 +52,10 @@ public:
     int countToDo() const override { return static_cast<int>(findings.size()); }
 
 signals:
-    void signalResolve(const ReferenceFinding& finding, ReferenceDecision decision, const SemanticTarget& target);
+    void signalResolve(
+        const ReferenceFinding& finding,
+        ReferenceDecision decision,
+        const SemanticTarget& target);
 
 protected:
     void fill() override;

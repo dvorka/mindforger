@@ -61,14 +61,18 @@ QString TermLook::displayName(const SemanticTerm* term, const string& name)
     return QString::fromStdString(term ? term->getDisplayName() : name);
 }
 
-QString TermLook::tooltip(const SemanticTerm* term, const string& name, const QStringList& details)
+QString TermLook::tooltip(
+    const SemanticTerm* term, const string& name, const QStringList& details)
 {
     QString html = "<b>" + displayName(term, name).toHtmlEscaped() + "</b>";
     if(term && !term->label.empty()) html += " " + code(name);
-    if(term && !term->description.empty()) html += "<br/>" + QString::fromStdString(term->description).toHtmlEscaped();
+    if(term && !term->description.empty())
+        html += "<br/>" + QString::fromStdString(term->description).toHtmlEscaped();
     for(const QString& d:details) html += "<br/>" + d;
-    if(term && !term->example.empty()) html += "<br/><i>" + QObject::tr("Example:") + "</i> " + code(term->example);
-    if(term && term->origin == TermOrigin::USED) html += "<br/><i>" + QObject::tr("Not defined in the Ontology") + "</i>";
+    if(term && !term->example.empty())
+        html += "<br/><i>" + QObject::tr("Example:") + "</i> " + code(term->example);
+    if(term && term->origin == TermOrigin::USED)
+        html += "<br/><i>" + QObject::tr("Not defined in the Ontology") + "</i>";
     return html;
 }
 
@@ -82,11 +86,15 @@ QString TermLook::tooltip(const VerbTerm* verb, const string& name)
             details << QObject::tr("reverse:") + " " + code(verb->reverse);
         }
         if(!verb->subjectClass.empty() || !verb->objectClass.empty()) {
-            details << QObject::tr("from %1 to %2").arg(
-                verb->subjectClass.empty() ? QObject::tr("anything") : code(verb->subjectClass),
-                verb->objectClass.empty() ? QObject::tr("anything") : code(verb->objectClass));
+            details << QObject::tr("from %1 to %2")
+                           .arg(
+                               verb->subjectClass.empty() ? QObject::tr("anything")
+                                                          : code(verb->subjectClass),
+                               verb->objectClass.empty() ? QObject::tr("anything")
+                                                         : code(verb->objectClass));
         }
-        if(verb->transitive) details << QObject::tr("transitive - queries follow its chains");
+        if(verb->transitive)
+            details << QObject::tr("transitive - queries follow its chains");
     }
     return tooltip(verb, name, details);
 }
@@ -96,14 +104,17 @@ QString TermLook::tooltip(const AttributeTerm* attribute, const string& name)
     QStringList details{};
     if(attribute) {
         QString type = QString::fromStdString(attribute->datatype);
-        if(!attribute->unit.empty()) type += " [" + QString::fromStdString(attribute->unit).toHtmlEscaped() + "]";
+        if(!attribute->unit.empty())
+            type +=
+                " [" + QString::fromStdString(attribute->unit).toHtmlEscaped() + "]";
         if(!attribute->multiple) type += ", " + QObject::tr("single value");
         details << QObject::tr("value:") + " " + type;
         for(const string& v:attribute->values) {
             auto d = attribute->valueDescriptions.find(v);
-            details << "&nbsp;&nbsp;" + code(v) + (d == attribute->valueDescriptions.end()
-                ? QString{}
-                : ": " + QString::fromStdString(d->second).toHtmlEscaped());
+            details << "&nbsp;&nbsp;" + code(v)
+                    + (d == attribute->valueDescriptions.end()
+                           ? QString{}
+                           : ": " + QString::fromStdString(d->second).toHtmlEscaped());
         }
     }
     return tooltip(attribute, name, details);
@@ -113,9 +124,11 @@ QString TermLook::tooltip(const ClassTerm* clazz, const string& name)
 {
     QStringList details{};
     if(clazz && clazz->taxonomy) {
-        details << QObject::tr("taxonomy - child Notes of its definition are its classes");
+        details << QObject::tr(
+            "taxonomy - child Notes of its definition are its classes");
     }
-    if(clazz && !clazz->extends.empty()) details << QObject::tr("extends") + " " + code(clazz->extends);
+    if(clazz && !clazz->extends.empty())
+        details << QObject::tr("extends") + " " + code(clazz->extends);
     return tooltip(clazz, name, details);
 }
 
@@ -124,7 +137,8 @@ QString TermLook::valueTooltip(const AttributeTerm* attribute, const string& val
     if(attribute) {
         auto d = attribute->valueDescriptions.find(value);
         if(d != attribute->valueDescriptions.end()) {
-            return "<b>" + QString::fromStdString(value).toHtmlEscaped() + "</b>: " + QString::fromStdString(d->second).toHtmlEscaped();
+            return "<b>" + QString::fromStdString(value).toHtmlEscaped()
+                + "</b>: " + QString::fromStdString(d->second).toHtmlEscaped();
         }
     }
     return QString{};
@@ -158,7 +172,32 @@ QString TermLook::term(TermKind kind, const SemanticTerm* term)
     const QString name = QString::fromStdString(
         kind == TermKind::CLASS ? CaveId::classId(term->name) : term->name);
     return (term->icon.empty() ? QString{} : QString::fromStdString(term->icon) + " ")
-        + (term->label.empty() ? name : QString::fromStdString(term->label) + " · " + name);
+        + (term->label.empty() ? name
+                               : QString::fromStdString(term->label) + " · " + name);
+}
+
+QString TermLook::classInTree(Semantics& semantics, const ClassTerm* clazz)
+{
+    QStringList places{};
+    for(const string& p:semantics.getClassPlaces(clazz->name))
+        places << QString::fromStdString(p);
+    const QString text = term(TermKind::CLASS, clazz);
+    return places.isEmpty() ? text : text + " (" + places.join("; ") + ")";
+}
+
+QString TermLook::path(const Note* note)
+{
+    QStringList names{QString::fromStdString(note->getName())};
+    const vector<Note*>& notes = note->getOutline()->getNotes();
+    auto n = find(notes.begin(), notes.end(), note);
+    for(u_int16_t depth = note->getDepth(); depth && n != notes.begin();) {
+        --n;
+        if((*n)->getDepth() < depth) {
+            depth = (*n)->getDepth();
+            names.prepend(QString::fromStdString((*n)->getName()));
+        }
+    }
+    return names.join(" > ");
 }
 
 QString TermLook::place(const SemanticTarget& target)
@@ -185,6 +224,9 @@ QString TermLook::ontologyProblem(const Semantics& semantics)
     case OntologyState::AMBIGUOUS:
         return QObject::tr("%1 Notebooks are marked as the ontology, choose one")
             .arg(semantics.getOntologies().size());
+    case OntologyState::READY:
+        return semantics.canDefine()
+            ? QString{} : QObject::tr("the file of the Ontology Notebook is read-only");
     default:
         return QString{};
     }
@@ -218,8 +260,10 @@ QString TermLook::usedDefinitions(const vector<SemanticTermUse>& used)
     }
     return QObject::tr("You are about to delete Ontology terms which are used:")
         + "\n\n" + lines.join("\n") + "\n\n"
-        + QObject::tr("Attributes and relationships which use them are kept, but labels, icons, colors, "
-            "templates and descriptions of these terms will be lost.");
+        + QObject::tr(
+               "Attributes and relationships which use them are kept, but labels, "
+               "icons, colors, templates and descriptions of these terms will be "
+               "lost.");
 }
 
 QString TermLook::lostShortcuts(const vector<Note*>& shortcuts)
@@ -234,7 +278,8 @@ QString TermLook::lostShortcuts(const vector<Note*>& shortcuts)
     if(shortcuts.size() > MAX_SHORTCUTS) {
         lines << QObject::tr("... and %1 more").arg(shortcuts.size() - MAX_SHORTCUTS);
     }
-    return QObject::tr("Shortcut Notes which will lose their target:") + "\n\n" + lines.join("\n");
+    return QObject::tr("Shortcut Notes which will lose their target:") + "\n\n"
+        + lines.join("\n");
 }
 
 QString TermLook::kindName(ThingKind kind)
@@ -321,12 +366,19 @@ QString TermLook::thingTooltip(Semantics& semantics, const string& id)
         html += "<br/>" + QObject::tr("the Notebook exists, but it has no such Note");
         break;
     case ThingKind::AMBIGUOUS:
-        html += "<br/>" + QObject::tr("more Notebooks or Notes have this ID, choose one in Ontology > References");
+        html += "<br/>"
+            + QObject::tr(
+                    "more Notebooks or Notes have this ID, choose one in Ontology > "
+                    "References");
         break;
     default:
-        html += "<br/>" + QObject::tr("exists in claims only - it is neither a Notebook nor a Note");
+        html += "<br/>"
+            + QObject::tr(
+                    "exists in claims only - it is neither a Notebook nor a Note");
     }
-    if(const ClassTerm* clazz = kind == ThingKind::CLASS ? nullptr : iconClass(semantics, id)) {
+    if(const ClassTerm* clazz =
+           kind == ThingKind::CLASS ? nullptr : iconClass(semantics, id))
+    {
         html += "<br/>" + QObject::tr("%1 is the icon of its class %2").arg(
             QString::fromStdString(clazz->icon), code(CaveId::classId(clazz->name)));
     }
@@ -338,12 +390,17 @@ vector<pair<ThingKind,QString>> TermLook::explainedKinds()
     return {
         {ThingKind::NOTEBOOK, QObject::tr("a Notebook, e.g. <code>ml</code>")},
         {ThingKind::NOTE, QObject::tr("a Note, e.g. <code>ml/rmse</code>")},
-        {ThingKind::CLASS, QObject::tr("a kind of things, e.g. <code>cls/laptop</code>")},
+        {ThingKind::CLASS,
+         QObject::tr("a kind of things, e.g. <code>cls/laptop</code>")},
         {ThingKind::LIST_ITEM, QObject::tr("a checkbox list item of a Note")},
-        {ThingKind::FREE_ENTITY, QObject::tr(
-            "exists in claims only, e.g. <code>person/alice</code> - neither a Notebook nor a Note")},
-        {ThingKind::MISSING, QObject::tr("the Notebook exists, but it has no such Note")},
-        {ThingKind::AMBIGUOUS, QObject::tr("more Notebooks or Notes have the same ID, e.g. copied files")}};
+        {ThingKind::FREE_ENTITY,
+         QObject::tr(
+             "exists in claims only, e.g. <code>person/alice</code> - neither a "
+             "Notebook nor a Note")},
+        {ThingKind::MISSING,
+         QObject::tr("the Notebook exists, but it has no such Note")},
+        {ThingKind::AMBIGUOUS,
+         QObject::tr("more Notebooks or Notes have the same ID, e.g. copied files")}};
 }
 
 QString TermLook::legendDetails()
@@ -352,6 +409,8 @@ QString TermLook::legendDetails()
     for(const auto& k:explainedKinds()) {
         details << kindIcon(k.first) + " " + kindName(k.first) + " - " + k.second;
     }
+    // blank line
+    details << QString{};
     details << QObject::tr(
         "The second icon (if any) is the icon of the class from the Ontology. "
         "The text after · is the ID which is written to the .cave file.");
@@ -369,10 +428,53 @@ QString TermLook::termLegendDetails()
             + QObject::tr("a kind of things, e.g. <code>cls/laptop</code>"),
         QString{ICON_TAXONOMY} + " " + QObject::tr("taxonomy") + " - "
             + QObject::tr("the class at the root of a tree of classes"),
+        // blank line
+        QString{},
         QObject::tr(
             "The color and icon next to the name of a term (if any) are attributes "
             "<code>color</code> and <code>icon</code> of the Note which defines it.")};
     return details.join("<br/>");
+}
+
+QString TermLook::claimDefinition()
+{
+    return QObject::tr(
+        "A claim is a short sentence (triplet) about a Notebook or Note: subject - "
+        "relationship - target, e.g. RMSE - USES - core.");
+}
+
+QString TermLook::claimHelpHtml()
+{
+    auto row = [](const QStringList& cells, const QString& tag) {
+        QString html{"<tr>"};
+        for(const QString& c:cells)
+            html += "<" + tag + " align='left'>" + c + "</" + tag + ">";
+        return html + "</tr>";
+    };
+    return "<p><b>" + claimDefinition() + "</b></p><table cellpadding='4'>"
+        + row({QString{}, QObject::tr("Subject"), QObject::tr("Relationship"),
+               QObject::tr("Target")}, "th")
+        + row({QObject::tr("connects two Notes"), "RMSE", "USES", "core"}, "td")
+        + row({QObject::tr("says what it is"), "MAPE", "IS", "metric"}, "td")
+        + row({QObject::tr("gives it a value"), "ThinkPad", "HAS price", "1000 CZK"},
+              "td")
+        + "</table><p>"
+        + QObject::tr(
+              "The target is a Notebook, a Note, a class, a value, or something "
+              "without a Note, e.g. <code>person/alice</code>. RDF calls a claim a "
+              "statement or triple.")
+        + "</p><p>"
+        + QObject::tr(
+              "<b>Terms are the words you build claims from:</b> relationship types "
+              "(<code>USES</code>), classes (<code>metric</code>) and attributes "
+              "(<code>price</code>). The Ontology is their dictionary.")
+        + "</p><p>"
+        + QObject::tr(
+              "<b>IS, or EXTENDS?</b> <code>K2 IS mountain</code> - K2 is one of the "
+              "mountains. <code>volcano EXTENDS mountain</code> - volcano is a kind of "
+              "mountain, so that everything what is a volcano is a mountain too. A "
+              "child Note in a taxonomy says the same as <code>EXTENDS</code>.")
+        + "</p>";
 }
 
 QString TermLook::helpHtml(const HelpSections& sections, const QPalette& palette)
@@ -382,8 +484,8 @@ QString TermLook::helpHtml(const HelpSections& sections, const QPalette& palette
     for(const auto& section:sections) {
         html += "<h4>" + section.first + "</h4>";
         for(const auto& e:section.second) {
-            html += "<p style='margin: 4px 0px 4px 16px;'><b><font color='" + color + "'>"
-                + e.first.toHtmlEscaped() + "</font></b><br/>"
+            html += "<p style='margin: 4px 0px 4px 16px;'><b><font color='" + color
+                + "'>" + e.first.toHtmlEscaped() + "</font></b><br/>"
                 + e.second.toHtmlEscaped() + "</p>";
         }
     }

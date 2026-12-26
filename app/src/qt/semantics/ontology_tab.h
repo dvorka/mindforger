@@ -30,9 +30,9 @@ namespace m8r {
 /**
  * @brief Tab of the Ontology dialog: short help, table and details of the selected row.
  *
- * Tabs look and behave the same: long texts are elided in the table and readable in the details,
- * buttons are in the only button row of the dialog. Tabs only ask for changes (signals), the main
- * window makes them.
+ * Tabs look and behave the same: long texts are elided in the table and readable in the
+ * details, buttons are in the only button row of the dialog. Tabs only ask for changes
+ * (signals), the main window makes them.
  */
 class OntologyTab : public QWidget
 {
@@ -55,7 +55,10 @@ protected:
 
 public:
     explicit OntologyTab(
-        const QString& help, const QStringList& columns, int stretchColumn, QWidget* parent);
+        const QString& help,
+        const QStringList& columns,
+        int stretchColumn,
+        QWidget* parent);
     OntologyTab(const OntologyTab&) = delete;
     OntologyTab(const OntologyTab&&) = delete;
     OntologyTab& operator=(const OntologyTab&) = delete;
@@ -91,7 +94,10 @@ protected:
     /**
      * @param row index of the data shown by the row.
      */
-    void addRow(int row, const QList<QStandardItem*>& items, const QString& tooltip=QString{});
+    void addRow(
+        int row,
+        const QList<QStandardItem*>& items,
+        const QString& tooltip = QString{});
     /**
      * @brief Selected rows (indices of the data).
      */

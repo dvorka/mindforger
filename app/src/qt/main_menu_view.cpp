@@ -101,10 +101,12 @@ MainMenuView::MainMenuView(MainWindowView& mainWindowView)
     actionMindThink->setStatusTip(tr("Think to suggest matching, similar and associated Notes while searching, reading and writing"));
 
     // semantics ... toggle visibility of the semantic memory in O/N view and editor
-    actionMindSemantics = new QAction(QIcon(":/menu-icons/ontology.svg"), tr("&Semantics"), mainWindow);
+    actionMindSemantics =
+        new QAction(QIcon(":/menu-icons/ontology.svg"), tr("&Semantics"), mainWindow);
     actionMindSemantics->setCheckable(true);
     actionMindSemantics->setStatusTip(
-        tr("Show relationships and attributes when viewing and editing Notebooks and Notes"));
+        tr("Show relationships and attributes when viewing and editing Notebooks and "
+           "Notes"));
 
     // think ... toggle mental processes ~ enable associations/similarity/search based suggestions on searching/reading/writing notes
     actionMindAutolink = new QAction(QIcon(":/menu-icons/link.svg"), tr("&Autolink"), mainWindow);
@@ -116,13 +118,17 @@ MainMenuView::MainMenuView(MainWindowView& mainWindowView)
     actionMindAutolink->setVisible(false);
 #endif
 
-    actionMindWingman = new QAction(QIcon(":/menu-icons/wingman-gray.svg"), tr("&Wingman LLM"), mainWindow);
+    actionMindWingman = new QAction(
+        QIcon(":/menu-icons/wingman-gray.svg"), tr("&Wingman LLM"), mainWindow);
     actionMindWingman->setShortcut(QKeySequence(Qt::CTRL+Qt::Key_Slash));
     actionMindWingman->setStatusTip(tr("Open Wingman dialog..."));
 
-    actionFindOnWeb = new QAction(QIcon(":/menu-icons/find.svg"), tr("Find on &Web"), mainWindow);
+    actionFindOnWeb =
+        new QAction(QIcon(":/menu-icons/find.svg"), tr("Find on &Web"), mainWindow);
     actionFindOnWeb->setShortcut(QKeySequence(Qt::ALT+Qt::Key_1));
-    actionFindOnWeb->setStatusTip(tr("Find Notebook or Note name; selected text or text under cursor on the web..."));
+    actionFindOnWeb->setStatusTip(
+        tr("Find Notebook or Note name; selected text or text under cursor on the "
+           "web..."));
 
     // scope ... don't show any N/O older than 1Y/3M/...
     actionMindScope = new QAction(QIcon(":/menu-icons/filter.svg"), tr("S&cope"), mainWindow);
@@ -264,20 +270,27 @@ MainMenuView::MainMenuView(MainWindowView& mainWindowView)
     actionFindNoteByMetadata->setStatusTip(tr("Find Note by metadata - sort Notes by size, reads, writes, created or modified"));
 
 #ifdef MF_WIP
-    // reminder of a planned feature (backlog P-15): Notes similar to the current one by text embeddings
-    actionFindByEmbeddings = new QAction(QIcon(":/menu-icons/find.svg"), tr("Recall by Embedd&ings"), mainWindow);
-    actionFindByEmbeddings->setStatusTip(tr("Find Notes similar to the current one using text embeddings (not implemented yet)"));
+    // reminder of a planned feature (backlog P-15): Notes similar to the current one by
+    // text embeddings
+    actionFindByEmbeddings = new QAction(
+        QIcon(":/menu-icons/find.svg"), tr("Recall by Embedd&ings"), mainWindow);
+    actionFindByEmbeddings->setStatusTip(
+        tr("Find Notes similar to the current one using text embeddings (not "
+           "implemented yet)"));
     actionFindByEmbeddings->setEnabled(false);
 #endif
     actionFindSemantic = new QAction(
         QIcon(":/menu-icons/find.svg"), tr("Recall by S&emantics"), mainWindow);
     actionFindSemantic->setShortcut(QKeySequence(Qt::CTRL+Qt::SHIFT+Qt::Key_Q));
-    actionFindSemantic->setStatusTip(tr("Find Notebooks and Notes by attributes and relationships e.g. ?x IS book, ?x HAS price < 1000"));
+    actionFindSemantic->setStatusTip(
+        tr("Find Notebooks and Notes by attributes and relationships e.g. ?x IS book, "
+           "?x HAS price < 1000"));
 
 #ifdef MF_WIP
     actionFindDocByName = new QAction(
         QIcon(":/menu-icons/find.svg"), tr("Recall Library &Doc by Name"), mainWindow);
-    // Ctrl+Shift+D opens Home Shelf - set a different shortcut once Library is implemented
+    // Ctrl+Shift+D opens Home Shelf - set a different shortcut once Library is
+    // implemented
     actionFindDocByName->setStatusTip(tr("Find Document by name"));
 #endif
 
@@ -304,7 +317,8 @@ MainMenuView::MainMenuView(MainWindowView& mainWindowView)
     actionViewHome->setShortcut(QKeySequence(Qt::CTRL+Qt::SHIFT+Qt::Key_H));
     actionViewHome->setStatusTip(tr("Open Home Notebook..."));
 
-    actionViewHomeShelf = new QAction(QIcon(":/menu-icons/bookshelf.svg"), tr("Home She&lf"), mainWindow);
+    actionViewHomeShelf =
+        new QAction(QIcon(":/menu-icons/bookshelf.svg"), tr("Home She&lf"), mainWindow);
     actionViewHomeShelf->setShortcut(QKeySequence(Qt::CTRL+Qt::SHIFT+Qt::Key_D));
     actionViewHomeShelf->setStatusTip(tr("Open Home Notebook Shelf..."));
 
@@ -334,14 +348,17 @@ MainMenuView::MainMenuView(MainWindowView& mainWindowView)
     actionViewTags->setShortcut(QKeySequence(Qt::CTRL+Qt::SHIFT+Qt::Key_T));
     actionViewTags->setStatusTip(tr("Open Tag cloud..."));
 
-    actionViewNavigator = new QAction(QIcon(":/menu-icons/graph.svg"), tr("Knowledge Graph &Navigator"), mainWindow);
+    actionViewNavigator = new QAction(
+        QIcon(":/menu-icons/graph.svg"), tr("Knowledge Graph &Navigator"), mainWindow);
     actionViewNavigator->setShortcut(QKeySequence(Qt::CTRL+Qt::SHIFT+Qt::Key_K));
     actionViewNavigator->setStatusTip(tr("Open knowledge graph Navigator..."));
 
-    actionViewOntology = new QAction(QIcon(":/menu-icons/ontology.svg"), tr("Ontolo&gy"), mainWindow);
+    actionViewOntology =
+        new QAction(QIcon(":/menu-icons/ontology.svg"), tr("Ontolo&gy"), mainWindow);
     actionViewOntology->setShortcut(QKeySequence(Qt::CTRL+Qt::SHIFT+Qt::Key_G));
     actionViewOntology->setStatusTip(
-        tr("Terms of the semantic memory, references to check and suggestions to review..."));
+        tr("Terms of the semantic memory, references to check and suggestions to "
+           "review..."));
 
     actionViewDwell = new QAction(tr("&Memory Dwell"), mainWindow);
     actionViewDwell->setStatusTip(tr("Open memory dwell..."));
@@ -561,8 +578,10 @@ MainMenuView::MainMenuView(MainWindowView& mainWindowView)
     actionNotebookTreeRename = new QAction(QIcon(":/menu-icons/edit.svg"), tr("&Rename"), mainWindow);
     actionNotebookTreeRename->setStatusTip(tr("Rename current Notebook tree"));
 
-    actionNotebookTreeHome = new QAction(QIcon(":/menu-icons/home.svg"), tr("Make &Home"), mainWindow);
-    actionNotebookTreeHome->setStatusTip(tr("Toggle whether to use the current Notebook shelf as home"));
+    actionNotebookTreeHome =
+        new QAction(QIcon(":/menu-icons/home.svg"), tr("Make &Home"), mainWindow);
+    actionNotebookTreeHome->setStatusTip(
+        tr("Toggle whether to use the current Notebook shelf as home"));
 
     actionNotebookTreeDelete = new QAction(QIcon(":/menu-icons/delete.svg"), tr("&Delete"), mainWindow);
     actionNotebookTreeDelete->setStatusTip(tr("Delete Notebook tree without undo"));
@@ -603,8 +622,10 @@ MainMenuView::MainMenuView(MainWindowView& mainWindowView)
     actionOutlineHome = new QAction(QIcon(":/menu-icons/home.svg"), tr("Make &Home"), mainWindow);
     actionOutlineHome->setStatusTip(tr("Toggle tag indicating whether to use the current Notebook as home"));
 
-    actionOutlineOntology = new QAction(QIcon(":/menu-icons/ontology.svg"), tr("Make Ontolo&gy"), mainWindow);
-    actionOutlineOntology->setStatusTip(tr("Define new terms of the semantic memory in the current Notebook"));
+    actionOutlineOntology = new QAction(
+        QIcon(":/menu-icons/ontology.svg"), tr("Make Ontolo&gy"), mainWindow);
+    actionOutlineOntology->setStatusTip(
+        tr("Define new terms of the semantic memory in the current Notebook"));
 
     actionOutlineStencil = new QAction(QIcon(":/menu-icons/stencil.svg"), tr("Make &Stencil"), mainWindow);
     actionOutlineStencil->setStatusTip(tr("Copy the current Notebook as to Stencil"));
@@ -656,7 +677,8 @@ MainMenuView::MainMenuView(MainWindowView& mainWindowView)
     actionOutlineTWikiImport->setStatusTip(tr("Import Notebook from an external TWiki file and restart MindForger"));
     submenuOutlineImport->addAction(actionOutlineTWikiImport);
 
-    submenuOutlineWingman = menuOutline->addMenu(QIcon(":/menu-icons/wingman-gray.svg"), tr("&Wingman LLM"));
+    submenuOutlineWingman = menuOutline->addMenu(
+        QIcon(":/menu-icons/wingman-gray.svg"), tr("&Wingman LLM"));
     actionOutlineWingmanSummarize = new QAction(tr("&Summarize"), mainWindow);
     actionOutlineWingmanSummarize->setStatusTip(tr("Ask Wingman to summarize text of the Notebook..."));
     submenuOutlineWingman->addAction(actionOutlineWingmanSummarize);
@@ -667,13 +689,17 @@ MainMenuView::MainMenuView(MainWindowView& mainWindowView)
     actionOutlineWingmanFind->setStatusTip(tr("Ask Wingman to find tasks in the Notebook text..."));
     submenuOutlineWingman->addAction(actionOutlineWingmanFind);
     submenuOutlineWingman->addSeparator();
-    actionOutlineWingmanSuggestValues = new QAction(tr("Suggest &Missing Values"), mainWindow);
+    actionOutlineWingmanSuggestValues =
+        new QAction(tr("Suggest Missing &Values"), mainWindow);
     actionOutlineWingmanSuggestValues->setStatusTip(
-        tr("Ask Wingman to suggest values the class templates expect - for every incomplete Note of the Notebook"));
+        tr("Ask Wingman to suggest values the class templates expect - for every "
+           "incomplete Note of the Notebook"));
     submenuOutlineWingman->addAction(actionOutlineWingmanSuggestValues);
-    actionOutlineWingmanClassifyItems = new QAction(tr("&Classify List Items"), mainWindow);
+    actionOutlineWingmanClassifyItems =
+        new QAction(tr("&Classify List Items"), mainWindow);
     actionOutlineWingmanClassifyItems->setStatusTip(
-        tr("Ask Wingman to suggest categories of the checkbox list items (Notebook with extract: list-items)"));
+        tr("Ask Wingman to suggest categories of the checkbox list items (Notebook "
+           "with extract: list-items)"));
     submenuOutlineWingman->addAction(actionOutlineWingmanClassifyItems);
     submenuOutlineWingman->addSeparator();
     actionOutlineWingmanMore = new QAction(tr("&More prompts..."), mainWindow);
@@ -722,7 +748,8 @@ MainMenuView::MainMenuView(MainWindowView& mainWindowView)
         QIcon(":/menu-icons/link.svg"), tr("F&ollow Shortcut Note"), mainWindow);
     actionNoteShortcutTarget->setShortcut(QKeySequence(Qt::ALT+Qt::Key_Right));
     actionNoteShortcutTarget->setStatusTip(
-        tr("Open the Notebook or Note where the subject of the Shortcut Note 'X >>>' is described"));
+        tr("Open the Notebook or Note where the subject of the Shortcut Note 'X >>>' "
+           "is described"));
 
 #ifdef __APPLE__
     actionNoteEdit = new QAction(QIcon(":/menu-icons/edit.svg"), tr("&Edit"), mainWindow);
@@ -812,7 +839,8 @@ MainMenuView::MainMenuView(MainWindowView& mainWindowView)
     actionNoteImport->setStatusTip(tr("Import Note from an external file in a supported format"));
     actionNoteImport->setEnabled(false);
 
-    submenuNoteWingman = menuNote->addMenu(QIcon(":/menu-icons/wingman-gray.svg"), tr("&Wingman LLM"));
+    submenuNoteWingman =
+        menuNote->addMenu(QIcon(":/menu-icons/wingman-gray.svg"), tr("&Wingman LLM"));
     actionNoteWingmanSummarize = new QAction(tr("&Summarize"), mainWindow);
     actionNoteWingmanSummarize->setStatusTip(tr("Ask Wingman to summarize text of the Note..."));
     submenuNoteWingman->addAction(actionNoteWingmanSummarize);
@@ -823,9 +851,11 @@ MainMenuView::MainMenuView(MainWindowView& mainWindowView)
     actionNoteWingmanRewrite->setStatusTip(tr("Ask Wingman to translate the Note text to English..."));
     submenuNoteWingman->addAction(actionNoteWingmanRewrite);
     submenuNoteWingman->addSeparator();
-    actionNoteWingmanSuggestValues = new QAction(tr("Suggest &Missing Values"), mainWindow);
+    actionNoteWingmanSuggestValues =
+        new QAction(tr("Suggest Missing &Values"), mainWindow);
     actionNoteWingmanSuggestValues->setStatusTip(
-        tr("Ask Wingman to suggest values of the attributes the class template of the Note expects"));
+        tr("Ask Wingman to suggest values of the attributes the class template of the "
+           "Note expects"));
     submenuNoteWingman->addAction(actionNoteWingmanSuggestValues);
     submenuNoteWingman->addSeparator();
     actionNoteWingmanMore = new QAction(tr("&More prompts..."), mainWindow);
@@ -849,12 +879,20 @@ MainMenuView::MainMenuView(MainWindowView& mainWindowView)
     menuNote->addAction(actionNoteDown);
     menuNote->addAction(actionNoteLast);
     menuNote->addSeparator();
-    actionNoteClassifyChildren = new QAction(tr("&Classify Children As..."), mainWindow);
+    actionNoteClassifyChildren =
+        new QAction(tr("&Classify Children As..."), mainWindow);
     actionNoteClassifyChildren->setStatusTip(
-        tr("All descendants of the Note (and its list items) will be instances of a class - e.g. children of 'Scorers' are metrics"));
+        tr("All descendants of the Note (and its list items) will be instances of a "
+           "class - e.g. children of 'Scorers' are metrics"));
     submenuNoteSemantics = menuNote->addMenu(
         QIcon(":/menu-icons/ontology.svg"), tr("Sem&antics"));
     submenuNoteSemantics->addAction(actionNoteClassifyChildren);
+    actionNoteSuggestFromWikidata =
+        new QAction(tr("Suggest from &Wikidata..."), mainWindow);
+    actionNoteSuggestFromWikidata->setStatusTip(
+        tr("Find the thing which the Note is about in Wikidata (on the Internet) and "
+           "suggest its relationships and attributes"));
+    submenuNoteSemantics->addAction(actionNoteSuggestFromWikidata);
     menuNote->addMenu(submenuNoteWingman);
     menuNote->addAction(actionNoteClone);
     menuNote->addAction(actionNoteRefactor);
@@ -921,7 +959,8 @@ MainMenuView::MainMenuView(MainWindowView& mainWindowView)
     actionEditSpellCheck = new QAction(QIcon(":/menu-icons/paste.svg"), tr("&Spell Check"), mainWindow);
     actionEditSpellCheck->setStatusTip(tr("Spell check Notebook or Note description"));
 
-    submenuEditWingman = menuEdit->addMenu(QIcon(":/menu-icons/wingman-gray.svg"), tr("&Wingman LLM"));
+    submenuEditWingman =
+        menuEdit->addMenu(QIcon(":/menu-icons/wingman-gray.svg"), tr("&Wingman LLM"));
     actionEditWingmanFixGrammar = new QAction(tr("&Fix Grammar"), mainWindow);
     actionEditWingmanFixGrammar->setStatusTip(tr("Ask Wingman to fix grammar errors in the selected text / word under the cursor..."));
     submenuEditWingman->addAction(actionEditWingmanFixGrammar);

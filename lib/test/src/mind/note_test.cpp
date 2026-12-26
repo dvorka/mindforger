@@ -737,9 +737,9 @@ TEST(NoteTestCase, MoveNoteUnder) {
     config.clear();
     config.setConfigFilePath("/tmp/cfg-ntc-mnu.md");
     config.setActiveRepository(
-        config.addRepository(m8r::RepositoryIndexer::getRepositoryForPath(repositoryDir)),
-        repositoryConfigRepresentation
-    );
+        config.addRepository(
+            m8r::RepositoryIndexer::getRepositoryForPath(repositoryDir)),
+        repositoryConfigRepresentation);
     m8r::Mind mind{config};
     m8r::Memory& memory = mind.remind();
     mind.learn();

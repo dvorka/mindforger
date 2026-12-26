@@ -19,6 +19,9 @@
 #include <iostream>
 #include <sstream>
 
+#include <tuple>
+#include <vector>
+
 #include <gtest/gtest.h>
 
 #include "../../../src/gear/string_utils.h"
@@ -539,4 +542,26 @@ TEST(StringGearTestCase, CountWordsIgnoreCaseMultipleTermsAndUtf8)
     ASSERT_EQ(3u, counts[1]);
     // empty term never matches
     ASSERT_EQ(0u, counts[2]);
+}
+
+TEST(StringGearTestCase, StringToNumber)
+{
+    // GIVEN text > expected number and length
+    const std::vector<std::tuple<std::string,double,size_t>> numbers{
+        std::make_tuple("15.6 kg", 15.6, 4), std::make_tuple("15,6", 15.6, 4),
+        std::make_tuple("-3", -3, 2), std::make_tuple(".5", 0.5, 2),
+        std::make_tuple("1 000 000 CZK", 1000000, 9), std::make_tuple("3 200W", 3, 1),
+        std::make_tuple("1000 000", 1000, 4), std::make_tuple("5, 6", 5, 1),
+        std::make_tuple("CZK", 0, 0), std::make_tuple("", 0, 0),
+        std::make_tuple("-", 0, 0), std::make_tuple("inf", 0, 0)};
+
+    for(const auto& n:numbers) {
+        // WHEN
+        double number{0};
+        const size_t length = m8r::stringToNumber(std::get<0>(n), number);
+
+        // THEN
+        EXPECT_DOUBLE_EQ(std::get<1>(n), number) << std::get<0>(n);
+        EXPECT_EQ(std::get<2>(n), length) << std::get<0>(n);
+    }
 }

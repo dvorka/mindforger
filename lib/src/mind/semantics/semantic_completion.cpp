@@ -42,12 +42,14 @@ struct Word {
 
 string upper(string s)
 {
-    transform(s.begin(), s.end(), s.begin(), [](unsigned char c) { return toupper(c); });
+    transform(
+        s.begin(), s.end(), s.begin(), [](unsigned char c) { return toupper(c); });
     return s;
 }
 
 /**
- * @brief Words of premises w/ their positions, a separator at the end starts a new (empty) word or premise.
+ * @brief Words of premises w/ their positions, a separator at the end starts a new
+ * (empty) word or premise.
  */
 vector<vector<Word>> split(const string& text, bool premises)
 {
@@ -61,7 +63,8 @@ vector<vector<Word>> split(const string& text, bool premises)
         } else if(c == '"' || c == '`') {
             quote = c;
         } else if(c == ' ' || (premises && c == ',')) {
-            if(i > begin || i == text.size()) result.back().push_back(Word{begin, text.substr(begin, i-begin)});
+            if(i > begin || i == text.size())
+                result.back().push_back(Word{begin, text.substr(begin, i - begin)});
             if(c == ',') result.push_back({});
             begin = i+1;
         }
@@ -91,7 +94,8 @@ string fold(string s)
     return s;
 }
 
-// 0 begins w/ the word (the namespace is skipped), 1 its word does, 2 it is inside, 3 no match
+// 0 begins w/ the word (the namespace is skipped), 1 its word does, 2 it is inside, 3
+// no match
 int rank(const string& text, const string& word)
 {
     int best{3};
@@ -114,7 +118,8 @@ Context objectAt(const string& text, size_t begin, const string& verb)
     c.expected = CaveId::isClassVerb(verb) ? Expected::CLASS : Expected::THING;
     c.begin = begin;
     // the opening quote is replaced w/ the word
-    c.word = !word.empty() && (word[0] == '"' || word[0] == '`') ? word.substr(1) : word;
+    c.word =
+        !word.empty() && (word[0] == '"' || word[0] == '`') ? word.substr(1) : word;
     c.term = verb;
     return c;
 }
@@ -131,12 +136,14 @@ Context attributeAt(const string& text, const vector<Word>& words, size_t key)
             return c;
         }
         // key < value
-        if(words.size() < key+3 || !SemanticQuery::isOperator(words[key+1].text)) return c;
+        if(words.size() < key + 3 || !SemanticQuery::isOperator(words[key + 1].text))
+            return c;
         c.term = words[key].text;
         c.begin = words[key+2].begin;
     } else {
         c.term = words[key].text.substr(0, colon);
-        c.begin = min(text.find_first_not_of(' ', words[key].begin+colon+1), text.size());
+        c.begin =
+            min(text.find_first_not_of(' ', words[key].begin + colon + 1), text.size());
     }
     c.term = CaveId::normalizeKey(c.term);
     c.word = text.substr(c.begin);
@@ -178,7 +185,8 @@ Context SemanticCompletion::at(const string& text, Syntax syntax, const string& 
         c.begin = words[v].begin;
         c.word = words[v].text;
         // ?p > 10
-        if(c.word.find_first_of("?<>=!~") == string::npos) c.expected = Expected::RELATIONSHIP;
+        if(c.word.find_first_of("?<>=!~") == string::npos)
+            c.expected = Expected::RELATIONSHIP;
         return c;
     }
     string relationship = upper(withoutHops(words[v].text));
@@ -190,26 +198,32 @@ Context SemanticCompletion::at(const string& text, Syntax syntax, const string& 
         : objectAt(text, words[v+1].begin, relationship);
 }
 
-vector<Proposal> SemanticCompletion::candidates(Semantics& semantics, const Context& context, Syntax syntax)
+vector<Proposal> SemanticCompletion::candidates(
+    Semantics& semantics, const Context& context, Syntax syntax)
 {
     vector<Proposal> result{};
     const SemanticVocabulary& vocabulary = semantics.getVocabulary();
     // generated terms can be queried, but not claimed
     const bool generated = syntax == Syntax::QUERY;
-    auto addTerms = [&](const auto& terms, const map<string,size_t>& uses, Expected kind, bool ids) {
+    auto addTerms = [&](const auto& terms, const map<string, size_t>& uses,
+                        Expected kind, bool ids) {
         for(const auto& t:terms) {
             bool system = kind == Expected::CLASS
                 ? SemanticVocabulary::isSystemName(t.first)
                 : t.second.origin == TermOrigin::SYSTEM;
-            if(system && !generated && !SemanticVocabulary::isDefinitionClass(t.first)) continue;
+            if(system && !generated && !SemanticVocabulary::isDefinitionClass(t.first))
+                continue;
             auto u = uses.find(t.first);
-            result.push_back(Proposal{
-                kind, ids ? CaveId::classId(t.first) : t.first, t.second.label, u == uses.end() ? 0 : u->second, !system});
+            result.push_back(
+                Proposal{
+                    kind, ids ? CaveId::classId(t.first) : t.first, t.second.label,
+                    u == uses.end() ? 0 : u->second, !system});
         }
     };
     auto addThings = [&]() {
         const VerbTerm* v = vocabulary.getVerb(context.term);
-        const string expected = v && !v->objectClass.empty() ? CaveId::classId(v->objectClass) : string{};
+        const string expected =
+            v && !v->objectClass.empty() ? CaveId::classId(v->objectClass) : string{};
         for(const SemanticEntity& e:semantics.getEntities()) {
             bool fits{false};
             if(!expected.empty()) {
@@ -222,14 +236,22 @@ vector<Proposal> SemanticCompletion::candidates(Semantics& semantics, const Cont
 
     switch(context.expected) {
     case Expected::RELATIONSHIP:
-        if(generated) result.push_back(Proposal{Expected::RELATIONSHIP, CAVE_VERB_HAS, string{}, 0, true});
-        addTerms(vocabulary.getVerbs(), semantics.getUses().verbs, Expected::RELATIONSHIP, false);
+        if(generated)
+            result.push_back(
+                Proposal{Expected::RELATIONSHIP, CAVE_VERB_HAS, string{}, 0, true});
+        addTerms(
+            vocabulary.getVerbs(), semantics.getCustomUses().verbs,
+            Expected::RELATIONSHIP, false);
         break;
     case Expected::ATTRIBUTE:
-        addTerms(vocabulary.getAttributes(), semantics.getUses().attributes, Expected::ATTRIBUTE, false);
+        addTerms(
+            vocabulary.getAttributes(), semantics.getCustomUses().attributes,
+            Expected::ATTRIBUTE, false);
         break;
     case Expected::CLASS:
-        addTerms(vocabulary.getClasses(), semantics.getUses().classes, Expected::CLASS, true);
+        addTerms(
+            vocabulary.getClasses(), semantics.getCustomUses().classes, Expected::CLASS,
+            true);
         break;
     case Expected::THING:
         addThings();
@@ -237,11 +259,15 @@ vector<Proposal> SemanticCompletion::candidates(Semantics& semantics, const Cont
     case Expected::VALUE:
         if(const AttributeTerm* a = vocabulary.getAttribute(context.term)) {
             vector<string> values = a->values;
-            if(a->datatype == SemanticVocabulary::DATATYPE_BOOL) values = {"true", "false"};
-            for(const string& value:values) result.push_back(Proposal{Expected::VALUE, value, string{}, 0, false});
+            if(a->datatype == SemanticVocabulary::DATATYPE_BOOL)
+                values = {"true", "false"};
+            for(const string& value:values)
+                result.push_back(Proposal{Expected::VALUE, value, string{}, 0, false});
             if(a->datatype == SemanticVocabulary::DATATYPE_REF) addThings();
             if(a->datatype == SemanticVocabulary::DATATYPE_CLASS) {
-                addTerms(vocabulary.getClasses(), semantics.getUses().classes, Expected::CLASS, false);
+                addTerms(
+                    vocabulary.getClasses(), semantics.getCustomUses().classes,
+                    Expected::CLASS, false);
             }
         }
         break;
@@ -251,7 +277,8 @@ vector<Proposal> SemanticCompletion::candidates(Semantics& semantics, const Cont
     return result;
 }
 
-vector<Proposal> SemanticCompletion::match(const vector<Proposal>& candidates, const Context& context)
+vector<Proposal> SemanticCompletion::match(
+    const vector<Proposal>& candidates, const Context& context)
 {
     const string word = fold(context.word);
     vector<pair<int,const Proposal*>> ranked{};
@@ -262,12 +289,14 @@ vector<Proposal> SemanticCompletion::match(const vector<Proposal>& candidates, c
         if(r < 3) ranked.emplace_back(r, &p);
     }
     size_t count = min(ranked.size(), size_t{MAX_PROPOSALS});
-    partial_sort(ranked.begin(), ranked.begin()+static_cast<long>(count), ranked.end(), [](const auto& a, const auto& b) {
-        if(a.first != b.first) return a.first < b.first;
-        if(a.second->fits != b.second->fits) return a.second->fits;
-        if(a.second->uses != b.second->uses) return a.second->uses > b.second->uses;
-        return a.second->text < b.second->text;
-    });
+    partial_sort(
+        ranked.begin(), ranked.begin() + static_cast<long>(count), ranked.end(),
+        [](const auto& a, const auto& b) {
+            if(a.first != b.first) return a.first < b.first;
+            if(a.second->fits != b.second->fits) return a.second->fits;
+            if(a.second->uses != b.second->uses) return a.second->uses > b.second->uses;
+            return a.second->text < b.second->text;
+        });
     vector<Proposal> result{};
     for(size_t i=0; i<count; i++) result.push_back(*ranked[i].second);
     return result;
@@ -280,7 +309,9 @@ string SemanticCompletion::uppercaseKeywords(
     if(syntax != Syntax::QUERY && syntax != Syntax::RELATIONSHIP) {
         return result;
     }
-    auto write = [&result](const Word& w) { result.replace(w.begin, w.text.size(), upper(w.text)); };
+    auto write = [&result](const Word& w) {
+        result.replace(w.begin, w.text.size(), upper(w.text));
+    };
     for(const vector<Word>& words:split(text, syntax == Syntax::QUERY)) {
         size_t v{0};
         if(syntax == Syntax::QUERY) {

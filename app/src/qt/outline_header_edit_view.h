@@ -70,7 +70,11 @@ public:
     EditButtonsPanel* getButtonsPanel() const { return bottomButtonsPanel; }
     SemanticEditTabs* getSemanticTabs() const { return tabs; }
 
-    void giveEditorFocus() { tabs->setCurrentIndex(SemanticEditTabs::TAB_DESCRIPTION); noteEditor->setFocus(); }
+    void giveEditorFocus()
+    {
+        tabs->setCurrentIndex(SemanticEditTabs::TAB_DESCRIPTION);
+        noteEditor->setFocus();
+    }
 
 private slots:
     void slotOpenOutlineHeaderPropertiesEditor();

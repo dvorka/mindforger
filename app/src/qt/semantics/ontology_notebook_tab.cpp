@@ -38,31 +38,52 @@ QString problemOf(const OntologyFinding& f)
     case OntologyFinding::Problem::UNDEFINED:
         return f.similar.empty()
             ? QObject::tr("used, but not defined")
-            : QObject::tr("used, but not defined - did you mean '%1'?").arg(QString::fromStdString(f.similar));
+            : QObject::tr("used, but not defined - did you mean '%1'?")
+                  .arg(QString::fromStdString(f.similar));
     case OntologyFinding::Problem::INCOMPLETE:
         return QObject::tr("the definition does not say which term it defines");
     case OntologyFinding::Problem::DUPLICATE:
-        return QObject::tr("defined more than once - this definition is ignored");
+        return f.used.isNote() && f.definition.isNote()
+            ? QObject::tr("defined twice - %1 is used, %2 is ignored")
+                  .arg(TermLook::path(f.used.note), TermLook::path(f.definition.note))
+            : QObject::tr("defined more than once - this definition is ignored");
     case OntologyFinding::Problem::IGNORED_TAXONOMY:
         return QObject::tr("taxonomy outside of the Ontology Notebook - it is ignored");
     default:
-        return QObject::tr("defined outside of the Ontology Notebook - it works, no repair is needed");
+        return QObject::tr(
+            "defined outside of the Ontology Notebook - it works, no repair is needed");
     }
 }
 
 QString repairOf(const OntologyFinding& f)
 {
     switch(f.problem) {
-    case OntologyFinding::Problem::NO_SECTION: return QObject::tr("add the section Note");
-    case OntologyFinding::Problem::UNDEFINED: return QObject::tr("add a definition Note");
+    case OntologyFinding::Problem::NO_SECTION:
+        return QObject::tr("add the section Note");
+    case OntologyFinding::Problem::UNDEFINED:
+        return QObject::tr("add a definition Note");
+    case OntologyFinding::Problem::DUPLICATE:
+        return QObject::tr("delete or rename one of them");
     default: return QObject::tr("up to you");
     }
 }
 
 QString whereOf(const OntologyFinding& f)
 {
+    if(f.problem == OntologyFinding::Problem::DUPLICATE) {
+        return QObject::tr(
+                   "A term is known by its name only, so that both Notes define the "
+                   "same one. If they mean the same, move what you need (description, "
+                   "attributes, relationships) to the used Note and delete the other. "
+                   "If not, rename the other one, and also its attribute "
+                   "<code>class</code>, <code>key</code> or <code>verb</code> if it "
+                   "has one.")
+            + "<br/>" + TermLook::place(f.definition).toHtmlEscaped() + "<br/><i>"
+            + QObject::tr("Double click opens the ignored one") + "</i>";
+    }
     if(f.definition.isValid()) {
-        return TermLook::place(f.definition) + "<br/><i>" + QObject::tr("Double click opens it") + "</i>";
+        return TermLook::place(f.definition) + "<br/><i>"
+            + QObject::tr("Double click opens it") + "</i>";
     }
     return f.example.empty()
         ? QString{}
@@ -73,21 +94,26 @@ QString whereOf(const OntologyFinding& f)
 
 OntologyNotebookTab::OntologyNotebookTab(QWidget* parent)
     : OntologyTab(
-        tr("Your terms are defined by Notes of one Notebook. Repair only adds the ticked Notes to it, "
-           "your Notes are never changed, moved or deleted."),
-        {tr("Term"), tr("Problem"), tr("Repair")}, COL_PROBLEM, parent)
+          tr("Your terms are defined by Notes of one Notebook. Repair only adds the "
+             "ticked Notes to it, your Notes are never changed, moved or deleted."),
+          {tr("Term"), tr("Problem"), tr("Repair")},
+          COL_PROBLEM,
+          parent)
 {
     notebookLabel = new QLabel{this};
     notebookLabel->setWordWrap(true);
     top->addWidget(notebookLabel);
 
-    repairButton = addButton(tr("&Repair"), tr("Add the ticked Notes to the Ontology Notebook"));
+    openButton = addButton(tr("&Open"), tr("Open the Ontology Notebook"));
+    repairButton =
+        addButton(tr("&Repair"), tr("Add the ticked Notes to the Ontology Notebook"));
     taxonomyButton = addButton(
         tr("New Ta&xonomy..."),
         tr("Add the root of a tree of classes to the Ontology Notebook and open it"));
-    openButton = addButton(tr("&Open"), tr("Open the Ontology Notebook"));
-    createButton = addButton(tr("C&reate"), tr("Create a new Ontology Notebook with empty sections"));
-    restoreButton = addButton(tr("Rest&ore"), tr("Copy the deleted Ontology Notebook from limbo back"));
+    createButton = addButton(
+        tr("C&reate"), tr("Create a new Ontology Notebook with empty sections"));
+    restoreButton = addButton(
+        tr("Rest&ore"), tr("Copy the deleted Ontology Notebook from limbo back"));
     chooseButton = addButton(tr("C&hoose..."),
         tr("Choose the Notebook which is the ontology - it gets tag '%1'")
             .arg(QString::fromStdString(Tag::KeyMindForgerOntology())));
@@ -95,21 +121,31 @@ OntologyNotebookTab::OntologyNotebookTab(QWidget* parent)
     QObject::connect(openButton, &QPushButton::clicked, this, [this]() {
         emit signalNavigate(semantics->getOntology(), nullptr);
     });
-    QObject::connect(createButton, &QPushButton::clicked, this, &OntologyNotebookTab::signalCreate);
+    QObject::connect(
+        createButton, &QPushButton::clicked, this, &OntologyNotebookTab::signalCreate);
     QObject::connect(
         taxonomyButton, &QPushButton::clicked,
         this, &OntologyNotebookTab::signalNewTaxonomy);
-    QObject::connect(restoreButton, &QPushButton::clicked, this, &OntologyNotebookTab::signalRestore);
-    QObject::connect(chooseButton, &QPushButton::clicked, this, &OntologyNotebookTab::signalChoose);
-    QObject::connect(repairButton, &QPushButton::clicked, this, [this]() { emit signalRepair(tickedFindings()); });
-    QObject::connect(model, &QStandardItemModel::itemChanged, this, [this]() { refreshRepairButton(); });
+    QObject::connect(
+        restoreButton, &QPushButton::clicked, this,
+        &OntologyNotebookTab::signalRestore);
+    QObject::connect(
+        chooseButton, &QPushButton::clicked, this, &OntologyNotebookTab::signalChoose);
+    QObject::connect(repairButton, &QPushButton::clicked, this, [this]() {
+        emit signalRepair(tickedFindings());
+    });
+    QObject::connect(model, &QStandardItemModel::itemChanged, this, [this]() {
+        refreshRepairButton();
+    });
 }
 
 int OntologyNotebookTab::countToDo() const
 {
     // w/o the Notebook there is one thing to do
     return semantics->getOntologyState() == OntologyState::AMBIGUOUS
-        || semantics->getOntologyState() == OntologyState::DELETED ? 1 : static_cast<int>(findings.size());
+            || semantics->getOntologyState() == OntologyState::DELETED
+        ? 1
+        : static_cast<int>(findings.size());
 }
 
 void OntologyNotebookTab::fill()
@@ -133,8 +169,10 @@ void OntologyNotebookTab::fill()
             // might be a typo > up to the user
             term->setCheckState(f.similar.empty() ? Qt::Checked : Qt::Unchecked);
         }
-        addRow(static_cast<int>(i), {
-            term, new QStandardItem{problemOf(f)}, new QStandardItem{repairOf(f)}}, problemOf(f));
+        addRow(
+            static_cast<int>(i),
+            {term, new QStandardItem{problemOf(f)}, new QStandardItem{repairOf(f)}},
+            problemOf(f));
     }
     table->sortByColumn(COL_TERM, Qt::AscendingOrder);
 }
@@ -149,7 +187,9 @@ void OntologyNotebookTab::refreshNotebook()
             + QString::fromStdString(o->getName()).toHtmlEscaped() + "</b> · "
             + QFileInfo{QString::fromStdString(o->getKey())}.fileName().toHtmlEscaped();
     } else if(state == OntologyState::MISSING) {
-        text = tr("There is no Ontology Notebook yet - it is created with the first new term, or right now by Create.");
+        text =
+            tr("There is no Ontology Notebook yet - it is created with the first new "
+               "term, or right now by Create.");
     } else {
         text = "⚠ " + TermLook::ontologyProblem(*semantics) + ". "
             + tr("New terms are not defined until it is solved.");
@@ -160,7 +200,8 @@ void OntologyNotebookTab::refreshNotebook()
     repairButton->setVisible(o);
     taxonomyButton->setVisible(semantics->canDefine());
     openButton->setVisible(o);
-    createButton->setVisible(state == OntologyState::MISSING || state == OntologyState::DELETED);
+    createButton->setVisible(
+        state == OntologyState::MISSING || state == OntologyState::DELETED);
     restoreButton->setVisible(state == OntologyState::DELETED);
     chooseButton->setVisible(state != OntologyState::UNAVAILABLE);
     chooseButton->setText(o ? tr("C&hange...") : tr("C&hoose..."));
@@ -171,7 +212,8 @@ vector<OntologyFinding> OntologyNotebookTab::tickedFindings() const
     vector<OntologyFinding> ticked{};
     // rows of the model have the same order as findings
     for(int i=0; i<model->rowCount(); i++) {
-        if(model->item(i, COL_TERM)->checkState() == Qt::Checked) ticked.push_back(findings[static_cast<size_t>(i)]);
+        if(model->item(i, COL_TERM)->checkState() == Qt::Checked)
+            ticked.push_back(findings[static_cast<size_t>(i)]);
     }
     return ticked;
 }
@@ -189,13 +231,16 @@ void OntologyNotebookTab::onSelection()
     if(i >= 0) {
         const OntologyFinding& f = findings[static_cast<size_t>(i)];
         details->setHtml(
-            "<b>" + problemOf(f).toHtmlEscaped() + "</b><br/>" + tr("Repair:") + " " + repairOf(f)
-            + "<br/>" + whereOf(f));
+            "<b>" + problemOf(f).toHtmlEscaped() + "</b><br/>" + tr("Repair:") + " "
+            + repairOf(f) + "<br/>" + whereOf(f));
     } else {
         details->clear();
     }
     refreshRepairButton();
-    setStatus(!semantics->getOntology() || !findings.empty() ? QString{} : tr("The Ontology is complete"));
+    setStatus(
+        !semantics->getOntology() || !findings.empty()
+            ? QString{}
+            : tr("The Ontology is complete"));
 }
 
 void OntologyNotebookTab::onActivated(int i)

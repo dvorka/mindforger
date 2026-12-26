@@ -52,7 +52,8 @@ private:
 
 public:
     /**
-     * @brief Context (tokens) to be requested for the prompt, 0 if the default is sufficient.
+     * @brief Context (tokens) to be requested for the prompt, 0 if the default is
+     * sufficient.
      */
     static int contextSizeFor(size_t promptBytes);
 

@@ -122,7 +122,8 @@ int main(int argc, char **argv)
         cout << "M8R_GIT_PATH environment variable must be set to run unit tests!" << endl;
         return 1;
     } else if(!checkFixtures()) {
-        cout << "Test fixtures are missing - check M8R_GIT_PATH environment variable!" << endl;
+        cout << "Test fixtures are missing - check M8R_GIT_PATH environment variable!"
+             << endl;
         return 1;
     } else {
         testing::InitGoogleTest(&argc, argv);

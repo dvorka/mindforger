@@ -22,6 +22,8 @@
 
 #include "../../lib/src/mind/semantics/cave_id.h"
 #include "../../lib/src/mind/semantics/semantic_suggester.h"
+#include "../../lib/src/mind/semantics/wikidata.h"
+#include "../../lib/src/gear/http_utils.h"
 
 #include <set>
 
@@ -39,6 +41,15 @@ MainWindowPresenter::MainWindowPresenter(MainWindowView& view)
       config(Configuration::getInstance())
 {
     mind = new Mind{config};
+    mind->remind().setSaveErrorHandler([this](const string& path) {
+        // once for all files, and after the action which saves them is finished
+        if(unsavedFiles.isEmpty()) {
+            QMetaObject::invokeMethod(
+                this, "slotShowUnsavedFiles", Qt::QueuedConnection);
+        }
+        const QString file = QString::fromStdString(path);
+        if(!unsavedFiles.contains(file)) unsavedFiles << file;
+    });
 
     // representations
     this->htmlRepresentation
@@ -171,9 +182,11 @@ MainWindowPresenter::MainWindowPresenter(MainWindowView& view)
     QObject::connect(
         findNoteByNameDialog, SIGNAL(searchFinished()), this, SLOT(handleFindNoteByName()));
     QObject::connect(
-        moveNoteUnderDialog, SIGNAL(searchFinished()), this, SLOT(handleNoteMoveUnder()));
+        moveNoteUnderDialog, SIGNAL(searchFinished()), this,
+        SLOT(handleNoteMoveUnder()));
     QObject::connect(
-        shortcutTargetDialog, SIGNAL(searchFinished()), this, SLOT(handleShortcutTarget()));
+        shortcutTargetDialog, SIGNAL(searchFinished()), this,
+        SLOT(handleShortcutTarget()));
     QObject::connect(
         newNoteDialog, SIGNAL(signalChooseShortcutTarget()),
         this, SLOT(doActionChooseShortcutTarget()));
@@ -186,25 +199,48 @@ MainWindowPresenter::MainWindowPresenter(MainWindowView& view)
     QObject::connect(
         findNoteByTagDialog, SIGNAL(searchFinished()), this, SLOT(handleFindNoteByTag()));
     QObject::connect(
-        semanticQueryDialog, SIGNAL(signalNavigate(Outline*,Note*)), this, SLOT(showFoundThing(Outline*,Note*)));
+        semanticQueryDialog, SIGNAL(signalNavigate(Outline*, Note*)), this,
+        SLOT(showFoundThing(Outline*, Note*)));
     QObject::connect(
-        ontologyDialog, SIGNAL(signalNavigate(Outline*,Note*)), this, SLOT(showFoundThing(Outline*,Note*)));
-    QObject::connect(ontologyDialog, SIGNAL(signalCreate()), this, SLOT(slotOntologyCreate()));
+        ontologyDialog, SIGNAL(signalNavigate(Outline*, Note*)), this,
+        SLOT(showFoundThing(Outline*, Note*)));
+    QObject::connect(
+        ontologyDialog, SIGNAL(signalCreate()), this, SLOT(slotOntologyCreate()));
     QObject::connect(
         ontologyDialog, &OntologyDialog::signalNewTaxonomy,
         this, &MainWindowPresenter::slotOntologyNewTaxonomy);
-    QObject::connect(ontologyDialog, SIGNAL(signalRestore()), this, SLOT(slotOntologyRestore()));
-    QObject::connect(ontologyDialog, SIGNAL(signalChoose()), this, SLOT(slotOntologyChoose()));
-    QObject::connect(ontologyDialog, &OntologyDialog::signalQuery, this, &MainWindowPresenter::doActionSemanticQuery);
-    QObject::connect(ontologyDialog, &OntologyDialog::signalDefine, this, &MainWindowPresenter::slotOntologyDefine);
-    QObject::connect(ontologyDialog, &OntologyDialog::signalRepair, this, &MainWindowPresenter::slotOntologyRepair);
-    QObject::connect(ontologyDialog, &OntologyDialog::signalResolve, this, &MainWindowPresenter::slotOntologyResolve);
-    QObject::connect(ontologyDialog, &OntologyDialog::signalReview, this, &MainWindowPresenter::slotOntologyReview);
-    QObject::connect(semanticQueryDialog, &SemanticQueryDialog::signalAsk, this, &MainWindowPresenter::slotAskSemantics);
-    QObject::connect(semanticQueryDialog, &SemanticQueryDialog::signalStop, this, &MainWindowPresenter::slotStopWingman);
-    QObject::connect(wingmanDialog, &WingmanDialog::signalStopWingman, this, &MainWindowPresenter::slotStopWingman);
+    QObject::connect(
+        ontologyDialog, SIGNAL(signalRestore()), this, SLOT(slotOntologyRestore()));
+    QObject::connect(
+        ontologyDialog, SIGNAL(signalChoose()), this, SLOT(slotOntologyChoose()));
+    QObject::connect(
+        ontologyDialog, &OntologyDialog::signalQuery, this,
+        &MainWindowPresenter::doActionSemanticQuery);
+    QObject::connect(
+        ontologyDialog, &OntologyDialog::signalDefine, this,
+        &MainWindowPresenter::slotOntologyDefine);
+    QObject::connect(
+        ontologyDialog, &OntologyDialog::signalRepair, this,
+        &MainWindowPresenter::slotOntologyRepair);
+    QObject::connect(
+        ontologyDialog, &OntologyDialog::signalResolve, this,
+        &MainWindowPresenter::slotOntologyResolve);
+    QObject::connect(
+        ontologyDialog, &OntologyDialog::signalReview, this,
+        &MainWindowPresenter::slotOntologyReview);
+    QObject::connect(
+        semanticQueryDialog, &SemanticQueryDialog::signalAsk, this,
+        &MainWindowPresenter::slotAskSemantics);
+    QObject::connect(
+        semanticQueryDialog, &SemanticQueryDialog::signalStop, this,
+        &MainWindowPresenter::slotStopWingman);
+    QObject::connect(
+        wingmanDialog, &WingmanDialog::signalStopWingman, this,
+        &MainWindowPresenter::slotStopWingman);
     // MindForger can't exit before the request ends
-    QObject::connect(qApp, &QGuiApplication::lastWindowClosed, this, &MainWindowPresenter::slotStopWingman);
+    QObject::connect(
+        qApp, &QGuiApplication::lastWindowClosed, this,
+        &MainWindowPresenter::slotStopWingman);
     QObject::connect(
         findNoteByTagDialog, SIGNAL(switchDialogs(bool)), this, SLOT(doSwitchFindByTagDialog(bool)));
     QObject::connect(
@@ -262,14 +298,20 @@ MainWindowPresenter::MainWindowPresenter(MainWindowView& view)
     QObject::connect(view.getToolBar()->actionOpenFile, SIGNAL(triggered()), this, SLOT(doActionMindLearnFile()));
     QObject::connect(view.getToolBar()->actionViewOrganizers, SIGNAL(triggered()), this, SLOT(doActionViewOrganizers()));
     QObject::connect(view.getToolBar()->actionViewOutlines, SIGNAL(triggered()), this, SLOT(doActionViewOutlines()));
-    QObject::connect(view.getToolBar()->actionViewShelves, SIGNAL(triggered()), this, SLOT(doActionViewNotebookTrees()));
+    QObject::connect(
+        view.getToolBar()->actionViewShelves, SIGNAL(triggered()), this,
+        SLOT(doActionViewNotebookTrees()));
     QObject::connect(view.getToolBar()->actionViewNavigator, SIGNAL(triggered()), this, SLOT(doActionViewKnowledgeGraphNavigator()));
-    QObject::connect(view.getToolBar()->actionViewOntology, SIGNAL(triggered()), this, SLOT(doActionViewOntology()));
+    QObject::connect(
+        view.getToolBar()->actionViewOntology, SIGNAL(triggered()), this,
+        SLOT(doActionViewOntology()));
     QObject::connect(view.getToolBar()->actionViewTags, SIGNAL(triggered()), this, SLOT(doActionViewTagCloud()));
     QObject::connect(view.getToolBar()->actionViewRecentNotes, SIGNAL(triggered()), this, SLOT(doActionViewRecentNotes()));
     QObject::connect(view.getToolBar()->actionHomeOutline, SIGNAL(triggered()), this, SLOT(doActionViewHome()));
     QObject::connect(view.getToolBar()->actionThink, SIGNAL(triggered()), this, SLOT(doActionMindToggleThink()));
-    QObject::connect(view.getToolBar()->actionPreferences, SIGNAL(triggered()), this, SLOT(doActionMindPreferences()));
+    QObject::connect(
+        view.getToolBar()->actionPreferences, SIGNAL(triggered()), this,
+        SLOT(doActionMindPreferences()));
     QObject::connect(
         view.getToolBar()->actionHelp, SIGNAL(triggered()),
         this, SLOT(doActionHelpDocumentation())
@@ -406,7 +448,8 @@ void MainWindowPresenter::showInitialView()
     );
 
     // config > menu
-    // not a menu action: View menu (and shortcuts of its actions) is disabled in the editor
+    // not a menu action: View menu (and shortcuts of its actions) is disabled in the
+    // editor
     QObject::connect(
         new QShortcut{ClaimsPanel::nextTabShortcut(), &view}, SIGNAL(activated()),
         this, SLOT(doActionShowNextTab()));
@@ -448,13 +491,20 @@ void MainWindowPresenter::showInitialView()
 
     // what waits for a decision of the user
     Semantics& semantics = mind->remind().getSemantics();
-    if(semantics.getOntologyState() == OntologyState::AMBIGUOUS) {
+    const set<string>& unreadable = mind->remind().getUnreadableSemantics();
+    if(!unreadable.empty()) {
+        statusBar->showError(tr("Attributes and relationships can't be read and will "
+                                "not be saved: %1 (%2 file(s))")
+                                 .arg(QString::fromStdString(*unreadable.begin()))
+                                 .arg(unreadable.size()));
+    } else if(semantics.getOntologyState() == OntologyState::AMBIGUOUS) {
         statusBar->showError(
-            tr("Ontology: %1 (menu View/Ontology, tab Ontology Notebook)").arg(TermLook::ontologyProblem(semantics)));
+            tr("Ontology: %1 (menu View/Ontology, tab Ontology Notebook)")
+                .arg(TermLook::ontologyProblem(semantics)));
     } else if(!semantics.checkReferences().empty()) {
-        statusBar->showError(
-            tr("Claims which wait for your decision: %1 (menu View/Ontology, tab References)")
-                .arg(semantics.checkReferences().size()));
+        statusBar->showError(tr("Claims which wait for your decision: %1 (menu "
+                                "View/Ontology, tab References)")
+                                 .arg(semantics.checkReferences().size()));
     }
 }
 
@@ -760,7 +810,10 @@ void MainWindowPresenter::doActionMindToggleSemantics()
 
     // tabs only - edited description, attributes and relationships are kept
     orloj->getNoteEdit()->getView()->getSemanticTabs()->refreshSemanticsVisibility();
-    orloj->getOutlineHeaderEdit()->getView()->getSemanticTabs()->refreshSemanticsVisibility();
+    orloj->getOutlineHeaderEdit()
+        ->getView()
+        ->getSemanticTabs()
+        ->refreshSemanticsVisibility();
     OutlineViewSplitter* outlineView = orloj->getView()->getOutlineView();
     outlineView->refreshSemanticsVisibility();
     // the bottom panel is always hidden when N is edited
@@ -1237,7 +1290,8 @@ void MainWindowPresenter::slotOntologyRestore()
         rememberOntology(o);
     } else {
         QMessageBox::critical(
-            ontologyDialog, tr("Restore Ontology"), tr("The Ontology Notebook can't be restored from limbo."));
+            ontologyDialog, tr("Restore Ontology"),
+            tr("The Ontology Notebook can't be restored from limbo."));
     }
 }
 
@@ -1262,7 +1316,9 @@ void MainWindowPresenter::slotOntologyChoose()
     if(items.isEmpty()) {
         QMessageBox::information(
             ontologyDialog, tr("Choose Ontology Notebook"),
-            tr("No Notebook has definitions of terms. Use Create, or add tag '%1' to your Notebook.").arg(tag));
+            tr("No Notebook has definitions of terms. Use Create, or add tag '%1' to "
+               "your Notebook.")
+                .arg(tag));
         return;
     }
     bool ok{false};
@@ -1287,7 +1343,8 @@ bool MainWindowPresenter::makeOntology(Outline* o)
         if(!withWriteableOutline(c->getKey())) return false;
     }
     return mind->setOutlineUniqueTag(
-        mind->remind().getOntology().findOrCreateTag(Tag::KeyMindForgerOntology()), o->getKey());
+        mind->remind().getOntology().findOrCreateTag(Tag::KeyMindForgerOntology()),
+        o->getKey());
 }
 
 void MainWindowPresenter::openDefinition(Note* definition)
@@ -1326,9 +1383,11 @@ void MainWindowPresenter::slotOntologyNewTaxonomy()
     } else {
         QMessageBox::information(
             ontologyDialog, title,
-            tr("'%1' can't be used: such class is defined already, or the name has no Latin "
-               "letter or digit.\nTo make an existing class the root of a taxonomy, add relationship "
-               "IS mf/taxonomy to its Note.").arg(name));
+            tr("'%1' can't be used: such class is defined already, or the name has no "
+               "Latin "
+               "letter or digit.\nTo make an existing class the root of a taxonomy, "
+               "add relationship IS mf/taxonomy to its Note.")
+                .arg(name));
     }
 }
 
@@ -1343,7 +1402,9 @@ void MainWindowPresenter::slotOntologyRepair(const vector<OntologyFinding>& find
 }
 
 void MainWindowPresenter::slotOntologyResolve(
-    const ReferenceFinding& finding, ReferenceDecision decision, const SemanticTarget& target)
+    const ReferenceFinding& finding,
+    ReferenceDecision decision,
+    const SemanticTarget& target)
 {
     if(!withoutOpenEditor()) {
         return;
@@ -1357,9 +1418,11 @@ void MainWindowPresenter::slotOntologyResolve(
     if(decision == ReferenceDecision::REMOVE
        && finding.problem != ReferenceFinding::Problem::LOST_FILE
        && QMessageBox::question(
-            ontologyDialog, tr("Remove Claims"),
-            tr("Do you really want to remove %1 claim(s)? It can't be undone.").arg(finding.claims.size()),
-            QMessageBox::Yes | QMessageBox::Cancel, QMessageBox::Cancel) != QMessageBox::Yes)
+              ontologyDialog, tr("Remove Claims"),
+              tr("Do you really want to remove %1 claim(s)? It can't be undone.")
+                  .arg(finding.claims.size()),
+              QMessageBox::Yes | QMessageBox::Cancel, QMessageBox::Cancel)
+           != QMessageBox::Yes)
     {
         return;
     }
@@ -1367,7 +1430,8 @@ void MainWindowPresenter::slotOntologyResolve(
     ontologyDialog->refresh();
 }
 
-void MainWindowPresenter::slotOntologyReview(const vector<SemanticSuggestion>& suggestions, bool accepted)
+void MainWindowPresenter::slotOntologyReview(
+    const vector<SemanticSuggestion>& suggestions, bool accepted)
 {
     if(!withoutOpenEditor()) {
         return;
@@ -1377,35 +1441,47 @@ void MainWindowPresenter::slotOntologyReview(const vector<SemanticSuggestion>& s
     for(Outline* o:outlines) {
         if(!withWriteableOutline(o->getKey())) return;
     }
-    for(const SemanticSuggestion& s:suggestions) {
-        CaveClaim& c = s.frame->claims[s.claim];
-        accepted ? c.accept() : c.reject();
+    Semantics& semantics = mind->remind().getSemantics();
+    // new terms of more Notes must be added to the same Ontology
+    if(accepted && semantics.getOntologyState() == OntologyState::MISSING)
+        mind->outlineNew(semantics.createOntology());
+    for(Outline* o:semantics.review(suggestions, accepted)) {
+        mind->remind().remember(o);
     }
-    for(Outline* o:outlines) mind->remind().remember(o);
     ontologyDialog->refresh();
 }
 
 namespace {
 
 /**
- * @brief Privacy first: semantic suggestions send Note text - a cloud provider must be confirmed (once per session).
+ * @brief Privacy first: semantic suggestions send Note text - every provider which does
+ * not run on this machine must be confirmed (once per session).
  */
-bool confirmCloudProvider(QWidget* parent, const LlmProviderConfig* provider)
+bool confirmRemoteProvider(QWidget* parent, const LlmProviderConfig* provider)
 {
-    static bool confirmed{false};
-    bool cloud = provider
-        && (provider->providerType == WINGMAN_PROVIDER_OPENAI || provider->providerType == WINGMAN_PROVIDER_OPENROUTER);
-    if(!cloud || confirmed) {
+    static set<string> confirmed{};
+    if(!provider || provider->isLocal()) {
         return true;
     }
-    confirmed = QMessageBox::question(
-        parent,
-        QObject::tr("Send Notes to a Cloud Provider?"),
-        QObject::tr(
-            "Wingman provider '%1' runs in the cloud: the titles and text of the Notes (or list items) "
-            "will be sent to it.\n\nA local ollama provider keeps your knowledge on your machine.\n\nContinue?")
-            .arg(QString::fromStdString(provider->displayName))) == QMessageBox::Yes;
-    return confirmed;
+    const string key = provider->id + " " + provider->url;
+    if(confirmed.count(key)) {
+        return true;
+    }
+    if(QMessageBox::question(
+           parent, QObject::tr("Send Notes to a Remote Provider?"),
+           QObject::tr(
+               "Wingman provider '%1' does not run on this machine: the titles and "
+               "text of the "
+               "Notes (or list items) will be sent to it.\n\nA local ollama provider "
+               "keeps your "
+               "knowledge on your machine.\n\nContinue?")
+               .arg(QString::fromStdString(provider->displayName)))
+       != QMessageBox::Yes)
+    {
+        return false;
+    }
+    confirmed.insert(key);
+    return true;
 }
 
 } // anonymous namespace
@@ -1427,7 +1503,8 @@ bool MainWindowPresenter::runWingmanRequest(CommandWingmanChat& command)
         return false;
     }
     if(command.status != WingmanStatusCode::WINGMAN_STATUS_CODE_OK) {
-        statusBar->showError(tr("Wingman failed: %1").arg(QString::fromStdString(command.errorMessage)));
+        statusBar->showError(
+            tr("Wingman failed: %1").arg(QString::fromStdString(command.errorMessage)));
         return false;
     }
     return true;
@@ -1438,13 +1515,16 @@ void MainWindowPresenter::slotStopWingman()
     if(stopWingman) *stopWingman = true;
 }
 
-void MainWindowPresenter::showWingmanProgress(QProgressDialog& progress, const QString& title)
+void MainWindowPresenter::showWingmanProgress(
+    QProgressDialog& progress, const QString& title)
 {
     progress.setWindowTitle(title);
     // modal: nothing can be edited or deleted while Wingman works w/ it
     progress.setWindowModality(Qt::ApplicationModal);
     progress.setMinimumDuration(0);
-    QObject::connect(&progress, &QProgressDialog::canceled, this, &MainWindowPresenter::slotStopWingman);
+    QObject::connect(
+        &progress, &QProgressDialog::canceled, this,
+        &MainWindowPresenter::slotStopWingman);
     progress.show();
 }
 
@@ -1452,7 +1532,8 @@ bool MainWindowPresenter::suggestMissingValues(Note* note, set<Outline*>& change
 {
     Semantics& semantics = mind->remind().getSemantics();
     SemanticTarget target = SemanticTarget::of(note);
-    CommandWingmanChat command = SemanticSuggester::missingValuesRequest(semantics, target);
+    CommandWingmanChat command =
+        SemanticSuggester::missingValuesRequest(semantics, target);
     if(command.prompt.empty()) {
         return true;
     }
@@ -1460,16 +1541,31 @@ bool MainWindowPresenter::suggestMissingValues(Note* note, set<Outline*>& change
         return false;
     }
     if(orloj->isFacetActiveOutlineOrNoteEdit()) {
-        statusBar->showError(tr("Suggestions discarded - an editor was opened while Wingman was running"));
+        statusBar->showError(tr(
+            "Suggestions discarded - an editor was opened while Wingman was running"));
         return false;
     }
     LlmProviderConfig* provider = config.getActiveLlmProvider();
     for(Outline* o:SemanticSuggester::applyMissingValues(
-            semantics, target, command, provider ? provider->llmModel : command.answerLlmModel))
+            semantics, target, command,
+            provider ? provider->llmModel : command.answerLlmModel))
     {
         changed.insert(o);
     }
     return true;
+}
+
+void MainWindowPresenter::slotShowUnsavedFiles()
+{
+    const QString files = unsavedFiles.join("\n");
+    unsavedFiles.clear();
+    statusBar->showError(tr("Changes were NOT saved: %1").arg(files));
+    QMessageBox::critical(
+        &view,
+        tr("Save Error"),
+        tr("Changes were NOT saved, the file cannot be written:\n\n%1\n\n"
+           "They are kept only until MindForger is closed. Check free disk space and "
+           "permissions, then save the Notebook again.").arg(files));
 }
 
 void MainWindowPresenter::doActionSuggestMissingValues()
@@ -1478,17 +1574,26 @@ void MainWindowPresenter::doActionSuggestMissingValues()
     if(!withoutOpenEditor()) {
         return;
     }
-    if(!note || !checkWingmanAvailability() || !confirmCloudProvider(&view, config.getActiveLlmProvider())) {
+    if(!note || !withWriteableOutline(note->getOutline()->getKey())
+       || !checkWingmanAvailability()
+       || !confirmRemoteProvider(&view, config.getActiveLlmProvider()))
+    {
         return;
     }
-    if(SemanticSuggester::suggestableKeys(mind->remind().getSemantics(), SemanticTarget::of(note)).empty()) {
-        statusBar->showInfo(tr("Nothing to suggest - the class template of the Note expects no missing values with a list of allowed values"));
+    if(SemanticSuggester::suggestableKeys(
+           mind->remind().getSemantics(), SemanticTarget::of(note))
+           .empty())
+    {
+        statusBar->showInfo(
+            tr("Nothing to suggest - the class template of the Note expects no missing "
+               "values with a list of allowed values"));
         return;
     }
     set<Outline*> changed{};
     // it is not known how long one request takes: 0/0 is an animated bar
     QProgressDialog progress{
-        tr("Wingman is suggesting missing values of '%1'...").arg(QString::fromStdString(note->getName())),
+        tr("Wingman is suggesting missing values of '%1'...")
+            .arg(QString::fromStdString(note->getName())),
         tr("Stop"), 0, 0, &view};
     showWingmanProgress(progress, tr("Suggest Missing Values"));
     bool ok = suggestMissingValues(note, changed);
@@ -1501,7 +1606,9 @@ void MainWindowPresenter::doActionSuggestMissingValues()
     if(orloj->isFacetActive(OrlojPresenterFacets::FACET_VIEW_NOTE)) {
         orloj->getNoteView()->refresh(note);
     }
-    statusBar->showInfo(tr("Wingman suggested values - review them in the Attributes tab or in the Ontology dialog"));
+    statusBar->showInfo(
+        tr("Wingman suggested values - review them in the Attributes tab or in the "
+           "Ontology dialog"));
 }
 
 void MainWindowPresenter::doActionSuggestMissingValuesOfNotebook()
@@ -1510,26 +1617,39 @@ void MainWindowPresenter::doActionSuggestMissingValuesOfNotebook()
     if(!withoutOpenEditor()) {
         return;
     }
-    if(!outline || !checkWingmanAvailability() || !confirmCloudProvider(&view, config.getActiveLlmProvider())) {
+    if(!outline || !withWriteableOutline(outline->getKey())
+       || !checkWingmanAvailability()
+       || !confirmRemoteProvider(&view, config.getActiveLlmProvider()))
+    {
         return;
     }
     Semantics& semantics = mind->remind().getSemantics();
     vector<Note*> incomplete{};
     for(Note* n:outline->getNotes()) {
-        if(!SemanticSuggester::suggestableKeys(semantics, SemanticTarget::of(n)).empty()) incomplete.push_back(n);
+        if(!SemanticSuggester::suggestableKeys(semantics, SemanticTarget::of(n))
+                .empty())
+            incomplete.push_back(n);
     }
     if(incomplete.empty()) {
-        statusBar->showInfo(tr("Nothing to suggest - no Note of the Notebook misses a value with a list of allowed values"));
+        statusBar->showInfo(
+            tr("Nothing to suggest - no Note of the Notebook misses a value with a "
+               "list of allowed values"));
         return;
     }
-    QProgressDialog progress{tr("Wingman is suggesting missing values..."), tr("Stop"), 0, static_cast<int>(incomplete.size()), &view};
+    QProgressDialog progress{
+        tr("Wingman is suggesting missing values..."), tr("Stop"), 0,
+        static_cast<int>(incomplete.size()), &view};
     showWingmanProgress(progress, tr("Suggest Missing Values"));
     set<Outline*> changed{};
     bool ok{true};
     for(size_t i=0; ok && i<incomplete.size() && !progress.wasCanceled(); i++) {
         QString name = QString::fromStdString(incomplete[i]->getName());
         progress.setValue(static_cast<int>(i));
-        progress.setLabelText(tr("Wingman is suggesting missing values of Note %1/%2:\n%3").arg(i+1).arg(incomplete.size()).arg(name));
+        progress.setLabelText(
+            tr("Wingman is suggesting missing values of Note %1/%2:\n%3")
+                .arg(i + 1)
+                .arg(incomplete.size())
+                .arg(name));
         ok = suggestMissingValues(incomplete[i], changed);
     }
     progress.setValue(static_cast<int>(incomplete.size()));
@@ -1544,8 +1664,12 @@ void MainWindowPresenter::doActionSuggestMissingValuesOfNotebook()
 
 void MainWindowPresenter::slotAskSemantics(const QString& question)
 {
-    if(!checkWingmanAvailability() || !confirmCloudProvider(&view, config.getActiveLlmProvider())) {
-        semanticQueryDialog->showAnswers(question, {}, tr("Wingman is not available - configure it in the preferences"));
+    if(!checkWingmanAvailability()
+       || !confirmRemoteProvider(&view, config.getActiveLlmProvider()))
+    {
+        semanticQueryDialog->showAnswers(
+            question, {},
+            tr("Wingman is not available - configure it in the preferences"));
         return;
     }
     using Step = SemanticQueryDialog::AskStep;
@@ -1573,21 +1697,29 @@ void MainWindowPresenter::slotAskSemantics(const QString& question)
         if(!runWingmanRequest(command)) {
             error = command.isStopped()
                 ? tr("Stopped - you can change the question and ask again")
-                : tr("Wingman failed: %1").arg(QString::fromStdString(command.errorMessage));
+                : tr("Wingman failed: %1")
+                      .arg(QString::fromStdString(command.errorMessage));
             break;
         }
         showStep(Step::RUN_QUERIES, QString{});
         answers = SemanticSuggester::questionAnswers(semantics, command);
         vector<SemanticAnswer> failed{};
-        for(const SemanticAnswer& a:answers) if(!a.result.error.empty()) failed.push_back(a);
+        for(const SemanticAnswer& a:answers)
+            if(!a.result.error.empty()) failed.push_back(a);
         if(failed.empty() || attempt) break;
         command = SemanticSuggester::questionRequest(semantics, q, failed);
     }
     if(error.isEmpty()) {
-        if(answers.empty()) error = tr("Wingman did not write any query - try to rephrase the question");
-        statusBar->showInfo(semanticQueryDialog->isVisible()
-            ? answers.size() == 1 ? tr("Wingman wrote 1 query") : tr("Wingman wrote %1 queries").arg(answers.size())
-            : tr("Wingman answered your question - open %1 to see it").arg(semanticQueryDialog->windowTitle()));
+        if(answers.empty())
+            error =
+                tr("Wingman did not write any query - try to rephrase the question");
+        statusBar->showInfo(
+            semanticQueryDialog->isVisible()
+                ? answers.size() == 1
+                    ? tr("Wingman wrote 1 query")
+                    : tr("Wingman wrote %1 queries").arg(answers.size())
+                : tr("Wingman answered your question - open %1 to see it")
+                      .arg(semanticQueryDialog->windowTitle()));
     }
     semanticQueryDialog->showAnswers(question, answers, error);
 }
@@ -1598,38 +1730,51 @@ void MainWindowPresenter::doActionClassifyListItems()
     if(!withoutOpenEditor()) {
         return;
     }
-    if(!outline || !checkWingmanAvailability() || !confirmCloudProvider(&view, config.getActiveLlmProvider())) {
+    if(!outline || !withWriteableOutline(outline->getKey())
+       || !checkWingmanAvailability()
+       || !confirmRemoteProvider(&view, config.getActiveLlmProvider()))
+    {
         return;
     }
     Semantics& semantics = mind->remind().getSemantics();
     vector<string> categories = SemanticSuggester::categories(semantics);
     vector<SemanticItem> items = SemanticSuggester::uncategorized(semantics, outline);
     if(categories.empty() || items.empty()) {
-        statusBar->showInfo(categories.empty()
-            ? tr("No categories - give classes keywords in the Ontology e.g. book HAS keywords: \"book, novel\"")
-            : tr("No uncategorized list items - the Notebook needs 'extract: list-items' and checkbox items"));
+        statusBar->showInfo(
+            categories.empty() ? tr("No categories - give classes keywords in the "
+                                    "Ontology e.g. book HAS keywords: \"book, novel\"")
+                               : tr("No uncategorized list items - the Notebook needs "
+                                    "'extract: list-items' and checkbox items"));
         return;
     }
     LlmProviderConfig* provider = config.getActiveLlmProvider();
     string model = provider ? provider->llmModel : string{};
     set<Outline*> changed{};
-    size_t batches = (items.size() + SemanticSuggester::ITEMS_PER_REQUEST - 1) / SemanticSuggester::ITEMS_PER_REQUEST;
+    size_t batches = (items.size() + SemanticSuggester::ITEMS_PER_REQUEST - 1)
+        / SemanticSuggester::ITEMS_PER_REQUEST;
     QProgressDialog progress{
-        tr("Wingman is classifying list items..."), tr("Stop"), 0, static_cast<int>(batches), &view};
+        tr("Wingman is classifying list items..."), tr("Stop"), 0,
+        static_cast<int>(batches), &view};
     showWingmanProgress(progress, tr("Classify List Items"));
     bool ok{true};
     for(size_t b=0; b<batches && !progress.wasCanceled(); b++) {
         progress.setValue(static_cast<int>(b));
-        progress.setLabelText(tr("Wingman is classifying list items %1/%2...").arg(b+1).arg(batches));
+        progress.setLabelText(
+            tr("Wingman is classifying list items %1/%2...").arg(b + 1).arg(batches));
         vector<SemanticItem> batch(
-            items.begin() + static_cast<long>(b*SemanticSuggester::ITEMS_PER_REQUEST),
-            items.begin() + static_cast<long>(min(items.size(), (b+1)*SemanticSuggester::ITEMS_PER_REQUEST)));
-        CommandWingmanChat command = SemanticSuggester::classifyRequest(semantics, batch, categories);
+            items.begin() + static_cast<long>(b * SemanticSuggester::ITEMS_PER_REQUEST),
+            items.begin()
+                + static_cast<long>(
+                    min(items.size(), (b + 1) * SemanticSuggester::ITEMS_PER_REQUEST)));
+        CommandWingmanChat command =
+            SemanticSuggester::classifyRequest(semantics, batch, categories);
         ok = runWingmanRequest(command);
         if(!ok || orloj->isFacetActiveOutlineOrNoteEdit()) {
             break;
         }
-        for(Outline* o:SemanticSuggester::applyClassification(semantics, batch, command, model)) changed.insert(o);
+        for(Outline* o:
+            SemanticSuggester::applyClassification(semantics, batch, command, model))
+            changed.insert(o);
     }
     progress.setValue(static_cast<int>(batches));
     for(Outline* o:changed) mind->remind().remember(o);
@@ -1646,36 +1791,164 @@ void MainWindowPresenter::doActionClassifyChildren()
     if(!withoutOpenEditor()) {
         return;
     }
-    if(!note) {
+    if(!note || !withWriteableOutline(note->getOutline()->getKey())) {
         return;
     }
     Semantics& semantics = mind->remind().getSemantics();
     QStringList classes{};
     for(const auto& c:semantics.getVocabulary().getClasses()) {
-        if(!SemanticVocabulary::isSystemName(c.first)) classes << QString::fromStdString(c.first);
+        if(!SemanticVocabulary::isSystemName(c.first))
+            classes << QString::fromStdString(c.first);
     }
     bool ok{false};
-    QString clazz = QInputDialog::getItem(
-        &view,
-        tr("Classify Children As"),
-        tr("Descendants of '%1' (and its list items) are instances of the class\n"
-           "- derived, so new children are classified too; exclude a child by EXCLUDES:")
-            .arg(QString::fromStdString(note->getName())),
-        classes, 0, true, &ok).trimmed();
+    QString clazz =
+        QInputDialog::getItem(
+            &view, tr("Classify Children As"),
+            tr("Descendants of '%1' (and its list items) are instances of the class\n"
+               "- derived, so new children are classified too; exclude a child by "
+               "EXCLUDES:")
+                .arg(QString::fromStdString(note->getName())),
+            classes, 0, true, &ok)
+            .trimmed();
     if(!ok || clazz.isEmpty()) {
         return;
     }
-    // anchor = ordinary claim of the parent N
-    vector<CaveClaim> claims = note->getSemantics().claims;
-    claims.push_back(CaveClaim::attribute(
-        Semantics::KEY_CHILDREN_ARE,
-        CaveId::className(CaveId::normalizeEntity(clazz.toStdString()))));
-    for(Outline* o:semantics.commit(SemanticTarget::of(note), claims)) mind->remind().remember(o);
+    for(Outline* o:semantics.classifyChildren(note, clazz.toStdString())) {
+        mind->remind().remember(o);
+    }
     mind->remind().remember(note->getOutline());
     if(orloj->isFacetActive(OrlojPresenterFacets::FACET_VIEW_NOTE)) {
         orloj->getNoteView()->refresh(note);
     }
-    statusBar->showInfo(tr("Children of '%1' are %2 now").arg(QString::fromStdString(note->getName()), clazz));
+    statusBar->showInfo(tr("Children of '%1' are %2 now")
+                            .arg(QString::fromStdString(note->getName()), clazz));
+}
+
+void MainWindowPresenter::doActionSuggestFromWikidata()
+{
+    Note* note = orloj->getOutlineView()->getOutlineTree()->getCurrentNote();
+    if(!withoutOpenEditor()) {
+        return;
+    }
+    if(!note || !withWriteableOutline(note->getOutline()->getKey())) {
+        return;
+    }
+    if(stopWingman) {
+        statusBar->showError(
+            tr("Wingman is busy - wait for the running request or stop it"));
+        return;
+    }
+
+    // the user sees (and confirms) what is sent, nothing is sent before
+    const QString title = tr("Suggest from Wikidata");
+    const QString about =
+        tr("Wikidata (www.wikidata.org) is a free knowledge base on the Internet.\n"
+           "Only the text below will be sent to it to find what the Note is about.\n"
+           "Names in Wikidata are searched in English.");
+    QString text = QString::fromStdString(Wikidata::searchText(note->getName()));
+    QString hint{};
+    vector<Wikidata::Item> items{};
+    while(items.empty()) {
+        bool ok{false};
+        text = QInputDialog::getText(
+            &view, title, hint + about + "\n\n" + tr("Search for:"),
+            QLineEdit::Normal, text, &ok).trimmed();
+        if(!ok || text.isEmpty()) {
+            return;
+        }
+        auto parseItems = [&items](const string& j) {
+            string error{};
+            items = Wikidata::parseItems(j, error);
+            return error;
+        };
+        if(!readWikidata({Wikidata::searchUrl(text.toStdString())}, parseItems)) {
+            return;
+        }
+        hint = tr("Nothing was found for '%1', try another name.").arg(text) + "\n\n";
+    }
+
+    QStringList found{};
+    for(const Wikidata::Item& i:items) {
+        found << QString::fromStdString(i.label)
+            + (i.description.empty()
+                   ? QString{} : " - " + QString::fromStdString(i.description))
+            + " (" + QString::fromStdString(i.id) + ")";
+    }
+    bool ok{false};
+    const QString chosen = QInputDialog::getItem(
+        &view, title,
+        tr("What is Note '%1' about?").arg(QString::fromStdString(note->getName())),
+        found, 0, false, &ok);
+    if(!ok) {
+        return;
+    }
+    const string item = items[static_cast<size_t>(found.indexOf(chosen))].id;
+
+    vector<Wikidata::Claim> claims{};
+    map<string,string> labels{};
+    auto parseClaims = [&](const string& j) {
+        string error{};
+        claims = Wikidata::parseClaims(j, error);
+        return error;
+    };
+    auto parseLabels = [&](const string& j) {
+        string error{};
+        Wikidata::parseLabels(j, labels, error);
+        return error;
+    };
+    if(!readWikidata({Wikidata::claimsUrl(item)}, parseClaims)
+       || !readWikidata(Wikidata::labelsUrls(claims), parseLabels))
+    {
+        return;
+    }
+    Semantics& semantics = mind->remind().getSemantics();
+    Outline* changed = Wikidata::suggest(
+        semantics, SemanticTarget::of(note), item, claims, labels);
+    if(!changed) {
+        statusBar->showInfo(tr("Wikidata knows nothing new about '%1'").arg(chosen));
+        return;
+    }
+    mind->remind().remember(changed);
+    if(orloj->isFacetActive(OrlojPresenterFacets::FACET_VIEW_NOTE)) {
+        orloj->getNoteView()->refresh(note);
+    }
+    if(claims.size() == Wikidata::MAX_CLAIMS) {
+        statusBar->showInfo(
+            tr("Wikidata knows a lot about it - only the first %1 claims were taken")
+                .arg(claims.size()));
+    }
+    ontologyDialog->show(&semantics, OntologyDialog::SUGGESTIONS);
+}
+
+bool MainWindowPresenter::readWikidata(
+    const vector<string>& urls, const function<string(const string&)>& parse)
+{
+    QProgressDialog progress{tr("Reading Wikidata..."), tr("Stop"), 0, 0, &view};
+    auto stop = stopWingman = make_shared<atomic<bool>>(false);
+    showWingmanProgress(progress, tr("Suggest from Wikidata"));
+    string error{};
+    for(size_t i=0; i<urls.size() && error.empty() && !*stop; i++) {
+        const string url = urls[i];
+        QFuture<HttpResponse> request =
+            QtConcurrent::run([url, stop]() { return httpGet(url, *stop); });
+        while(!request.isFinished()) {
+            QApplication::processEvents();
+            QThread::msleep(50);
+        }
+        const HttpResponse response = request.result();
+        error = response.error.empty() ? parse(response.body) : response.error;
+    }
+    stopWingman.reset();
+    if(*stop) {
+        statusBar->showInfo(tr("Reading of Wikidata was stopped"));
+        return false;
+    }
+    if(!error.empty()) {
+        statusBar->showError(
+            tr("Unable to read Wikidata: %1").arg(QString::fromStdString(error)));
+        return false;
+    }
+    return true;
 }
 
 void MainWindowPresenter::showFoundThing(Outline* outline, Note* note)
@@ -2672,7 +2945,8 @@ void MainWindowPresenter::doActionOutlineNew()
 bool MainWindowPresenter::checkWingmanAvailability()
 {
     if(stopWingman) {
-        statusBar->showError(tr("Wingman is busy - wait for the running request or stop it"));
+        statusBar->showError(
+            tr("Wingman is busy - wait for the running request or stop it"));
         return false;
     }
     if(!config.isWingman()) {
@@ -2847,7 +3121,8 @@ void MainWindowPresenter::slotRunWingmanFromDialog(bool showDialog)
     this->wingmanDialog->resetProgress(0);
     this->wingmanDialog->setProgressVisible(true);
     if(runWingmanRequest(commandWingmanChat)) {
-        statusBar->showInfo(QString(tr("Wingman received an answer from the LLM provider")));
+        statusBar->showInfo(
+            QString(tr("Wingman received an answer from the LLM provider")));
     }
     this->wingmanDialog->setProgressVisible(false);
     auto end = std::chrono::high_resolution_clock::now();
@@ -3147,17 +3422,18 @@ void MainWindowPresenter::doActionNoteShortcutTarget()
     SemanticTarget target = semantics.getShortcutTarget(note);
     if(!target.isValid()) {
         statusBar->showInfo(
-            tr("Shortcut Note has no target - add a link to the Notebook or Note it stands for"));
+            tr("Shortcut Note has no target - add a link to the Notebook or Note it "
+               "stands for"));
         return;
     }
     if(!semantics.getRepairableShortcutLink(note).empty()
        && !note->getOutline()->isReadOnly()
        && QMessageBox::question(
-            &view,
-            tr("Repair Link"),
-            tr("The link of the Shortcut Note is broken, but its target is known: '%1'. "
-               "Do you want to repair the link?").arg(QString::fromStdString(target.getName())))
-          == QMessageBox::Yes)
+              &view, tr("Repair Link"),
+              tr("The link of the Shortcut Note is broken, but its target is known: "
+                 "'%1'. Do you want to repair the link?")
+                  .arg(QString::fromStdString(target.getName())))
+           == QMessageBox::Yes)
     {
         mind->noteShortcutRepair(note);
     }
@@ -3184,13 +3460,15 @@ void MainWindowPresenter::doActionOutlineOntology()
 {
     if(!orloj->isFacetActiveOutlineOrNoteView()) {
         QMessageBox::critical(
-            &view, tr("Make Notebook ontology"), tr("Notebook can be marked as ontology only when viewed."));
+            &view, tr("Make Notebook ontology"),
+            tr("Notebook can be marked as ontology only when viewed."));
         return;
     }
     Outline* o = orloj->getOutlineView()->getCurrentOutline();
     const QString name = QString::fromStdString(o->getName());
     const vector<Outline*> ontologies = mind->remind().getSemantics().getOntologies();
-    // not a toggle: w/o the tag a new empty Ontology Notebook would be created on the next new term
+    // not a toggle: w/o the tag a new empty Ontology Notebook would be created on the
+    // next new term
     if(ontologies.size() == 1 && o->isOntology()) {
         statusBar->showInfo(tr("Notebook '%1' already is the ontology").arg(name));
         return;
@@ -3201,16 +3479,20 @@ void MainWindowPresenter::doActionOutlineOntology()
     }
     if(!others.isEmpty()
        && QMessageBox::question(
-            &view, tr("Make Notebook ontology"),
-            tr("The ontology is %1 now. Do you want to define new terms in '%2' instead?\n\n"
-               "Terms which are already defined keep working, no Note is changed or moved.")
-                .arg(others.join(", "), name),
-            QMessageBox::Yes | QMessageBox::Cancel, QMessageBox::Cancel) != QMessageBox::Yes)
+              &view, tr("Make Notebook ontology"),
+              tr("The ontology is %1 now. Do you want to define new terms in '%2' "
+                 "instead?\n\n"
+                 "Terms which are already defined keep working, no Note is changed or "
+                 "moved.")
+                  .arg(others.join(", "), name),
+              QMessageBox::Yes | QMessageBox::Cancel, QMessageBox::Cancel)
+           != QMessageBox::Yes)
     {
         return;
     }
     if(makeOntology(o)) {
-        statusBar->showInfo(tr("Notebook '%1' successfully marked as ontology").arg(name));
+        statusBar->showInfo(
+            tr("Notebook '%1' successfully marked as ontology").arg(name));
     }
 }
 
@@ -3250,9 +3532,10 @@ void MainWindowPresenter::doActionOutlineForget()
         };
         QStringList warnings{};
         if(orloj->getOutlineView()->getCurrentOutline()->isOntology()) {
-            warnings <<
-                tr("It is the Ontology Notebook: labels, icons, colors and templates of your terms are defined there. "
-                   "It can be restored in the Ontology dialog.");
+            warnings << tr(
+                "It is the Ontology Notebook: labels, icons, colors and templates of "
+                "your terms are defined there. It can be restored in the Ontology "
+                "dialog.");
         }
         const vector<Note*> shortcuts = mind->remind().getSemantics().getShortcutsTo(
             SemanticTarget::of(orloj->getOutlineView()->getCurrentOutline()));
@@ -3276,8 +3559,16 @@ void MainWindowPresenter::doActionOutlineForget()
 
         QAbstractButton* choosen = msgBox.clickedButton();
         if(yes == choosen) {
-            mind->outlineForget(orloj->getOutlineView()->getCurrentOutline()->getKey());
-            orloj->slotShowOutlines();
+            const string key = orloj->getOutlineView()->getCurrentOutline()->getKey();
+            if(mind->outlineForget(key)) {
+                orloj->slotShowOutlines();
+            } else {
+                QMessageBox::critical(
+                    &view, tr("Forget Notebook"),
+                    tr("Notebook was NOT forgotten, its file cannot be moved to "
+                       "limbo:\n%1")
+                        .arg(QString::fromStdString(key)));
+            }
         } // else do nothing
     } else {
         QMessageBox::critical(&view, tr("Forget Notebook"), tr("Notebook can be forgotten only when viewed."));
@@ -4036,7 +4327,8 @@ void MainWindowPresenter::doActionNoteMoveUnder()
 
         moveNoteUnderDialog->FindOutlineByNameDialog::show(targets, &targetNames);
     } else {
-        QMessageBox::critical(&view, tr("Move Note"), tr("Please select a Note to be moved."));
+        QMessageBox::critical(
+            &view, tr("Move Note"), tr("Please select a Note to be moved."));
     }
 }
 
@@ -4044,18 +4336,21 @@ void MainWindowPresenter::handleNoteMoveUnder()
 {
     Note* note = orloj->getOutlineView()->getOutlineTree()->getCurrentNote();
     if(!note) {
-        QMessageBox::critical(&view, tr("Move Note"), tr("Please select a Note to be moved."));
+        QMessageBox::critical(
+            &view, tr("Move Note"), tr("Please select a Note to be moved."));
         return;
     }
 
     Note* parent = static_cast<Note*>(moveNoteUnderDialog->getChoice());
     if(!parent) {
-        statusBar->showInfo(
-            tr("Target Note not found: %1").arg(moveNoteUnderDialog->getSearchedString()));
+        statusBar->showInfo(tr("Target Note not found: %1")
+                                .arg(moveNoteUnderDialog->getSearchedString()));
         return;
     }
 
-    Outline::Patch patch{Outline::Patch::Diff::NO,0,0}; // explicit initialization required by older GCC versions
+    Outline::Patch patch{
+        Outline::Patch::Diff::NO, 0,
+        0}; // explicit initialization required by older GCC versions
     mind->noteMoveUnder(note, parent, &patch);
     if(patch.diff != Outline::Patch::Diff::NO) {
         mind->remind().remember(note->getOutline());
@@ -4431,15 +4726,15 @@ void MainWindowPresenter::doActionLibraryDeprecateOrphanOs()
     mind->findOutlinesByTags(tags, os);
 
     if(os.size()) {
+        int deprecated{0};
         for(Outline* o:os) {
-            mind->outlineForget(o->getKey());
+            if(mind->outlineForget(o->getKey())) deprecated++;
         }
 
         QMessageBox::information(
-            &view,
-            tr("Library Orphans"),
-            tr("%1 Notebooks tagged as library orphans were deprecated.").arg(os.size())
-        );
+            &view, tr("Library Orphans"),
+            tr("%1 Notebooks tagged as library orphans were deprecated.")
+                .arg(deprecated));
 
         doActionViewOutlines();
     } else {
@@ -4899,15 +5194,16 @@ void MainWindowPresenter::doActionNotebookTreeHome()
     // available only when a Notebook tree is opened
     NotebookTree* t = orloj->getCurrentNotebookTree();
     if(t) {
-        // toggle: home shelf is made non-home, otherwise it becomes the (only) home shelf
+        // toggle: home shelf is made non-home, otherwise it becomes the (only) home
+        // shelf
         if(t->isHome()) {
             config.getRepositoryConfiguration().setHomeNotebookTree(nullptr);
             statusBar->showInfo(
                 tr("Notebook shelf '%1' is no longer home").arg(t->getName().c_str()));
         } else {
             config.getRepositoryConfiguration().setHomeNotebookTree(t);
-            statusBar->showInfo(
-                tr("Notebook shelf '%1' successfully marked as home").arg(t->getName().c_str()));
+            statusBar->showInfo(tr("Notebook shelf '%1' successfully marked as home")
+                                    .arg(t->getName().c_str()));
         }
         getConfigRepresentation()->save(config);
     } else {

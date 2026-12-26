@@ -20,6 +20,8 @@
 
 #include <cctype>
 
+#include "../../gear/string_utils.h"
+
 namespace m8r {
 
 using namespace std;
@@ -29,20 +31,8 @@ namespace {
 // UTF-8 continuation/lead bytes are word characters (non-ASCII letters)
 bool isWordChar(char c)
 {
-    return isalnum(static_cast<unsigned char>(c)) || static_cast<unsigned char>(c) >= 0x80;
-}
-
-string lower(string s)
-{
-    for(char& c:s) c = static_cast<char>(tolower(static_cast<unsigned char>(c)));
-    return s;
-}
-
-string trim(const string& s, const char* chars=" \t")
-{
-    size_t b = s.find_first_not_of(chars);
-    size_t e = s.find_last_not_of(chars);
-    return b == string::npos ? string{} : s.substr(b, e-b+1);
+    return isalnum(static_cast<unsigned char>(c))
+        || static_cast<unsigned char>(c) >= 0x80;
 }
 
 vector<string> words(const string& text)
@@ -82,7 +72,8 @@ size_t urlEnd(const string& text, size_t begin)
 }
 
 /*
- * Label of a list item: Markdown links > their text, bare URLs removed, emphasis removed.
+ * Label of a list item: Markdown links > their text, bare URLs removed, emphasis
+ * removed.
  */
 string cleanLabel(const string& text)
 {
@@ -99,7 +90,8 @@ string cleanLabel(const string& text)
     // [text]() > text
     string r{};
     for(size_t i=0; i<s.size(); i++) {
-        if(s[i] == '*' || s[i] == '_' || s[i] == '`' || s[i] == '[' || s[i] == ']') continue;
+        if(s[i] == '*' || s[i] == '_' || s[i] == '`' || s[i] == '[' || s[i] == ']')
+            continue;
         if(s[i] == '(' && i+1 < s.size() && s[i+1] == ')') { i++; continue; }
         r += s[i];
     }
@@ -111,7 +103,7 @@ string cleanLabel(const string& text)
             collapsed += c;
         }
     }
-    return trim(collapsed, " :-~>|");
+    return stringStrip(collapsed, " :-~>|");
 }
 
 } // anonymous namespace
@@ -123,7 +115,8 @@ bool SemanticRules::isAcronymOf(const string& abbreviation, const string& expans
     for(char c:abbreviation.substr(0, abbreviation.find('/'))) {
         if(isalpha(static_cast<unsigned char>(c))) {
             alpha++;
-            if(isupper(static_cast<unsigned char>(c))) letters += static_cast<char>(tolower(c));
+            if(isupper(static_cast<unsigned char>(c)))
+                letters += static_cast<char>(tolower(c));
         }
     }
     // mostly uppercase, at least 2 letters ("Analyst" is a word, not an abbreviation)
@@ -142,29 +135,31 @@ bool SemanticRules::isAcronymOf(const string& abbreviation, const string& expans
     return !initials.empty() && i == letters.size() && initials[0] == letters[0];
 }
 
-vector<CaveClaim> SemanticRules::headerClaims(const string& name, bool& shortcut, string& base)
+vector<CaveClaim> SemanticRules::headerClaims(
+    const string& name, bool& shortcut, string& base)
 {
     vector<CaveClaim> claims{};
-    string s = trim(name);
+    string s = stringStrip(name);
     shortcut = false;
     for(const char* suffix:{">>>", "^^^"}) {
         size_t n = char_traits<char>::length(suffix);
         if(s.size() > n && s.compare(s.size()-n, n, suffix) == 0) {
             shortcut = true;
-            s = trim(s.substr(0, s.size()-n));
+            s = stringStrip(s.substr(0, s.size()-n));
         }
     }
     // [category] name
     if(!s.empty() && s[0] == '[') {
         size_t e = s.find(']');
-        if(e != string::npos) s = trim(s.substr(e+1));
+        if(e != string::npos) s = stringStrip(s.substr(e+1));
     }
     // name | alias | alias
     size_t bar = s.find('|');
-    string main = trim(s.substr(0, bar));
+    string main = stringStrip(s.substr(0, bar));
     while(bar != string::npos) {
         size_t next = s.find('|', bar+1);
-        string alias = trim(s.substr(bar+1, next == string::npos ? string::npos : next-bar-1));
+        string alias = stringStrip(
+            s.substr(bar + 1, next == string::npos ? string::npos : next - bar - 1));
         if(!alias.empty()) claims.push_back(CaveClaim::attribute("alias", alias));
         bar = next;
     }
@@ -172,13 +167,15 @@ vector<CaveClaim> SemanticRules::headerClaims(const string& name, bool& shortcut
     // ABBR: Expansion
     size_t colon = main.find(": ");
     if(colon != string::npos && colon <= 12) {
-        string abbreviation = trim(main.substr(0, colon));
-        string expansion = trim(main.substr(colon+2));
-        bool token = !abbreviation.empty() && isalpha(static_cast<unsigned char>(abbreviation[0]))
+        string abbreviation = stringStrip(main.substr(0, colon));
+        string expansion = stringStrip(main.substr(colon+2));
+        bool token = !abbreviation.empty()
+            && isalpha(static_cast<unsigned char>(abbreviation[0]))
             && abbreviation.find(' ') == string::npos;
         if(token && !expansion.empty() && isAcronymOf(abbreviation, expansion)) {
             claims.insert(claims.begin(), CaveClaim::attribute("expansion", expansion));
-            claims.insert(claims.begin(), CaveClaim::attribute("abbreviation", abbreviation));
+            claims.insert(
+                claims.begin(), CaveClaim::attribute("abbreviation", abbreviation));
             base = abbreviation;
         }
     }
@@ -195,8 +192,11 @@ vector<string> SemanticRules::webDomains(const string& text)
     for(size_t u = findUrl(text, 0); u != string::npos; u = findUrl(text, u+1)) {
         size_t b = text.find("://", u) + 3;
         size_t e = b;
-        while(e < text.size() && (isalnum(static_cast<unsigned char>(text[e])) || text[e]=='.' || text[e]=='-')) e++;
-        string domain = lower(text.substr(b, e-b));
+        while(e < text.size()
+              && (isalnum(static_cast<unsigned char>(text[e])) || text[e] == '.'
+                  || text[e] == '-'))
+            e++;
+        string domain = stringToLower(text.substr(b, e-b));
         if(startsWith(domain, 0, "www.")) domain = domain.substr(4);
         if(!domain.empty()) domains.push_back(domain);
     }
@@ -208,16 +208,17 @@ vector<SemanticListItem> SemanticRules::listItems(const vector<string*>& descrip
     vector<SemanticListItem> items{};
     bool inCode{false};
     for(const string* line:description) {
-        if(startsWith(trim(*line), 0, "```")) inCode = !inCode;
+        if(startsWith(stringStrip(*line), 0, "```")) inCode = !inCode;
         if(inCode) continue;
         size_t indent = line->find_first_not_of(" \t");
         if(indent == string::npos) continue;
         // - [x] label
         const string& l = *line;
-        bool item = indent+6 <= l.size()
-            && (l[indent]=='-' || l[indent]=='*' || l[indent]=='+') && l[indent+1]==' '
-            && l[indent+2]=='[' && l[indent+4]==']' && (l[indent+5]==' ' || indent+6==l.size())
-            && (l[indent+3]==' ' || l[indent+3]=='x' || l[indent+3]=='X');
+        bool item = indent + 6 <= l.size()
+            && (l[indent] == '-' || l[indent] == '*' || l[indent] == '+')
+            && l[indent + 1] == ' ' && l[indent + 2] == '[' && l[indent + 4] == ']'
+            && (l[indent + 5] == ' ' || indent + 6 == l.size())
+            && (l[indent + 3] == ' ' || l[indent + 3] == 'x' || l[indent + 3] == 'X');
         if(item) {
             SemanticListItem i{};
             i.box = l[indent+3]==' ' ? ' ' : 'x';
@@ -229,7 +230,10 @@ vector<SemanticListItem> SemanticRules::listItems(const vector<string*>& descrip
                 if(i.label.empty()) i.label = i.domains[0];
                 items.push_back(i);
             }
-        } else if(!items.empty() && indent > items.back().indent && items.back().domains.empty()) {
+        } else if(
+            !items.empty() && indent > items.back().indent
+            && items.back().domains.empty())
+        {
             // continuation line of the item above e.g. its shop link
             items.back().domains = webDomains(l);
         }
@@ -237,16 +241,17 @@ vector<SemanticListItem> SemanticRules::listItems(const vector<string*>& descrip
     return items;
 }
 
-string SemanticRules::categorize(const string& label, const map<string,string>& keywords)
+string SemanticRules::categorize(
+    const string& label, const map<string, string>& keywords)
 {
     if(keywords.empty()) {
         return string{};
     }
-    string l = lower(label);
+    string l = stringToLower(label);
     // book: Title
     size_t colon = l.find(':');
     if(colon != string::npos) {
-        auto i = keywords.find(trim(l.substr(0, colon)));
+        auto i = keywords.find(stringStrip(l.substr(0, colon)));
         if(i != keywords.end()) return i->second;
     }
     for(const string& w:words(l)) {
@@ -255,12 +260,14 @@ string SemanticRules::categorize(const string& label, const map<string,string>& 
     }
     // multi-word keywords
     for(const auto& k:keywords) {
-        if(k.first.find(' ') != string::npos && l.find(k.first) != string::npos) return k.second;
+        if(k.first.find(' ') != string::npos && l.find(k.first) != string::npos)
+            return k.second;
     }
     return string{};
 }
 
-void SemanticRules::termDocumentation(const vector<string*>& text, string& description, map<string,string>& values)
+void SemanticRules::termDocumentation(
+    const vector<string*>& text, string& description, map<string, string>& values)
 {
     description.clear();
     values.clear();
@@ -271,7 +278,8 @@ void SemanticRules::termDocumentation(const vector<string*>& text, string& descr
         string l{};
         for(size_t i=0; i<line->size();) {
             size_t mark = line->find(comment ? "-->" : "<!--", i);
-            if(!comment) l += line->substr(i, mark == string::npos ? string::npos : mark-i);
+            if(!comment)
+                l += line->substr(i, mark == string::npos ? string::npos : mark - i);
             if(mark == string::npos) break;
             i = mark + (comment ? 3 : 4);
             comment = !comment;
@@ -292,9 +300,11 @@ void SemanticRules::termDocumentation(const vector<string*>& text, string& descr
                 if(!value.empty() && d != string::npos) values[value] = l.substr(d);
             }
             paragraphDone |= !description.empty();
-        } else if(!paragraphDone && l[0] != '#'
-                  // legacy text of generated definitions says nothing
-                  && l.rfind("Defined automatically by the MindForger semantic", 0) != 0)
+        } else if(
+            !paragraphDone
+            && l[0] != '#'
+            // legacy text of generated definitions says nothing
+            && l.rfind("Defined automatically by the MindForger semantic", 0) != 0)
         {
             description += (description.empty() ? "" : " ") + l;
         }

@@ -29,7 +29,8 @@
 namespace m8r {
 
 /**
- * @brief The place to manage the semantic memory: terms, the Ontology Notebook, references and suggestions.
+ * @brief The place to manage the semantic memory: terms, the Ontology Notebook,
+ * references and suggestions.
  *
  * Changes are made by the main window - the dialog only asks for them.
  */
@@ -74,8 +75,12 @@ signals:
     void signalChoose();
     void signalDefine(const TermId& term);
     void signalRepair(const std::vector<OntologyFinding>& findings);
-    void signalResolve(const ReferenceFinding& finding, ReferenceDecision decision, const SemanticTarget& target);
-    void signalReview(const std::vector<SemanticSuggestion>& suggestions, bool accepted);
+    void signalResolve(
+        const ReferenceFinding& finding,
+        ReferenceDecision decision,
+        const SemanticTarget& target);
+    void signalReview(
+        const std::vector<SemanticSuggestion>& suggestions, bool accepted);
     void signalNavigate(Outline* outline, Note* note);
     void signalQuery(const QString& query);
 
@@ -85,6 +90,10 @@ private:
      * @brief Tab w/ a table, nullptr for the help.
      */
     OntologyTab* getTab(int index) const;
+    /**
+     * @brief What claims are, who creates them and which tab takes care of them when.
+     */
+    QString lifecycleHtml() const;
     QString helpHtml() const;
 };
 

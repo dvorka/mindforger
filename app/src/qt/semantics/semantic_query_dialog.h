@@ -31,14 +31,15 @@
 namespace m8r {
 
 /**
- * @brief Recall by Semantics: Ask (a question in natural language), Query (CAVE-Q) and Help tabs.
+ * @brief Recall by Semantics: Ask (a question in natural language), Query (CAVE-Q) and
+ * Help tabs.
  *
- * Ask: Wingman turns the question into queries, MindForger runs them - an answer opens in the Query tab.
- * Non-modal: results stay while the user opens the found Notebooks and Notes.
- * Results are a table - one column per ?variable, plus columns w/ attributes
+ * Ask: Wingman turns the question into queries, MindForger runs them - an answer opens
+ * in the Query tab. Non-modal: results stay while the user opens the found Notebooks
+ * and Notes. Results are a table - one column per ?variable, plus columns w/ attributes
  * of the found things (a "database" view of a class).
  *
- * See SemanticQuery and doc-sm/SM_DESIGN.md §15.
+ * See SemanticQuery and skunkworks/semantic-memory/SM_DESIGN.md §15.
  */
 class SemanticQueryDialog : public QDialog
 {
@@ -77,7 +78,8 @@ private:
     QString progressDetail;
     // queries of the answers in the transcript - its links point here
     std::vector<std::string> answeredQueries;
-    // the whole transcript (append() would inherit the indentation of the previous block)
+    // the whole transcript (append() would inherit the indentation of the previous
+    // block)
     QString transcriptHtml;
 
     QComboBox* queryCombo;
@@ -108,17 +110,23 @@ public:
     void show(Semantics* semantics, const QString& query=QString{});
 
     /**
-     * @brief Show the question and the step which is running - until showAnswers() is called.
+     * @brief Show the question and the step which is running - until showAnswers() is
+     * called.
      */
     void showProgress(const QString& question, AskStep step, const QString& detail);
     /**
-     * @brief Answers of the question in the Ask tab: the queries (run by MindForger) or why there are none.
+     * @brief Answers of the question in the Ask tab: the queries (run by MindForger) or
+     * why there are none.
      */
-    void showAnswers(const QString& question, const std::vector<SemanticAnswer>& answers, const QString& error);
+    void showAnswers(
+        const QString& question,
+        const std::vector<SemanticAnswer>& answers,
+        const QString& error);
 
 signals:
     void signalNavigate(Outline* outline, Note* note);
-    // Wingman is asked by the presenter (configuration, privacy confirmation, worker thread)
+    // Wingman is asked by the presenter (configuration, privacy confirmation, worker
+    // thread)
     void signalAsk(const QString& question);
     void signalStop();
 

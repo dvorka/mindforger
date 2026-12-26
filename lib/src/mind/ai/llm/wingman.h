@@ -86,7 +86,8 @@ struct CommandWingmanChat {
     int promptTokens;
     int answerTokens;
     std::string answerMarkdown;
-    // optional: system prompt and JSON schema of a structured answer (answerMarkdown is then raw JSON)
+    // optional: system prompt and JSON schema of a structured answer (answerMarkdown is
+    // then raw JSON)
     std::string system{};
     std::string formatSchema{};
 
@@ -165,12 +166,14 @@ protected:
     std::string llmModel;
 
 protected:
-    // models are listed in the UI thread - an unreachable provider must not freeze it for long
+    // models are listed in the UI thread - an unreachable provider must not freeze it
+    // for long
     static constexpr int LIST_MODELS_TIMEOUT_SECONDS = 10;
 
 #if !defined(__APPLE__) && !defined(_WIN32)
     /**
-     * @brief Abort the cURL request when the command is stopped - the command must outlive the request.
+     * @brief Abort the cURL request when the command is stopped - the command must
+     * outlive the request.
      */
     static void makeStoppable(void* curl, CommandWingmanChat& command);
 #endif
