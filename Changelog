@@ -14,7 +14,13 @@
     * Feature: Recall/Recall by Semantics (Ctrl+Shift+Q) finds Notebooks and Notes by
       queries (?x IS laptop, ?x HAS ram >= 32 GB) and shows them as a table. Ask tab
       turns a question in natural language into queries using the Wingman LLM. It
-      shows which LLM is used and, on demand, the communication with it.
+      shows which LLM is used and, on demand, the communication with it. Questions
+      asked since MindForger was started can be reused.
+    * Feature: queries can search names by words - ?x MATCHES "boosting xgboost" finds
+      Notebooks and Notes whose name has any of them, ordered by relevance (BM25).
+    * Feature: queries can use regular expressions - ?x HAS mf/name ~~ "^(how|why) ".
+    * Enhancement: Ask works with big repositories - Wingman chooses search words first,
+      then it gets names of the best matching Notebooks and Notes (200 at most).
     * Feature: Ontology Notebook defines relationship types, attributes and classes -
       their description, label, color, icon, ... New terms are added when they are used
       for the first time. View/Ontology (Ctrl+Shift+G) shows, checks and repairs them,
@@ -34,7 +40,8 @@
       Note/Semantics/Classify Children As... for whole subtrees.
     * Feature: Wingman LLM/Suggest Missing Values and Classify List Items (Notebook and
       Note menu) - suggestions are not facts until they are accepted in View/Ontology.
-      Cloud providers are confirmed before text of Notes is sent.
+      Cloud providers are confirmed before text or names of Notes are sent, the answer is
+      remembered until MindForger is closed.
     * Feature: Note/Semantics/Suggest from Wikidata... finds the thing which the Note is
       about in Wikidata, a free knowledge base on the Internet, and suggests its
       relationships and attributes. MindForger connects to it only when asked to.

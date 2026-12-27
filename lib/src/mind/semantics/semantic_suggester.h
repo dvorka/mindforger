@@ -124,16 +124,35 @@ public:
     static constexpr size_t QUESTION_TERMS = 60;
     static constexpr size_t QUESTION_TARGETS = 40;
     static constexpr size_t QUESTION_NOTEBOOKS = 20;
+    // search words asked for and names of the best matching Notebooks and Notes sent
+    static constexpr size_t QUESTION_WORDS = 12;
+    static constexpr size_t QUESTION_NAMES = 200;
+    static constexpr size_t QUESTION_NAME_CHARS = 100;
+
+    /**
+     * @brief Request choosing words to search names by: a big repository does not fit
+     * into a request, so MindForger finds what is relevant by them. Only the question
+     * is sent.
+     */
+    static CommandWingmanChat questionWordsRequest(const std::string& question);
+
+    /**
+     * @brief Words of the answer separated by space - words of the question if there
+     * are none.
+     */
+    static std::string questionWords(
+        const std::string& question, const CommandWingmanChat& answered);
 
     /**
      * @brief Request turning the question into queries. The context is the Ontology
-     * (used terms w/ labels and descriptions), frequent targets of relationships and
-     * example queries - no Note text. Queries which failed before are sent back w/
-     * their errors, so Wingman can fix them.
+     * (used terms w/ labels and descriptions), frequent targets of relationships, names
+     * matching the words and example queries - no Note text. Queries which failed
+     * before are sent back w/ their errors, so Wingman can fix them.
      */
     static CommandWingmanChat questionRequest(
         Semantics& semantics,
         const std::string& question,
+        const std::string& words = std::string{},
         const std::vector<SemanticAnswer>& failed = {});
 
     /**

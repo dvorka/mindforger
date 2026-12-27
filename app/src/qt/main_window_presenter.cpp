@@ -1505,40 +1505,47 @@ void MainWindowPresenter::slotOntologyReview(
     ontologyDialog->refresh();
 }
 
-namespace {
-
-/**
- * @brief Privacy first: semantic suggestions send Note text - every provider which does
- * not run on this machine must be confirmed (once per session).
- */
-bool confirmRemoteProvider(QWidget* parent, const LlmProviderConfig* provider)
+bool MainWindowPresenter::confirmRemoteProvider(SentToWingman content)
 {
-    static set<string> confirmed{};
+    const LlmProviderConfig* provider = config.getActiveLlmProvider();
     if(!provider || provider->isLocal()) {
         return true;
     }
     const string key = provider->id + " " + provider->url;
-    if(confirmed.count(key)) {
+    // names are a part of the text which was approved
+    auto text = remoteProviderAnswers.find({key, SentToWingman::TEXT});
+    if(text != remoteProviderAnswers.end() && text->second) {
         return true;
     }
-    if(QMessageBox::question(
-           parent, QObject::tr("Send Notes to a Remote Provider?"),
-           QObject::tr(
-               "Wingman provider '%1' does not run on this machine: the titles and "
-               "text of the "
-               "Notes (or list items) will be sent to it.\n\nA local ollama provider "
-               "keeps your "
-               "knowledge on your machine.\n\nContinue?")
-               .arg(QString::fromStdString(provider->displayName)))
-       != QMessageBox::Yes)
-    {
-        return false;
+    auto answer = remoteProviderAnswers.find({key, content});
+    if(answer == remoteProviderAnswers.end()) {
+        const QString question = content == SentToWingman::TEXT
+            ? tr("Wingman provider '%1' does not run on this machine: the titles and "
+                 "text of the Notes (or list items) will be sent to it.")
+            : tr("Wingman provider '%1' does not run on this machine: your questions, "
+                 "the Ontology and names of Notebooks and Notes relevant to the "
+                 "questions will be sent to it. The text of your Notes will not.");
+        const bool approved =
+            QMessageBox::question(
+                &view,
+                content == SentToWingman::TEXT
+                    ? tr("Send Notes to a Remote Provider?")
+                    : tr("Send Names to a Remote Provider?"),
+                question.arg(QString::fromStdString(provider->displayName)) + "\n\n"
+                    + tr("A local ollama provider keeps your knowledge on your "
+                         "machine.\n\nYour answer is valid until MindForger is closed. "
+                         "Continue?"))
+            == QMessageBox::Yes;
+        answer = remoteProviderAnswers.insert({{key, content}, approved}).first;
     }
-    confirmed.insert(key);
-    return true;
+    if(!answer->second) {
+        statusBar->showInfo(
+            tr("You did not allow to send it to '%1' - restart MindForger to be asked "
+               "again")
+                .arg(QString::fromStdString(provider->displayName)));
+    }
+    return answer->second;
 }
-
-} // anonymous namespace
 
 bool MainWindowPresenter::runWingmanRequest(CommandWingmanChat& command)
 {
@@ -1630,7 +1637,7 @@ void MainWindowPresenter::doActionSuggestMissingValues()
     }
     if(!note || !withWriteableOutline(note->getOutline()->getKey())
        || !checkWingmanAvailability()
-       || !confirmRemoteProvider(&view, config.getActiveLlmProvider()))
+       || !confirmRemoteProvider(SentToWingman::TEXT))
     {
         return;
     }
@@ -1673,7 +1680,7 @@ void MainWindowPresenter::doActionSuggestMissingValuesOfNotebook()
     }
     if(!outline || !withWriteableOutline(outline->getKey())
        || !checkWingmanAvailability()
-       || !confirmRemoteProvider(&view, config.getActiveLlmProvider()))
+       || !confirmRemoteProvider(SentToWingman::TEXT))
     {
         return;
     }
@@ -1718,12 +1725,15 @@ void MainWindowPresenter::doActionSuggestMissingValuesOfNotebook()
 
 void MainWindowPresenter::slotAskSemantics(const QString& question)
 {
-    if(!checkWingmanAvailability()
-       || !confirmRemoteProvider(&view, config.getActiveLlmProvider()))
-    {
+    const bool available = checkWingmanAvailability();
+    if(!available || !confirmRemoteProvider(SentToWingman::NAMES)) {
         semanticQueryDialog->showAnswers(
             question, QString{}, {},
-            tr("Wingman is not available - configure it in the preferences"));
+            available
+                ? tr("You did not allow to send names of Notebooks and Notes to "
+                     "Wingman - restart MindForger to be asked again, or use a local "
+                     "provider")
+                : tr("Wingman is not available - configure it in the preferences"));
         return;
     }
     using Step = SemanticQueryDialog::AskStep;
@@ -1737,17 +1747,9 @@ void MainWindowPresenter::slotAskSemantics(const QString& question)
         QApplication::processEvents(QEventLoop::ExcludeUserInputEvents);
     };
 
-    Semantics& semantics = mind->remind().getSemantics();
-    string q = question.toStdString();
-    showStep(Step::READ_TERMS, QString{});
-    CommandWingmanChat command = SemanticSuggester::questionRequest(semantics, q);
-    vector<SemanticAnswer> answers{};
+    // false if the request failed or was stopped
     QString error{};
-    // one retry: queries which MindForger cannot run go back to Wingman w/ their errors
-    for(int attempt=0; attempt<2; attempt++) {
-        showStep(Step::ASK_WINGMAN, attempt
-            ? tr("%1 is fixing its queries...").arg(model)
-            : tr("%1 is writing queries...").arg(model));
+    auto askWingman = [&](CommandWingmanChat& command) {
         semanticQueryDialog->addRequest(model, command);
         const bool ok = runWingmanRequest(command);
         semanticQueryDialog->addResponse(command);
@@ -1756,16 +1758,37 @@ void MainWindowPresenter::slotAskSemantics(const QString& question)
                 ? tr("Stopped - you can change the question and ask again")
                 : tr("Wingman failed: %1")
                       .arg(QString::fromStdString(command.errorMessage));
-            break;
         }
-        showStep(Step::RUN_QUERIES, QString{});
-        answers = SemanticSuggester::questionAnswers(semantics, command);
-        vector<SemanticAnswer> failed{};
-        for(const SemanticAnswer& a:answers)
-            if(!a.result.error.empty()) failed.push_back(a);
-        if(failed.empty() || attempt) break;
-        semanticQueryDialog->addFailedQueries(failed);
-        command = SemanticSuggester::questionRequest(semantics, q, failed);
+        return ok;
+    };
+
+    Semantics& semantics = mind->remind().getSemantics();
+    const string q = question.toStdString();
+    vector<SemanticAnswer> answers{};
+    // names of a big repository do not fit into a request: only those which match words
+    // chosen by Wingman are sent
+    showStep(Step::CHOOSE_WORDS, tr("%1 is choosing search words...").arg(model));
+    CommandWingmanChat command = SemanticSuggester::questionWordsRequest(q);
+    if(askWingman(command)) {
+        const string words = SemanticSuggester::questionWords(q, command);
+        showStep(Step::FIND_NOTES, QString::fromStdString(words));
+        command = SemanticSuggester::questionRequest(semantics, q, words);
+        // one retry: queries which MindForger cannot run go back to Wingman w/ their
+        // errors
+        for(int attempt=0; attempt<2; attempt++) {
+            showStep(Step::WRITE_QUERIES, attempt
+                ? tr("%1 is fixing its queries...").arg(model)
+                : tr("%1 is writing queries...").arg(model));
+            if(!askWingman(command)) break;
+            showStep(Step::RUN_QUERIES, QString{});
+            answers = SemanticSuggester::questionAnswers(semantics, command);
+            vector<SemanticAnswer> failed{};
+            for(const SemanticAnswer& a:answers)
+                if(!a.result.error.empty()) failed.push_back(a);
+            if(failed.empty() || attempt) break;
+            semanticQueryDialog->addFailedQueries(failed);
+            command = SemanticSuggester::questionRequest(semantics, q, words, failed);
+        }
     }
     if(error.isEmpty()) {
         if(answers.empty())
@@ -1790,7 +1813,7 @@ void MainWindowPresenter::doActionClassifyListItems()
     }
     if(!outline || !withWriteableOutline(outline->getKey())
        || !checkWingmanAvailability()
-       || !confirmRemoteProvider(&view, config.getActiveLlmProvider()))
+       || !confirmRemoteProvider(SentToWingman::TEXT))
     {
         return;
     }

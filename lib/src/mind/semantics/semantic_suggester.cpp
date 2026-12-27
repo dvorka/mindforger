@@ -354,8 +354,58 @@ set<Outline*> SemanticSuggester::applyClassification(
  * Questions
  */
 
+CommandWingmanChat SemanticSuggester::questionWordsRequest(const string& question)
+{
+    CommandWingmanChat command{};
+    command.status = WingmanStatusCode::WINGMAN_STATUS_CODE_OK;
+    json schema = {
+        {"type", "object"},
+        {"properties",
+         {{"words",
+           {{"type", "array"},
+            {"maxItems", size_t{QUESTION_WORDS}},
+            {"items", {{"type", "string"}}}}}}},
+        {"required", {"words"}},
+        {"additionalProperties", false}};
+    command.system =
+        "You choose words to search names of Notebooks and Notes of a personal "
+        "knowledge base (MindForger) by. Never answer the question yourself.";
+    command.prompt =
+        "Write at most " + to_string(QUESTION_WORDS)
+        + " single words which names of Notes relevant to the question might have, the "
+          "most important first: words of the question which say what it is about, "
+          "their synonyms, abbreviations and names of closely related things. Use "
+          "singular. If the question is not in English, add English words too. Leave "
+          "out general words such as note, list or find.\n"
+          "\nExample:\nQ: How do I run containers in production?\n"
+          "A: {\"words\": [\"container\", \"docker\", \"kubernetes\", \"k8s\", "
+          "\"deployment\", \"production\"]}\n"
+          "\nQuestion: "
+        + question + "\n";
+    command.formatSchema = toJson(schema);
+    return command;
+}
+
+string SemanticSuggester::questionWords(
+    const string& question, const CommandWingmanChat& answered)
+{
+    vector<string> words{};
+    json answer = parseAnswer(answered.answerMarkdown);
+    if(answer.is_object() && answer.contains("words") && answer["words"].is_array()) {
+        for(const json& w:answer["words"]) {
+            if(words.size() >= QUESTION_WORDS) break;
+            if(w.is_string()) stringToLowerWords(w.get<string>(), words);
+        }
+    }
+    if(words.empty()) stringToLowerWords(question, words);
+    string text{};
+    for(const string& w:words) text += (text.empty() ? "" : " ") + w;
+    return text;
+}
+
 CommandWingmanChat SemanticSuggester::questionRequest(
-    Semantics& semantics, const string& question, const vector<SemanticAnswer>& failed)
+    Semantics& semantics, const string& question, const string& words,
+    const vector<SemanticAnswer>& failed)
 {
     CommandWingmanChat command{};
     command.status = WingmanStatusCode::WINGMAN_STATUS_CODE_OK;
@@ -465,6 +515,19 @@ CommandWingmanChat SemanticSuggester::questionRequest(
     for(size_t i = 0; i < rankedTargets.size() && i < QUESTION_TARGETS; i++)
         targets += rankedTargets[i].second;
 
+    // names relevant to the question - IDs, as more things might have the same name
+    string matches{};
+    if(!words.empty()) {
+        SemanticQueryResult matching = SemanticQuery::run(
+            semantics, string{"?x "} + SemanticQuery::MATCHES + " \"" + words + "\"");
+        for(size_t i=0; i<matching.rows.size() && i<QUESTION_NAMES; i++) {
+            const string& id = matching.rows[i][0];
+            matches += "- " + id + ": "
+                + utf8Prefix(semantics.resolve(id).getName(), QUESTION_NAME_CHARS)
+                + "\n";
+        }
+    }
+
     // examples: questions > queries w/ the most used terms of the user (small models
     // copy examples, not grammars)
     map<pair<string,string>,size_t> relationshipPairs{}, valuePairs{};
@@ -524,6 +587,8 @@ CommandWingmanChat SemanticSuggester::questionRequest(
     }
     examples +=
         "Q: What is Kubernetes?\nA: ?x HAS mf/name ~ kubernetes\n"
+        "Q: What do I know about containers?\n"
+        "A: ?x MATCHES \"container docker kubernetes\"\n"
         "Q: Which Notes are incomplete?\nA: ?x HAS mf/missing: ?what\n"
         "Q: Which Notes have broken links?\nA: ?x HAS mf/broken-link: ?link\n"
         "Q: Which Notes link to arxiv.org?\nA: ?x HAS mf/domain: arxiv.org\n";
@@ -586,7 +651,9 @@ CommandWingmanChat SemanticSuggester::questionRequest(
           "?x HAS <attribute> < 10 - compare: = != < <= > >= ~ (contains)\n"
           "NOT ?x HAS <attribute> - things w/o the attribute\n"
           "?x HAS mf/name ~ <word> - Notebooks and Notes whose name contains the word\n"
-          "Targets are IDs (from the list below) or quoted names of Notebooks and "
+          "?x MATCHES \"<words>\" - Notebooks and Notes whose name has any of the "
+          "words (separated by space), the best first\n"
+          "Targets are IDs (from the lists below) or quoted names of Notebooks and "
           "Notes.\n"
           "Write only this syntax: no WHERE, AND, OR, SELECT, comments or "
           "placeholders.\n"s
@@ -604,6 +671,10 @@ CommandWingmanChat SemanticSuggester::questionRequest(
         + (targets.empty()
                ? string{}
                : "\nFrequent targets of relationships (ID: name):\n" + targets)
+        + (matches.empty()
+               ? string{}
+               : "\nNotebooks and Notes which might be relevant, the best first (ID: "
+                 "name):\n" + matches)
         + "\nExamples:\n" + examples
         + (retry.empty() ? string{}
                          : "\nYour previous queries failed - fix them:\n" + retry)

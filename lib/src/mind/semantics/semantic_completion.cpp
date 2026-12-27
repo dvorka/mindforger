@@ -190,7 +190,10 @@ Context SemanticCompletion::at(const string& text, Syntax syntax, const string& 
         return c;
     }
     string relationship = upper(withoutHops(words[v].text));
-    if(SemanticQuery::isOperator(words[v].text)) {
+    // words to match are up to the user
+    if(SemanticQuery::isOperator(words[v].text)
+       || (syntax == Syntax::QUERY && relationship == SemanticQuery::MATCHES))
+    {
         return Context{};
     }
     return relationship == CAVE_VERB_HAS
@@ -236,9 +239,12 @@ vector<Proposal> SemanticCompletion::candidates(
 
     switch(context.expected) {
     case Expected::RELATIONSHIP:
-        if(generated)
-            result.push_back(
-                Proposal{Expected::RELATIONSHIP, CAVE_VERB_HAS, string{}, 0, true});
+        if(generated) {
+            for(const char* keyword:{CAVE_VERB_HAS, SemanticQuery::MATCHES}) {
+                result.push_back(
+                    Proposal{Expected::RELATIONSHIP, keyword, string{}, 0, true});
+            }
+        }
         addTerms(
             vocabulary.getVerbs(), semantics.getCustomUses().verbs,
             Expected::RELATIONSHIP, false);
@@ -321,7 +327,11 @@ string SemanticCompletion::uppercaseKeywords(
         // the word is finished when another one follows
         if(words.size() <= v+1) continue;
         string verb = upper(withoutHops(words[v].text));
-        if(verb == CAVE_VERB_HAS || vocabulary.getVerb(verb)) write(words[v]);
+        if(verb == CAVE_VERB_HAS || vocabulary.getVerb(verb)
+           || (syntax == Syntax::QUERY && verb == SemanticQuery::MATCHES))
+        {
+            write(words[v]);
+        }
     }
     return result;
 }

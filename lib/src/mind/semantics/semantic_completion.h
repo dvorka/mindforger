@@ -94,8 +94,8 @@ public:
     static std::vector<Proposal> match(
         const std::vector<Proposal>& candidates, const Context& context);
     /**
-     * @brief Uppercase finished NOT, HAS and known relationships, nothing else is
-     * changed (nor the length).
+     * @brief Uppercase finished NOT, HAS, MATCHES and known relationships, nothing else
+     * is changed (nor the length).
      */
     static std::string uppercaseKeywords(
         const SemanticVocabulary& vocabulary, const std::string& text, Syntax syntax);

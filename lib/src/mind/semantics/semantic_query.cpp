@@ -24,9 +24,12 @@
 #include <cstdlib>
 #include <ctime>
 #include <map>
+#include <memory>
+#include <regex>
 #include <set>
 
 #include "cave_id.h"
+#include "../ai/ai_aa_bm25.h"
 
 namespace m8r {
 
@@ -50,6 +53,29 @@ bool parseNumber(const string& s, double& number, string& unit)
     const size_t end = stringToNumber(s, number);
     unit = stringStrip(s.substr(end));
     return end > 0;
+}
+
+/**
+ * @brief Case and diacritics are ignored.
+ *
+ * @throws regex_error if the pattern is not valid.
+ */
+regex createRegex(const string& pattern)
+{
+    auto flags = regex::ECMAScript | regex::icase | regex::nosubs;
+#ifdef __GLIBCXX__
+    // backtracking of libstdc++ takes exponential time ((a+)+$) and it can't be
+    // stopped - other libraries give up themselves and throw
+    flags |= regex_constants::__polynomial;
+#endif
+    return regex{CaveId::withoutDiacritics(pattern), flags};
+}
+
+bool matchesRegex(const string& value, const regex& pattern)
+{
+    return regex_search(
+        CaveId::withoutDiacritics(value.substr(0, SemanticQuery::MAX_REGEX_CHARS)),
+        pattern);
 }
 
 /**
@@ -84,7 +110,7 @@ struct Term
 
 struct Premise
 {
-    enum class Kind { RELATIONSHIP, ATTRIBUTE, FILTER } kind{Kind::RELATIONSHIP};
+    enum class Kind { RELATIONSHIP, ATTRIBUTE, FILTER, MATCH } kind{Kind::RELATIONSHIP};
     bool negated{false};
     Term subject;
     // relationship verb or attribute key
@@ -95,7 +121,15 @@ struct Premise
     Term object;
     // comparison - attribute or filter
     string op;
+    // compared value or words to match
     string operand;
+    // compiled operand of ~~
+    shared_ptr<const regex> pattern;
+
+    bool accepts(const string& value) const {
+        return pattern ? matchesRegex(value, *pattern)
+                       : SemanticQuery::compare(value, op, operand);
+    }
 };
 
 vector<string> splitTopLevel(const string& text, char separator)
@@ -162,6 +196,17 @@ bool parsePremise(const string& text, Premise& p, string& error)
         return true;
     }
 
+    if(CaveId::normalizeVerb(t[1]) == SemanticQuery::MATCHES) {
+        p.kind = Premise::Kind::MATCH;
+        p.operand = join(t, 2);
+        if(p.operand.empty()) {
+            error = "words expected in '" + stringStrip(text)
+                + "' - use ?x MATCHES \"word another\"";
+            return false;
+        }
+        return true;
+    }
+
     if(stringToLower(t[1]) == "has") {
         p.kind = Premise::Kind::ATTRIBUTE;
         if(t.size() < 3) {
@@ -225,6 +270,25 @@ Pairs relationshipEdges(Semantics& semantics, const string& verb)
     return edges;
 }
 
+/**
+ * @brief Things whose name has any of the words, the best first.
+ */
+Pairs matchingThings(Semantics& semantics, const string& words)
+{
+    vector<string> ids{}, names{};
+    for(const SemanticFact& f:semantics.getFacts()) {
+        if(f.verb == CAVE_VERB_HAS && f.key == CAVE_KEY_NAME) {
+            ids.push_back(f.subject);
+            names.push_back(f.value);
+        }
+    }
+    Pairs things{};
+    for(size_t i:AiAaBm25::rankNames(names, words)) {
+        things.emplace_back(ids[i], string{});
+    }
+    return things;
+}
+
 using Deadline = chrono::steady_clock::time_point;
 
 bool isOver(const Deadline& deadline)
@@ -286,6 +350,21 @@ Pairs transitiveEdges(
 }
 
 /**
+ * @brief Evaluate the first MATCHES at first: joins keep the order of its things.
+ *
+ * @return false if there is none.
+ */
+bool moveMatchForward(vector<Premise>& premises)
+{
+    auto match = find_if(premises.begin(), premises.end(), [](const Premise& p) {
+        return p.kind == Premise::Kind::MATCH && !p.negated;
+    });
+    if(match == premises.end()) return false;
+    rotate(premises.begin(), match, match+1);
+    return true;
+}
+
+/**
  * @brief Evaluate filters as soon as their variables are bound: less rows are joined.
  */
 void moveFiltersForward(vector<Premise>& premises)
@@ -329,6 +408,8 @@ vector<Binding> evaluate(
             if(f.verb == CAVE_VERB_HAS && f.key == p.predicate)
                 pairs.emplace_back(f.subject, f.value);
         }
+    } else if(p.kind == Premise::Kind::MATCH) {
+        pairs = matchingThings(semantics, p.operand);
     } else if(p.kind == Premise::Kind::RELATIONSHIP) {
         pairs = relationshipEdges(semantics, p.predicate);
         // the class stands for its sub classes too - EXTENDS is about the class itself
@@ -349,7 +430,7 @@ vector<Binding> evaluate(
         vector<Binding> matches{};
         if(p.kind == Premise::Kind::FILTER) {
             string value = p.subject.valueIn(b);
-            if(SemanticQuery::compare(value, p.op, p.operand)) matches.push_back(b);
+            if(p.accepts(value)) matches.push_back(b);
         } else {
             string s = p.subject.valueIn(b);
             string o =
@@ -375,13 +456,14 @@ vector<Binding> evaluate(
             // one match is enough to refute NOT
             const size_t enough = p.negated ? 1 : maxRows-min(maxRows, result.size())+1;
             for(size_t k=0; k<count && matches.size()<enough; k++) {
+                // the only comparison which might be slow
+                if(p.pattern && isOver(deadline)) break;
                 const auto& pair = (*candidates)[indexed ? indices[k] : k];
                 Binding n = b;
                 if(!p.subject.bind(n, pair.first)) continue;
                 if(p.kind == Premise::Kind::ATTRIBUTE) {
                     if(!p.op.empty()) {
-                        if(!SemanticQuery::compare(pair.second, p.op, p.operand))
-                            continue;
+                        if(!p.accepts(pair.second)) continue;
                     } else if(p.object.isVariable()) {
                         if(!p.object.bind(n, pair.second)) continue;
                     } else if(
@@ -422,7 +504,7 @@ vector<Binding> evaluate(
 bool SemanticQuery::isOperator(const string& token)
 {
     return token == "=" || token == "!=" || token == "<" || token == "<="
-        || token == ">" || token == ">=" || token == "~";
+        || token == ">" || token == ">=" || token == "~" || token == REGEX;
 }
 
 bool SemanticQuery::compare(
@@ -432,6 +514,13 @@ bool SemanticQuery::compare(
     string operand = stringStrip(rawOperand);
     if(op == "~") {
         return stringToLower(value).find(stringToLower(operand)) != string::npos;
+    }
+    if(op == REGEX) {
+        try {
+            return matchesRegex(value, createRegex(operand));
+        } catch(const regex_error&) {
+            return false;
+        }
     }
 
     int c;
@@ -474,6 +563,15 @@ SemanticQueryResult SemanticQuery::run(
         Premise p{};
         if(!parsePremise(text, p, result.error)) {
             return result;
+        }
+        if(p.op == REGEX) {
+            try {
+                p.pattern = make_shared<const regex>(createRegex(p.operand));
+            } catch(const regex_error& e) {
+                result.error = "invalid regular expression '" + p.operand
+                    + "': " + e.what();
+                return result;
+            }
         }
         // constants may be names or aliases of entities (Marketka > person/marketa)
         if(p.kind != Premise::Kind::FILTER && !p.subject.isVariable()
@@ -544,13 +642,19 @@ SemanticQueryResult SemanticQuery::run(
 
     const Deadline deadline =
         chrono::steady_clock::now() + chrono::milliseconds{maxMilliseconds};
+    result.ranked = moveMatchForward(premises);
     moveFiltersForward(premises);
     vector<Binding> bindings{Binding{}};
     for(size_t i=0; i<premises.size(); i++) {
         const bool last = i+1 == premises.size();
-        bindings = evaluate(
-            semantics, premises[i], bindings, last ? MAX_ROWS : MAX_JOINED_ROWS,
-            deadline, result.truncated);
+        try {
+            bindings = evaluate(
+                semantics, premises[i], bindings, last ? MAX_ROWS : MAX_JOINED_ROWS,
+                deadline, result.truncated);
+        } catch(const regex_error&) {
+            result.error = "the regular expression is too complex";
+            return result;
+        }
         if(isOver(deadline)) {
             result.error = "the query takes too long - it was stopped, start it w/ a "
                            "more specific premise";
@@ -620,6 +724,7 @@ string SemanticQuery::unknownTerm(
         string word = t[1];
         if(word.back() == '+' || word.back() == '*') word.pop_back();
         string verb = CaveId::normalizeVerb(word);
+        if(verb == MATCHES) continue;
         if(verb == CAVE_VERB_HAS) {
             string key = t[2].substr(0, t[2].find_first_of(":<>=!~"));
             if(!key.empty() && !vocabulary.getAttribute(CaveId::normalizeKey(key))) {

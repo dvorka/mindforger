@@ -34,7 +34,8 @@ namespace m8r {
  * @brief Recall by Semantics: Ask (a question in natural language), Query (CAVE-Q) and
  * Help tabs.
  *
- * Ask: Wingman turns the question into queries, MindForger runs them - an answer opens
+ * Ask: Wingman chooses search words, MindForger finds Notes whose names match them,
+ * Wingman turns the question into queries, MindForger runs them - an answer opens
  * in the Query tab. Non-modal: results stay while the user opens the found Notebooks
  * and Notes. Results are a table - one column per ?variable, plus columns w/ attributes
  * of the found things (a "database" view of a class).
@@ -55,7 +56,7 @@ public:
     /**
      * @brief What is being done w/ the question.
      */
-    enum class AskStep { READ_TERMS, ASK_WINGMAN, RUN_QUERIES };
+    enum class AskStep { CHOOSE_WORDS, FIND_NOTES, WRITE_QUERIES, RUN_QUERIES };
 
 private:
     /**
@@ -79,7 +80,8 @@ private:
     QLabel* wingmanLabel;
     QCheckBox* communicationCheck;
     QTextBrowser* transcript;
-    QLineEdit* askLine;
+    // the list has questions asked since MindForger was started, the latest first
+    QComboBox* askCombo;
     QPushButton* askButton;
     // steps of the running question, time and Stop
     QWidget* progressWidget;
@@ -174,6 +176,7 @@ private slots:
 
 private:
     void refreshProgressDetail();
+    void rememberQuestion(const QString& question);
     static QString questionHtml(const QString& question);
     /**
      * @brief Text as is (line breaks and spaces) under a title.

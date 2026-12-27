@@ -780,6 +780,159 @@ TEST(CaveTestCase, QueryCompare)
     EXPECT_TRUE(SemanticQuery::compare("Lower-Is-Better", "=", "lower-is-better"));
     EXPECT_TRUE(SemanticQuery::compare("Root Mean Squared Error", "~", "squared"));
     EXPECT_TRUE(SemanticQuery::compare("beta", ">", "alpha"));
+    // regular expressions: case and diacritics are ignored
+    EXPECT_TRUE(SemanticQuery::compare("How to sleep?", "~~", "^(how|why) .*[?]$"));
+    EXPECT_FALSE(SemanticQuery::compare("Somehow", "~~", "^how"));
+    EXPECT_TRUE(SemanticQuery::compare("Říjen 2026", "~~", "říjen \\d{4}"));
+    EXPECT_TRUE(SemanticQuery::compare("RIJEN", "~~", "^[ř]íj"));
+    EXPECT_FALSE(SemanticQuery::compare("a(", "~~", "a("));
+}
+
+/**
+ * @brief Repository w/ Notes of the given names in the ML Notebook.
+ */
+unique_ptr<Mind> learnRepositoryWithNotes(const vector<string>& names)
+{
+    createRepository();
+    string md{"# Machine Learning\n\n"};
+    for(const string& name:names) md += "## " + name + "\nText.\n\n";
+    stringToFile(ML_MD, md);
+    return learnRepository();
+}
+
+TEST(CaveTestCase, QueryMatchesNames)
+{
+    // GIVEN
+    unique_ptr<Mind> mind = learnRepositoryWithNotes(
+        {"Boosting in general and how it is related to bagging", "XGBoost",
+         "Gradient Boosting", "Učení", "Sleep"});
+    Semantics& semantics = mind->remind().getSemantics();
+    auto names = [&](const string& query) {
+        SemanticQueryResult r = SemanticQuery::run(semantics, query);
+        EXPECT_EQ("", r.error) << query;
+        vector<string> result{};
+        for(const auto& row:r.rows)
+            result.push_back(semantics.resolve(row[0]).getName());
+        return result;
+    };
+    using Names = vector<string>;
+
+    // WHEN / THEN names w/ more, rare words and short names are the first ones
+    const Names ranked{
+        "Gradient Boosting", "XGBoost",
+        "Boosting in general and how it is related to bagging"};
+    EXPECT_EQ(ranked, names("?x MATCHES \"gradient boosting xgboost\""));
+    // AND quotes and case of the keyword do not matter, diacritics neither
+    EXPECT_EQ(ranked, names("?x matches gradient boosting XGBOOST"));
+    EXPECT_EQ((Names{"Učení"}), names("?x MATCHES uceni"));
+    EXPECT_EQ((Names{"Učení"}), names("?x MATCHES UČENÍ"));
+    EXPECT_TRUE(names("?x MATCHES kubernetes").empty());
+    EXPECT_TRUE(names("?x MATCHES \"?!\"").empty());
+    // AND the order is kept by joins, also when MATCHES is not the first premise
+    EXPECT_EQ(
+        ranked,
+        names("?x IS mf/note, ?x IN ?o, ?x MATCHES \"gradient boosting xgboost\""));
+    EXPECT_EQ(
+        (Names{"XGBoost"}),
+        names("?x MATCHES \"gradient boosting xgboost\", ?x HAS mf/name ~~ ^xg"));
+    // AND it can be negated
+    EXPECT_EQ(
+        (Names{"Učení"}),
+        names("?x HAS mf/name ~~ \"^(učení|sleep)$\", NOT ?x MATCHES sleep"));
+
+    // WHEN / THEN only MATCHES orders rows
+    EXPECT_TRUE(SemanticQuery::run(semantics, "?x MATCHES sleep").ranked);
+    EXPECT_FALSE(SemanticQuery::run(semantics, "?x IS mf/note").ranked);
+    EXPECT_FALSE(
+        SemanticQuery::run(semantics, "?x IS mf/note, NOT ?x MATCHES sleep").ranked);
+    // AND missing words are explained, the keyword is not an unknown relationship
+    EXPECT_NE(
+        string::npos,
+        SemanticQuery::run(semantics, "?x MATCHES \"\"").error.find("words expected"));
+    EXPECT_EQ(
+        "",
+        SemanticQuery::unknownTerm(
+            semantics.getVocabulary(), "?x MATCHES \"sleep well\""));
+}
+
+TEST(CaveTestCase, QueryRegularExpressions)
+{
+    // GIVEN names, one of them is the worst case of backtracking
+    const string longName(5000, 'a');
+    unique_ptr<Mind> mind =
+        learnRepositoryWithNotes({"How to sleep?", "Why, 2026", "Sleep", longName});
+    Semantics& semantics = mind->remind().getSemantics();
+    using Rows = vector<vector<string>>;
+
+    // WHEN / THEN inline, w/ a comma in quotes and on a bound variable
+    EXPECT_EQ(
+        (Rows{{"ml/how-to-sleep"}, {"ml/why-2026"}}),
+        SemanticQuery::run(semantics, "?x HAS mf/name ~~ \"^(how|why)\"").rows);
+    EXPECT_EQ(
+        (Rows{{"ml/why-2026"}}),
+        SemanticQuery::run(semantics, "?x HAS mf/name ~~ \"[0-9]{2,4}\"").rows);
+    EXPECT_EQ(
+        (Rows{{"ml/sleep", "Sleep"}}),
+        SemanticQuery::run(semantics, "?x HAS mf/name: ?n, ?n ~~ ^sleep").rows);
+
+    // WHEN / THEN an invalid one is an error
+    SemanticQueryResult invalid =
+        SemanticQuery::run(semantics, "?x HAS mf/name ~~ \"(how\"");
+    EXPECT_NE(string::npos, invalid.error.find("invalid regular expression '(how'"));
+
+    // WHEN / THEN an expression which would take forever ends, it finds nothing or it
+    // is refused
+    const auto begin = chrono::steady_clock::now();
+    EXPECT_TRUE(
+        SemanticQuery::run(semantics, "?x HAS mf/name ~~ \"(a+)+[!]$\"").rows.empty());
+    EXPECT_LT(chrono::steady_clock::now() - begin, chrono::seconds{30});
+}
+
+TEST(CaveTestCase, QuestionSendsMatchingNames)
+{
+    // GIVEN more matching Notes than what can be sent, one w/ a long name
+    vector<string> notes{"Unrelated"};
+    for(size_t i=0; i<SemanticSuggester::QUESTION_NAMES + 10; i++)
+        notes.push_back("Boosting " + std::to_string(1000 + i));
+    notes.push_back("Kubernetes " + string(500, 'x'));
+    unique_ptr<Mind> mind = learnRepositoryWithNotes(notes);
+    Semantics& semantics = mind->remind().getSemantics();
+    const string question{"What do I know about \"boosting\"?"};
+
+    // WHEN Wingman is asked for words
+    CommandWingmanChat words = SemanticSuggester::questionWordsRequest(question);
+
+    // THEN only the question is sent
+    EXPECT_NE(string::npos, words.prompt.find("Question: " + question));
+    EXPECT_EQ(string::npos, words.prompt.find("Boosting 1000"));
+    EXPECT_NO_THROW(nlohmann::json::parse(words.formatSchema));
+
+    // WHEN / THEN its answer is safe to be a part of a query
+    words.answerMarkdown = "{\"words\": [\"Boosting\", \"k8s, \\\"x\\\"\", 1]}";
+    EXPECT_EQ("boosting k8s x", SemanticSuggester::questionWords(question, words));
+    // AND words of the question are used if there are none
+    for(const char* answer:{"{\"words\": []}", "I cannot answer."}) {
+        words.answerMarkdown = answer;
+        EXPECT_EQ(
+            "what do i know about boosting",
+            SemanticSuggester::questionWords(question, words));
+    }
+
+    // WHEN / THEN the best matching names are sent w/ their IDs, at most the limit
+    string prompt =
+        SemanticSuggester::questionRequest(semantics, question, "boosting").prompt;
+    EXPECT_NE(string::npos, prompt.find("- ml/boosting-1000: Boosting 1000\n"));
+    EXPECT_EQ(string::npos, prompt.find("Unrelated"));
+    size_t sent{0};
+    for(size_t p=prompt.find(": Boosting "); p!=string::npos;
+        p=prompt.find(": Boosting ", p+1))
+        sent++;
+    EXPECT_EQ(size_t{SemanticSuggester::QUESTION_NAMES}, sent);
+    // AND long names are cut
+    prompt =
+        SemanticSuggester::questionRequest(semantics, question, "kubernetes").prompt;
+    EXPECT_NE(string::npos, prompt.find("Kubernetes xxx"));
+    EXPECT_EQ(string::npos, prompt.find(string(101, 'x')));
 }
 
 TEST(CaveTestCase, QueryAndTemplates)
@@ -2526,7 +2679,7 @@ TEST(CaveTestCase, QuestionsToQueries)
 
     // retry: failed queries go back w/ their errors
     CommandWingmanChat retry = SemanticSuggester::questionRequest(
-        semantics, "Which metrics do I know?", {answers[1]});
+        semantics, "Which metrics do I know?", "", {answers[1]});
     EXPECT_NE(string::npos, retry.prompt.find("- ?x FOO  ERROR: "));
 
     // placeholder brackets are unwrapped, comparisons stay
@@ -2588,6 +2741,7 @@ TEST(CaveTestCase, CompletionContext)
         {"?x is eval", Syntax::QUERY, Expected::CLASS, 6, "eval", "IS"},
         {"?x IS ", Syntax::QUERY, Expected::CLASS, 6, "", "IS"},
         {"?x IS ?c", Syntax::QUERY, Expected::NOTHING, 0, "", ""},
+        {"?x MATCHES \"boo", Syntax::QUERY, Expected::NOTHING, 0, "", ""},
         {"NOT ?x HAS pr", Syntax::QUERY, Expected::ATTRIBUTE, 11, "pr", ""},
         {"?x HAS direction: lo", Syntax::QUERY, Expected::VALUE, 18, "lo", "direction"},
         {"?x HAS direction:", Syntax::QUERY, Expected::VALUE, 17, "", "direction"},
@@ -2722,6 +2876,7 @@ TEST(CaveTestCase, CompletionUppercase)
     EXPECT_EQ("?x HAS price", uppercase("?x has price"));
     EXPECT_EQ("?x IS a, NOT ?x USES+ ml", uppercase("?x is a, not ?x uses+ ml"));
     EXPECT_EQ("?x HAS ", uppercase("?x has "));
+    EXPECT_EQ("?x MATCHES \"is a\"", uppercase("?x matches \"is a\""));
     // AND nothing else is changed: unfinished words, names, values, quotes and unknown
     // words
     for(const char* text:
@@ -2734,6 +2889,11 @@ TEST(CaveTestCase, CompletionUppercase)
         "USES ml/uses",
         SemanticCompletion::uppercaseKeywords(
             vocabulary, "uses ml/uses", Syntax::RELATIONSHIP));
+    // a keyword of queries only
+    EXPECT_EQ(
+        "matches x",
+        SemanticCompletion::uppercaseKeywords(
+            vocabulary, "matches x", Syntax::RELATIONSHIP));
     EXPECT_EQ(
         "uses it: x",
         SemanticCompletion::uppercaseKeywords(

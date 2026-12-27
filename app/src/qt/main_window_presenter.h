@@ -147,6 +147,11 @@ private:
     FindOutlineByTagDialog* findOutlineByTagDialog;
     FindNoteByTagDialog* findNoteByTagDialog;
     SemanticQueryDialog* semanticQueryDialog;
+
+    // what is sent to Wingman: text of Notes, or just their names
+    enum class SentToWingman { TEXT, NAMES };
+    // did the user approve it - by provider
+    std::map<std::pair<std::string, SentToWingman>, bool> remoteProviderAnswers;
     // the running Wingman request, set stop to true to abort it (null if nothing runs)
     QFuture<CommandWingmanChat> wingmanRequest;
     std::shared_ptr<std::atomic<bool>> stopWingman;
@@ -495,6 +500,12 @@ private:
      * @return false if Wingman failed or an editor was opened (stop), true otherwise.
      */
     bool suggestMissingValues(Note* note, std::set<Outline*>& changed);
+    /**
+     * @brief Privacy first: a provider which does not run on this machine must be
+     * approved. The user is asked once, the answer (yes or no) is kept until MindForger
+     * is closed.
+     */
+    bool confirmRemoteProvider(SentToWingman content);
     /**
      * @brief Run the Wingman request in a worker thread, the UI is responsive and the
      * request can be stopped.

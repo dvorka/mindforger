@@ -52,6 +52,22 @@ protected:
     }
 };
 
+/**
+ * @brief Editable combo box whose list is a history managed by the dialog.
+ */
+QComboBox* createHistoryCombo(QWidget* parent)
+{
+    QComboBox* combo = new QComboBox{parent};
+    combo->setEditable(true);
+    combo->setInsertPolicy(QComboBox::NoInsert);
+    // items are long - they must not widen the dialog
+    combo->setSizeAdjustPolicy(QComboBox::AdjustToMinimumContentsLengthWithIcon);
+    combo->setMinimumContentsLength(40);
+    combo->setCompleter(nullptr);
+    combo->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Fixed);
+    return combo;
+}
+
 } // anonymous namespace
 
 SemanticQueryDialog::SemanticQueryDialog(QWidget* parent)
@@ -81,13 +97,15 @@ SemanticQueryDialog::SemanticQueryDialog(QWidget* parent)
     QHBoxLayout* wingmanRow = new QHBoxLayout{};
     wingmanRow->addWidget(wingmanLabel, 1);
     wingmanRow->addWidget(communicationCheck);
-    askLine = new QLineEdit{askTab};
-    askLine->setClearButtonEnabled(true);
-    askLine->setPlaceholderText(
-        tr("e.g. Who likes chocolate?"));
+    askCombo = createHistoryCombo(askTab);
+    askCombo->lineEdit()->setClearButtonEnabled(true);
+    askCombo->lineEdit()->setPlaceholderText(tr("e.g. Who likes chocolate?"));
+    askCombo->setToolTip(
+        tr("Type a question and hit Enter, or open the list to reuse a question asked "
+           "since MindForger was started."));
     askButton = new QPushButton{tr("&Ask"), askTab};
     QHBoxLayout* askRow = new QHBoxLayout{};
-    askRow->addWidget(askLine);
+    askRow->addWidget(askCombo);
     askRow->addWidget(askButton);
 
     progressWidget = new QWidget{askTab};
@@ -122,14 +140,7 @@ SemanticQueryDialog::SemanticQueryDialog(QWidget* parent)
 
     // Query: CAVE-Q
     queryTab = new QWidget{this};
-    queryCombo = new QComboBox{this};
-    queryCombo->setEditable(true);
-    queryCombo->setInsertPolicy(QComboBox::NoInsert);
-    // suggestions are long - they must not widen the dialog
-    queryCombo->setSizeAdjustPolicy(QComboBox::AdjustToMinimumContentsLengthWithIcon);
-    queryCombo->setMinimumContentsLength(40);
-    queryCombo->setCompleter(nullptr);
-    queryCombo->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Fixed);
+    queryCombo = createHistoryCombo(this);
     queryCombo->lineEdit()->setPlaceholderText(
         tr("?x IS cls/laptop, ?x HAS price < 1000    (open the list for suggestions)"));
     queryCombo->setToolTip(
@@ -199,7 +210,8 @@ SemanticQueryDialog::SemanticQueryDialog(QWidget* parent)
     setLayout(layout);
     refreshResultButtons();
 
-    QObject::connect(askLine, SIGNAL(returnPressed()), this, SLOT(slotAsk()));
+    QObject::connect(
+        askCombo->lineEdit(), SIGNAL(returnPressed()), this, SLOT(slotAsk()));
     QObject::connect(askButton, SIGNAL(clicked()), this, SLOT(slotAsk()));
     QObject::connect(
         progressTimer, &QTimer::timeout, this, [this]() { refreshProgressDetail(); });
@@ -258,7 +270,7 @@ void SemanticQueryDialog::show(Semantics* semantics, const QString& query)
     raise();
     activateWindow();
     if(tabs->currentWidget() == askTab) {
-        askLine->setFocus();
+        askCombo->setFocus();
     } else if(tabs->currentWidget() == queryTab) {
         queryCombo->setFocus();
         queryCombo->lineEdit()->selectAll();
@@ -269,6 +281,18 @@ QString SemanticQueryDialog::helpHtml() const
 {
     // query > what it finds
     const TermLook::HelpSections sections{
+        {tr("Names"),
+         {{"?x MATCHES \"boosting xgboost\"",
+           tr("Notebooks and Notes whose name has any of the words, the best matches "
+              "first (BM25)")},
+          {"?x MATCHES \"boosting xgboost\", ?x HAS mf/modified >= 2026-01",
+           tr("the matches can be filtered by other conditions, their order is kept")},
+          {"?x HAS mf/name ~ boost", tr("the name contains the text")},
+          {"?x HAS mf/name ~~ \"^(how|why) .*[?]$\"",
+           tr("the name matches the regular expression - in quotes, case and "
+              "diacritics are ignored")},
+          {"?x HAS mf/name: ?n, ?n ~~ \"20[0-9]{2}\"",
+           tr("the same for a variable, ~~ works for any attribute")}}},
         {tr("Relationships"),
          {{"?x IS cls/book",
            tr("instances of the class and its sub classes (cls/ is optional)")},
@@ -287,7 +311,8 @@ QString SemanticQueryDialog::helpHtml() const
         {tr("Attributes"),
          {{"?x HAS price: ?p", tr("things with the attribute and its value")},
           {"?x HAS price < 1000",
-           tr("compare the value: < <= > >= = != and ~ (contains)")},
+           tr("compare the value: < <= > >= = != ~ (contains) and ~~ "
+              "(regular expression)")},
           {"?x HAS mf/broken-link: ?link",
            tr("generated attributes: tag, mf/name, mf/modified, ...")},
           {"?x HAS mf/broken-shortcut: ?why",
@@ -300,14 +325,22 @@ QString SemanticQueryDialog::helpHtml() const
           {"?x IS cls/book, NOT ?x HAS price", tr("NOT - books without a price")}}}};
 
     QString html = "<h3>" + tr("Ask") + "</h3><p>"
-        + tr("Type a question in your own words and hit Enter. Wingman (LLM) turns it "
-             "into queries, MindForger runs them and shows what was found. <i>Open in "
-             "Query</i> shows all the results, there you can also refine the query.")
+        + tr("Type a question in your own words and hit Enter. Wingman (LLM) chooses "
+             "search words, MindForger finds Notebooks and Notes whose names match "
+             "them, Wingman turns the question into queries, MindForger runs them and "
+             "shows what was found. <i>Open in Query</i> shows all the results, there "
+             "you can also refine the query. "
+             "Open the list to change or repeat a question which you already asked, "
+             "questions are remembered until MindForger is closed.")
         + "</p><p>"
-        + tr("The question, the Ontology and names of frequently linked Notes are sent "
-             "to the configured Wingman, the text of your Notes is not. Check <i>Show "
+        + tr("The question, the Ontology, names of frequently linked Notes and names "
+             "of up to %1 Notebooks and Notes which match the search words are sent to "
+             "the configured Wingman, the text of your Notes is not. If Wingman does "
+             "not run on this machine, you are asked once whether they can be sent - "
+             "the answer is valid until MindForger is closed. Check <i>Show "
              "communication with Wingman</i> to see exactly what was sent and "
              "answered.")
+              .arg(SemanticSuggester::QUESTION_NAMES)
         + "</p><h3>" + tr("Query") + "</h3><p>"
         + TermLook::claimDefinition() + " "
         + tr("A query is a claim with a blank to be filled in, e.g. ?x LIKES "
@@ -317,7 +350,10 @@ QString SemanticQueryDialog::helpHtml() const
              "?x is what you look for - any name with the question mark can be used.")
         + "</p>";
     html += TermLook::helpHtml(sections, palette());
-    html += "<p>" + tr("There is no OR - run a query for each alternative.") + "</p>";
+    html += "<p>"
+        + tr("There is no OR - run a query for each alternative. Only MATCHES finds "
+             "any of its words.")
+        + "</p>";
     html += "<p>"
         + tr("Double click a result (or hit Enter) to open the Notebook or Note. "
              "<i>Group by...</i> counts results per value of a column, <i>Copy as "
@@ -336,13 +372,25 @@ void SemanticQueryDialog::refreshResultButtons()
 
 void SemanticQueryDialog::slotAsk()
 {
-    QString question = askLine->text().trimmed();
+    QString question = askCombo->currentText().trimmed();
     if(question.isEmpty() || !askButton->isEnabled()) {
         return;
     }
     askButton->setEnabled(false);
-    askLine->setEnabled(false);
+    askCombo->setEnabled(false);
+    rememberQuestion(question);
     emit signalAsk(question);
+}
+
+void SemanticQueryDialog::rememberQuestion(const QString& question)
+{
+    int known = askCombo->findText(question, Qt::MatchExactly | Qt::MatchCaseSensitive);
+    if(known >= 0) askCombo->removeItem(known);
+    askCombo->insertItem(0, question);
+    while(askCombo->count() > MAX_HISTORY) askCombo->removeItem(askCombo->count() - 1);
+    // no item is current: Down arrow starts w/ the latest question
+    askCombo->setCurrentIndex(-1);
+    askCombo->setEditText(question);
 }
 
 QString SemanticQueryDialog::questionHtml(const QString& question)
@@ -441,14 +489,16 @@ void SemanticQueryDialog::showProgress(
         progressTimer->start();
     }
     const QStringList steps{
-        tr("1. Read your terms"), tr("2. Ask Wingman"), tr("3. Run queries")};
+        tr("1. Choose words"), tr("2. Find Notes"), tr("3. Write queries"),
+        tr("4. Run queries")};
     QStringList items{};
     for(int i=0; i<steps.size(); i++) {
         items << (i == static_cast<int>(step) ? "<b>" + steps[i] + "</b>" : steps[i]);
     }
     progressLabel->setText(items.join(" &nbsp;›&nbsp; "));
     progressDetail = detail;
-    stopButton->setEnabled(step == AskStep::ASK_WINGMAN);
+    stopButton->setEnabled(
+        step == AskStep::CHOOSE_WORDS || step == AskStep::WRITE_QUERIES);
     stepTime.start();
     refreshProgressDetail();
 }
@@ -524,10 +574,10 @@ void SemanticQueryDialog::showAnswers(
     asked.back().answer = html;
     refreshTranscript();
     askButton->setEnabled(true);
-    askLine->setEnabled(true);
+    askCombo->setEnabled(true);
     // the question can be asked again after a failure or stop
-    if(error.isEmpty()) askLine->clear();
-    if(tabs->currentWidget() == askTab) askLine->setFocus();
+    if(error.isEmpty()) askCombo->clearEditText();
+    if(tabs->currentWidget() == askTab) askCombo->setFocus();
 }
 
 void SemanticQueryDialog::slotOpenAnswer(const QUrl& link)
@@ -711,7 +761,9 @@ void SemanticQueryDialog::slotRun()
         }
         model->appendRow(items);
     }
-    table->sortByColumn(0, Qt::AscendingOrder);
+    // the best matches stay first until the user sorts the table
+    table->sortByColumn(result.ranked ? -1 : 0, Qt::AscendingOrder);
+    if(result.ranked) proxy->sort(-1);
     table->resizeColumnsToContents();
     for(int c=0; c<model->columnCount(); c++) {
         int max = c < static_cast<int>(result.variables.size()) ? MAX_THING_COLUMN_WIDTH
@@ -728,6 +780,8 @@ void SemanticQueryDialog::slotRun()
         ? tr("Nothing found")
             + (unknown.isEmpty() ? QString{} : ": " + unknown.toHtmlEscaped())
         : tr("%1 result(s) in %2 ms").arg(result.rows.size()).arg(timer.elapsed());
+    if(result.ranked && !result.rows.empty())
+        status += " " + tr("- the best matches first");
     if(result.truncated) status += " " + tr("(truncated)");
     statusLabel->setText(status);
 

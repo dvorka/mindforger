@@ -39,6 +39,8 @@ struct SemanticQueryResult
     std::string error;
     // there were too many rows: some of the found ones might be missing
     bool truncated{false};
+    // rows are ordered by MATCHES, the best first
+    bool ranked{false};
 };
 
 /**
@@ -47,14 +49,18 @@ struct SemanticQueryResult
  * Premises separated by comma are joined (AND):
  *
  * ```
- * ?x IS cls/regression-metric       ; class membership incl. sub classes (EXTENDS),
- * cls/ is optional ?x USES core                      ; relationship, reverse verbs work
- * too (?x USED-BY y) ?x USES+ core                     ; one or more hops (* zero or
- * more) ?x HAS price                      ; attribute exists ?x HAS price: ?p ;
- * attribute value binding ?x HAS direction: lower-is-better ; attribute value ?x HAS
- * price < 1000               ; comparison (= != < <= > >= ~ contains) ?p >= 100 ;
- * filter on a bound variable NOT ?x HAS price                  ; negation as failure _
- * ; wildcard
+ * ?x IS cls/regression-metric        class incl. sub classes, cls/ is optional
+ * ?x USES core                       relationship, reverse verbs work too
+ * ?x USES+ core                      one or more hops (* zero or more)
+ * ?x HAS price                       attribute exists
+ * ?x HAS price: ?p                   attribute value binding
+ * ?x HAS direction: lower-is-better  attribute value
+ * ?x HAS price < 1000                comparison: = != < <= > >= ~ (contains)
+ * ?x HAS mf/name ~~ "^(how|why) "    regular expression
+ * ?x MATCHES "boosting xgboost"      any of the words is in the name, ordered by BM25
+ * ?p >= 100                          filter on a bound variable
+ * NOT ?x HAS price                   negation as failure
+ * _                                  wildcard
  * ```
  *
  * Numbers w/ units, ISO dates and text are compared - see CAVE book §5.2.
@@ -62,6 +68,13 @@ struct SemanticQueryResult
 class SemanticQuery
 {
 public:
+    // ?x MATCHES "words" ranks things by their names - a keyword, not a relationship
+    static constexpr const char* MATCHES = "MATCHES";
+    // regular expression operator
+    static constexpr const char* REGEX = "~~";
+    // regular expressions search the beginning of longer values: the time grows w/ the
+    // square of the length
+    static constexpr size_t MAX_REGEX_CHARS = 1000;
     static constexpr size_t MAX_ROWS = 10000;
     // rows between premises - the next ones might leave just a few of them
     static constexpr size_t MAX_JOINED_ROWS = 200000;
@@ -100,7 +113,8 @@ public:
     static std::string unknownTerm(
         const SemanticVocabulary& vocabulary, const std::string& query);
     /**
-     * @brief Compare attribute values: numbers (w/ units), ISO dates, text.
+     * @brief Compare attribute values: numbers (w/ units), ISO dates, text and regular
+     * expressions (an invalid one does not match).
      */
     static bool compare(
         const std::string& value, const std::string& op, const std::string& operand);

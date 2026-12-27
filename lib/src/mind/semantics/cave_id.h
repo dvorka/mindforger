@@ -45,6 +45,12 @@ public:
     static std::string slug(const std::string& text, size_t maxLength=MAX_SLUG_LENGTH);
 
     /**
+     * @brief Replace letters w/ diacritics by lowercase ASCII ones, nothing else is
+     * changed (Říjen A > rijen A).
+     */
+    static std::string withoutDiacritics(const std::string& text);
+
+    /**
      * @brief Crockford Base32 encoding of a number (1000000 > y40).
      */
     static std::string crockford(uint64_t value, size_t minLength=1);

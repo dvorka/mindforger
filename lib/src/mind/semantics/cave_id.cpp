@@ -65,6 +65,17 @@ const map<string,char>& transliterations()
 }
 
 /**
+ * @brief Length of the UTF-8 sequence which starts w/ the byte.
+ */
+size_t sequenceLength(unsigned char c)
+{
+    return (c & 0xE0) == 0xC0 ? 2
+        : (c & 0xF0) == 0xE0  ? 3
+        : (c & 0xF8) == 0xF0  ? 4
+                              : 1;
+}
+
+/**
  * @brief Map characters by policy, collapse separators to single hyphen, trim hyphens.
  *
  * @param map returns the character to emit, or 0 for a separator.
@@ -79,10 +90,7 @@ string kebab(const string& text, MAP map)
         char out{0};
         if(c >= 0x80) {
             // UTF-8 multi-byte sequence: transliterate 2-byte letters, drop the rest
-            size_t len = (c & 0xE0) == 0xC0 ? 2
-                : (c & 0xF0) == 0xE0        ? 3
-                : (c & 0xF8) == 0xF0        ? 4
-                                            : 1;
+            size_t len = sequenceLength(c);
             auto t = transliterations().find(text.substr(i, len));
             if(t != transliterations().end()) {
                 out = map(t->second);
@@ -118,6 +126,28 @@ string CaveId::slug(const string& text, size_t maxLength)
         while(!s.empty() && s.back()=='-') s.pop_back();
     }
     return s.empty() ? string{"x"} : s;
+}
+
+string CaveId::withoutDiacritics(const string& text)
+{
+    string result{};
+    result.reserve(text.size());
+    for(size_t i=0; i<text.size();) {
+        const size_t length = sequenceLength(static_cast<unsigned char>(text[i]));
+        if(length > 1) {
+            const string letter = text.substr(i, length);
+            auto t = transliterations().find(letter);
+            if(t == transliterations().end()) {
+                result += letter;
+            } else {
+                result += t->second;
+            }
+        } else {
+            result += text[i];
+        }
+        i += length;
+    }
+    return result;
 }
 
 string CaveId::crockford(uint64_t value, size_t minLength)
