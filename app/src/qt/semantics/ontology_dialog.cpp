@@ -39,15 +39,21 @@ OntologyDialog::OntologyDialog(QWidget* parent)
     notebookTab = new OntologyNotebookTab{this};
     referencesTab = new OntologyReferencesTab{this};
     suggestionsTab = new OntologySuggestionsTab{this};
+    claimsTab = new QTabWidget{this};
+    claimsTab->setTabPosition(QTabWidget::South);
+    claimsTab->setDocumentMode(true);
     // order of Tab
-    addTab(termsTab);
-    addTab(notebookTab);
-    addTab(referencesTab);
-    addTab(suggestionsTab);
+    addTab(tabWidget, termsTab);
+    addTab(tabWidget, notebookTab);
+    tabWidget->addTab(claimsTab, QString{});
+    addTab(claimsTab, referencesTab);
+    addTab(claimsTab, suggestionsTab);
+    actionsTab = createActionsTab();
+    tabWidget->addTab(actionsTab, tr("Act&ions"));
     helpTab = new QTextBrowser{this};
     helpTab->setHtml(helpHtml());
     tabWidget->addTab(helpTab, tr("He&lp"));
-    // the help has no buttons
+    // actions and help have no buttons in the row
     tabButtons->addWidget(new QWidget{this});
 
     QPushButton* closeButton = new QPushButton{tr("&Close"), this};
@@ -65,11 +71,10 @@ OntologyDialog::OntologyDialog(QWidget* parent)
 
     // signals
     QObject::connect(closeButton, &QPushButton::clicked, this, &QDialog::hide);
-    QObject::connect(tabWidget, &QTabWidget::currentChanged, this, [this](int index) {
-        tabButtons->setCurrentIndex(index);
-        const OntologyTab* tab = getTab(index);
-        statusLabel->setText(tab ? tab->getStatus() : QString{});
-    });
+    for(QTabWidget* w:{tabWidget, claimsTab}) {
+        QObject::connect(
+            w, &QTabWidget::currentChanged, this, &OntologyDialog::onTabChanged);
+    }
     QObject::connect(
         termsTab, &OntologyTermsTab::signalDefine, this, &OntologyDialog::signalDefine);
     QObject::connect(
@@ -104,9 +109,9 @@ OntologyDialog::OntologyDialog(QWidget* parent)
     resize(fontMetrics().averageCharWidth()*115, fontMetrics().lineSpacing()*36);
 }
 
-void OntologyDialog::addTab(OntologyTab* tab)
+void OntologyDialog::addTab(QTabWidget* parent, OntologyTab* tab)
 {
-    tabWidget->addTab(tab, QString{});
+    parent->addTab(tab, QString{});
 
     QWidget* row = new QWidget{this};
     QHBoxLayout* layout = new QHBoxLayout{row};
@@ -117,7 +122,7 @@ void OntologyDialog::addTab(OntologyTab* tab)
 
     QObject::connect(
         tab, &OntologyTab::signalStatus, this, [this, tab](const QString& status) {
-            if(tabWidget->currentWidget() == tab) statusLabel->setText(status);
+            if(tab->isVisible()) statusLabel->setText(status);
         });
     QObject::connect(
         tab, &OntologyTab::signalNavigate, this, [this](Outline* outline, Note* note) {
@@ -126,9 +131,41 @@ void OntologyDialog::addTab(OntologyTab* tab)
         });
 }
 
-OntologyTab* OntologyDialog::getTab(int index) const
+QWidget* OntologyDialog::createActionsTab()
 {
-    return qobject_cast<OntologyTab*>(tabWidget->widget(index));
+    QWidget* tab = new QWidget{this};
+    QPushButton* writeButton = new QPushButton{tr("&Write all CAVE"), tab};
+    writeButton->setAutoDefault(false);
+    QLabel* writeLabel = new QLabel{
+        tr("Write .cave files of all Notebooks including generated relationships and "
+           "attributes (structure, tags, links, dates, ...), so that AI agents and "
+           "other applications can read them. Markdown files are not changed.\n\n"
+           "Generated claims have tag #%1. MindForger ignores them when it reads the "
+           "files, because it always generates the current ones. They are a snapshot: "
+           "when a Notebook is saved, only your claims stay in its .cave file (a file "
+           "without them is deleted) until you write all again.")
+            .arg(CAVE_TAG_GENERATED),
+        tab};
+    writeLabel->setWordWrap(true);
+
+    QVBoxLayout* layout = new QVBoxLayout{tab};
+    layout->addWidget(writeButton, 0, Qt::AlignLeft);
+    layout->addWidget(writeLabel);
+    layout->addStretch(1);
+
+    QObject::connect(
+        writeButton, &QPushButton::clicked, this, &OntologyDialog::signalWriteAllCave);
+    return tab;
+}
+
+void OntologyDialog::onTabChanged()
+{
+    QWidget* current = tabWidget->currentWidget();
+    if(current == claimsTab) current = claimsTab->currentWidget();
+    const vector<OntologyTab*> tabs = getTabs();
+    const auto tab = std::find(tabs.begin(), tabs.end(), current);
+    tabButtons->setCurrentIndex(static_cast<int>(tab - tabs.begin()));
+    statusLabel->setText(tab == tabs.end() ? QString{} : (*tab)->getStatus());
 }
 
 QString OntologyDialog::lifecycleHtml() const
@@ -140,14 +177,14 @@ QString OntologyDialog::lifecycleHtml() const
         + "</li><li>"
         + tr("<b>The Ontology grows</b> - a term used for the first time is added to "
              "the Ontology Notebook on save. Describe and customize it in "
-             "<i>Terms</i>, fix what is missing in <i>Ontology Notebook</i>.")
+             "<i>Terms</i>, fix what is missing in <i>Ontology</i>.")
         + "</li><li>"
         + tr("<b>Wingman and Wikidata help to fill gaps</b>, only if you ask them to. "
-             "What they propose waits in <i>Suggestions</i>.")
+             "What they propose waits in <i>Claims/Suggestions</i>.")
         + "</li><li>"
         + tr("<b>Notes change</b> - they are renamed, copied and deleted. Claims for "
              "which it is not certain what they mean then wait in "
-             "<i>References</i>.")
+             "<i>Claims/References</i>.")
         + "</li><li>"
         + tr("<b>You use it</b> - <i>Recall by Semantics</i> finds Notes by their "
              "claims. The fewer claims wait for you, the more it finds.")
@@ -210,11 +247,13 @@ QString OntologyDialog::helpHtml() const
              "text is the description. A new term is added when you use it for the "
              "first time.")
         + "</p><p>"
-        + tr("<b>Terms</b> - what you can use, describe and customize.<br/><b>Ontology "
-             "Notebook</b> - where your terms are defined and what to "
-             "repair.<br/><b>References</b> - claims for which MindForger does not "
-             "know which Note they mean.<br/><b>Suggestions</b> - claims proposed by "
-             "Wingman or Wikidata to accept or reject.")
+        + tr("<b>Terms</b> - what you can use, describe and customize.<br/>"
+             "<b>Ontology</b> - where your terms are defined and what to repair.<br/>"
+             "<b>Claims/References</b> - claims for which MindForger does not know "
+             "which Note they mean.<br/>"
+             "<b>Claims/Suggestions</b> - claims proposed by Wingman or Wikidata to "
+             "accept or reject.<br/>"
+             "<b>Actions</b> - write .cave files for AI agents and other applications.")
         + "</p>" + lifecycleHtml() + "<h3>" + TermLook::ICON_TAXONOMY + " "
         + tr("Taxonomy") + "</h3><p>"
         + tr("A taxonomy is a tree of classes for one area, e.g. road cycling or "
@@ -223,7 +262,7 @@ QString OntologyDialog::helpHtml() const
         + "        " + tr("Bike") + "\n" + "            " + tr("Gravel bike") + "\n"
         + "        " + tr("Component") + "\n" + "            " + tr("Tire")
         + "</pre><h4>" + tr("Create it") + "</h4><ol><li>"
-        + tr("Tab <i>Ontology Notebook</i>, button <i>New Taxonomy...</i>: type the "
+        + tr("Tab <i>Ontology</i>, button <i>New Taxonomy...</i>: type the "
              "name of the area, e.g. <i>Road cycling</i>. Its Note is added to "
              "<i>Taxonomies</i> and opened.")
         + "</li><li>"
@@ -249,7 +288,13 @@ void OntologyDialog::show(Semantics* semantics, Tab tab)
 {
     this->semantics = semantics;
     refresh();
-    tabWidget->setCurrentIndex(tab);
+    if(tab == REFERENCES || tab == SUGGESTIONS) {
+        claimsTab->setCurrentWidget(getTabs()[tab]);
+        tabWidget->setCurrentWidget(claimsTab);
+    } else {
+        tabWidget->setCurrentWidget(getTabs()[tab]);
+    }
+    onTabChanged();
     QDialog::show();
     raise();
     activateWindow();
@@ -257,15 +302,19 @@ void OntologyDialog::show(Semantics* semantics, Tab tab)
 
 void OntologyDialog::refresh()
 {
-    const QStringList titles{
-        tr("&Terms"), tr("Ontology &Notebook"), tr("Re&ferences"), tr("&Suggestions")};
-    for(int i=0; i<titles.size(); i++) {
-        OntologyTab* tab = getTab(i);
-        tab->refresh(semantics);
-        tabWidget->setTabText(i, tab->countToDo()
-            ? QString{"%1 (%2)"}.arg(titles[i]).arg(tab->countToDo())
-            : titles[i]);
-    }
+    for(OntologyTab* tab:getTabs()) tab->refresh(semantics);
+
+    auto setTitle = [](QTabWidget* parent, QWidget* tab, const QString& title, int n) {
+        parent->setTabText(
+            parent->indexOf(tab), n ? QString{"%1 (%2)"}.arg(title).arg(n) : title);
+    };
+    const int references = referencesTab->countToDo();
+    const int suggestions = suggestionsTab->countToDo();
+    setTitle(tabWidget, termsTab, tr("&Terms"), termsTab->countToDo());
+    setTitle(tabWidget, notebookTab, tr("O&ntology"), notebookTab->countToDo());
+    setTitle(tabWidget, claimsTab, tr("Clai&ms"), references + suggestions);
+    setTitle(claimsTab, referencesTab, tr("Re&ferences"), references);
+    setTitle(claimsTab, suggestionsTab, tr("&Suggestions"), suggestions);
 }
 
 }

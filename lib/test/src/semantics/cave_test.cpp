@@ -4313,6 +4313,105 @@ TEST(CaveTestCase, UnreadableClaimsAreNotOverwritten)
 }
 #endif
 
+TEST(CaveTestCase, GeneratedClaimsAreWrittenAndIgnoredOnLoad)
+{
+    // GIVEN one Notebook w/ claims of the user (and list items), the other w/o them
+    createRepository();
+    unique_ptr<Mind> mind = learnRepository();
+    Outline* ml = outlineByKey(*mind, ML_MD);
+    ml->getNotes()[2]->addDescriptionLine(new string{"* [ ] Read paper"});
+    mind->remind().getSemantics().commit(
+        SemanticTarget::of(ml),
+        {CaveClaim::attribute("price", "1"),
+         CaveClaim::attribute("extract", "list-items")});
+    mind->remind().getSemantics().commit(
+        SemanticTarget::of(ml->getNotes()[1]),
+        {CaveClaim::relationship("USES", "ml/mae")});
+    mind->remind().remember(ml);
+    const string custom = fileText(ML_CAVE);
+    const string mlMarkdown = fileText(ML_MD);
+    const string aiMarkdown = fileText(AI_MD);
+    const string aiCave = CaveOutlineRepresentation::sidecarPath(AI_MD);
+    EXPECT_FALSE(isFile(aiCave.c_str()));
+
+    // WHEN
+    const size_t written = mind->remind().rememberCompleteSemantics();
+
+    // THEN .cave files have generated claims, Markdown files are not changed
+    EXPECT_EQ(mind->remind().getOutlines().size(), written);
+    const string complete = fileText(ML_CAVE);
+    EXPECT_NE(string::npos, complete.find("price: 1\n"));
+    EXPECT_NE(string::npos, complete.find("ml/rmse USES ml/mae\n"));
+    EXPECT_NE(string::npos, complete.find("ml/rmse LINKS-TO ml/mae #mf/generated\n"));
+    EXPECT_NE(
+        string::npos, complete.find("ml/rmse CHILD-OF ml/scorers #mf/generated\n"));
+    EXPECT_NE(
+        string::npos, complete.find("item/read-paper IS cls/item #mf/generated\n"));
+    EXPECT_NE(
+        string::npos,
+        fileText(aiCave).find("ai/agents IS mf/note #mf/generated\n"));
+    EXPECT_EQ(mlMarkdown, fileText(ML_MD));
+    EXPECT_EQ(aiMarkdown, fileText(AI_MD));
+
+    // WHEN MindForger is restarted
+    mind = learnRepository();
+    ml = outlineByKey(*mind, ML_MD);
+    Outline* ai = outlineByKey(*mind, AI_MD);
+
+    // THEN it has claims of the user only and nothing to solve
+    EXPECT_EQ(2u, ml->getSemantics().claims.size());
+    EXPECT_EQ(1u, ml->getNotes()[1]->getSemantics().claims.size());
+    EXPECT_TRUE(ai->getSemantics().isEmpty());
+    EXPECT_TRUE(ai->getNotes()[0]->getSemantics().isEmpty());
+    EXPECT_TRUE(ai->getForeignSemantics().empty()
+                || ai->getForeignSemantics()[0].isEmpty());
+    EXPECT_TRUE(mind->remind().getSemantics().checkReferences().empty());
+
+    // THEN the second write gives the same files
+    mind->remind().rememberCompleteSemantics();
+    EXPECT_EQ(complete, fileText(ML_CAVE));
+
+    // WHEN Notebooks are saved
+    mind->remind().remember(ml);
+    mind->remind().remember(ai);
+
+    // THEN generated claims are gone
+    EXPECT_EQ(custom, fileText(ML_CAVE));
+    EXPECT_FALSE(isFile(aiCave.c_str()));
+}
+
+TEST(CaveTestCase, ObsoleteGeneratedClaimsAreIgnored)
+{
+    // GIVEN .cave w/ obsolete generated claims and lines of the user next to them,
+    // .cave w/ generated claims only whose Markdown is gone
+    createRepository();
+    stringToFile(
+        ML_CAVE,
+        "ml IS mf/notebook #mf/generated\n"
+        "ml HAS mf/name: \"Old name\" #mf/generated\n"
+        "\n"
+        "; remark\n"
+        "ml/gone IS mf/note #mf/generated ; note\n"
+        "ml/gone IN ml #mf/generated\n");
+    stringToFile(
+        REPOSITORY_DIR + "/memory/gone.cave", "gone IS mf/notebook #mf/generated\n");
+
+    // WHEN
+    unique_ptr<Mind> mind = learnRepository();
+    Outline* ml = outlineByKey(*mind, ML_MD);
+
+    // THEN there is nothing to decide
+    EXPECT_FALSE(ml->getSemantics().hasContent());
+    EXPECT_TRUE(mind->remind().getSemantics().checkReferences().empty());
+
+    // WHEN
+    mind->remind().remember(ml);
+
+    // THEN only lines of the user are left
+    EXPECT_EQ(
+        string{CaveWriter::HEADER} + "\n\n; remark\n; note\n", fileText(ML_CAVE));
+}
+
 TEST(CaveTestCase, FailedSaveIsReported)
 {
     // GIVEN Notebook whose file can't be written (there is a directory instead)

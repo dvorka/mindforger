@@ -243,11 +243,21 @@ void Semantics::findUnresolved()
 void Semantics::findLostFiles()
 {
     for(const string& path:lostFiles) {
+        const vector<SemanticFrame> frames =
+            CaveOutlineRepresentation::loadFrames(path);
+        // generated claims only > there is nothing to lose
+        if(!frames.empty()
+           && none_of(frames.begin(), frames.end(), [](const SemanticFrame& f) {
+                  return f.hasContent();
+              }))
+        {
+            continue;
+        }
         ReferenceFinding finding{
             ReferenceFinding::Problem::LOST_FILE, path, "", "", {}, {}, {}};
         // ids and names of its Ns tell which O it is
         set<string> known{};
-        for(const SemanticFrame& f:CaveOutlineRepresentation::loadFrames(path)) {
+        for(const SemanticFrame& f:frames) {
             if(f.isInstanceOf(CAVE_CLASS_NOTEBOOK))
                 finding.name = f.getAttribute(CAVE_KEY_NAME);
             if(f.isDetached()) {

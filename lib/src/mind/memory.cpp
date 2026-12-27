@@ -340,6 +340,19 @@ void Memory::saveSemantics(Outline* outline)
     }
 }
 
+size_t Memory::rememberCompleteSemantics()
+{
+    size_t written{0};
+    for(Outline* o:outlines) {
+        if(caveRepresentation.save(o, semantics.getCompleteFrames(o))) {
+            written++;
+        } else {
+            reportSaveError(CaveOutlineRepresentation::sidecarPath(o->getKey()));
+        }
+    }
+    return written;
+}
+
 void Memory::reportSaveError(const string& path)
 {
     if(saveErrorHandler) {

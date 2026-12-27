@@ -7,7 +7,7 @@
       Mind/Semantics shows or hides the tabs, Ctrl+Shift+J shows the next one.
     * Feature: generated relationships and attributes (structure, tags, backlinks, web
       domains, attachments, broken links, deadlines, ...) are derived from Notebooks
-      and Notes, they are never stored. Created, modified, reads, path, ... are among
+      and Notes, they are not stored. Created, modified, reads, path, ... are among
       them, therefore Advanced tab was removed from New and Edit dialogs.
     * Feature: Map tab shows attributes, classes and relationships of the viewed
       Notebook or Note as a UML like diagram - click opens or finds related things.
@@ -34,7 +34,10 @@
       about in Wikidata, a free knowledge base on the Internet, and suggests its
       relationships and attributes. MindForger connects to it only when asked to.
     * Feature: safe references - if it is not certain which Notebook or Note a claim
-      belongs to (copied, renamed or merged files), View/Ontology/References asks.
+      belongs to (copied, renamed or merged files), View/Ontology/Claims asks.
+    * Feature: View/Ontology/Actions/Write all CAVE writes .cave files of all Notebooks
+      including generated relationships and attributes for AI agents and other
+      applications. MindForger ignores generated ones (#mf/generated) on read.
     * Feature: Shortcut Notes - 'X >>>' says that X is described elsewhere. New Note
       dialog chooses the target, Note/Follow Shortcut Note (Alt+Right) opens it and
       offers to repair a broken link. Find Note by Name hides Shortcut Notes by default.

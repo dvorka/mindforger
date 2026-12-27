@@ -107,7 +107,8 @@ queries; `.cave` file next to `.md`):
 - MindForger never connects anywhere unless the user asks for it by an action.
 - `app/src/qt/semantics/` - `ClaimsPanel` (view and editor), `OntologyDialog`,
   `SemanticQueryDialog`; `TermLook` is the only place which renders terms.
-- Generated and derived claims are **never** stored; `#suggested` claims are not
+- Generated and derived claims are **never** stored (only *Write all CAVE* writes them
+  tagged `#mf/generated`, they are dropped on load); `#suggested` claims are not
   facts. Uncertain references are reported to the user, never guessed.
 - Call `Semantics::invalidate()` after a change of the model outside of
   `Memory`; the index and facts are rebuilt lazily (facts take ~1 s on 25k Notes).

@@ -1475,9 +1475,8 @@ size_t Semantics::ensureSection(Outline* o, const string& section) const
             n->addDescriptionLine(
                 new string{"Trees of classes. The root (e.g. Road cycling) is a child "
                            "Note w/ relationship IS mf/taxonomy, its child Notes are "
-                           "classes. Add it by menu View/Ontology, tab Ontology "
-                           "Notebook, button New Taxonomy... - see also tab Help "
-                           "there."});
+                           "classes. Add it by menu View/Ontology, tab Ontology, "
+                           "button New Taxonomy... - see also tab Help there."});
         }
         o->addNote(n, static_cast<int>(offset));
     }
@@ -2250,6 +2249,51 @@ const vector<SemanticFact>& Semantics::getFacts()
 {
     refreshFacts(FactsLevel::ALL);
     return facts;
+}
+
+vector<SemanticFrame> Semantics::getCompleteFrames(Outline* outline)
+{
+    const vector<SemanticFrame> custom = CaveOutlineRepresentation::detach(outline);
+    vector<SemanticFrame> frames{};
+    auto next = custom.begin();
+    for(; next != custom.end() && next->subject.empty(); ++next)
+        frames.push_back(*next);
+
+    auto addGenerated = [](SemanticFrame& f, CaveClaim c) {
+        if(none_of(f.claims.begin(), f.claims.end(), [&c](const CaveClaim& other) {
+               return other.isSameStatement(c);
+           }))
+        {
+            c.tags.push_back(CAVE_TAG_GENERATED);
+            f.claims.push_back(c);
+        }
+    };
+    auto addThing = [&](const SemanticTarget& t) {
+        SemanticFrame f{};
+        if(t.getFrame().subject.empty()) {
+            // the ID is provisional and all claims are generated > it stays so
+            f.subject = getId(t);
+        } else {
+            // custom frames are in the order of the document too
+            f = *next++;
+        }
+        for(bool attributes:{true, false}) {
+            for(const SemanticRow& r:getSystemRows(t, attributes))
+                addGenerated(f, r.claim);
+        }
+        frames.push_back(f);
+    };
+    addThing(SemanticTarget::of(outline));
+    for(Note* n:outline->getNotes()) addThing(SemanticTarget::of(n));
+
+    for(const SemanticItem& i:getItems(outline)) {
+        SemanticFrame f{};
+        f.subject = i.id;
+        for(const CaveClaim& c:i.claims) addGenerated(f, c);
+        frames.push_back(f);
+    }
+    frames.insert(frames.end(), next, custom.end());
+    return frames;
 }
 
 vector<string> Semantics::getClassesOf(const string& id)

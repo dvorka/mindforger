@@ -102,6 +102,7 @@ OntologyNotebookTab::OntologyNotebookTab(QWidget* parent)
 {
     notebookLabel = new QLabel{this};
     notebookLabel->setWordWrap(true);
+    top->addSpacing(fontMetrics().lineSpacing());
     top->addWidget(notebookLabel);
 
     openButton = addButton(tr("&Open"), tr("Open the Ontology Notebook"));

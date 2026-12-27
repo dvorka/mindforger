@@ -251,6 +251,9 @@ MainWindowPresenter::MainWindowPresenter(MainWindowView& view)
         ontologyDialog, &OntologyDialog::signalResolve, this,
         &MainWindowPresenter::slotOntologyResolve);
     QObject::connect(
+        ontologyDialog, &OntologyDialog::signalWriteAllCave, this,
+        &MainWindowPresenter::slotOntologyWriteAllCave);
+    QObject::connect(
         ontologyDialog, &OntologyDialog::signalReview, this,
         &MainWindowPresenter::slotOntologyReview);
     QObject::connect(
@@ -526,11 +529,11 @@ void MainWindowPresenter::showInitialView()
                                  .arg(unreadable.size()));
     } else if(semantics.getOntologyState() == OntologyState::AMBIGUOUS) {
         statusBar->showError(
-            tr("Ontology: %1 (menu View/Ontology, tab Ontology Notebook)")
+            tr("Ontology: %1 (menu View/Ontology, tab Ontology)")
                 .arg(TermLook::ontologyProblem(semantics)));
     } else if(!semantics.checkReferences().empty()) {
         statusBar->showError(tr("Claims which wait for your decision: %1 (menu "
-                                "View/Ontology, tab References)")
+                                "View/Ontology, tab Claims/References)")
                                  .arg(semantics.checkReferences().size()));
     }
 }
@@ -1421,6 +1424,17 @@ void MainWindowPresenter::slotOntologyRepair(const vector<OntologyFinding>& find
     if(Outline* o = mind->remind().getSemantics().repairOntology(findings)) {
         rememberOntology(o);
     }
+}
+
+void MainWindowPresenter::slotOntologyWriteAllCave()
+{
+    if(!withoutOpenEditor()) {
+        return;
+    }
+    QApplication::setOverrideCursor(Qt::WaitCursor);
+    const size_t written = mind->remind().rememberCompleteSemantics();
+    QApplication::restoreOverrideCursor();
+    ontologyDialog->showStatus(tr("%1 .cave file(s) written").arg(written));
 }
 
 void MainWindowPresenter::slotOntologyResolve(

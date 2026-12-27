@@ -543,6 +543,12 @@ public:
      */
     const std::vector<SemanticFact>& getFacts();
     /**
+     * @brief Frames of O, its Ns and list items w/ both custom and generated claims.
+     *
+     * Generated ones are tagged by CAVE_TAG_GENERATED. O and its Ns are not changed.
+     */
+    std::vector<SemanticFrame> getCompleteFrames(Outline* outline);
+    /**
      * @brief Names of direct super classes (EXTENDS relationships and extends
      * attributes).
      */

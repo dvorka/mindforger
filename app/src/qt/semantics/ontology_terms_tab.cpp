@@ -257,7 +257,7 @@ void OntologyTermsTab::onSelection()
         semantics->canDefine()
                 || semantics->getOntologyState() == OntologyState::UNAVAILABLE
             ? QString{}
-            : tr("⚠ New terms are not defined, see tab Ontology Notebook"));
+            : tr("⚠ New terms are not defined, see tab Ontology"));
 }
 
 void OntologyTermsTab::onActivated(int i)

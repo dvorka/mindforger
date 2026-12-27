@@ -76,6 +76,42 @@ SemanticFrame identityFrame(
 }
 
 /**
+ * @brief Parse .cave w/o generated claims: they might be obsolete, MindForger generates
+ * them again.
+ *
+ * What the user wrote to them (comments, unparsed lines) is kept.
+ */
+vector<SemanticFrame> parseFrames(const string& text)
+{
+    vector<SemanticFrame> frames = CaveParser::parse(text);
+    vector<SemanticFrame> result{};
+    for(SemanticFrame& f:frames) {
+        vector<CaveClaim> claims{};
+        vector<string> lines{};
+        for(CaveClaim& c:f.claims) {
+            if(!c.isGenerated()) {
+                claims.push_back(c);
+                continue;
+            }
+            lines.insert(lines.end(), c.before.begin(), c.before.end());
+            if(!c.comment.empty()) lines.push_back("; " + c.comment);
+            lines.insert(lines.end(), c.after.begin(), c.after.end());
+        }
+        const bool onlyGenerated = claims.empty() && !f.claims.empty();
+        f.claims.swap(claims);
+        f.opaque.insert(f.opaque.end(), lines.begin(), lines.end());
+        if(onlyGenerated) {
+            // nobody claims anything about the thing > lines go to the header
+            result.front().opaque.insert(
+                result.front().opaque.end(), f.opaque.begin(), f.opaque.end());
+        } else {
+            result.push_back(f);
+        }
+    }
+    return result;
+}
+
+/**
  * @brief Make class references explicit: files written before cls/ have IS laptop.
  */
 void normalizeClasses(vector<SemanticFrame>& frames)
@@ -360,7 +396,7 @@ vector<SemanticFrame> CaveOutlineRepresentation::detach(Outline* outline)
 vector<SemanticFrame> CaveOutlineRepresentation::loadFrames(const string& path)
 {
     unique_ptr<string> text{isFile(path.c_str()) ? fileToString(path) : nullptr};
-    return text ? CaveParser::parse(*text) : vector<SemanticFrame>{};
+    return text ? parseFrames(*text) : vector<SemanticFrame>{};
 }
 
 bool CaveOutlineRepresentation::load(Outline* outline)
@@ -373,7 +409,7 @@ bool CaveOutlineRepresentation::load(Outline* outline)
         unreadable.erase(path);
     }
     vector<SemanticFrame> frames =
-        text ? CaveParser::parse(*text) : vector<SemanticFrame>{};
+        text ? parseFrames(*text) : vector<SemanticFrame>{};
     attach(outline, frames);
     return any_of(frames.begin(), frames.end(), [](const SemanticFrame& f) {
         return f.isInstanceOf(CAVE_CLASS_ONTOLOGY);
@@ -382,11 +418,16 @@ bool CaveOutlineRepresentation::load(Outline* outline)
 
 bool CaveOutlineRepresentation::save(Outline* outline) const
 {
+    return save(outline, detach(outline));
+}
+
+bool CaveOutlineRepresentation::save(
+    Outline* outline, const vector<SemanticFrame>& frames) const
+{
     string path = sidecarPath(outline->getKey());
     if(unreadable.count(path)) {
         return false;
     }
-    vector<SemanticFrame> frames = detach(outline);
     bool hasContent{false};
     for(const SemanticFrame& f:frames) hasContent |= f.hasContent();
 

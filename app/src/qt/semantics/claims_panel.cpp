@@ -605,7 +605,7 @@ void ClaimsPanel::setTarget(Semantics* semantics, const SemanticTarget& target)
     QStringList problems{};
     if(editable && !problem.isEmpty()) {
         problems << tr("⚠ New terms will not be defined: %1 (menu View/Ontology, tab "
-                       "Ontology Notebook)")
+                       "Ontology)")
                         .arg(problem);
     }
     const vector<ReferenceFinding>& references = semantics->checkReferences();
@@ -617,7 +617,7 @@ void ClaimsPanel::setTarget(Semantics* semantics, const SemanticTarget& target)
     {
         problems << tr(
             "⚠ Some claims or IDs of this Notebook wait for your decision (menu "
-            "View/Ontology, tab References)");
+            "View/Ontology, tab Claims/References)");
     }
     problemLabel->setText(problems.join("\n"));
     problemLabel->setVisible(!problems.isEmpty());

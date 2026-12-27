@@ -251,6 +251,7 @@ public slots:
     void slotOntologyRestore();
     void slotOntologyChoose();
     void slotOntologyDefine(const TermId& term);
+    void slotOntologyWriteAllCave();
     void slotOntologyRepair(const std::vector<OntologyFinding>& findings);
     void slotOntologyResolve(
         const ReferenceFinding& finding,

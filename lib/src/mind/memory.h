@@ -172,6 +172,17 @@ public:
     void remember(Outline* outline);
 
     /**
+     * @brief Write .cave files of all Os including generated claims, which other
+     * applications (e.g. AI agents) can't generate.
+     *
+     * Markdown files are not changed. Generated claims are ignored on read, and they
+     * are gone from the file when its O is saved.
+     *
+     * @return number of written files, the others are reported as save errors.
+     */
+    size_t rememberCompleteSemantics();
+
+    /**
      * @brief Export Outline to HTML.
      * @return `true` on success.
      */

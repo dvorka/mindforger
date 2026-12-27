@@ -39,18 +39,22 @@ class OntologyDialog : public QDialog
     Q_OBJECT
 
 public:
-    enum Tab { TERMS, NOTEBOOK, REFERENCES, SUGGESTIONS };
+    enum Tab { TERMS, ONTOLOGY, REFERENCES, SUGGESTIONS };
 
 private:
     Semantics* semantics;
 
     QTabWidget* tabWidget;
+    // References and Suggestions
+    QTabWidget* claimsTab;
     OntologyTermsTab* termsTab;
     OntologyNotebookTab* notebookTab;
     OntologyReferencesTab* referencesTab;
     OntologySuggestionsTab* suggestionsTab;
+    QWidget* actionsTab;
     QTextBrowser* helpTab;
-    // the only button row: buttons of the current tab and Close
+    // the only button row: buttons of the current tab (Tab, the last row is empty) and
+    // Close
     QStackedWidget* tabButtons;
     QLabel* statusLabel;
 
@@ -67,8 +71,13 @@ public:
      * @brief Reload all tabs after a change.
      */
     void refresh();
+    /**
+     * @brief Show the result of an action until the tab is changed.
+     */
+    void showStatus(const QString& status) { statusLabel->setText(status); }
 
 signals:
+    void signalWriteAllCave();
     void signalCreate();
     void signalNewTaxonomy();
     void signalRestore();
@@ -85,11 +94,17 @@ signals:
     void signalQuery(const QString& query);
 
 private:
-    void addTab(OntologyTab* tab);
+    void addTab(QTabWidget* parent, OntologyTab* tab);
+    QWidget* createActionsTab();
     /**
-     * @brief Tab w/ a table, nullptr for the help.
+     * @brief Tabs w/ a table in the order of Tab.
      */
-    OntologyTab* getTab(int index) const;
+    std::vector<OntologyTab*> getTabs() const
+    { return {termsTab, notebookTab, referencesTab, suggestionsTab}; }
+    /**
+     * @brief Show buttons and status of the current tab.
+     */
+    void onTabChanged();
     /**
      * @brief What claims are, who creates them and which tab takes care of them when.
      */

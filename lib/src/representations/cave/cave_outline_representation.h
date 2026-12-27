@@ -55,7 +55,7 @@ public:
     static bool isIdentityClaim(const CaveClaim& c);
 
     /**
-     * @brief Parse .cave file, no frames if it can't be read.
+     * @brief Parse .cave file (w/o generated claims), no frames if it can't be read.
      */
     static std::vector<SemanticFrame> loadFrames(const std::string& path);
 
@@ -73,6 +73,10 @@ public:
      * (claims would be lost).
      */
     bool save(Outline* outline) const;
+    /**
+     * @brief Write given frames to the sidecar of the O - see save().
+     */
+    bool save(Outline* outline, const std::vector<SemanticFrame>& frames) const;
 
     /**
      * @brief Attach parsed frames to O and its Ns.
