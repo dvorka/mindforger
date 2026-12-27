@@ -37,9 +37,6 @@ OutlineNewDialog::GeneralTab::GeneralTab(Ontology& ontology, QWidget *parent)
 
     emojisButton = new QPushButton(tr("&Emojis"), this);
 
-    typeLabel = new QLabel(tr("Type")+":", this);
-    typeCombo = new QComboBox{this};
-
     importanceLabel = new QLabel(tr("Importance")+":", this);
     importanceCombo = new ImportanceComboBox{this};
 
@@ -67,8 +64,6 @@ OutlineNewDialog::GeneralTab::GeneralTab(Ontology& ontology, QWidget *parent)
     nameLayout->addWidget(emojisButton);
     basicLayout->addWidget(eji);
 
-    basicLayout->addWidget(typeLabel);
-    basicLayout->addWidget(typeCombo);
     QWidget* wiu = new QWidget{this};
     QHBoxLayout* liu = new QHBoxLayout(wiu);
     liu->setContentsMargins(0,0,0,0);
@@ -103,8 +98,6 @@ OutlineNewDialog::GeneralTab::~GeneralTab()
 {
     delete nameLabel;
     delete nameEdit;
-    delete typeLabel;
-    delete typeCombo;
     delete importanceLabel;
     delete importanceCombo;
     delete urgencyLabel;
@@ -135,8 +128,6 @@ void OutlineNewDialog::GeneralTab::showFacet(Repository::RepositoryType reposito
     progressSpin->setVisible(visibility);
     stencilLabel->setVisible(visibility);
     stencilCombo->setVisible(visibility);
-    typeLabel->setVisible(visibility);
-    typeCombo->setVisible(visibility);
     importanceLabel->setVisible(visibility);
     importanceCombo->setVisible(visibility);
     urgencyLabel->setVisible(visibility);
@@ -184,13 +175,6 @@ OutlineNewDialog::OutlineNewDialog(
     tabWidget = new QTabWidget;
 
     generalTab = new GeneralTab{ontology, this};
-    if(ontology.getOutlineTypes().size()) {
-        QComboBox* combo=generalTab->getTypeCombo();
-        for(const OutlineType* t:ontology.getOutlineTypes().values()) {
-            combo->addItem(QString::fromStdString(t->getName()), QVariant::fromValue<const OutlineType*>(t));
-        }
-        combo->setCurrentText(QString::fromStdString(ontology.getDefaultOutlineType()->getName()));
-    }
 
     // stencils may be added/removed/changed therefore they are updated anytime dialog is shown
     tabWidget->addTab(generalTab, tr("General"));
@@ -238,14 +222,6 @@ Stencil* OutlineNewDialog::getStencil() const
 QString OutlineNewDialog::getPreamble() const
 {
     return preambleTab->getPreambleText();
-}
-
-const OutlineType* OutlineNewDialog::getOutlineType() const
-{
-    return static_cast<const OutlineType*>(generalTab->getTypeCombo()->itemData(
-        generalTab->getTypeCombo()->currentIndex(),
-        Qt::UserRole
-    ).value<const OutlineType*>());
 }
 
 int8_t OutlineNewDialog::getImportance() const

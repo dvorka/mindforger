@@ -45,10 +45,8 @@ HEADERS += \
     ../../lib/src/mind/working_memory.h \
     ../../lib/src/mind/mind.h \
     ../../lib/src/mind/memory.h \
-    ../../lib/src/model/outline_type.h \
     ../../lib/src/model/outline.h \
     ../../lib/src/model/note.h \
-    ../../lib/src/model/note_type.h \
     ../../lib/src/model/tag.h \
     ../../lib/src/repository_indexer.h \
     ../../lib/src/gear/string_utils.h \
@@ -144,8 +142,6 @@ SOURCES += \
     ../../lib/src/mind/working_memory.cpp \
     ../../lib/src/repository_indexer.cpp \
     ../../lib/src/model/outline.cpp \
-    ../../lib/src/model/note_type.cpp \
-    ../../lib/src/model/outline_type.cpp \
     ../../lib/src/model/note.cpp \
     ../../lib/src/model/tag.cpp \
     ../../lib/src/gear/file_utils.cpp \

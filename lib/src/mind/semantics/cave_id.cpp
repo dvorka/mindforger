@@ -208,8 +208,7 @@ bool CaveId::isClassId(const string& id)
 string CaveId::classId(const string& name)
 {
     bool prefixed = isClassId(name)
-        || name.compare(0, 3, "mf/") == 0
-        || name.compare(0, 8, "mf-type/") == 0;
+        || name.compare(0, 3, "mf/") == 0;
     return name.empty() || prefixed ? name : CLASS_PREFIX + name;
 }
 
@@ -235,7 +234,7 @@ string CaveId::objectId(const string& verb, const string& object)
 
 bool CaveId::isReserved(const string& id)
 {
-    return id == "cls" || id == "mf" || id == "mf-type";
+    return id == "cls" || id == "mf";
 }
 
 }

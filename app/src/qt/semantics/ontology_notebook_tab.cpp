@@ -111,8 +111,14 @@ OntologyNotebookTab::OntologyNotebookTab(QWidget* parent)
     taxonomyButton = addButton(
         tr("New Ta&xonomy..."),
         tr("Add the root of a tree of classes to the Ontology Notebook and open it"));
+    thoughtsButton = addButton(
+        tr("Add Thou&ghts"),
+        tr("Add taxonomy Thought (goal, idea, question, fact, ...), or its missing "
+           "classes, to the Ontology Notebook and open it"));
     createButton = addButton(
-        tr("C&reate"), tr("Create a new Ontology Notebook with empty sections"));
+        tr("C&reate"),
+        tr("Create a new Ontology Notebook with sections and taxonomy Thought (goal, "
+           "idea, question, fact, ...)"));
     restoreButton = addButton(
         tr("Rest&ore"), tr("Copy the deleted Ontology Notebook from limbo back"));
     chooseButton = addButton(tr("C&hoose..."),
@@ -127,6 +133,9 @@ OntologyNotebookTab::OntologyNotebookTab(QWidget* parent)
     QObject::connect(
         taxonomyButton, &QPushButton::clicked,
         this, &OntologyNotebookTab::signalNewTaxonomy);
+    QObject::connect(
+        thoughtsButton, &QPushButton::clicked,
+        this, &OntologyNotebookTab::signalAddThoughts);
     QObject::connect(
         restoreButton, &QPushButton::clicked, this,
         &OntologyNotebookTab::signalRestore);
@@ -200,6 +209,7 @@ void OntologyNotebookTab::refreshNotebook()
 
     repairButton->setVisible(o);
     taxonomyButton->setVisible(semantics->canDefine());
+    thoughtsButton->setVisible(o && semantics->canDefine());
     openButton->setVisible(o);
     createButton->setVisible(
         state == OntologyState::MISSING || state == OntologyState::DELETED);

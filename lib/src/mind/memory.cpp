@@ -617,11 +617,4 @@ std::vector<Note*>& Memory::getAllNotes(vector<Note*>& notes, bool doSortByRead,
     return notes;
 }
 
-const OutlineType* Memory::toOutlineType(const MarkdownAstSectionMetadata& meta)
-{
-    UNUSED_ARG(meta);
-
-    return ontology.getDefaultOutlineType();
-}
-
 } // m8r namespace

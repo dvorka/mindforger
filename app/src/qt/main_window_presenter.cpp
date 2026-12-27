@@ -235,6 +235,9 @@ MainWindowPresenter::MainWindowPresenter(MainWindowView& view)
         ontologyDialog, &OntologyDialog::signalNewTaxonomy,
         this, &MainWindowPresenter::slotOntologyNewTaxonomy);
     QObject::connect(
+        ontologyDialog, &OntologyDialog::signalAddThoughts,
+        this, &MainWindowPresenter::slotOntologyAddThoughts);
+    QObject::connect(
         ontologyDialog, SIGNAL(signalRestore()), this, SLOT(slotOntologyRestore()));
     QObject::connect(
         ontologyDialog, SIGNAL(signalChoose()), this, SLOT(slotOntologyChoose()));
@@ -1413,6 +1416,21 @@ void MainWindowPresenter::slotOntologyNewTaxonomy()
                "letter or digit.\nTo make an existing class the root of a taxonomy, "
                "add relationship IS mf/taxonomy to its Note.")
                 .arg(name));
+    }
+}
+
+void MainWindowPresenter::slotOntologyAddThoughts()
+{
+    if(!withChangeableOntology()) {
+        return;
+    }
+    if(Note* n = mind->remind().getSemantics().defineThoughts()) {
+        openDefinition(n);
+    } else {
+        QMessageBox::information(
+            ontologyDialog, tr("Add Thoughts"),
+            tr("Nothing to add: all classes of taxonomy Thought are defined already, "
+               "or you use class 'thought' for something else."));
     }
 }
 
@@ -3308,7 +3326,6 @@ void MainWindowPresenter::handleOutlineNew()
 
     string outlineKey = mind->outlineNew(
         &name,
-        newOutlineDialog->getOutlineType(),
         newOutlineDialog->getImportance(),
         newOutlineDialog->getUrgency(),
         newOutlineDialog->getProgress(),
@@ -3398,7 +3415,6 @@ void MainWindowPresenter::handleNoteNew()
         // IMPROVE get parent note number from selection (if selected)
         offset,
         &name,
-        newNoteDialog->getNoteType(),
         depth,
         &newNoteDialog->getTags(),
         newNoteDialog->getProgress(),
@@ -4095,7 +4111,6 @@ void MainWindowPresenter::doActionNoteExtract()
                         orloj->getOutlineView()->getCurrentOutline()->getKey(),
                         offset,
                         &defaultExtractedNoteName,
-                        n?n->getType():mind->remind().getOntology().findOrCreateNoteType(NoteType::KeyNote()),
                         n?n->getDepth():0);
             if(extractedNote) {
                 // parse selected text to description

@@ -62,36 +62,6 @@ void HtmlOutlineRepresentation::fgBgTextColorStyle(string& html)
     html += ";";
 }
 
-void HtmlOutlineRepresentation::outlineTypeToHtml(const OutlineType* outlineType, string& html)
-{
-    if(outlineType) {
-        html += "<span style='color: ";
-        html += outlineType->getColor().asHtml();
-        html += "; font-style: italic;'> ";
-        html += outlineType->getName();
-        html += " </span>";
-    }
-}
-
-void HtmlOutlineRepresentation::noteTypeToHtml(
-    const NoteType* noteType, string& html
-) {
-    if(noteType) {
-        html += "&nbsp;&nbsp;<span style='color: ";
-        html += noteType->getColor().asHtml();
-        html += "; font-style: italic;'> ";
-        html += noteType->getName();
-
-        // TODO parent-child relationship rendering
-        html += " ";
-        html += "&#9670;"; // composition
-        //html += "&#9671;"; // aggregation
-        //html += "&#9651;"; // isa
-
-        html += " </span>";
-    }
-}
-
 void HtmlOutlineRepresentation::organizerTypeToHtml(
     const Organizer* organizer, string& html
 ) {
@@ -158,7 +128,7 @@ void HtmlOutlineRepresentation::outlineMetadataToHtml(const Outline* outline, st
 {
     if(outline) {
         html += "<span style='color: ";
-        html += outline->getType()->getColor().asHtml();
+        html += Color::MF_GRAY().asHtml();
         html += "; font-style: italic;' title='Last read on ";
         html += datetimeToString(outline->getRead());
         html += ", last write on ";
@@ -437,9 +407,6 @@ string* HtmlOutlineRepresentation::to(
                 "<h2>";
         htmlHeader += outline->getName();
         htmlHeader += "</h2>";
-
-        // O type
-        outlineTypeToHtml(outline->getType(), htmlHeader);
 
         // tags, reads/writes and timestamps
         // IMPROVE show rs/ws/... only if it's MF repository (hide it otherwise) + configuration allows to hide it in all cases

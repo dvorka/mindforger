@@ -108,8 +108,7 @@ TEST(AiNlpTestCase, Lexicon)
 TEST(AiNlpTestCase, DISABLED_BowOutline)
 {
     // FOO outline
-    m8r::OutlineType oType{m8r::OutlineType::KeyOutline(),nullptr,m8r::Color::RED()};
-    m8r::Outline o{&oType};
+    m8r::Outline o{};
     o.setName("Outline Name");
     // FOO outline as MD
     string markdown;

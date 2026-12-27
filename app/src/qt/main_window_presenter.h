@@ -248,6 +248,7 @@ public slots:
     void doActionSemanticQuery(const QString& query=QString{});
     void slotOntologyCreate();
     void slotOntologyNewTaxonomy();
+    void slotOntologyAddThoughts();
     void slotOntologyRestore();
     void slotOntologyChoose();
     void slotOntologyDefine(const TermId& term);

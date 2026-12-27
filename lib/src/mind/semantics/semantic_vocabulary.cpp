@@ -90,8 +90,7 @@ string SemanticVocabulary::defaultColor(const string& name)
 
 bool SemanticVocabulary::isSystemName(const string& name)
 {
-    return name.compare(0, string{SYSTEM_PREFIX}.size(), SYSTEM_PREFIX) == 0
-        || name.compare(0, string{SYSTEM_TYPE_PREFIX}.size(), SYSTEM_TYPE_PREFIX) == 0;
+    return name.compare(0, string{SYSTEM_PREFIX}.size(), SYSTEM_PREFIX) == 0;
 }
 
 bool SemanticVocabulary::isDefinitionClass(const string& name)

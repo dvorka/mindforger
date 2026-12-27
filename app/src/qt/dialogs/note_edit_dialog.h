@@ -79,8 +79,6 @@ class NoteEditDialog::GeneralTab : public QWidget
 private:
     Ontology& ontology;
 
-    QLabel* typeLabel;
-    QComboBox* typeCombo;
     QLabel* progressLabel;
     QSpinBox* progressSpin;
     QCheckBox* deadlineCheck;

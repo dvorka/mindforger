@@ -89,6 +89,9 @@ OntologyDialog::OntologyDialog(QWidget* parent)
         notebookTab, &OntologyNotebookTab::signalNewTaxonomy,
         this, &OntologyDialog::signalNewTaxonomy);
     QObject::connect(
+        notebookTab, &OntologyNotebookTab::signalAddThoughts,
+        this, &OntologyDialog::signalAddThoughts);
+    QObject::connect(
         notebookTab, &OntologyNotebookTab::signalRestore, this,
         &OntologyDialog::signalRestore);
     QObject::connect(
@@ -273,6 +276,10 @@ QString OntologyDialog::helpHtml() const
         + tr("The button only adds a Note with relationship <b>IS mf/taxonomy</b>. You "
              "can write it to any Note of the Ontology Notebook yourself, it is the "
              "only claim you need.")
+        + "</p><p>"
+        + tr("Taxonomy <i>Thought</i> (goal, idea, question, fact, ...) is ready to "
+             "use: <code>IS goal</code>. Change it as you like, <i>Add Thoughts</i> "
+             "adds what is missing.")
         + "</p><p>"
         + tr("Use singular names which are unique in the whole Ontology: <i>Gravel "
              "bike</i>, not <i>Bikes</i>. The class is <code>cls/gravel-bike</code>, "

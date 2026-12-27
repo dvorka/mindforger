@@ -22,14 +22,8 @@ using namespace std;
 
 namespace m8r {
 
-// IMPROVE this type is not bound to any parent Clazz in Ontology
-const NoteType Outline::NOTE_4_OUTLINE_TYPE{"Outline", nullptr, Color::RED()};
-
-bool Outline::isOutlineDescriptorNoteType(const NoteType* noteType) {
-    return noteType && noteType == &Outline::NOTE_4_OUTLINE_TYPE;
-}
 bool Outline::isOutlineDescriptorNote(const Note* note) {
-    return note && note->getType() && note->getType() == &Outline::NOTE_4_OUTLINE_TYPE;
+    return note && note->isOutlineDescriptor();
 }
 
 void Outline::sortByName(vector<Outline*>& os)
@@ -59,7 +53,7 @@ void Outline::sortByRead(vector<Note*>& ns)
     );
 }
 
-Outline::Outline(const OutlineType* type)
+Outline::Outline()
     : ThingInTime{},
       memoryLocation(OutlineMemoryLocation::NORMAL),
       flags{},
@@ -67,7 +61,6 @@ Outline::Outline(const OutlineType* type)
       preamble{},
       tags{},
       links{},
-      type{type},
       description{},
       modifiedPretty{},
       revision{},
@@ -76,12 +69,13 @@ Outline::Outline(const OutlineType* type)
       urgency{},
       progress{},
       notes{},
-      outlineDescriptorAsNote{new Note(&NOTE_4_OUTLINE_TYPE, this)},
+      outlineDescriptorAsNote{new Note{this}},
       bytesize{},
       dirty{false},
       readOnly{false},
       timeScope{}
 {
+    outlineDescriptorAsNote->setOutlineDescriptor();
 }
 
 Outline::~Outline() {
@@ -125,7 +119,6 @@ Outline::Outline(const Outline& o)
       preamble{},
       tags{},
       links{},
-      type{o.type},
       description{},
       modifiedPretty{},
       revision{},
@@ -180,7 +173,8 @@ Outline::Outline(const Outline& o)
         tags.insert(tags.end(), o.tags.begin(), o.tags.end());
     }
 
-    outlineDescriptorAsNote = new Note(&NOTE_4_OUTLINE_TYPE, this);
+    outlineDescriptorAsNote = new Note{this};
+    outlineDescriptorAsNote->setOutlineDescriptor();
 
     flags = o.flags;
     dirty = o.dirty;
@@ -436,17 +430,6 @@ void Outline::setRevision(u_int32_t revision)
 void Outline::incRevision()
 {
     revision++;
-}
-
-const OutlineType* Outline::getType() const
-{
-    // return by reference
-    return type;
-}
-
-void Outline::setType(const OutlineType* type)
-{
-    this->type = type;
 }
 
 int8_t Outline::getUrgency() const

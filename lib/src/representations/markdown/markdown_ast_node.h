@@ -107,7 +107,6 @@ public:
 class MarkdownAstSectionMetadata
 {
 private:
-    const std::string* type;
 
     time_t created;
     time_t modified;
@@ -135,7 +134,7 @@ public:
     MarkdownAstSectionMetadata &operator=(const MarkdownAstSectionMetadata&&) = delete;
     virtual ~MarkdownAstSectionMetadata();
 
-    bool isVirgin() const { return type==nullptr && created==0 && tags.size(); }
+    bool isVirgin() const { return created==0 && tags.size(); }
 
     time_t getCreated() const;
     void setCreated(time_t created);
@@ -151,8 +150,6 @@ public:
     void setReads(u_int32_t reads);
     u_int32_t getRevision() const;
     void setRevision(u_int32_t revision);
-    const std::string* getType() const;
-    void setType(const std::string* type);
     int8_t getUrgency() const;
     void setUrgency(int8_t urgency);
     const std::vector<std::string*>& getTags() const;

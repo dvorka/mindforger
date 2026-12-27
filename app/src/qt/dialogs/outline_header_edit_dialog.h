@@ -85,8 +85,6 @@ class OutlineHeaderEditDialog::GeneralTab : public QWidget
 private:
     Ontology& ontology;
 
-    QLabel* typeLabel;
-    QComboBox* typeCombo;
     QLabel* importanceLabel;
     ImportanceComboBox* importanceCombo;
     QLabel* urgencyLabel;

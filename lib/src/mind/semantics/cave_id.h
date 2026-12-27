@@ -75,7 +75,7 @@ public:
      * @brief Explicit class ID (laptop > cls/laptop) - a class is never mistaken for
      * O/N or entity.
      *
-     * Generated classes have their own prefix (mf/note, mf-type/action) and are kept.
+     * Generated classes have their own prefix (mf/note) and are kept.
      */
     static std::string classId(const std::string& name);
     /**
@@ -100,8 +100,7 @@ public:
      */
     static std::string objectId(const std::string& verb, const std::string& object);
     /**
-     * @brief Is it a prefix of classes or of the generated vocabulary (cls, mf,
-     * mf-type)?
+     * @brief Is it a prefix of classes or of the generated vocabulary (cls, mf)?
      */
     static bool isReserved(const std::string& id);
 };

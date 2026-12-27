@@ -19,7 +19,6 @@
 #ifndef M8R_MARKDOWN_OUTLINE_METADATA_H_
 #define M8R_MARKDOWN_OUTLINE_METADATA_H_
 
-#include "../../model/outline_type.h"
 #include "../../mind/ontology/ontology.h"
 #include "../../gear/datetime_utils.h"
 #include "../../gear/string_utils.h"
@@ -36,14 +35,13 @@ class MarkdownOutlineMetadata : public MarkdownSectionMetadata
 {
 private:
     std::vector<char*> tags;
-    const OutlineType* outlineType;
 
     int8_t importance;
     int8_t urgency;
     int8_t progress;
 
 public:
-    explicit MarkdownOutlineMetadata(const Ontology& ontology);
+    explicit MarkdownOutlineMetadata();
     MarkdownOutlineMetadata(const MarkdownOutlineMetadata&) = delete;
     MarkdownOutlineMetadata(const MarkdownOutlineMetadata&&) = delete;
     MarkdownOutlineMetadata &operator=(const MarkdownOutlineMetadata&) = delete;
@@ -52,8 +50,6 @@ public:
 
     int8_t getImportance() const;
     void setImportance(int8_t importance);
-    const OutlineType* getOutlineType() const;
-    void setOutlineType(const OutlineType* outlineType);
     int8_t getProgress() const;
     void setProgress(int8_t progress);
     int8_t getUrgency() const;

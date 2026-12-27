@@ -66,9 +66,6 @@ NoteNewDialog::GeneralTab::GeneralTab(Ontology& ontology, QWidget *parent)
     stencilLabel = new QLabel(tr("Stencil")+":", this);
     stencilCombo = new QComboBox(this);
 
-    typeLabel = new QLabel(tr("Type")+":", this);
-    typeCombo = new QComboBox(this);
-
     progressLabel = new QLabel{tr("Progress")+": %", this};
     progressSpin = new QSpinBox{this};
     progressSpin->setMinimum(0);
@@ -96,8 +93,6 @@ NoteNewDialog::GeneralTab::GeneralTab(Ontology& ontology, QWidget *parent)
     basicLayout->addWidget(viewEditCombo);
     basicLayout->addWidget(stencilLabel);
     basicLayout->addWidget(stencilCombo);
-    basicLayout->addWidget(typeLabel);
-    basicLayout->addWidget(typeCombo);
     basicLayout->addWidget(progressLabel);
     basicLayout->addWidget(progressSpin);
     basicGroup->setLayout(basicLayout);
@@ -112,8 +107,6 @@ NoteNewDialog::GeneralTab::~GeneralTab()
 {
     delete nameLabel;
     delete nameEdit;
-    delete typeLabel;
-    delete typeCombo;
     delete positionLabel;
     delete positionCombo;
     delete viewEditLabel;
@@ -191,8 +184,6 @@ void NoteNewDialog::GeneralTab::showFacet(Repository::RepositoryType repositoryT
     progressSpin->setVisible(visibility);
     stencilLabel->setVisible(visibility);
     stencilCombo->setVisible(visibility);
-    typeLabel->setVisible(visibility);
-    typeCombo->setVisible(visibility);
 }
 
 /*
@@ -206,13 +197,6 @@ NoteNewDialog::NoteNewDialog(
     : QDialog(parent), ontology(ontology)
 {
     generalTab = new GeneralTab{ontology, this};
-    if(ontology.getNoteTypes().size()) {
-        QComboBox* combo=generalTab->getTypeCombo();
-        for(const NoteType* t:ontology.getNoteTypes().values()) {
-            combo->addItem(QString::fromStdString(t->getName()), QVariant::fromValue<const NoteType*>(t));
-        }
-        combo->setCurrentText(QString::fromStdString(ontology.getDefaultNoteType()->getName()));
-    }
     QComboBox* combo=generalTab->getPositionCombo();
     // IMPROVE i18n - text is localized, QVariant keeps a constant (e.g. enum)
     combo->addItem("Above selected Note");
@@ -258,11 +242,6 @@ QString NoteNewDialog::getNoteName() const
 Stencil* NoteNewDialog::getStencil() const
 {
     return generalTab->getStencilCombo()->itemData(generalTab->getStencilCombo()->currentIndex()).value<Stencil*>();
-}
-
-const NoteType* NoteNewDialog::getNoteType() const
-{
-    return (const NoteType*)(generalTab->getTypeCombo()->itemData(generalTab->getTypeCombo()->currentIndex(), Qt::UserRole).value<const NoteType*>());
 }
 
 const std::vector<const Tag*>& NoteNewDialog::getTags() const

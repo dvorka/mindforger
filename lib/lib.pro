@@ -104,9 +104,7 @@ SOURCES += \
     ./src/representations/cave/cave_parser.cpp \
     ./src/representations/cave/cave_writer.cpp \
     ./src/representations/cave/cave_outline_representation.cpp \
-    ./src/model/note_type.cpp \
     ./src/model/note.cpp \
-    ./src/model/outline_type.cpp \
     ./src/model/outline.cpp \
     ./src/model/stencil.cpp \
     ./src/model/tag.cpp \
@@ -227,9 +225,7 @@ HEADERS += \
     ./src/representations/cave/cave_parser.h \
     ./src/representations/cave/cave_writer.h \
     ./src/representations/cave/cave_outline_representation.h \
-    ./src/model/note_type.h \
     ./src/model/note.h \
-    ./src/model/outline_type.h \
     ./src/model/outline.h \
     ./src/model/resource_types.h \
     ./src/model/stencil.h \

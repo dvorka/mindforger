@@ -680,31 +680,9 @@ const vector<Outline*>& Mind::getOutlines() const
     }
 }
 
-vector<Outline*>* Mind::getOutlinesOfType(const OutlineType& type) const
-{
-    UNUSED_ARG(type);
-
-    return nullptr;
-}
-
 std::vector<Note*>& Mind::getAllNotes(vector<Note*>& notes, bool sortByRead, bool addNoteForOutline) const
 {
     return memory.getAllNotes(notes, sortByRead, addNoteForOutline);
-}
-
-vector<Note*>* Mind::getNotesOfType(const NoteType& type) const
-{
-    UNUSED_ARG(type);
-
-    return nullptr;
-}
-
-vector<Note*>* Mind::getNotesOfType(const NoteType& type, const Outline& outline) const
-{
-    UNUSED_ARG(type);
-    UNUSED_ARG(outline);
-
-    return nullptr;
 }
 
 void Mind::findOutlinesByTags(const vector<const Tag*>& tags, vector<Outline*>& result) const
@@ -851,7 +829,6 @@ bool Mind::setOutlineUniqueTag(const Tag* tag, const string& outlineKey)
 string Mind::outlineNew(
     // IMPROVE pass name by reference
     const string* name,
-    const OutlineType* outlineType,
     const int8_t importance,
     const int8_t urgency,
     const int8_t progress,
@@ -865,7 +842,7 @@ string Mind::outlineNew(
         outline = memory.createOutline(outlineStencil);
         outline->setModified();
     } else {
-        outline = new Outline{ontology.getDefaultOutlineType()};
+        outline = new Outline{};
     }
 
     if(preamble && preamble->size()) {
@@ -878,9 +855,6 @@ string Mind::outlineNew(
         if(name && !name->empty()) {
             outline->setName(*name);
         }
-        if(outlineType) {
-            outline->setType(outlineType);
-        }
         outline->setImportance(importance);
         outline->setUrgency(urgency);
         outline->setProgress(progress);
@@ -890,7 +864,7 @@ string Mind::outlineNew(
             }
         }
         if(outline->getNotes().empty()) {
-            Note* note = new Note{memory.getOntology().getNoteTypes().get(NoteType::KeyNote()), outline};
+            Note* note = new Note{outline};
             note->completeProperties(datetimeNow());
             outline->addNote(note);
         }
@@ -1036,8 +1010,7 @@ Outline* Mind::notebookTreeNew(const string& treeKey, const string& name)
     // NOTE: unlike the legacy, singleton Outlines map, a new Notebook
     // tree starts EMPTY - Notebooks are added to it by explicit user
     // action only (Mind::notebookTreeAddOutline)
-    Outline* notebookTree = new Outline{
-        memory.getOntology().getDefaultOutlineType()};
+    Outline* notebookTree = new Outline{};
 
     notebookTree->setName(name);
     notebookTree->setKey(treeKey);
@@ -1120,7 +1093,7 @@ Outline* Mind::notebookTreeLearn(const string& treeKey)
 
     // normalization: set Ns types to O + resolve O links to absolute
     #ifdef MF_DEBUG_LIBRARY
-    MF_DEBUG("Setting tree's Ns type O" << endl);
+    MF_DEBUG("Setting tree's Ns to represent Os" << endl);
     #endif
     for(auto n:notebookTree->getNotes()) {
         #ifdef MF_DEBUG_LIBRARY
@@ -1130,7 +1103,7 @@ Outline* Mind::notebookTreeLearn(const string& treeKey)
             << " to O" << endl
         );
         #endif
-        n->setType(&Outline::NOTE_4_OUTLINE_TYPE);
+        n->setOutlineDescriptor();
 
         Link* oMemPathLink = n->getLinkByName(LINK_NAME_OUTLINE_PATH);
         if(oMemPathLink && oMemPathLink->getUrl().size() > 0) {
@@ -1355,7 +1328,6 @@ Note* Mind::noteNew(
     const uint16_t offset,
     // IMPROVE pass name by reference
     const std::string* name,
-    const NoteType* noteType,
     u_int16_t depth,
     const std::vector<const Tag*>* tags,
     const int8_t progress,
@@ -1365,17 +1337,13 @@ Note* Mind::noteNew(
     if(o) {
         Note* n = memory.createNote(noteStencil);
         if(!n) {
-            // IMPROVE make note type method parameter w/ a default
-            n = new Note(ontology.findOrCreateNoteType(NoteType::KeyNote()),o);
+            n = new Note{o};
         }
         n->setOutline(o);
         if(name) {
             n->setName(*name);
         }
         n->setModified();
-        if(noteType) {
-            n->setType(noteType);
-        }
         n->setDepth(depth);
         if(tags) {
             n->setTags(tags);

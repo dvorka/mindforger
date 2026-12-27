@@ -80,6 +80,7 @@ signals:
     void signalWriteAllCave();
     void signalCreate();
     void signalNewTaxonomy();
+    void signalAddThoughts();
     void signalRestore();
     void signalChoose();
     void signalDefine(const TermId& term);

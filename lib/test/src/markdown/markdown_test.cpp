@@ -419,7 +419,6 @@ TEST(MarkdownParserTestCase, MarkdownRepresentation)
                 cout << endl << "      " << (*note->getTags())[t]->getName() << " (tag)";
             }
         }
-        cout << endl << "    " << (note->getType()?note->getType()->getName():"NULL") << " (type)";
         cout << endl << "      Description[" << note->getDescription().size() << "]:";
         for(string* description:note->getDescription()) {
             cout << endl << "        '" << *description << "' (description)";
@@ -1056,4 +1055,38 @@ TEST(MarkdownParserTestCase, Bug622Loop64kLinesOverflow)
     ASSERT_EQ(71234, parser.getAst()->size());
     cout << endl << "- DONE ----------------------------------------------";
     cout << endl;
+}
+
+TEST(MarkdownParserTestCase, TypeWrittenByOlderVersionsIsIgnored)
+{
+    // GIVEN O and Ns written by older MindForger versions, w/ type anywhere
+    string content{
+        "# Outline <!-- Metadata: type: Goal; tags: cool; reads: 7; "
+        "importance: 3/5; -->\n"
+        "## First <!-- Metadata: type: Experience; reads: 5; progress: 50%; "
+        "id: abc; -->\n"
+        "text\n"
+        "## Second <!-- Metadata: reads: 6; type: Unknown; progress: 60%; -->\n"
+        "## Third <!-- Metadata: reads: 8; progress: 70%; -->\n"};
+    m8r::Ontology ontology{};
+    m8r::MarkdownOutlineRepresentation mdr{ontology, nullptr};
+
+    // WHEN
+    unique_ptr<m8r::Outline> o{mdr.header(&content)};
+
+    // THEN other properties are read
+    ASSERT_EQ(3, o->getNotesCount());
+    EXPECT_EQ(7, o->getReads());
+    EXPECT_EQ(3, o->getImportance());
+    EXPECT_EQ(1, o->getTags()->size());
+    EXPECT_EQ("abc", o->getNotes()[0]->getId());
+    EXPECT_EQ(50, o->getNotes()[0]->getProgress());
+    EXPECT_EQ(60, o->getNotes()[1]->getProgress());
+    EXPECT_EQ(8, o->getNotes()[2]->getReads());
+
+    // AND the type is not written
+    unique_ptr<string> md{mdr.to(o.get())};
+    EXPECT_EQ(string::npos, md->find("type:"));
+    EXPECT_NE(string::npos, md->find("# Outline <!-- Metadata: tags: cool;"));
+    EXPECT_NE(string::npos, md->find("## Third <!-- Metadata: created:"));
 }

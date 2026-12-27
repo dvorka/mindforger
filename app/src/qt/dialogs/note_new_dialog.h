@@ -22,7 +22,6 @@
 #include <QtWidgets>
 
 #include "../../lib/src/model/tag.h"
-#include "../../lib/src/model/note_type.h"
 #include "../../lib/src/mind/ontology/ontology_vocabulary.h"
 #include "../../lib/src/mind/ontology/ontology.h"
 #include "../../lib/src/model/stencil.h"
@@ -59,7 +58,6 @@ public:
 
     QString getNoteName() const;
     Stencil* getStencil() const;
-    const NoteType* getNoteType() const;
     const std::vector<const Tag*>& getTags() const;
     int getProgress() const;
     QPushButton* getEmojisButton() const;
@@ -103,8 +101,6 @@ private:
     // name derived from the target - it is replaced when the target is changed
     QString suggestedName;
     QString outlinePath;
-    QLabel* typeLabel;
-    QComboBox* typeCombo;
     QLabel* progressLabel;
     QSpinBox* progressSpin;
     QLabel* stencilLabel;
@@ -121,7 +117,6 @@ public:
     ~GeneralTab();
 
     QLineEdit* getNameEdit() const { return nameEdit; }
-    QComboBox* getTypeCombo() const { return typeCombo; }
     const std::vector<const Tag*>& getTags() { return editTagsGroup->getTags(); }
     QSpinBox* getProgressSpin() const { return progressSpin; }
     QPushButton* getEmojisButton() const { return emojisButton; }

@@ -31,15 +31,6 @@ NoteEditDialog::GeneralTab::GeneralTab(Ontology& ontology, QWidget *parent)
 {
     QGroupBox* basicGroup = new QGroupBox{tr("Basic"), this};
 
-    typeLabel = new QLabel{tr("Type")+":", this};
-    typeCombo = new QComboBox{this};
-    if(ontology.getNoteTypes().size()) {
-        for(const NoteType* t:ontology.getNoteTypes().values()) {
-            typeCombo->addItem(QString::fromStdString(t->getName()), QVariant::fromValue<const NoteType*>(t));
-        }
-        typeCombo->setCurrentText(QString::fromStdString(ontology.getDefaultNoteType()->getName()));
-    }
-
     progressLabel = new QLabel{tr("Progress")+": %", this};
     progressSpin = new QSpinBox{this};
     progressSpin->setMinimum(0);
@@ -65,8 +56,6 @@ NoteEditDialog::GeneralTab::GeneralTab(Ontology& ontology, QWidget *parent)
 
     // assembly
     QVBoxLayout* basicLayout = new QVBoxLayout{this};
-    basicLayout->addWidget(typeLabel);
-    basicLayout->addWidget(typeCombo);
     basicLayout->addWidget(progressLabel);
     basicLayout->addWidget(progressSpin);
     basicLayout->addWidget(deadlineCheck);
@@ -83,8 +72,6 @@ NoteEditDialog::GeneralTab::GeneralTab(Ontology& ontology, QWidget *parent)
 
 NoteEditDialog::GeneralTab::~GeneralTab()
 {
-    if(typeLabel) delete typeLabel;
-    if(typeCombo) delete typeCombo;
     if(progressLabel) delete progressLabel;
     if(progressSpin) delete progressSpin;
     if(deadlineCheck) delete deadlineCheck;
@@ -139,14 +126,6 @@ void NoteEditDialog::show()
 {
     if(currentNote) {
         // RDWR
-        if(currentNote->getType()) {
-            int i = generalTab->typeCombo->findData(QVariant::fromValue<const NoteType*>(currentNote->getType()));
-            if(i>=0) {
-                generalTab->typeCombo->setCurrentIndex(i);
-            } else {
-                MF_DEBUG("Unknown Note type: " << currentNote->getType()->getName() << endl);
-            }
-        }
         generalTab->editTagsGroup->refresh(currentNote->getTags());
         generalTab->progressSpin->setValue(currentNote->getProgress());
         if(currentNote->getDeadline()) {
@@ -172,9 +151,6 @@ void NoteEditDialog::show()
 void NoteEditDialog::toNote()
 {
     if(currentNote) {
-        if(generalTab->typeCombo->currentIndex() != -1) {
-            currentNote->setType((const NoteType*)(generalTab->typeCombo->itemData(generalTab->typeCombo->currentIndex(), Qt::UserRole).value<const NoteType*>()));
-        }
         currentNote->setTags(&generalTab->editTagsGroup->getTags());
         currentNote->setProgress(generalTab->progressSpin->value());
         if(generalTab->deadlineCheck->isChecked()) {

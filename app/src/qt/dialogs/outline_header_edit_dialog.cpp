@@ -31,15 +31,6 @@ OutlineHeaderEditDialog::GeneralTab::GeneralTab(Ontology& ontology, QWidget *par
 {
     QGroupBox* basicGroup = new QGroupBox{tr("Basic"), this};
 
-    typeLabel = new QLabel{tr("Type")+":", this};
-    typeCombo = new QComboBox{this};
-    if(ontology.getOutlineTypes().size()) {
-        for(const OutlineType* t:ontology.getOutlineTypes().values()) {
-            typeCombo->addItem(QString::fromStdString(t->getName()), QVariant::fromValue<const OutlineType*>(t));
-        }
-        typeCombo->setCurrentText(QString::fromStdString(ontology.getDefaultOutlineType()->getName()));
-    }
-
     importanceLabel = new QLabel(tr("Importance")+":", this);
     importanceCombo = new ImportanceComboBox{this};
 
@@ -55,8 +46,6 @@ OutlineHeaderEditDialog::GeneralTab::GeneralTab(Ontology& ontology, QWidget *par
 
     // assembly
     QVBoxLayout* basicLayout = new QVBoxLayout{this};
-    basicLayout->addWidget(typeLabel);
-    basicLayout->addWidget(typeCombo);
     QWidget* wiu = new QWidget{this};
     QHBoxLayout* liu = new QHBoxLayout(wiu);
     liu->setContentsMargins(0,0,0,0);
@@ -87,8 +76,6 @@ OutlineHeaderEditDialog::GeneralTab::GeneralTab(Ontology& ontology, QWidget *par
 
 OutlineHeaderEditDialog::GeneralTab::~GeneralTab()
 {
-    delete typeLabel;
-    delete typeCombo;
     delete importanceLabel;
     delete importanceCombo;
     delete urgencyLabel;
@@ -168,14 +155,6 @@ void OutlineHeaderEditDialog::show(Repository::RepositoryType repositoryType)
 {
     if(currentOutline) {
         // RDWR
-        if(currentOutline->getType()) {
-            int i = generalTab->typeCombo->findData(QVariant::fromValue<const OutlineType*>(currentOutline->getType()));
-            if(i>=0) {
-                generalTab->typeCombo->setCurrentIndex(i);
-            } else {
-                MF_DEBUG("Unknown Outline type: " << currentOutline->getType()->getName() << endl);
-            }
-        }
         generalTab->importanceCombo->setCurrentIndex(currentOutline->getImportance());
         generalTab->urgencyCombo->setCurrentIndex(currentOutline->getUrgency());
         generalTab->progressSpin->setValue(currentOutline->getProgress());
@@ -202,9 +181,6 @@ void OutlineHeaderEditDialog::show(Repository::RepositoryType repositoryType)
 void OutlineHeaderEditDialog::toOutline()
 {
     if(currentOutline) {
-        if(generalTab->typeCombo->currentIndex() != -1) {
-            currentOutline->setType((const OutlineType*)(generalTab->typeCombo->itemData(generalTab->typeCombo->currentIndex(), Qt::UserRole).value<const OutlineType*>()));
-        }
         currentOutline->setImportance(generalTab->importanceCombo->currentIndex());
         currentOutline->setUrgency(generalTab->urgencyCombo->currentIndex());
         currentOutline->setProgress(generalTab->progressSpin->value());

@@ -25,7 +25,6 @@
 #include "../mind/ontology/thing_class_rel_triple.h"
 #include "note.h"
 #include "semantic_frame.h"
-#include "outline_type.h"
 #include "eisenhower_matrix.h"
 #include "kanban.h"
 #include "../representations/markdown/markdown_document.h"
@@ -62,12 +61,6 @@ public:
     static const int NO_SIBLING = -1;
     static const u_int16_t MAX_NOTE_DEPTH = 100;
 
-    /**
-     * @brief Auxiliary Note type that is used to represent Outline's name and description, e.g. in FTS.
-     */
-    static const NoteType NOTE_4_OUTLINE_TYPE;
-
-    static bool isOutlineDescriptorNoteType(const NoteType* noteType);
     static bool isOutlineDescriptorNote(const Note* note);
 
     static void sortByName(std::vector<Outline*>& sorted);
@@ -125,7 +118,6 @@ private:
     // IMPROVE hashset
     std::vector<const Tag*> tags;
     std::vector<Link*> links;
-    const OutlineType* type;
     std::vector<std::string*> description;
 
     std::string modifiedPretty;
@@ -173,8 +165,7 @@ private:
     TimeScope timeScope;
 
 public:
-    Outline() = delete;
-    explicit Outline(const OutlineType* type);
+    explicit Outline();
     explicit Outline(const Outline&);
     Outline(const Outline&&) = delete;
     Outline& operator =(const Outline&) = delete;
@@ -257,8 +248,6 @@ public:
     void setRevision(u_int32_t revision);
     void incRevision();
     void incReads() { reads++; }
-    const OutlineType* getType() const;
-    void setType(const OutlineType* type);
     int8_t getUrgency() const;
     void setUrgency(int8_t urgency);
     u_int32_t getReads() const;
@@ -359,9 +348,6 @@ public:
     Note* getNoteById(const std::string& id) const;
 
     Note* getOutlineDescriptorAsNote();
-    const NoteType* getOutlineDescriptorNoteType() const {
-        return &NOTE_4_OUTLINE_TYPE;
-    }
 
     bool isDirty() const { return dirty; }
     void makeDirty() { dirty = true; }

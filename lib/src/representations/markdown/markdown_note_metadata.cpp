@@ -22,20 +22,9 @@ using namespace std;
 
 namespace m8r {
 
-MarkdownNoteMetadata::MarkdownNoteMetadata(Ontology& ontology)
+MarkdownNoteMetadata::MarkdownNoteMetadata()
     : MarkdownSectionMetadata()
 {
-    noteType = ontology.getDefaultNoteType();
-}
-
-const NoteType* MarkdownNoteMetadata::getNoteType() const
-{
-    return noteType;
-}
-
-void MarkdownNoteMetadata::setNoteType(const NoteType* noteType)
-{
-    this->noteType = noteType;
 }
 
 const vector<char*>& MarkdownNoteMetadata::getTags() const

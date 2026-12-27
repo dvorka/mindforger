@@ -24,14 +24,13 @@ using namespace std;
 
 namespace m8r {
 
-Note::Note(const NoteType* type, Outline* outline)
+Note::Note(Outline* outline)
     : ThingInTime{},
       outline(outline),
       flags{},
       depth{},
       tags{},
       links{},
-      type{type},
       description{},
       modifiedPretty{},
       revision{},
@@ -44,7 +43,7 @@ Note::Note(const NoteType* type, Outline* outline)
 }
 
 Note::Note(const Note& n)
-    : Note{n.type, nullptr}
+    : Note{nullptr}
 {
     name = n.name;
     autolinkName();
@@ -300,11 +299,6 @@ void Note::addName(const string& s) {
     autolinkName();
 }
 
-const NoteType* Note::getType() const
-{
-    return type;
-}
-
 void Note::clear()
 {
     description.clear();
@@ -394,11 +388,6 @@ void Note::addDescriptionLine(string *line)
     if(line) {
         description.push_back(line);
     }
-}
-
-void Note::setType(const NoteType* type)
-{
-    this->type = type;
 }
 
 void Note::completeProperties(const time_t outlineModificationTime)

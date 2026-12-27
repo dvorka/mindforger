@@ -145,8 +145,6 @@ public:
      * @brief Append "color: 0x...; background-color: 0x...;"
      */
     void fgBgTextColorStyle(std::string& html);
-    void outlineTypeToHtml(const OutlineType* outlineType, std::string& html);
-    void noteTypeToHtml(const NoteType* noteType, std::string& html);
     void organizerTypeToHtml(const Organizer* organizer, std::string& html);
     void tagsToHtml(const std::vector<const Tag*>* tags, std::string& html);
     static constexpr size_t MAX_FACT_LINE_ATTRIBUTES = 5;

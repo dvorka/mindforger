@@ -162,7 +162,6 @@ public:
     static constexpr const char* DATATYPE_CLASS = "class";
     // generated vocabulary
     static constexpr const char* SYSTEM_PREFIX = "mf/";
-    static constexpr const char* SYSTEM_TYPE_PREFIX = "mf-type/";
     static constexpr const char* SYSTEM_COLOR = "#757575";
 
     static const std::vector<std::string>& datatypes();

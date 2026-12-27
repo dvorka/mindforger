@@ -81,7 +81,7 @@ struct SemanticTarget
 enum class ThingKind {
     NOTEBOOK,
     NOTE,
-    // cls/laptop, mf/note, mf-type/action
+    // cls/laptop, mf/note
     CLASS,
     // checkbox list item extracted from a N
     LIST_ITEM,
@@ -305,6 +305,8 @@ public:
     static constexpr const char* SECTION_CLASSES = "Classes";
     // for order only - a taxonomy is marked by IS mf/taxonomy anywhere in the Ontology
     static constexpr const char* SECTION_TAXONOMIES = "Taxonomies";
+    // root of the taxonomy which every new Ontology has: goal, idea, question, ...
+    static constexpr const char* TAXONOMY_THOUGHT = "Thought";
     static constexpr const char* SECTION_ATTRIBUTES = "Attributes";
     static constexpr const char* INCOMING_PREFIX = "← ";
     static constexpr const char* VERB_EXPECTS = "EXPECTS";
@@ -630,9 +632,10 @@ public:
             || (s == OntologyState::READY && !getOntology()->isReadOnly());
     }
     /**
-     * @brief New Ontology O w/ empty sections - to be remembered by the caller.
+     * @brief New Ontology O w/ sections and taxonomy Thought -
+     * to be remembered by the caller.
      */
-    Outline* createOntology() const;
+    Outline* createOntology();
     /**
      * @brief Define a used or customize a builtin term: its new definition N has what
      * is known about the term.
@@ -647,6 +650,13 @@ public:
      * the name has no Latin letter or digit, or terms can't be defined).
      */
     Note* defineTaxonomy(const std::string& name);
+    /**
+     * @brief Add taxonomy Thought (goal, idea, question, ...), or its missing classes,
+     * to the existing Ontology. Classes defined by the user are left where they are.
+     *
+     * @return the root N, its O must be remembered (nullptr if nothing was added).
+     */
+    Note* defineThoughts();
     std::vector<OntologyFinding> checkOntology();
     /**
      * @brief Add what is missing - existing Ns are never changed, moved or deleted.
@@ -883,6 +893,13 @@ private:
         const TermId& term,
         const std::vector<CaveClaim>& claims,
         const Note* parent=nullptr) const;
+    Note* defineTaxonomyRoot(Outline* ontologyOutline, const std::string& name) const;
+    /**
+     * @brief Add classes of taxonomy Thought which are not defined yet.
+     *
+     * @return the root N (nullptr if class thought is defined by the user elsewhere).
+     */
+    Note* addThoughts(Outline* ontologyOutline) const;
     std::vector<CaveClaim> toDefinition(const TermId& term) const;
     /**
      * @brief The first custom claim which uses the term - facts must be refreshed.

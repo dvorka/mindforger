@@ -34,16 +34,15 @@ namespace m8r {
 class AssociationAssessmentNotesFeature
 {
 public:
-    static constexpr int FEATURES_SIZE = 7;
+    static constexpr int FEATURES_SIZE = 6;
 
     static constexpr int IDX_HAVE_MUTUAL_REL = 0;
-    static constexpr int IDX_TYPE_MATCHES = 1;
-    static constexpr int IDX_SIMILARITY_BY_TAGS = 2;
-    static constexpr int IDX_SIMILARITY_BY_TITLES= 3;
-    static constexpr int IDX_SIMILARITY_BY_DESCRIPTIONS = 4;
-    static constexpr int IDX_SAME_OUTLINE = 5;
+    static constexpr int IDX_SIMILARITY_BY_TAGS = 1;
+    static constexpr int IDX_SIMILARITY_BY_TITLES= 2;
+    static constexpr int IDX_SIMILARITY_BY_DESCRIPTIONS = 3;
+    static constexpr int IDX_SAME_OUTLINE = 4;
 
-    static constexpr int IDX_SIMILARITY_BY_SAME_TARGETS_RELS = 6;
+    static constexpr int IDX_SIMILARITY_BY_SAME_TARGETS_RELS = 5;
 
     // IMPROVE IDX_SIMILARITY_BY_TITLES_IN_DESCS
 
@@ -63,10 +62,6 @@ public:
 
     void setHaveMutualRel(bool haveRel) {
         features[IDX_HAVE_MUTUAL_REL] = haveRel?1.f:0.f;
-    }
-
-    void setTypeMatches(bool typeMatches) {
-        features[IDX_TYPE_MATCHES] = typeMatches?1.f:0.f;
     }
 
     /**
@@ -122,7 +117,6 @@ public:
 //                "------------" << std::endl <<
 //                //"'" << notes.first->getName() << "' X '" << notes.second->getName() << "'" << std::endl <<
 //                "mutual-rel: " << features[IDX_HAVE_MUTUAL_REL] << std::endl <<
-//                "type-match: " << features[IDX_TYPE_MATCHES] << std::endl <<
 //                "by-tags   : " << features[IDX_SIMILARITY_BY_TAGS] << std::endl <<
 //                "by-titles : " << features[IDX_SIMILARITY_BY_TITLES] << std::endl <<
 //                "by-descs  : " << features[IDX_SIMILARITY_BY_DESCRIPTIONS] << std::endl
@@ -130,7 +124,8 @@ public:
 #endif
         return
             // features[IDX_HAVE_MUTUAL_REL] * 0.25 + ... temporarily added to TEXT
-            features[IDX_TYPE_MATCHES] * 0.1f +
+            // N types were removed: all Ns match, scores and thresholds are kept
+            0.1f +
             features[IDX_SAME_OUTLINE] * 0.05f +
             features[IDX_SIMILARITY_BY_TAGS] * 0.2f +
             features[IDX_SIMILARITY_BY_TITLES] * 0.2f +

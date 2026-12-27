@@ -76,7 +76,7 @@ void NoteViewPresenter::refreshLivePreview()
     MF_DEBUG("Refreshing N HTML preview from editor: " << this->currentNote->getName() << endl);
 
     // N w/ current editor text w/o saving it
-    Note auxNote{currentNote->getType(), currentNote->getOutline()};
+    Note auxNote{currentNote->getOutline()};
     auxNote.setName(orloj->getNoteEdit()->getView()->getName().toStdString());
 
     QString description = orloj->getNoteEdit()->getView()->getDescription();

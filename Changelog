@@ -21,6 +21,11 @@
       Notebook/Make Ontology chooses the Notebook, deletion of a used term is warned.
     * Feature: taxonomies - child Notes of a Note which IS mf/taxonomy are a tree of
       classes in the Ontology. Queries for a class find its sub classes too.
+    * Feature: taxonomy Thought (goal, action, idea, question, fact, ...) is a part of
+      every new Ontology, View/Ontology/Ontology/Add Thoughts adds it to an existing one.
+      It replaces Type of Notebooks and Notes, which was removed from dialogs, views and
+      Markdown metadata. Files with a type can be opened, the type is ignored and it is
+      removed when the file is saved.
     * Feature: class templates - Make Template says which attributes and relationships
       Notes of a class should have, missing ones are offered to be filled in.
     * Feature: rename of a class offers to use the new name in all Notebooks.

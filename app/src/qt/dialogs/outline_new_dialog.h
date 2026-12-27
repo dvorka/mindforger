@@ -64,7 +64,6 @@ public:
     QString getOutlineName() const;
     QString getPreamble() const;
     Stencil* getStencil() const;
-    const OutlineType* getOutlineType() const;
     int8_t getImportance() const;
     int8_t getUrgency() const;
     int getProgress() const;
@@ -97,8 +96,6 @@ private:
     QLabel* nameLabel;
     QLineEdit* nameEdit;
     QPushButton* emojisButton;
-    QLabel* typeLabel;
-    QComboBox* typeCombo;
     QLabel* importanceLabel;
     ImportanceComboBox* importanceCombo;
     QLabel* urgencyLabel;
@@ -115,7 +112,6 @@ public:
     ~GeneralTab();
 
     QLineEdit* getNameEdit() const { return nameEdit; }
-    QComboBox* getTypeCombo() const { return typeCombo; }
     ImportanceComboBox* getImportanceCombo() const { return importanceCombo; }
     UrgencyComboBox* getUrgencyCombo() const { return urgencyCombo; }
     QComboBox* getStencilCombo() const { return stencilCombo; }

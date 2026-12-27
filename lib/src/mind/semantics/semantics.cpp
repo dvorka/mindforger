@@ -171,6 +171,25 @@ const vector<const char*> SECTIONS{
     Semantics::SECTION_ATTRIBUTES,
     Semantics::SECTION_TAXONOMIES};
 
+// classes of taxonomy Thought and their descriptions (tooltips, Wingman)
+const vector<pair<const char*,const char*>> THOUGHTS{
+    {"Goal", "What you want to achieve."},
+    {"Action", "A step which is, was or could be taken."},
+    {"Task", "A piece of work to be done."},
+    {"Question", "Something you want to find out."},
+    {"Idea", "A thought worth exploring, it is not proven yet."},
+    {"Option", "One of the choices of a decision."},
+    {"Solution", "An answer to a problem or question."},
+    {"Fact", "Something known to be true."},
+    {"Experience", "Something you went through."},
+    {"Lesson", "What you have learned from an experience."},
+    {"Conclusion", "A judgment made from facts or arguments."},
+    {"Result", "The outcome of an action or task."},
+    {"Strength", "SWOT: an internal advantage."},
+    {"Weakness", "SWOT: an internal disadvantage."},
+    {"Opportunity", "SWOT: an external chance to be used."},
+    {"Threat", "SWOT: an external risk."}};
+
 const char* sectionOf(TermKind kind)
 {
     switch(kind) {
@@ -247,15 +266,6 @@ void Semantics::refresh()
     itemIdsReady = false;
     headerCache.clear();
     vocabulary.reset();
-    auto addTypes = [this](auto& types, const string& things) {
-        for(const auto* t:types.values()) {
-            vocabulary.addSystemClass(
-                SemanticVocabulary::SYSTEM_TYPE_PREFIX + CaveId::slug(t->getName()),
-                things + " of type " + t->getName());
-        }
-    };
-    addTypes(ontology.getOutlineTypes(), "Notebooks");
-    addTypes(ontology.getNoteTypes(), "Notes");
 
     for(Outline* o:outlines) if(o->isOntology()) indexTaxonomies(o);
     // vocabulary: definitions first, then terms used in claims (below). The first
@@ -647,11 +657,6 @@ vector<SemanticRow> Semantics::systemRows(
         } else {
             relTo(CAVE_VERB_IS, CAVE_CLASS_NOTE);
             if(n->isShortcut()) relTo(CAVE_VERB_IS, CAVE_CLASS_SHORTCUT_NOTE);
-            if(n->getType())
-                relTo(
-                    CAVE_VERB_IS,
-                    string{SemanticVocabulary::SYSTEM_TYPE_PREFIX}
-                        + CaveId::slug(n->getType()->getName()));
             rel("IN", SemanticTarget::of(target.outline));
             NoteNeighbours nn{target.outline->getNotes(), n};
             if(nn.parent) rel("CHILD-OF", SemanticTarget::of(nn.parent));
@@ -706,11 +711,6 @@ vector<SemanticRow> Semantics::systemRows(
         } else {
             relTo(CAVE_VERB_IS, CAVE_CLASS_NOTEBOOK);
             if(o->isOntology()) relTo(CAVE_VERB_IS, CAVE_CLASS_ONTOLOGY);
-            if(o->getType())
-                relTo(
-                    CAVE_VERB_IS,
-                    string{SemanticVocabulary::SYSTEM_TYPE_PREFIX}
-                        + CaveId::slug(o->getType()->getName()));
             for(Note* n:o->getNotes()) {
                 if(n->getDepth() == 0) rel("HAS-NOTE", SemanticTarget::of(n));
             }
@@ -1217,7 +1217,7 @@ set<Outline*> Semantics::classifyChildren(Note* note, const string& classIdOrNam
 
 Note* Semantics::newNote(Outline* o, const string& name, u_int16_t depth) const
 {
-    Note* n = new Note{ontology.getDefaultNoteType(), o};
+    Note* n = new Note{o};
     n->setName(name);
     n->setDepth(depth);
     n->completeProperties(datetimeNow());
@@ -1261,10 +1261,11 @@ map<Outline*,size_t> Semantics::getOntologyCandidates() const
     return candidates;
 }
 
-Outline* Semantics::createOntology() const
+Outline* Semantics::createOntology()
 {
+    refresh();
     string fileName{ONTOLOGY_FILE_NAME};
-    Outline* o = new Outline{ontology.getDefaultOutlineType()};
+    Outline* o = new Outline{};
     o->setKey(
         FilesystemPersistence::getUniqueDirOrFileName(
             memoryPath, &fileName, filesystem::File::EXTENSION_MD_MD));
@@ -1277,6 +1278,7 @@ Outline* Semantics::createOntology() const
                    "datatype, ... in the Attributes tab."});
     o->addTag(ontology.findOrCreateTag(Tag::KeyMindForgerOntology()));
     for(const char* section:SECTIONS) ensureSection(o, section);
+    addThoughts(o);
     return o;
 }
 
@@ -1458,12 +1460,57 @@ Note* Semantics::defineTaxonomy(const string& name)
     }
     Outline* o = getOntology();
     if(!o) o = createOntology();
-    const Note* section = o->getNotes()[ensureSection(o, SECTION_TAXONOMIES)];
-    Note* n = defineTerm(o, TermId{TermKind::CLASS, name}, {}, section);
-    n->getSemantics().claims.push_back(
-        CaveClaim::relationship(CAVE_VERB_IS, CAVE_CLASS_TAXONOMY));
+    Note* n = defineTaxonomyRoot(o, name);
     invalidate();
     return n;
+}
+
+Note* Semantics::defineTaxonomyRoot(Outline* o, const string& name) const
+{
+    const Note* section = o->getNotes()[ensureSection(o, SECTION_TAXONOMIES)];
+    Note* n = defineTerm(o, TermId{TermKind::CLASS, name}, {}, section);
+    if(!n->getSemantics().isInstanceOf(CAVE_CLASS_TAXONOMY)) {
+        n->getSemantics().claims.push_back(
+            CaveClaim::relationship(CAVE_VERB_IS, CAVE_CLASS_TAXONOMY));
+    }
+    return n;
+}
+
+Note* Semantics::defineThoughts()
+{
+    refresh();
+    Outline* o = getOntology();
+    if(!o || !canDefine()) {
+        return nullptr;
+    }
+    const size_t notes = o->getNotes().size();
+    Note* root = addThoughts(o);
+    invalidate();
+    return o->getNotes().size() > notes ? root : nullptr;
+}
+
+Note* Semantics::addThoughts(Outline* o) const
+{
+    const ClassTerm* thought = vocabulary.getClass(CaveId::slug(TAXONOMY_THOUGHT));
+    Note* root{nullptr};
+    if(thought && thought->definition) {
+        root = const_cast<Note*>(thought->definition);
+        if(!thought->taxonomy || root->getOutline() != o) {
+            return nullptr;
+        }
+    } else {
+        root = defineTaxonomyRoot(o, TAXONOMY_THOUGHT);
+        root->addDescriptionLine(new string{
+            "What kind of thought a Notebook or Note is: a goal, idea, question, ..."});
+    }
+    for(const auto& t:THOUGHTS) {
+        const ClassTerm* known = vocabulary.getClass(CaveId::slug(t.first));
+        if(!known || !known->definition) {
+            defineTerm(o, TermId{TermKind::CLASS, t.first}, {}, root)
+                ->addDescriptionLine(new string{t.second});
+        }
+    }
+    return root;
 }
 
 size_t Semantics::ensureSection(Outline* o, const string& section) const
@@ -1490,6 +1537,26 @@ Note* Semantics::defineTerm(
     const Note* parent) const
 {
     const vector<Note*>& notes = o->getNotes();
+    // O which has just been created is not indexed yet: its taxonomy Thought might have
+    // the class already
+    if(term.kind == TermKind::CLASS && !getOntology()) {
+        for(size_t i=findSection(o, SECTION_TAXONOMIES); i<notes.size(); i++) {
+            if(notes[i]->getDepth() == 0
+               || CaveId::slug(notes[i]->getName()) != CaveId::slug(term.name))
+            {
+                continue;
+            }
+            vector<CaveClaim>& known = notes[i]->getSemantics().claims;
+            for(const CaveClaim& c:claims) {
+                if((c.isAttribute() && c.key != SemanticVocabulary::KEY_CLASS)
+                   || c.verb == VERB_EXTENDS)
+                {
+                    known.push_back(c);
+                }
+            }
+            return notes[i];
+        }
+    }
     // insert at the end of the parent (section) subtree
     size_t pos = parent
         ? static_cast<size_t>(find(notes.begin(), notes.end(), parent) - notes.begin())

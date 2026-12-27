@@ -264,8 +264,7 @@ void printAst(const vector<MarkdownAstNodeSection*>* ast)
             }
             cout << "'";
             MarkdownAstSectionMetadata& meta = section->getMetadata();
-            cout << "    / t: " << (meta.getType()?*meta.getType():"NULL");
-            cout << " / c: " << meta.getCreated();
+            cout << "    / c: " << meta.getCreated();
             cout << " / m: " << meta.getModified();
             cout << " / r: " << meta.getRead();
             cout << " / l: " << (meta.getPrimaryTag()==nullptr?"NULL":*(meta.getPrimaryTag()));

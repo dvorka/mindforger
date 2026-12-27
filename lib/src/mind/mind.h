@@ -515,11 +515,8 @@ public:
             Outline* currentO=nullptr);
     // IMPROVE rename to getAllOs()
     const std::vector<Outline*>& getOutlines() const;
-    std::vector<Outline*>* getOutlinesOfType(const OutlineType& type) const;
 
     std::vector<Note*>& getAllNotes(std::vector<Note*>& notes, bool sortByRead=false, bool addNoteForOutline=false) const;
-    std::vector<Note*>* getNotesOfType(const NoteType& type) const;
-    std::vector<Note*>* getNotesOfType(const NoteType& type, const Outline& outline) const;
 
     /*
      * ASSOCIATIONS
@@ -551,7 +548,6 @@ public:
      */
     std::string outlineNew(
             const std::string* name = nullptr,
-            const OutlineType* outlineType = nullptr,
             const int8_t importance = 0,
             const int8_t urgency = 0,
             const int8_t progress = 0,
@@ -635,7 +631,6 @@ public:
             const uint16_t offset,
             // IMPROVE pass name by reference
             const std::string* name = nullptr,
-            const NoteType* noteType = nullptr,
             u_int16_t depth = 0,
             const std::vector<const Tag*>* tags = nullptr,
             const int8_t progress = 0,

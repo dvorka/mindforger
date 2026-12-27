@@ -297,7 +297,6 @@ public:
     Persistence& getPersistence() const { return *persistence; }
 
 private:
-    const OutlineType* toOutlineType(const MarkdownAstSectionMetadata&);
     /**
      * @brief Load O from the file, nullptr if there is nothing to load.
      */

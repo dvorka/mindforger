@@ -603,7 +603,6 @@ TEST(CaveTestCase, ClassIds)
     EXPECT_EQ("cls/laptop", CaveId::classId("laptop"));
     EXPECT_EQ("cls/laptop", CaveId::classId("cls/laptop"));
     EXPECT_EQ("mf/note", CaveId::classId("mf/note"));
-    EXPECT_EQ("mf-type/action", CaveId::classId("mf-type/action"));
     EXPECT_EQ("", CaveId::classId(""));
     EXPECT_EQ("laptop", CaveId::className("cls/laptop"));
     EXPECT_EQ("laptop", CaveId::className("laptop"));
@@ -693,7 +692,6 @@ TEST(CaveTestCase, KindsOfThings)
     EXPECT_EQ(ThingKind::NOTE, semantics.getKind("ml/rmse"));
     EXPECT_EQ(ThingKind::CLASS, semantics.getKind("cls/laptop"));
     EXPECT_EQ(ThingKind::CLASS, semantics.getKind("mf/note"));
-    EXPECT_EQ(ThingKind::CLASS, semantics.getKind("mf-type/action"));
     EXPECT_EQ(ThingKind::LIST_ITEM, semantics.getKind("gift/thermos"));
     EXPECT_EQ(ThingKind::FREE_ENTITY, semantics.getKind("person/alice"));
     EXPECT_EQ(ThingKind::MISSING, semantics.getKind("ml/gone"));
@@ -2754,7 +2752,7 @@ TEST(CaveTestCase, ClassIsDefinedByNote)
     Outline* o = semantics.getOntology();
     ASSERT_NE(nullptr, o);
     const string name{"Binomial Problem"};
-    Note* n = mind->noteNew(o->getKey(), 1, &name, nullptr, 1);
+    Note* n = mind->noteNew(o->getKey(), 1, &name, 1);
 
     // WHEN the user says that it is a class
     rememberClaims(*mind, n, {CaveClaim::relationship("IS", "mf/class")});
@@ -2785,9 +2783,9 @@ TEST(CaveTestCase, ClassIsDefinedByNote)
     }
     EXPECT_EQ(
         (set<string>{"mf/attribute", "mf/class", "mf/taxonomy", "mf/verb"}), proposed);
-    ASSERT_NE(nullptr, semantics.getVocabulary().getClass("mf-type/note"));
+    ASSERT_NE(nullptr, semantics.getVocabulary().getClass("mf/note"));
     EXPECT_EQ(
-        TermOrigin::SYSTEM, semantics.getVocabulary().getClass("mf-type/note")->origin);
+        TermOrigin::SYSTEM, semantics.getVocabulary().getClass("mf/note")->origin);
 }
 
 TEST(CaveTestCase, RenamedClassIsRenamedInClaims)
@@ -3048,7 +3046,7 @@ string noteSection(const string& name, const string& text)
 Note* newShortcut(
     Mind& mind, u_int16_t depth, const string& name, const SemanticTarget& target)
 {
-    Note* n = mind.noteNew(ML_MD, 1, &name, nullptr, depth);
+    Note* n = mind.noteNew(ML_MD, 1, &name, depth);
     mind.noteShortcutTo(n, target);
     return n;
 }
@@ -3533,7 +3531,7 @@ TEST(CaveTestCase, TaxonomyPathToTheRoot)
         superClassesOf(semantics, rmse));
     // AND they are neither stored nor facts
     EXPECT_EQ(2u, rmse->getSemantics().claims.size());
-    EXPECT_EQ((Rows{{"cls/regression-metric"}, {"mf/note"}, {"mf-type/note"}}),
+    EXPECT_EQ((Rows{{"cls/regression-metric"}, {"mf/note"}}),
         SemanticQuery::run(semantics, "ml/rmse IS ?c").rows);
     // AND both ways are found from any level, together too
     for(const char* query:{
@@ -3668,7 +3666,7 @@ TEST(CaveTestCase, TaxonomyDefinitionWinsOverDuplicates)
     Note* used = noteNamed(o, "Metric");
     Note* second = noteNamed(o, "Training");
     second->setName("Metric");
-    Note* orphan = new Note{used->getType(), o};
+    Note* orphan = new Note{o};
     orphan->setName("metric");
     orphan->setDepth(1);
     orphan->completeProperties(o->getModified());
@@ -4121,8 +4119,10 @@ TEST(CaveTestCase, NewTaxonomy)
     // THEN roots are in the section in the order of creation, w/ the only claim
     EXPECT_EQ(o, semantics.getOntology());
     const int section = o->getNoteOffset(noteNamed(o, Semantics::SECTION_TAXONOMIES));
-    EXPECT_EQ(section+1, o->getNoteOffset(bikes));
-    EXPECT_EQ(section+2, o->getNoteOffset(ml));
+    EXPECT_EQ(
+        section+1, o->getNoteOffset(noteNamed(o, Semantics::TAXONOMY_THOUGHT)));
+    EXPECT_LT(section+1, o->getNoteOffset(bikes));
+    EXPECT_EQ(o->getNoteOffset(bikes)+1, o->getNoteOffset(ml));
     EXPECT_EQ(1u, bikes->getDepth());
     EXPECT_EQ("Road cycling", bikes->getName());
     EXPECT_EQ(
@@ -4136,6 +4136,109 @@ TEST(CaveTestCase, NewTaxonomy)
     EXPECT_EQ(nullptr, semantics.defineTaxonomy("road-cycling"));
     EXPECT_EQ(nullptr, semantics.defineTaxonomy("?!"));
     EXPECT_EQ(notes, o->getNotes().size());
+}
+
+/**
+ * @brief Number of classes in taxonomy Thought incl. its root.
+ */
+long countThoughts(Semantics& semantics)
+{
+    const set<string> classes = semantics.getSubClasses("thought");
+    return count_if(classes.begin(), classes.end(), [](const string& c) {
+        return CaveId::isClassId(c);
+    });
+}
+
+TEST(CaveTestCase, NewOntologyHasThoughts)
+{
+    // GIVEN no Ontology yet
+    createRepository();
+    unique_ptr<Mind> mind = learnRepository();
+    Semantics& semantics = mind->remind().getSemantics();
+    EXPECT_EQ(nullptr, semantics.defineThoughts());
+
+    // WHEN
+    Outline* o = semantics.createOntology();
+    mind->outlineNew(o);
+
+    // THEN it has the taxonomy w/ described classes and there is nothing to repair
+    const ClassTerm* thought = semantics.getVocabulary().getClass("thought");
+    ASSERT_NE(nullptr, thought);
+    EXPECT_TRUE(thought->taxonomy);
+    const ClassTerm* goal = semantics.getVocabulary().getClass("goal");
+    ASSERT_NE(nullptr, goal);
+    EXPECT_EQ(TermOrigin::DEFINED, goal->origin);
+    EXPECT_EQ("What you want to achieve.", goal->description);
+    EXPECT_EQ(17, countThoughts(semantics));
+    EXPECT_TRUE(semantics.checkOntology().empty());
+    // AND it is complete
+    EXPECT_EQ(nullptr, semantics.defineThoughts());
+
+    // WHEN N is a goal THEN it is found as a thought, after reload too
+    rememberClaims(
+        *mind, noteNamed(outlineByKey(*mind, ML_MD), "RMSE"),
+        {CaveClaim::relationship("IS", "goal")});
+    EXPECT_EQ(
+        (Rows{{"ml/rmse"}}), SemanticQuery::run(semantics, "?x IS thought").rows);
+    unique_ptr<Mind> again = learnRepository();
+    EXPECT_EQ(
+        (Rows{{"ml/rmse"}}),
+        SemanticQuery::run(again->remind().getSemantics(), "?x IS thought").rows);
+}
+
+TEST(CaveTestCase, ThoughtsAreAddedToExistingOntology)
+{
+    // GIVEN Ontology w/ the user's own class goal
+    unique_ptr<Mind> mind = learnTaxonomies();
+    Semantics& semantics = mind->remind().getSemantics();
+    Outline* o = semantics.getOntology();
+    Note* goal = semantics.defineTaxonomy("Goal");
+    ASSERT_NE(nullptr, goal);
+    mind->remember(o->getKey());
+
+    // WHEN
+    Note* root = semantics.defineThoughts();
+    ASSERT_NE(nullptr, root);
+    mind->remember(o->getKey());
+
+    // THEN the user's class is left as it was, the others are added
+    EXPECT_EQ("Thought", root->getName());
+    EXPECT_EQ(goal, semantics.getVocabulary().getClass("goal")->definition);
+    EXPECT_EQ(16, countThoughts(semantics));
+    EXPECT_TRUE(semantics.checkOntology().empty());
+
+    // WHEN a class is deleted THEN it is not missing, but it can be added again
+    o->forgetNote(noteNamed(o, "Idea"));
+    mind->remember(o->getKey());
+    EXPECT_TRUE(semantics.checkOntology().empty());
+    EXPECT_EQ(root, semantics.defineThoughts());
+    mind->remember(o->getKey());
+    EXPECT_EQ(16, countThoughts(semantics));
+}
+
+TEST(CaveTestCase, FirstUsedClassIsNotDefinedTwice)
+{
+    // GIVEN no Ontology yet
+    createRepository();
+    unique_ptr<Mind> mind = learnRepository();
+    Semantics& semantics = mind->remind().getSemantics();
+    Note* rmse = noteNamed(outlineByKey(*mind, ML_MD), "RMSE");
+
+    // WHEN the first used class is one of thoughts THEN Ontology is created
+    const set<Outline*> changed = semantics.commit(
+        SemanticTarget::of(rmse), {CaveClaim::relationship("IS", "task")});
+    ASSERT_EQ(1u, changed.size());
+    Outline* o = *changed.begin();
+    mind->outlineNew(o);
+
+    // AND the class is defined once, in the taxonomy
+    EXPECT_EQ(1, count_if(
+        o->getNotes().begin(), o->getNotes().end(), [](const Note* n) {
+            return CaveId::slug(n->getName()) == "task";
+        }));
+    EXPECT_EQ(
+        noteNamed(o, "Task"), semantics.getVocabulary().getClass("task")->definition);
+    EXPECT_TRUE(semantics.checkOntology().empty());
 }
 
 TEST(CaveTestCase, OntologyHasSectionForTaxonomies)
