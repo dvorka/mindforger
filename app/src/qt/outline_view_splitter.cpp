@@ -34,10 +34,9 @@ OutlineViewSplitter::OutlineViewSplitter(QWidget* parent)
     relationshipsView =
         new ClaimsPanel{ClaimsPanel::Kind::RELATIONSHIPS, false, bottomTabs};
     bottomTabs->addTab(assocLeaderboardView, tr("Associations"));
-    refreshClaimsTabs();
     addWidget(bottomTabs);
+    refreshBottomPanel();
 
-    bottomTabs->setVisible(false);
     QObject::connect(bottomTabs, &QTabWidget::currentChanged, this, [this]() {
         if(isAssociationsTabSelected()) emit signalAssociationsTabSelected();
     });
@@ -61,6 +60,8 @@ void OutlineViewSplitter::refreshAssociationsTab()
         bottomTabs->insertTab(0, assocLeaderboardView, tr("Associations"));
     } else if(!thinking && index >= 0) {
         bottomTabs->removeTab(index);
+        // child widget which is not in a tab would be painted over the tabs
+        assocLeaderboardView->hide();
     }
     if(thinking) {
         bottomTabs->setTabToolTip(
@@ -70,20 +71,17 @@ void OutlineViewSplitter::refreshAssociationsTab()
 
 void OutlineViewSplitter::showNextTab()
 {
-    if(bottomTabs->isHidden()) {
-        setBottomPanelVisible(true);
-    } else if(bottomTabs->count()) {
+    if(bottomTabs->count()) {
         bottomTabs->setCurrentIndex(
             (bottomTabs->currentIndex() + 1) % bottomTabs->count());
     }
 }
 
-void OutlineViewSplitter::onMindSleep()
+void OutlineViewSplitter::refreshBottomPanel()
 {
     refreshAssociationsTab();
-    if(!hasVisibleUserClaims()) {
-        setBottomPanelVisible(false);
-    }
+    refreshClaimsTabs();
+    bottomTabs->setVisible(bottomTabs->count());
 }
 
 void OutlineViewSplitter::refreshDiagramTab()
@@ -125,16 +123,6 @@ void OutlineViewSplitter::refreshClaimsTabs()
     }
 }
 
-void OutlineViewSplitter::refreshSemanticsVisibility()
-{
-    refreshAssociationsTab();
-    refreshClaimsTabs();
-
-    // keep the panel if there is anything to show: associations or claims
-    setBottomPanelVisible(
-        hasVisibleUserClaims() || isAssociationsTabPresent());
-}
-
 void OutlineViewSplitter::refreshSemantics(
     Semantics& semantics, const SemanticTarget& target)
 {
@@ -142,12 +130,7 @@ void OutlineViewSplitter::refreshSemantics(
     attributesView->setTarget(&semantics, target);
     relationshipsView->setTarget(&semantics, target);
 
-    refreshAssociationsTab();
-    refreshClaimsTabs();
-
-    if(hasVisibleUserClaims()) {
-        setBottomPanelVisible(true);
-    }
+    refreshBottomPanel();
 }
 
 } // m8r namespace

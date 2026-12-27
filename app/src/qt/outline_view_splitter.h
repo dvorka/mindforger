@@ -42,7 +42,8 @@ namespace m8r {
  * |   or (read-only) ClaimsPanel                  |
  * -------------------------------------------------
  *
- * Associations tab is present only if Mind is thinking.
+ * Associations tab is present only if Mind is thinking, the other tabs only if
+ * semantics is shown. The bottom panel is hidden if there is no tab.
  */
 class OutlineViewSplitter : public QSplitter
 {
@@ -73,28 +74,14 @@ public:
     ClaimsPanel* getRelationshipsView() const { return relationshipsView; }
 
     /**
-     * @brief Show/hide the bottom panel w/ associations, attributes and relationships.
+     * @brief Show/hide the bottom panel and its tabs by the state of Mind (thinking)
+     * and configuration (semantics).
      */
-    void setBottomPanelVisible(bool visible) {
-        bottomTabs->setVisible(visible && bottomTabs->count());
-    }
+    void refreshBottomPanel();
 
-    /**
-     * @brief Show/hide associations tab - there are no associations unless Mind thinks.
-     */
-    void refreshAssociationsTab();
-
-    bool isAssociationsTabPresent() const {
-        return bottomTabs->indexOf(assocLeaderboardView) >= 0;
-    }
     bool isAssociationsTabSelected() const {
         return bottomTabs->currentWidget() == assocLeaderboardView;
     }
-
-    /**
-     * @brief Drop associations on Mind sleep, hide the bottom panel if nothing is left.
-     */
-    void onMindSleep();
 
     /**
      * @brief Show map and (read-only) attributes and relationships of O/N.
@@ -102,14 +89,7 @@ public:
     void refreshSemantics(Semantics& semantics, const SemanticTarget& target);
 
     /**
-     * @brief Show/hide map, attributes and relationships tabs as configured by the
-     * user.
-     */
-    void refreshSemanticsVisibility();
-
-    /**
-     * @brief Show the next tab of the bottom panel, or the panel itself if it is
-     * hidden.
+     * @brief Show the next tab of the bottom panel.
      */
     void showNextTab();
 
@@ -117,10 +97,7 @@ signals:
     void signalAssociationsTabSelected();
 
 private:
-    bool hasVisibleUserClaims() const {
-        return Configuration::getInstance().isUiShowSemantics()
-            && (attributesView->hasUserRows() || relationshipsView->hasUserRows());
-    }
+    void refreshAssociationsTab();
     void refreshClaimsTabs();
     void refreshDiagramTab();
 };

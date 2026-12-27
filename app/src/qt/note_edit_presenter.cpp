@@ -59,14 +59,14 @@ NoteEditPresenter::~NoteEditPresenter()
 
 void NoteEditPresenter::setNote(Note* note)
 {
-    mwp->getOrloj()->getView()->getOutlineView()->setBottomPanelVisible(false);
-
     this->currentNote = note;
     string mdDescription{};
     mwp->getMarkdownRepresentation()->toDescription(note, &mdDescription);
 
     view->setNote(note, mdDescription);
     view->getSemanticTabs()->setTarget(mwp->getMind(), SemanticTarget::of(note));
+    // the edited N might not have been viewed before
+    mwp->getOrloj()->getOutlineView()->refreshSemantics(SemanticTarget::of(note));
 }
 
 void NoteEditPresenter::slotKeyPressed()

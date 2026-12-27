@@ -74,8 +74,6 @@ void OutlineViewPresenter::associate()
     } else {
         // the scan of all Notes is postponed until the tab is selected
         assocLeaderboardPresenter->clear();
-        // associations open the panel when they are found
-        if(view->isAssociationsTabPresent()) view->setBottomPanelVisible(true);
     }
 }
 

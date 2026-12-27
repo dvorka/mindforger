@@ -90,8 +90,7 @@ void AssocLeaderboardPresenter::refresh(AssociatedNotes* associations)
         model->removeAllRows();
     }
 
-    orloj->getView()->getOutlineView()->refreshAssociationsTab();
-    orloj->getView()->getOutlineView()->setBottomPanelVisible(true);
+    orloj->getView()->getOutlineView()->refreshBottomPanel();
     // do NOT hide leaderboard using view->setVisible(false); as it kills usability e.g. selected N in the tree can be hidden
 }
 

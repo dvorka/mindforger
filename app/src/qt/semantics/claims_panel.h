@@ -151,12 +151,6 @@ public:
     int getIncomingCount() const
     { return incomingGroup ? incomingGroup->rowCount() : 0; }
     int getSystemCount() const { return systemGroup ? systemGroup->rowCount() : 0; }
-    /**
-     * @brief Is there anything but generated claims (which every O/N has)?
-     */
-    bool hasUserRows() const {
-        return (customGroup && customGroup->rowCount()) || getIncomingCount();
-    }
     bool isDirty() const { return dirty; }
 
     /**

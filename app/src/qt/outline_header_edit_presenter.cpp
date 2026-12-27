@@ -64,6 +64,8 @@ void OutlineHeaderEditPresenter::setOutline(Outline* outline)
 
     view->setOutline(outline, mdDescription);
     view->getSemanticTabs()->setTarget(mwp->getMind(), SemanticTarget::of(outline));
+    // the edited O might not have been viewed before
+    mwp->getOrloj()->getOutlineView()->refreshSemantics(SemanticTarget::of(outline));
 }
 
 void OutlineHeaderEditPresenter::slotKeyPressed()

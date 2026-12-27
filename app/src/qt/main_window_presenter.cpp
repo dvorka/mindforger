@@ -154,6 +154,11 @@ MainWindowPresenter::MainWindowPresenter(MainWindowView& view)
     handleMindPreferences();
 
     // wire signals
+    // not a menu action: View menu (and shortcuts of its actions) is disabled in the
+    // editor; created once - 2 shortcuts w/ the same key are ambiguous and don't work
+    QObject::connect(
+        new QShortcut{ClaimsPanel::nextTabShortcut(), &view}, SIGNAL(activated()),
+        this, SLOT(doActionShowNextTab()));
     QObject::connect(
         wingmanDialog, SIGNAL(signalRunWingman()),
         this, SLOT(slotRunWingmanFromDialog()));
@@ -475,11 +480,6 @@ void MainWindowPresenter::showInitialView()
     );
 
     // config > menu
-    // not a menu action: View menu (and shortcuts of its actions) is disabled in the
-    // editor
-    QObject::connect(
-        new QShortcut{ClaimsPanel::nextTabShortcut(), &view}, SIGNAL(activated()),
-        this, SLOT(doActionShowNextTab()));
     mainMenu->showFacetMindSemantics(config.isUiShowSemantics());
     mainMenu->showFacetMindAutolink(config.isAutolinking());
     statusBar->showIndicators();
@@ -817,7 +817,7 @@ void MainWindowPresenter::doActionMindSleep()
         statusBar->showError(tr("Cannot start sleeping - please wait until dreaming finishes and then try again"));
     }
 
-    orloj->getView()->getOutlineView()->onMindSleep();
+    orloj->getView()->getOutlineView()->refreshBottomPanel();
 }
 
 void MainWindowPresenter::doActionMindToggleThink()
@@ -841,12 +841,7 @@ void MainWindowPresenter::doActionMindToggleSemantics()
         ->getView()
         ->getSemanticTabs()
         ->refreshSemanticsVisibility();
-    OutlineViewSplitter* outlineView = orloj->getView()->getOutlineView();
-    outlineView->refreshSemanticsVisibility();
-    // the bottom panel is always hidden when N is edited
-    if(orloj->isFacetActive(OrlojPresenterFacets::FACET_EDIT_NOTE)) {
-        outlineView->setBottomPanelVisible(false);
-    }
+    orloj->getView()->getOutlineView()->refreshBottomPanel();
 }
 
 void MainWindowPresenter::doActionShowNextTab()
