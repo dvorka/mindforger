@@ -702,6 +702,10 @@ string SemanticQuery::similarTo(const CaveClaim& claim)
     if(claim.value.empty()) {
         return "?x " + claim.verb + " ?y";
     }
+    if(claim.verb == Semantics::VERB_HAS_INSTANCE) {
+        // where the instance (e.g. an entity found by NER) is mentioned
+        return string{"?x "} + Semantics::VERB_MENTIONS + " " + claim.value;
+    }
     const string prefix{Semantics::INCOMING_PREFIX};
     if(claim.verb.compare(0, prefix.size(), prefix) == 0) {
         // incoming claim w/o reverse verb: source VERB this

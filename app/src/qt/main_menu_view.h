@@ -183,6 +183,8 @@ public:
     QAction* actionOutlineMarkdownExport;
     QMenu* submenuOutlineImport;
     QAction* actionOutlineTWikiImport;
+    QMenu* submenuOutlineSemantics;
+    QAction* actionOutlineNer;
     QMenu* submenuOutlineWingman;
     QAction* actionOutlineWingmanSummarize;
     QAction* actionOutlineWingmanSuggestValues;
@@ -203,6 +205,7 @@ public:
     QAction* actionNotePromote;
     QAction* actionNoteClassifyChildren;
     QAction* actionNoteSuggestFromWikidata;
+    QAction* actionNoteNer;
     QAction* actionNoteDemote;
     QAction* actionNoteFirst;
     QAction* actionNoteUp;

@@ -285,7 +285,36 @@ QString OntologyDialog::helpHtml() const
              "bike</i>, not <i>Bikes</i>. The class is <code>cls/gravel-bike</code>, "
              "without the path. You can also add a class while you classify a Note: "
              "<i>Pick Class...</i>, type a new name and choose its parent.")
-        + "</p>" + TermLook::helpHtml(use, palette()) + "<h3>" + tr("Icons")
+        + "</p>" + TermLook::helpHtml(use, palette()) + "<h3>" + tr("NER") + "</h3><p>"
+        + tr("NER (named entity recognition) finds names of people, cities and things "
+             "of any other class: menu <i>Note/Semantics/NER...</i> or "
+             "<i>Notebook/Semantics/NER...</i>. You approve what is found, then the "
+             "Notes <code>MENTION</code> it.")
+        + "</p><p>"
+        + tr("Say what to look for in the NER dialog, or by attribute "
+             "<code>ner-prompt</code> of the Note which defines the class: what it is, "
+             "what to include and what to leave out. The description of the class is "
+             "used too.<br/>"
+             "<b>Good:</b> <i>Companies we buy from. Not customers or product "
+             "names.</i><br/>"
+             "<b>Bad:</b> <i>Find suppliers and answer in JSON.</i> - it does not say "
+             "what a supplier is, and the format is given by MindForger.")
+        + "</p><p>"
+        + tr("What is found is an instance of the class like your Notes are, no Note "
+             "is created: <code>person/petr IS cls/person</code>. Query <code>?x IS "
+             "person</code> finds both, the Note of the class shows them in "
+             "<i>Relationships</i> and <i>Map</i> (HAS-INSTANCE).")
+        + "</p><p>"
+        + tr("<b>Same name, same thing?</b> Petr is one person in all Notebooks, but "
+             "every project might have its own action <i>Ingest data</i>. Choose it in "
+             "the NER dialog, or by attribute <code>ner-scope</code> of the "
+             "class:<br/>"
+             "<code>workspace</code> - one thing in all Notebooks, e.g. "
+             "<code>person/petr</code> (default)<br/>"
+             "<code>notebook</code> - every Notebook has its own, e.g. "
+             "<code>action/project-x-ingest-data</code> (default of classes action and "
+             "task)")
+        + "</p><h3>" + tr("Icons")
         + "</h3><h4>" + tr("Terms") + "</h4><p>" + TermLook::termLegendDetails()
         + "</p><h4>" + tr("Things") + "</h4><p>" + TermLook::legendDetails()
         + "</p>";
@@ -309,6 +338,10 @@ void OntologyDialog::show(Semantics* semantics, Tab tab)
 
 void OntologyDialog::refresh()
 {
+    // the Ontology can be changed before the dialog is shown for the first time
+    if(!semantics) {
+        return;
+    }
     for(OntologyTab* tab:getTabs()) tab->refresh(semantics);
 
     auto setTitle = [](QTabWidget* parent, QWidget* tab, const QString& title, int n) {

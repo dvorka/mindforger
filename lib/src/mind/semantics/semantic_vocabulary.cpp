@@ -324,6 +324,13 @@ void SemanticVocabulary::reset()
     addAttribute(
         "keywords", DATATYPE_TEXT, B, false,
         "comma separated words which put list items into this class");
+    addAttribute(
+        KEY_NER_PROMPT, DATATYPE_TEXT, B, false,
+        "what NER should look for: what it is, what to include, what to leave out");
+    addEnumAttribute(
+        KEY_NER_SCOPE, {NER_SCOPE_WORKSPACE, NER_SCOPE_NOTEBOOK}, false,
+        "things of the same name found by NER: workspace - the same thing in all "
+        "Notebooks (a person), notebook - every Notebook has its own (an action)");
     addEnumAttribute(
         "extract", {"headers", "list-items"}, true,
         "Notebook opt-in: headers ('ABBR: Expansion | alias', 'X >>>') and checkbox "
@@ -438,6 +445,8 @@ void SemanticVocabulary::define(const SemanticFrame& frame, const Note* definiti
             ClassTerm& c = classes[id.name];
             applyLook(c, id.name, look);
             c.extends = CaveId::className(attributeValue(frame, KEY_EXTENDS));
+            c.nerPrompt = attributeValue(frame, KEY_NER_PROMPT);
+            c.nerScope = attributeValue(frame, KEY_NER_SCOPE);
             c.taxonomy = isA(frame, CLASS_TAXONOMY);
         }
     }
@@ -610,6 +619,18 @@ string SemanticVocabulary::getReverse(const string& verb) const
 {
     const VerbTerm* v = getVerb(verb);
     return v ? v->reverse : string{};
+}
+
+bool SemanticVocabulary::isPerNotebookByDefault(const string& clazz)
+{
+    return clazz == "action" || clazz == "task";
+}
+
+bool SemanticVocabulary::isPerNotebook(const string& clazz) const
+{
+    const ClassTerm* c = getClass(clazz);
+    return c && !c->nerScope.empty() ? c->nerScope == NER_SCOPE_NOTEBOOK
+                                     : isPerNotebookByDefault(CaveId::className(clazz));
 }
 
 bool SemanticVocabulary::isKnownVerb(const string& name) const

@@ -112,7 +112,10 @@ SemanticDiagram SemanticDiagram::of(
         for(const SemanticRow& row:rows) {
             const string& verb = row.claim.verb;
             if(!isNew(row.claim)) continue;
-            if(usesSystemTerm(vocabulary, row.claim)) {
+            // instances of a class are claims of the user read from the other side
+            if(verb != Semantics::VERB_HAS_INSTANCE
+               && usesSystemTerm(vocabulary, row.claim))
+            {
                 diagram.generated++;
                 if(!showGenerated) continue;
             }

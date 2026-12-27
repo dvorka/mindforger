@@ -100,13 +100,14 @@ MainMenuView::MainMenuView(MainWindowView& mainWindowView)
     actionMindThink->setCheckable(true);
     actionMindThink->setStatusTip(tr("Think to suggest matching, similar and associated Notes while searching, reading and writing"));
 
-    // semantics ... toggle visibility of the semantic memory in O/N view and editor
+    // semantics ... toggle visibility of the semantic memory in menus, O/N view and
+    // editor
     actionMindSemantics =
         new QAction(QIcon(":/menu-icons/ontology.svg"), tr("&Semantics"), mainWindow);
     actionMindSemantics->setCheckable(true);
     actionMindSemantics->setStatusTip(
         tr("Show relationships and attributes when viewing and editing Notebooks and "
-           "Notes"));
+           "Notes, Recall by Semantics and Ontology"));
 
     // think ... toggle mental processes ~ enable associations/similarity/search based suggestions on searching/reading/writing notes
     actionMindAutolink = new QAction(QIcon(":/menu-icons/link.svg"), tr("&Autolink"), mainWindow);
@@ -723,6 +724,13 @@ MainMenuView::MainMenuView(MainWindowView& mainWindowView)
 #ifdef MF_WIP
     menuOutline->addAction(actionOutlineStencil);
 #endif
+    submenuOutlineSemantics = menuOutline->addMenu(
+        QIcon(":/menu-icons/ontology.svg"), tr("Sem&antics"));
+    actionOutlineNer = new QAction(tr("&NER..."), mainWindow);
+    actionOutlineNer->setStatusTip(
+        tr("Find names of people, cities and other things in the Notebook and all its "
+           "Notes"));
+    submenuOutlineSemantics->addAction(actionOutlineNer);
     menuOutline->addMenu(submenuOutlineWingman);
     menuOutline->addAction(actionOutlineClone);
     menuOutline->addSeparator();
@@ -893,6 +901,10 @@ MainMenuView::MainMenuView(MainWindowView& mainWindowView)
         tr("Find the thing which the Note is about in Wikidata (on the Internet) and "
            "suggest its relationships and attributes"));
     submenuNoteSemantics->addAction(actionNoteSuggestFromWikidata);
+    actionNoteNer = new QAction(tr("&NER..."), mainWindow);
+    actionNoteNer->setStatusTip(
+        tr("Find names of people, cities and other things in the text of the Note"));
+    submenuNoteSemantics->addAction(actionNoteNer);
     menuNote->addMenu(submenuNoteWingman);
     menuNote->addAction(actionNoteClone);
     menuNote->addAction(actionNoteRefactor);
@@ -1345,6 +1357,7 @@ void MainMenuView::showAllMenuItems()
     actionOutlineOntology->setEnabled(true);
     actionOutlineForget->setEnabled(true);
     submenuOutlineWingman->setEnabled(true);
+    submenuOutlineSemantics->setEnabled(true);
 
     menuOutline->setEnabled(true);
     actionOutlineEdit->setEnabled(true);
@@ -1553,6 +1566,7 @@ void MainMenuView::showFacetOutlineView(bool repositoryMode, bool mfMode)
     actionOutlineDemote->setEnabled(false);
 
     submenuOutlineWingman->setEnabled(false);
+    submenuOutlineSemantics->setEnabled(false);
 
     showModeAwareFacet(repositoryMode, mfMode);
 }
@@ -1645,6 +1659,11 @@ void MainMenuView::showFacetMindSleep()
 void MainMenuView::showFacetMindSemantics(bool enabled)
 {
     actionMindSemantics->setChecked(enabled);
+    // shortcuts of hidden actions do not work
+    actionFindSemantic->setVisible(enabled);
+    actionViewOntology->setVisible(enabled);
+    submenuOutlineSemantics->menuAction()->setVisible(enabled);
+    actionNoteNer->setVisible(enabled);
 }
 
 void MainMenuView::showFacetMindAutolink(bool enabled)

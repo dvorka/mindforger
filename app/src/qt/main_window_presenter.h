@@ -53,6 +53,8 @@
 #include "dialogs/find_note_by_metadata_dialog.h"
 #include "dialogs/find_note_by_tag_dialog.h"
 #include "semantics/semantic_query_dialog.h"
+#include "semantics/ner_dialog.h"
+#include "semantics/ner_review_dialog.h"
 #include "semantics/ontology_dialog.h"
 #include "dialogs/refactor_note_to_outline_dialog.h"
 #include "dialogs/scope_dialog.h"
@@ -282,6 +284,11 @@ public slots:
      */
     void doActionSuggestFromWikidata();
     /**
+     * @brief Find names of things in the Note, or in the Notebook and all its Notes.
+     */
+    void doActionNoteNer();
+    void doActionOutlineNer();
+    /**
      * @brief Open O/N found by semantics (query, relationship) - unless O/N is being
      * edited.
      */
@@ -430,6 +437,10 @@ public slots:
      */
     bool withoutOpenEditor();
     bool withChangeableOntology();
+    /**
+     * @brief Show or hide semantic memory in the menu and toolbar.
+     */
+    void showFacetMindSemantics();
     void rememberOntology(Outline* o);
     void openDefinition(Note* definition);
     /**
@@ -500,6 +511,21 @@ private:
      * @return false if Wingman failed or an editor was opened (stop), true otherwise.
      */
     bool suggestMissingValues(Note* note, std::set<Outline*>& changed);
+    /**
+     * @brief NER: choose classes, find names, review them and save what is approved.
+     */
+    void runNer(const std::vector<SemanticTarget>& targets, const QString& where);
+    /**
+     * @brief Find known names and, if asked, new ones by Wingman.
+     *
+     * @return why the search is not complete, empty if it is.
+     */
+    QString findNames(
+        SemanticNer& ner, const std::vector<SemanticTarget>& targets, bool wingman);
+    /**
+     * @brief Save what the user changed in the dialog to definitions of classes.
+     */
+    void saveNerChanges(NerDialog& dialog);
     /**
      * @brief Privacy first: a provider which does not run on this machine must be
      * approved. The user is asked once, the answer (yes or no) is kept until MindForger

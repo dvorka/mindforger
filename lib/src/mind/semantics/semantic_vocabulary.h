@@ -109,6 +109,10 @@ struct AttributeTerm : SemanticTerm {
 
 struct ClassTerm : SemanticTerm {
     std::string extends;
+    // what NER should look for - complements the description
+    std::string nerPrompt;
+    // empty if the definition does not say it - see isPerNotebook()
+    std::string nerScope;
     // root of a tree of classes
     bool taxonomy{false};
 };
@@ -138,6 +142,11 @@ public:
     static constexpr const char* KEY_MULTIPLE = "multiple";
     static constexpr const char* KEY_CLASS = "class";
     static constexpr const char* KEY_EXTENDS = "extends";
+    static constexpr const char* KEY_NER_PROMPT = "ner-prompt";
+    // are things of the same name the same thing in all Notebooks, or not?
+    static constexpr const char* KEY_NER_SCOPE = "ner-scope";
+    static constexpr const char* NER_SCOPE_WORKSPACE = "workspace";
+    static constexpr const char* NER_SCOPE_NOTEBOOK = "notebook";
     static constexpr const char* KEY_LABEL = "label";
     static constexpr const char* KEY_ICON = "icon";
     static constexpr const char* KEY_EXAMPLE = "example";
@@ -171,6 +180,14 @@ public:
     static const std::vector<std::string>& palette();
     static std::string defaultColor(const std::string& name);
     static bool isSystemName(const std::string& name);
+    /**
+     * @brief Is a thing of the class, found by NER, valid in one Notebook only?
+     *
+     * Petr is the same person everywhere, but every project has its own Ingest data.
+     * Classes action and task are per Notebook unless their definitions say otherwise.
+     */
+    bool isPerNotebook(const std::string& clazz) const;
+    static bool isPerNotebookByDefault(const std::string& clazz);
     /**
      * @brief Generated class which is given by the user to define terms:
      * IS mf/class, mf/attribute, mf/verb, mf/taxonomy.

@@ -111,6 +111,10 @@ MainMenuPresenter::MainMenuPresenter(MainWindowPresenter* mwp)
     QObject::connect(
         view->actionNoteSuggestFromWikidata, SIGNAL(triggered()), mwp,
         SLOT(doActionSuggestFromWikidata()));
+    QObject::connect(
+        view->actionNoteNer, SIGNAL(triggered()), mwp, SLOT(doActionNoteNer()));
+    QObject::connect(
+        view->actionOutlineNer, SIGNAL(triggered()), mwp, SLOT(doActionOutlineNer()));
     QObject::connect(view->actionFindOutlineByTag, SIGNAL(triggered()), mwp, SLOT(doActionFindOutlineByTag()));
     QObject::connect(view->actionFindNoteByTag, SIGNAL(triggered()), mwp, SLOT(doActionFindNoteByTag()));
 

@@ -172,6 +172,17 @@ struct SemanticSuggestion
 };
 
 /**
+ * @brief Claim about a thing which might not exist yet.
+ */
+struct SemanticStatement
+{
+    std::string subject;
+    CaveClaim claim;
+    // O whose .cave holds the claim if the subject is not O/N
+    Outline* owner{nullptr};
+};
+
+/**
  * @brief Checkbox list item extracted from a Notebook w/ "extract: list-items" (derived
  * entity).
  */
@@ -338,6 +349,9 @@ public:
     static constexpr const char* KEY_ITEM_CLASS = "item-class";
     static constexpr const char* KEY_KEYWORDS = "keywords";
     static constexpr const char* DEFAULT_ITEM_CLASS = "item";
+    // names of an entity - its ID has neither diacritics nor upper case letters
+    static constexpr const char* KEY_NAME = "name";
+    static constexpr const char* KEY_ALIAS = "alias";
 
 private:
     Ontology& ontology;
@@ -527,6 +541,32 @@ public:
     std::set<Outline*> review(
         const std::vector<SemanticSuggestion>& suggestions, bool accepted);
     /**
+     * @brief Add claims decided by the user at once. The same statement which was
+     * suggested or decided otherwise before is replaced.
+     *
+     * @return Os to be saved.
+     */
+    std::set<Outline*> addClaims(const std::vector<SemanticStatement>& statements);
+    /**
+     * @brief Did the user say that the claim about the thing is false?
+     */
+    bool isRejected(const std::string& subject, const CaveClaim& claim);
+    /**
+     * @brief Instances of the class and its sub classes: ID > names, the one to be
+     * shown is the first.
+     */
+    std::map<std::string,std::vector<std::string>> getInstances(
+        const std::string& clazz);
+    /**
+     * @brief Name of a thing which is not O/N (its attribute name), empty if it has
+     * none.
+     */
+    std::string getEntityName(const std::string& id);
+    /**
+     * @brief Is the thing in the O, or do claims of the O speak about it?
+     */
+    bool isKnownIn(const std::string& id, const Outline* outline);
+    /**
      * @brief Canonical entity for an alias (alias: attribute) or the exact name of an
      * O/N (if unambiguous), the name itself if none.
      */
@@ -657,6 +697,36 @@ public:
      * @return the root N, its O must be remembered (nullptr if nothing was added).
      */
     Note* defineThoughts();
+    /**
+     * @brief Can NER attributes of the class be changed? Its definition must be
+     * writeable.
+     */
+    bool canSetNer(const std::string& clazz);
+    /**
+     * @brief Say what NER should look for (ner-prompt of the class definition), the
+     * class is defined if it is not yet. Empty prompt is removed.
+     *
+     * @return O which must be remembered (nullptr if nothing changed).
+     */
+    Outline* setNerPrompt(const std::string& clazz, const std::string& prompt);
+    /**
+     * @brief Say whether things of the class are separate in every Notebook - see
+     * SemanticVocabulary::isPerNotebook().
+     *
+     * @return O which must be remembered (nullptr if nothing changed).
+     */
+    Outline* setPerNotebook(const std::string& clazz, bool perNotebook);
+    /**
+     * @brief Classes w/ tuned prompts: person, organization, country and city.
+     */
+    static std::vector<std::string> commonNerClasses();
+    /**
+     * @brief Define common classes which are missing, and give a prompt to those which
+     * have none. What the user wrote is never changed.
+     *
+     * @return Os which must be remembered.
+     */
+    std::set<Outline*> defineCommonNerClasses();
     std::vector<OntologyFinding> checkOntology();
     /**
      * @brief Add what is missing - existing Ns are never changed, moved or deleted.
@@ -766,6 +836,32 @@ private:
      * @brief Uses of terms by the first count facts.
      */
     SemanticUses countUses(size_t count) const;
+    /**
+     * @brief Frame for claims about the subject: of O/N, or a foreign one (created if
+     * needed) of the owner.
+     *
+     * @param o O of the frame.
+     * @return nullptr if there is no O or it is read-only.
+     */
+    SemanticFrame* frameToChange(
+        const std::string& subject, Outline* owner, Outline*& o);
+    /**
+     * @brief N which defines the class, nullptr if it is not defined.
+     */
+    Note* definitionOf(const std::string& clazz) const;
+    /**
+     * @brief N which defines the class - it is added to the Ontology if there is none.
+     *
+     * @return nullptr if the definition can't be changed.
+     */
+    Note* ensureClassDefinition(const std::string& clazz);
+    /**
+     * @brief Set attribute of the class definition, empty value removes it.
+     *
+     * @return O which must be remembered (nullptr if it can't be changed).
+     */
+    Outline* setDefinitionAttribute(
+        const std::string& clazz, const std::string& key, const std::string& value);
     bool isClassAttribute(const std::string& key) const;
     /**
      * @brief Visit claims which refer to the class (its definition does not) - Os which

@@ -268,6 +268,19 @@ static inline bool isWordByte(const char c)
 }
 
 /**
+ * @brief Prefix of at most n bytes which doesn't split a UTF-8 character (JSON requires
+ * valid UTF-8).
+ */
+static inline std::string utf8Prefix(const std::string& s, size_t n)
+{
+    if(s.size() <= n) {
+        return s;
+    }
+    while(n > 0 && (static_cast<unsigned char>(s[n]) & 0xC0) == 0x80) n--;
+    return s.substr(0, n);
+}
+
+/**
  * @brief Split string to lower case words.
  *
  * Words are the longest sequences of word bytes (see isWordByte()). The case

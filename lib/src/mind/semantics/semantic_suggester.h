@@ -43,6 +43,18 @@ struct SemanticAnswer
 };
 
 /**
+ * @brief Named entity found in a text by Wingman (or another model) - not checked yet.
+ */
+struct NerFound
+{
+    // exact words of the text
+    std::string words;
+    // base form of the name: Petrovi > Petr
+    std::string name;
+    std::string clazz;
+};
+
+/**
  * @brief Machine suggestions (L2/L3) by a Wingman LLM: prompt + JSON schema in,
  * validated #suggested claims out.
  *
@@ -162,8 +174,26 @@ public:
     static std::vector<SemanticAnswer> questionAnswers(
         Semantics& semantics, const CommandWingmanChat& answered);
 
-private:
+    /*
+     * NER: names of things of the chosen classes in a text - SemanticNer checks them
+     */
+
+    /**
+     * @brief Request finding instances of the classes in the text of O/N, or its part.
+     */
+    static CommandWingmanChat nerRequest(
+        Semantics& semantics,
+        const std::string& text,
+        const std::vector<std::string>& classes);
+
+    static std::vector<NerFound> nerAnswer(const CommandWingmanChat& answered);
+
+    /**
+     * @brief Provenance of claims made by the model: src:<model>.
+     */
     static std::string source(const std::string& model);
+
+private:
     static std::string description(const std::vector<std::string*>& lines);
     static std::string termHint(const SemanticTerm* term);
 };

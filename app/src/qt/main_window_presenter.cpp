@@ -486,7 +486,7 @@ void MainWindowPresenter::showInitialView()
     );
 
     // config > menu
-    mainMenu->showFacetMindSemantics(config.isUiShowSemantics());
+    showFacetMindSemantics();
     mainMenu->showFacetMindAutolink(config.isAutolinking());
     statusBar->showIndicators();
     mainMenu->showFacetLiveNotePreview(config.isUiLiveNotePreview());
@@ -530,6 +530,9 @@ void MainWindowPresenter::showInitialView()
                                 "not be saved: %1 (%2 file(s))")
                                  .arg(QString::fromStdString(*unreadable.begin()))
                                  .arg(unreadable.size()));
+    } else if(!config.isUiShowSemantics()) {
+        // Ontology dialog, where the user decides, is hidden
+        return;
     } else if(semantics.getOntologyState() == OntologyState::AMBIGUOUS) {
         statusBar->showError(
             tr("Ontology: %1 (menu View/Ontology, tab Ontology)")
@@ -835,10 +838,16 @@ void MainWindowPresenter::doActionMindToggleThink()
     }
 }
 
+void MainWindowPresenter::showFacetMindSemantics()
+{
+    mainMenu->showFacetMindSemantics(config.isUiShowSemantics());
+    view.getToolBar()->actionViewOntology->setVisible(config.isUiShowSemantics());
+}
+
 void MainWindowPresenter::doActionMindToggleSemantics()
 {
     config.setUiShowSemantics(!config.isUiShowSemantics());
-    mainMenu->showFacetMindSemantics(config.isUiShowSemantics());
+    showFacetMindSemantics();
     mdConfigRepresentation->save(config);
 
     // tabs only - edited description, attributes and relationships are kept
@@ -1999,6 +2008,167 @@ void MainWindowPresenter::doActionSuggestFromWikidata()
                 .arg(claims.size()));
     }
     ontologyDialog->show(&semantics, OntologyDialog::SUGGESTIONS);
+}
+
+void MainWindowPresenter::doActionNoteNer()
+{
+    if(Note* note = orloj->getOutlineView()->getOutlineTree()->getCurrentNote()) {
+        runNer(
+            {SemanticTarget::of(note)},
+            tr("Note '%1'").arg(QString::fromStdString(note->getName())));
+    }
+}
+
+void MainWindowPresenter::doActionOutlineNer()
+{
+    if(Outline* outline = orloj->getOutlineView()->getCurrentOutline()) {
+        vector<SemanticTarget> targets{SemanticTarget::of(outline)};
+        for(Note* n:outline->getNotes()) targets.push_back(SemanticTarget::of(n));
+        runNer(
+            targets,
+            tr("Notebook '%1' (%2 Notes)")
+                .arg(QString::fromStdString(outline->getName()))
+                .arg(outline->getNotes().size()));
+    }
+}
+
+void MainWindowPresenter::runNer(
+    const vector<SemanticTarget>& targets, const QString& where)
+{
+    if(!withoutOpenEditor()
+       || !withWriteableOutline(targets.front().outline->getKey()))
+    {
+        return;
+    }
+    Semantics& semantics = mind->remind().getSemantics();
+    NerDialog dialog{
+        semantics, where,
+        config.isWingman() ? wingmanName(config.getActiveLlmProvider()) : QString{},
+        &view};
+    QObject::connect(&dialog, &NerDialog::signalAddCommonClasses, this, [&]() {
+        if(!withChangeableOntology()) return;
+        for(Outline* o:semantics.defineCommonNerClasses()) rememberOntology(o);
+        dialog.refresh();
+    });
+    string classToOpen{};
+    QObject::connect(
+        &dialog, &NerDialog::signalOpenDefinition, this, [&](const string& clazz) {
+            classToOpen = clazz;
+            dialog.reject();
+        });
+
+    // the user might improve prompts and find again
+    while(dialog.exec() == QDialog::Accepted) {
+        saveNerChanges(dialog);
+        dialog.refresh();
+        if(dialog.isWingman()
+           && (!checkWingmanAvailability()
+               || !confirmRemoteProvider(SentToWingman::TEXT)))
+        {
+            // known names can be found w/o Wingman
+            continue;
+        }
+        SemanticNer ner{semantics, dialog.getClasses()};
+        const QString notice = findNames(ner, targets, dialog.isWingman());
+        if(ner.getEntities().empty()) {
+            if(notice.isEmpty())
+                statusBar->showInfo(tr("NER did not find any new name"));
+            return;
+        }
+        NerReviewDialog review{semantics, ner, notice, &view};
+        if(review.exec() == QDialog::Accepted) {
+            const vector<NerEntity> accepted = review.getAccepted();
+            for(Outline* o:ner.save(accepted, review.getRejected()))
+                mind->remind().remember(o);
+            Note* note = orloj->getOutlineView()->getOutlineTree()->getCurrentNote();
+            if(note && orloj->isFacetActive(OrlojPresenterFacets::FACET_VIEW_NOTE)) {
+                orloj->getNoteView()->refresh(note);
+            } else if(orloj->isFacetActive(
+                          OrlojPresenterFacets::FACET_VIEW_OUTLINE_HEADER))
+            {
+                orloj->getOutlineHeaderView()->refresh(targets.front().outline);
+            }
+            statusBar->showInfo(
+                tr("%1 name(s) found by NER were saved").arg(accepted.size()));
+            return;
+        }
+        if(review.getClassToImprove().empty()) {
+            return;
+        }
+        dialog.selectClass(review.getClassToImprove());
+    }
+
+    if(!classToOpen.empty()) {
+        saveNerChanges(dialog);
+        const ClassTerm* c = semantics.getVocabulary().getClass(classToOpen);
+        if(c && c->definition) openDefinition(const_cast<Note*>(c->definition));
+    }
+}
+
+void MainWindowPresenter::saveNerChanges(NerDialog& dialog)
+{
+    Semantics& semantics = mind->remind().getSemantics();
+    auto isChangeable = [&](const string& clazz) {
+        const ClassTerm* c = semantics.getVocabulary().getClass(clazz);
+        const Note* definition = c ? c->definition : nullptr;
+        return definition
+            ? withWriteableOutline(
+                  const_cast<Note*>(definition)->getOutline()->getKey())
+            : withChangeableOntology();
+    };
+    for(const auto& p:dialog.getChangedPrompts()) {
+        if(!isChangeable(p.first)) continue;
+        if(Outline* o = semantics.setNerPrompt(p.first, p.second)) rememberOntology(o);
+    }
+    for(const auto& s:dialog.getChangedScopes()) {
+        if(!isChangeable(s.first)) continue;
+        if(Outline* o = semantics.setPerNotebook(s.first, s.second))
+            rememberOntology(o);
+    }
+    dialog.clearChanges();
+}
+
+QString MainWindowPresenter::findNames(
+    SemanticNer& ner, const vector<SemanticTarget>& targets, bool wingman)
+{
+    const vector<NerPart> parts = SemanticNer::split(targets);
+    for(const NerPart& p:parts) ner.findKnown(p);
+    if(!wingman) {
+        return QString{};
+    }
+
+    Semantics& semantics = mind->remind().getSemantics();
+    const LlmProviderConfig* provider = config.getActiveLlmProvider();
+    const string source =
+        SemanticSuggester::source(provider ? provider->llmModel : string{});
+    // it is not known how long one request takes: 0/0 is an animated bar
+    const int steps = parts.size() > 1 ? static_cast<int>(parts.size()) : 0;
+    QProgressDialog progress{
+        tr("Wingman is finding names..."), tr("Stop"), 0, steps, &view};
+    showWingmanProgress(progress, tr("NER"));
+    for(size_t i=0; i<parts.size(); i++) {
+        if(steps) progress.setValue(static_cast<int>(i));
+        progress.setLabelText(
+            tr("Wingman is finding names %1/%2:\n%3")
+                .arg(i + 1)
+                .arg(parts.size())
+                .arg(QString::fromStdString(parts[i].target.getName())));
+        CommandWingmanChat command = SemanticSuggester::nerRequest(
+            semantics, parts[i].text, ner.getClasses());
+        const bool isCanceled = progress.wasCanceled();
+        if(isCanceled || !runWingmanRequest(command)) {
+            progress.hide();
+            // names found before a stop or a failure are kept
+            return tr("Wingman searched only %1 of %2 texts: %3")
+                .arg(i)
+                .arg(parts.size())
+                .arg(isCanceled ? tr("stopped")
+                                : QString::fromStdString(command.errorMessage));
+        }
+        ner.add(parts[i], SemanticSuggester::nerAnswer(command), source);
+    }
+    progress.hide();
+    return QString{};
 }
 
 bool MainWindowPresenter::readWikidata(

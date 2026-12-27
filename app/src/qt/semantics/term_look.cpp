@@ -321,6 +321,8 @@ QString TermLook::thing(Semantics& semantics, const string& id)
         const ClassTerm* clazz = semantics.getVocabulary().getClass(id);
         name = QString::fromStdString(
             clazz && !clazz->label.empty() ? clazz->label : CaveId::className(id));
+    } else if(kind == ThingKind::FREE_ENTITY) {
+        name = QString::fromStdString(semantics.getEntityName(id));
     }
     const ClassTerm* clazz = iconClass(semantics, id);
     return kindIcon(kind) + " "

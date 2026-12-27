@@ -190,6 +190,27 @@ const vector<pair<const char*,const char*>> THOUGHTS{
     {"Opportunity", "SWOT: an external chance to be used."},
     {"Threat", "SWOT: an external risk."}};
 
+struct NerClass
+{
+    const char* name;
+    const char* description;
+    const char* prompt;
+};
+
+const vector<NerClass> NER_CLASSES{
+    {"person", "A human being.",
+     "Names of real people: full names, first names, surnames and nicknames. Not "
+     "characters of books and films, companies, teams or job titles."},
+    {"organization", "A group of people with a name and a purpose.",
+     "Names of companies, schools, authorities, clubs, teams and other institutions. "
+     "Not their products, brands of things, places or people."},
+    {"country", "A sovereign state.",
+     "Names of countries, also abbreviations such as USA. Not cities, regions, "
+     "continents, languages or nationalities."},
+    {"city", "A city, town or village.",
+     "Names of cities, towns and villages. Not countries, regions, streets, city "
+     "districts or buildings."}};
+
 const char* sectionOf(TermKind kind)
 {
     switch(kind) {
@@ -728,10 +749,16 @@ vector<SemanticRow> Semantics::getIncomingRows(const SemanticTarget& target)
     // class definition: instances of the class and its sub classes (x IS class)
     string clazz = definedClass(frameOf(target));
     if(!clazz.empty()) {
+        set<string> instances{};
         for(const string& c:getSubClasses(clazz)) {
             for(size_t f:factsByObject[c]) {
+                if(facts[f].verb != CAVE_VERB_IS) continue;
                 SemanticTarget instance = resolve(facts[f].subject);
-                if(facts[f].verb == CAVE_VERB_IS && instance.isValid()) {
+                // entities (e.g. found by NER) are instances like O/Ns are
+                if((instance.isValid()
+                    || getKind(facts[f].subject) == ThingKind::FREE_ENTITY)
+                   && instances.insert(facts[f].subject).second)
+                {
                     rows.push_back(
                         SemanticRow{
                             CaveClaim::relationship(
@@ -1506,8 +1533,15 @@ Note* Semantics::addThoughts(Outline* o) const
     for(const auto& t:THOUGHTS) {
         const ClassTerm* known = vocabulary.getClass(CaveId::slug(t.first));
         if(!known || !known->definition) {
-            defineTerm(o, TermId{TermKind::CLASS, t.first}, {}, root)
-                ->addDescriptionLine(new string{t.second});
+            Note* n = defineTerm(o, TermId{TermKind::CLASS, t.first}, {}, root);
+            n->addDescriptionLine(new string{t.second});
+            // the default is written, so that the user can see and change it
+            if(SemanticVocabulary::isPerNotebookByDefault(CaveId::slug(t.first))) {
+                n->getSemantics().claims.push_back(
+                    CaveClaim::attribute(
+                        SemanticVocabulary::KEY_NER_SCOPE,
+                        SemanticVocabulary::NER_SCOPE_NOTEBOOK));
+            }
         }
     }
     return root;
@@ -1573,8 +1607,9 @@ Note* Semantics::defineTerm(
         : term.kind == TermKind::ATTRIBUTE
         ? "label, color, icon, datatype, values, unit or multiple - describe enum "
           "values as '- value: description' lines"
-        : "label, color, icon, extends or keywords - and EXPECTS in Relationships (the "
-          "template of its instances)";
+        : "label, color, icon, extends, keywords, ner-prompt (what NER should look "
+          "for) or ner-scope - and EXPECTS in Relationships (the template of its "
+          "instances)";
     Note* n = newNote(o, term.name, parentDepth + 1);
     n->addDescriptionLine(new string{
         "<!-- Describe what " + term.name
@@ -1950,27 +1985,120 @@ vector<SemanticSuggestion> Semantics::getSuggestions()
     return result;
 }
 
-Outline* Semantics::suggest(
-    const string& subject, const vector<CaveClaim>& suggested, Outline* owner)
+SemanticFrame* Semantics::frameToChange(
+    const string& subject, Outline* owner, Outline*& o)
 {
-    refresh();
-    SemanticTarget t = resolve(subject);
-    SemanticFrame* frame{nullptr};
-    Outline* o = t.isValid() ? t.outline : owner;
-    if(o && o->isReadOnly()) {
+    const SemanticTarget t = resolve(subject);
+    o = t.isValid() ? t.outline : owner;
+    if(!o || o->isReadOnly()) {
         return nullptr;
     }
     if(t.isValid()) {
-        frame = &t.getFrame();
-    } else if(o) {
-        for(SemanticFrame& f:o->getForeignSemantics())
-            if(f.subject == subject) frame = &f;
-        if(!frame) {
-            o->getForeignSemantics().push_back(SemanticFrame{});
-            frame = &o->getForeignSemantics().back();
-            frame->subject = subject;
+        return &t.getFrame();
+    }
+    for(SemanticFrame& f:o->getForeignSemantics()) {
+        if(f.subject == subject) return &f;
+    }
+    o->getForeignSemantics().push_back(SemanticFrame{});
+    o->getForeignSemantics().back().subject = subject;
+    return &o->getForeignSemantics().back();
+}
+
+set<Outline*> Semantics::addClaims(const vector<SemanticStatement>& statements)
+{
+    refresh();
+    set<Outline*> changed{};
+    for(const SemanticStatement& s:statements) {
+        Outline* o{nullptr};
+        SemanticFrame* frame = frameToChange(s.subject, s.owner, o);
+        if(!frame) continue;
+        CaveClaim c = s.claim;
+        c.value = CaveId::objectId(c.verb, c.value);
+        // objects must be addressable by a stable ID
+        visitReferences(
+            c, [this, &changed](string& id) { id = secureReference(id, changed); });
+        auto same = find_if(
+            frame->claims.begin(), frame->claims.end(),
+            [&c](const CaveClaim& own) { return own.isSameStatement(c); });
+        if(same == frame->claims.end()) {
+            frame->claims.push_back(c);
+        } else if(same->isSuggested() || same->negated != c.negated) {
+            *same = c;
+        } else {
+            continue;
+        }
+        ensureIdentity(resolve(s.subject));
+        changed.insert(o);
+    }
+    invalidate();
+    return changed;
+}
+
+bool Semantics::isRejected(const string& subject, const CaveClaim& claim)
+{
+    const SemanticTarget t = resolve(subject);
+    if(t.isValid()) {
+        return t.getFrame().rejects(claim);
+    }
+    // more Os might have claims about the entity
+    return any_of(outlines.begin(), outlines.end(), [&](Outline* o) {
+        const vector<SemanticFrame>& frames = o->getForeignSemantics();
+        return any_of(frames.begin(), frames.end(), [&](const SemanticFrame& f) {
+            return f.subject == subject && f.rejects(claim);
+        });
+    });
+}
+
+string Semantics::getEntityName(const string& id)
+{
+    refreshFacts(FactsLevel::CUSTOM);
+    auto subject = factsBySubject.find(id);
+    if(subject != factsBySubject.end()) {
+        for(size_t f:subject->second)
+            if(facts[f].key == KEY_NAME) return facts[f].value;
+    }
+    return string{};
+}
+
+bool Semantics::isKnownIn(const string& id, const Outline* outline)
+{
+    if(resolve(id).outline == outline) {
+        return true;
+    }
+    auto users = references.find(id);
+    return users != references.end()
+        && users->second.count(const_cast<Outline*>(outline));
+}
+
+map<string,vector<string>> Semantics::getInstances(const string& clazz)
+{
+    const set<string> classes = getSubClasses(clazz);
+    map<string,vector<string>> instances{};
+    for(const SemanticFact& f:facts) {
+        if(f.verb == CAVE_VERB_IS && classes.count(f.value)) instances[f.subject];
+    }
+    for(auto& i:instances) {
+        const SemanticTarget t = resolve(i.first);
+        if(t.isValid()) i.second.push_back(t.getName());
+        for(const char* key:{KEY_NAME, KEY_ALIAS}) {
+            for(size_t f:factsBySubject[i.first])
+                if(facts[f].key == key) i.second.push_back(facts[f].value);
+        }
+        if(!t.isValid()) {
+            // person/alice-smith > alice smith
+            string name = i.first.substr(i.first.rfind('/') + 1);
+            replace(name.begin(), name.end(), '-', ' ');
+            i.second.push_back(name);
         }
     }
+    return instances;
+}
+
+Outline* Semantics::suggest(
+    const string& subject, const vector<CaveClaim>& suggested, Outline* owner)
+{
+    Outline* o{nullptr};
+    SemanticFrame* frame = frameToChange(subject, owner, o);
     if(!frame) {
         return nullptr;
     }
@@ -2033,7 +2161,7 @@ string Semantics::canonical(const string& name)
     }
     const string l = stringToLower(name);
     for(const SemanticFact& f:facts) {
-        if(f.verb == CAVE_VERB_HAS && f.key == "alias") {
+        if(f.verb == CAVE_VERB_HAS && f.key == KEY_ALIAS) {
             if(stringToLower(f.value) == l) return f.subject;
         }
     }
@@ -2759,6 +2887,114 @@ vector<SemanticExpectation> Semantics::getMissing(const SemanticTarget& target)
     return missing;
 }
 
+Note* Semantics::definitionOf(const string& clazz) const
+{
+    const ClassTerm* c = vocabulary.getClass(clazz);
+    return c ? const_cast<Note*>(c->definition) : nullptr;
+}
+
+Note* Semantics::ensureClassDefinition(const string& clazz)
+{
+    refresh();
+    // existing definition of the class (anywhere) or a new one in the Ontology
+    if(Note* definition = definitionOf(clazz)) {
+        return definition->getOutline()->isReadOnly() ? nullptr : definition;
+    }
+    if(!canDefine()) {
+        return nullptr;
+    }
+    Outline* o = getOntology();
+    const TermId term{TermKind::CLASS, clazz};
+    return defineTerm(o ? o : createOntology(), term, vocabulary.toDefinition(term));
+}
+
+bool Semantics::canSetNer(const string& clazz)
+{
+    refresh();
+    const Note* definition = definitionOf(clazz);
+    return definition ? !definition->getOutline()->isReadOnly() : canDefine();
+}
+
+Outline* Semantics::setNerPrompt(const string& clazz, const string& prompt)
+{
+    refresh();
+    const ClassTerm* c = vocabulary.getClass(clazz);
+    return clazz.empty() || prompt == (c ? c->nerPrompt : string{})
+        ? nullptr
+        : setDefinitionAttribute(clazz, SemanticVocabulary::KEY_NER_PROMPT, prompt);
+}
+
+Outline* Semantics::setPerNotebook(const string& clazz, bool perNotebook)
+{
+    refresh();
+    return clazz.empty() || perNotebook == vocabulary.isPerNotebook(clazz)
+        ? nullptr
+        : setDefinitionAttribute(
+              clazz, SemanticVocabulary::KEY_NER_SCOPE,
+              perNotebook ? SemanticVocabulary::NER_SCOPE_NOTEBOOK
+                          : SemanticVocabulary::NER_SCOPE_WORKSPACE);
+}
+
+Outline* Semantics::setDefinitionAttribute(
+    const string& clazz, const string& key, const string& value)
+{
+    Note* definition = ensureClassDefinition(clazz);
+    if(!definition) {
+        return nullptr;
+    }
+    vector<CaveClaim>& claims = definition->getSemantics().claims;
+    // qualifiers and comments of the user stay
+    auto claim = find_if(claims.begin(), claims.end(), [&key](const CaveClaim& c) {
+        return c.key == key && !c.negated;
+    });
+    if(value.empty()) {
+        if(claim != claims.end()) claims.erase(claim);
+    } else if(claim != claims.end()) {
+        claim->value = value;
+    } else {
+        claims.push_back(CaveClaim::attribute(key, value));
+    }
+    invalidate();
+    return definition->getOutline();
+}
+
+vector<string> Semantics::commonNerClasses()
+{
+    vector<string> names{};
+    for(const NerClass& c:NER_CLASSES) names.push_back(c.name);
+    return names;
+}
+
+set<Outline*> Semantics::defineCommonNerClasses()
+{
+    refresh();
+    set<Outline*> changed{};
+    // index is not refreshed meanwhile: a new Ontology is not in the memory yet
+    Outline* created{nullptr};
+    for(const NerClass& c:NER_CLASSES) {
+        const ClassTerm* known = vocabulary.getClass(c.name);
+        Note* definition = definitionOf(c.name);
+        if(definition
+               ? !known->nerPrompt.empty() || definition->getOutline()->isReadOnly()
+               : !canDefine())
+        {
+            continue;
+        }
+        if(!definition) {
+            Outline* o = getOntology();
+            if(!o) o = created = created ? created : createOntology();
+            const TermId term{TermKind::CLASS, c.name};
+            definition = defineTerm(o, term, vocabulary.toDefinition(term));
+            definition->addDescriptionLine(new string{c.description});
+        }
+        definition->getSemantics().claims.push_back(
+            CaveClaim::attribute(SemanticVocabulary::KEY_NER_PROMPT, c.prompt));
+        changed.insert(definition->getOutline());
+    }
+    invalidate();
+    return changed;
+}
+
 Outline* Semantics::addExpectations(
     const string& classIdOrName, const vector<string>& terms)
 {
@@ -2766,23 +3002,9 @@ Outline* Semantics::addExpectations(
     if(!canDefine() || clazz.empty() || terms.empty()) {
         return nullptr;
     }
-    refresh();
-    // existing definition of the class (anywhere) or a new one in the Ontology
-    Note* definition{nullptr};
-    const ClassTerm* c = vocabulary.getClass(clazz);
-    for(Outline* x:outlines) {
-        for(Note* n:x->getNotes()) {
-            if(c && c->definition == n) definition = n;
-        }
-    }
-    if(definition && definition->getOutline()->isReadOnly()) {
-        return nullptr;
-    }
+    Note* definition = ensureClassDefinition(clazz);
     if(!definition) {
-        Outline* o = getOntology();
-        TermId term{TermKind::CLASS, clazz};
-        definition =
-            defineTerm(o ? o : createOntology(), term, vocabulary.toDefinition(term));
+        return nullptr;
     }
     vector<CaveClaim>& claims = definition->getSemantics().claims;
     bool changed{false};

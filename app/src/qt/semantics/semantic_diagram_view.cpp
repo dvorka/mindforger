@@ -329,8 +329,27 @@ SemanticDiagramView::Label SemanticDiagramView::thingLabel(const SemanticRow& ro
     const ClassTerm* clazz
         = CaveId::isClassId(id) ? semantics->getVocabulary().getClass(id) : nullptr;
     const QString query = QString::fromStdString(SemanticQuery::similarTo(row.claim));
+    QString name =
+        clazz ? TermLook::displayName(clazz, id) : QString::fromStdString(id);
+    // entity e.g. found by NER: Petr (person) says more than its ID
+    const string entityName = clazz ? string{} : semantics->getEntityName(id);
+    const vector<string> classes =
+        entityName.empty() ? vector<string>{} : semantics->getClassesOf(id);
+    // things of the same name can be told by their IDs only: they have the Notebook
+    const bool isAmbiguous = row.claim.verb == Semantics::VERB_HAS_INSTANCE
+        && any_of(classes.begin(), classes.end(), [this](const string& c) {
+               return semantics->getVocabulary().isPerNotebook(c);
+           });
+    if(!entityName.empty() && !isAmbiguous) {
+        name = QString::fromStdString(entityName);
+        if(!classes.empty()) {
+            const ClassTerm* c = semantics->getVocabulary().getClass(classes[0]);
+            name += " ("
+                + TermLook::displayName(c, CaveId::className(classes[0])) + ")";
+        }
+    }
     return Label{
-        elided(clazz ? TermLook::displayName(clazz, id) : QString::fromStdString(id)),
+        elided(name),
         toolTip,
         semantics->isDangling(id) ? QColor{TermLook::COLOR_MISSING} : textColor(),
         [this, query]() { emit signalQuery(query); }};
