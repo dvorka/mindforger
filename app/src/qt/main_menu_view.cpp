@@ -887,24 +887,29 @@ MainMenuView::MainMenuView(MainWindowView& mainWindowView)
     menuNote->addAction(actionNoteDown);
     menuNote->addAction(actionNoteLast);
     menuNote->addSeparator();
+
+    submenuNoteSemantics = menuNote->addMenu(
+        QIcon(":/menu-icons/ontology.svg"), tr("&Semantics"));
+
+    actionNoteNer = new QAction(tr("Recognize &Entities..."), mainWindow);
+    actionNoteNer->setStatusTip(
+        tr("Find names of people, cities and other things in the text of the Note"));
+    submenuNoteSemantics->addAction(actionNoteNer);
+
     actionNoteClassifyChildren =
-        new QAction(tr("&Classify Children As..."), mainWindow);
+        new QAction(tr("&Classify Child Notes As..."), mainWindow);
     actionNoteClassifyChildren->setStatusTip(
         tr("All descendants of the Note (and its list items) will be instances of a "
            "class - e.g. children of 'My friends' are friends"));
-    submenuNoteSemantics = menuNote->addMenu(
-        QIcon(":/menu-icons/ontology.svg"), tr("Sem&antics"));
     submenuNoteSemantics->addAction(actionNoteClassifyChildren);
+
     actionNoteSuggestFromWikidata =
         new QAction(tr("Suggest from &Wikidata..."), mainWindow);
     actionNoteSuggestFromWikidata->setStatusTip(
         tr("Find the thing which the Note is about in Wikidata (on the Internet) and "
            "suggest its relationships and attributes"));
     submenuNoteSemantics->addAction(actionNoteSuggestFromWikidata);
-    actionNoteNer = new QAction(tr("&NER..."), mainWindow);
-    actionNoteNer->setStatusTip(
-        tr("Find names of people, cities and other things in the text of the Note"));
-    submenuNoteSemantics->addAction(actionNoteNer);
+
     menuNote->addMenu(submenuNoteWingman);
     menuNote->addAction(actionNoteClone);
     menuNote->addAction(actionNoteRefactor);

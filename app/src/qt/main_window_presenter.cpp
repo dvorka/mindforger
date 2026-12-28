@@ -2072,7 +2072,7 @@ void MainWindowPresenter::runNer(
         const QString notice = findNames(ner, targets, dialog.isWingman());
         if(ner.getEntities().empty()) {
             if(notice.isEmpty())
-                statusBar->showInfo(tr("NER did not find any new name"));
+                statusBar->showInfo(tr("Named entity recognition (NER) did not find any new name"));
             return;
         }
         NerReviewDialog review{semantics, ner, notice, &view};

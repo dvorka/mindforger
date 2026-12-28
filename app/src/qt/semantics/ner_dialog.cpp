@@ -42,17 +42,15 @@ NerDialog::NerDialog(
       semantics(semantics),
       wingmanAvailable{!wingman.isEmpty()}
 {
-    setWindowTitle(tr("NER"));
+    setWindowTitle(tr("Recognize Entities"));
 
     QLabel* help = new QLabel{
-        tr("NER (named entity recognition) finds names of things in the text, e.g. "
-           "people or cities. Choose classes of the things, you will approve what is "
-           "found before anything is saved."),
+        tr("Named entity recognition (NER) finds names of things like people or cities in the text.\n"),
         this};
     help->setWordWrap(true);
     help->setEnabled(false);
     // names are long and they are not HTML
-    QLabel* whereLabel = new QLabel{tr("Find in %1:").arg(where), this};
+    QLabel* whereLabel = new QLabel{tr("Recognize in %1:").arg(where), this};
     whereLabel->setTextFormat(Qt::PlainText);
     whereLabel->setWordWrap(true);
 
@@ -87,12 +85,12 @@ NerDialog::NerDialog(
     promptEdit->setFixedHeight(
         fontMetrics().lineSpacing() * PROMPT_LINES + 2 * promptEdit->frameWidth() + 12);
     promptLabel->setBuddy(promptEdit);
-    scopeLabel = new QLabel{tr("Things of the &same name are:"), this};
+    scopeLabel = new QLabel{tr("Entities with the &same name are:"), this};
     scopeCombo = new QComboBox{this};
     scopeCombo->addItem(
-        tr("one thing in all Notebooks - e.g. a person or city"), false);
+        tr("one entity in all Notebooks - e.g. a person or city"), false);
     scopeCombo->addItem(
-        tr("different things in different Notebooks - e.g. an action of a project"),
+        tr("different entities in different Notebooks - e.g. an action of a project"),
         true);
     scopeCombo->setToolTip(
         tr("Petr is the same person everywhere, but every project might have its own "
@@ -103,7 +101,7 @@ NerDialog::NerDialog(
     scope->addWidget(scopeCombo, 1);
     savedToLabel = new QLabel{this};
     savedToLabel->setWordWrap(true);
-    openButton = new QPushButton{tr("&Open Note"), this};
+    openButton = new QPushButton{tr("&Open Ontology"), this};
     openButton->setToolTip(
         tr("Save the changes and open the Note which defines the class"));
     openButton->setAutoDefault(false);
@@ -112,8 +110,8 @@ NerDialog::NerDialog(
     savedTo->addWidget(openButton);
 
     wingmanCheck = new QCheckBox{
-        wingmanAvailable ? tr("Find &new names by Wingman: %1").arg(wingman)
-                         : tr("Find &new names by Wingman (it is not configured)"),
+        wingmanAvailable ? tr("Recognize &new entities with LLM: %1").arg(wingman)
+                         : tr("Recognize &new entities with LLM - Wingman is not configured"),
         this};
     wingmanCheck->setToolTip(
         tr("Names and aliases of things you already have are found without it"));
@@ -315,7 +313,7 @@ void NerDialog::showPrompt()
         return;
     }
     promptLabel->setText(
-        tr("NER &prompt of %1:")
+        tr("&Prompt to be used for '%1' recognition with LLM:")
             .arg(QString::fromStdString(clazz).toHtmlEscaped().replace("&", "&&")));
     promptEdit->blockSignals(true);
     promptEdit->setPlainText(QString::fromStdString(getPrompt(clazz)));
