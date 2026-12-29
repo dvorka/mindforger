@@ -36,12 +36,13 @@
       removed when the file is saved.
     * Feature: class templates - Make Template says which attributes and relationships
       Notes of a class should have, missing ones are offered to be filled in.
-    * Feature: NER - Notebook/Semantics/NER and Note/Semantics/NER find names of people,
-      cities and things of any other class, known ones without AI and new ones by the
-      Wingman LLM. Attribute ner-prompt of a class says what to look for. You approve
-      what is found, the Map tab then shows it. Attribute ner-scope says whether
-      things of the same name are one thing in all Notebooks (person) or every Notebook
-      has its own (action, task).
+    * Feature: NER - Notebook/Semantics/Recognize Entities and
+      Note/Semantics/Recognize Entities find names of people, cities and things of any
+      other class, known ones without AI and new ones by the Wingman LLM. Attribute
+      ner-prompt of a class says what to look for. You approve what is found, the Map
+      tab then shows it. Attribute ner-scope says whether things of the same name are
+      one thing in all Notebooks (person) or every Notebook has its own (action,
+      task).
     * Enhancement: Relationships and Map of a class show all its instances, also those
       which are not Notes.
     * Feature: rename of a class offers to use the new name in all Notebooks.

@@ -287,9 +287,9 @@ QString OntologyDialog::helpHtml() const
              "<i>Pick Class...</i>, type a new name and choose its parent.")
         + "</p>" + TermLook::helpHtml(use, palette()) + "<h3>" + tr("NER") + "</h3><p>"
         + tr("NER (named entity recognition) finds names of people, cities and things "
-             "of any other class: menu <i>Note/Semantics/NER...</i> or "
-             "<i>Notebook/Semantics/NER...</i>. You approve what is found, then the "
-             "Notes <code>MENTION</code> it.")
+             "of any other class: menu <i>Note/Semantics/Recognize Entities...</i> or "
+             "<i>Notebook/Semantics/Recognize Entities...</i>. You approve what is "
+             "found, then the Notes <code>MENTION</code> it.")
         + "</p><p>"
         + tr("Say what to look for in the NER dialog, or by attribute "
              "<code>ner-prompt</code> of the Note which defines the class: what it is, "

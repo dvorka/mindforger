@@ -45,7 +45,8 @@ NerDialog::NerDialog(
     setWindowTitle(tr("Recognize Entities"));
 
     QLabel* help = new QLabel{
-        tr("Named entity recognition (NER) finds names of things like people or cities in the text.\n"),
+        tr("Named entity recognition (NER) finds names of things like people or cities "
+           "in the text.\n"),
         this};
     help->setWordWrap(true);
     help->setEnabled(false);
@@ -110,8 +111,9 @@ NerDialog::NerDialog(
     savedTo->addWidget(openButton);
 
     wingmanCheck = new QCheckBox{
-        wingmanAvailable ? tr("Recognize &new entities with LLM: %1").arg(wingman)
-                         : tr("Recognize &new entities with LLM - Wingman is not configured"),
+        wingmanAvailable
+            ? tr("Recognize &new entities with LLM: %1").arg(wingman)
+            : tr("Recognize &new entities with LLM - Wingman is not configured"),
         this};
     wingmanCheck->setToolTip(
         tr("Names and aliases of things you already have are found without it"));

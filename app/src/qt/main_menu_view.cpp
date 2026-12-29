@@ -726,7 +726,7 @@ MainMenuView::MainMenuView(MainWindowView& mainWindowView)
 #endif
     submenuOutlineSemantics = menuOutline->addMenu(
         QIcon(":/menu-icons/ontology.svg"), tr("Sem&antics"));
-    actionOutlineNer = new QAction(tr("&NER..."), mainWindow);
+    actionOutlineNer = new QAction(tr("Recognize &Entities..."), mainWindow);
     actionOutlineNer->setStatusTip(
         tr("Find names of people, cities and other things in the Notebook and all its "
            "Notes"));
@@ -1521,6 +1521,8 @@ void MainMenuView::showFacetOutlineList(bool repositoryMode, bool mfMode)
     menuEdit->setEnabled(false);
     menuFormat->setEnabled(false);
     menuNote->setEnabled(false);
+    // it works w/ the viewed Notebook, not w/ the selected one
+    submenuOutlineSemantics->setEnabled(false);
     submenuOutlineExport->setEnabled(false);
 
     actionOutlineEdit->setEnabled(false);
@@ -1547,6 +1549,8 @@ void MainMenuView::showFacetOutlinesMap(bool repositoryMode, bool mfMode)
     menuEdit->setEnabled(false);
     menuFormat->setEnabled(false);
     menuNote->setEnabled(false);
+    // it works w/ the viewed Notebook, not w/ the selected one
+    submenuOutlineSemantics->setEnabled(false);
     submenuOutlineExport->setEnabled(false);
 
     showModeAwareFacet(repositoryMode, mfMode);
@@ -1571,7 +1575,6 @@ void MainMenuView::showFacetOutlineView(bool repositoryMode, bool mfMode)
     actionOutlineDemote->setEnabled(false);
 
     submenuOutlineWingman->setEnabled(false);
-    submenuOutlineSemantics->setEnabled(false);
 
     showModeAwareFacet(repositoryMode, mfMode);
 }

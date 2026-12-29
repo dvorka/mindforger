@@ -1295,6 +1295,21 @@ bool MainWindowPresenter::withoutOpenEditor()
     return true;
 }
 
+Note* MainWindowPresenter::selectedNoteToChange(const QString& title)
+{
+    if(!withoutOpenEditor()) {
+        return nullptr;
+    }
+    Note* note = orloj->getOutlineView()->getOutlineTree()->getCurrentNote();
+    if(!note) {
+        // e.g. Notebook was opened: its header is viewed and no Note is selected
+        QMessageBox::critical(
+            &view, title, tr("Please select a Note in the Notebook."));
+        return nullptr;
+    }
+    return withWriteableOutline(note->getOutline()->getKey()) ? note : nullptr;
+}
+
 bool MainWindowPresenter::withChangeableOntology()
 {
     Outline* o = mind->remind().getSemantics().getOntology();
@@ -1877,11 +1892,8 @@ void MainWindowPresenter::doActionClassifyListItems()
 
 void MainWindowPresenter::doActionClassifyChildren()
 {
-    Note* note = orloj->getOutlineView()->getOutlineTree()->getCurrentNote();
-    if(!withoutOpenEditor()) {
-        return;
-    }
-    if(!note || !withWriteableOutline(note->getOutline()->getKey())) {
+    Note* note = selectedNoteToChange(tr("Classify Children As"));
+    if(!note) {
         return;
     }
     Semantics& semantics = mind->remind().getSemantics();
@@ -1916,11 +1928,8 @@ void MainWindowPresenter::doActionClassifyChildren()
 
 void MainWindowPresenter::doActionSuggestFromWikidata()
 {
-    Note* note = orloj->getOutlineView()->getOutlineTree()->getCurrentNote();
-    if(!withoutOpenEditor()) {
-        return;
-    }
-    if(!note || !withWriteableOutline(note->getOutline()->getKey())) {
+    Note* note = selectedNoteToChange(tr("Suggest from Wikidata"));
+    if(!note) {
         return;
     }
     if(stopWingman) {
@@ -2012,7 +2021,7 @@ void MainWindowPresenter::doActionSuggestFromWikidata()
 
 void MainWindowPresenter::doActionNoteNer()
 {
-    if(Note* note = orloj->getOutlineView()->getOutlineTree()->getCurrentNote()) {
+    if(Note* note = selectedNoteToChange(tr("Recognize Entities"))) {
         runNer(
             {SemanticTarget::of(note)},
             tr("Note '%1'").arg(QString::fromStdString(note->getName())));
@@ -2071,8 +2080,10 @@ void MainWindowPresenter::runNer(
         SemanticNer ner{semantics, dialog.getClasses()};
         const QString notice = findNames(ner, targets, dialog.isWingman());
         if(ner.getEntities().empty()) {
-            if(notice.isEmpty())
-                statusBar->showInfo(tr("Named entity recognition (NER) did not find any new name"));
+            if(notice.isEmpty()) {
+                statusBar->showInfo(
+                    tr("Named entity recognition (NER) did not find any new name"));
+            }
             return;
         }
         NerReviewDialog review{semantics, ner, notice, &view};

@@ -436,6 +436,10 @@ public slots:
      * `false` if it is open.
      */
     bool withoutOpenEditor();
+    /**
+     * @brief Get the selected Note if it can be changed, tell the user why if it can't.
+     */
+    Note* selectedNoteToChange(const QString& title);
     bool withChangeableOntology();
     /**
      * @brief Show or hide semantic memory in the menu and toolbar.
