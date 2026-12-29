@@ -2339,7 +2339,7 @@ TEST(CaveTestCase, OntologyCheckAndRepair)
     // THEN all problems are found
     EXPECT_EQ(1u, countFindings(findings, Problem::NO_SECTION));
     EXPECT_EQ(3u, countFindings(findings, Problem::UNDEFINED));
-    EXPECT_EQ(1u, countFindings(findings, Problem::DUPLICATE));
+    EXPECT_EQ(1u, countFindings(findings, Problem::DUPLICATE_TERM));
     EXPECT_EQ(1u, countFindings(findings, Problem::INCOMPLETE));
     // AND the definition in the Ontology wins
     EXPECT_EQ("Top Speed", semantics.getVocabulary().getAttribute("speed")->label);
@@ -4202,7 +4202,7 @@ TEST(CaveTestCase, TaxonomyProblems)
     mind->remember(o->getKey());
     vector<OntologyFinding> findings = semantics.checkOntology();
     ASSERT_EQ(1u, findings.size());
-    EXPECT_EQ(OntologyFinding::Problem::DUPLICATE, findings[0].problem);
+    EXPECT_EQ(OntologyFinding::Problem::DUPLICATE_TERM, findings[0].problem);
     EXPECT_EQ("training", findings[0].term.name);
     noteNamed(o, "Training")->setName("Model");
     mind->remember(o->getKey());
@@ -4271,7 +4271,7 @@ TEST(CaveTestCase, TaxonomyDefinitionWinsOverDuplicates)
     // AND both ignored ones are reported w/ the used one
     set<const Note*> ignored{};
     for(const OntologyFinding& f:semantics.checkOntology()) {
-        EXPECT_EQ(OntologyFinding::Problem::DUPLICATE, f.problem);
+        EXPECT_EQ(OntologyFinding::Problem::DUPLICATE_TERM, f.problem);
         EXPECT_EQ(used, f.used.note);
         ignored.insert(f.definition.note);
     }

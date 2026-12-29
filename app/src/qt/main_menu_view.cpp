@@ -340,7 +340,8 @@ MainMenuView::MainMenuView(MainWindowView& mainWindowView)
     actionViewNotebookTrees->setStatusTip(tr("Show list of Notebook trees..."));
 
 #ifdef MF_WIP
-    actionViewLibraryDocs = new QAction(QIcon(":/menu-icons/copy.svg"), tr("&Library Documents"), mainWindow);
+    actionViewLibraryDocs = new QAction(
+        QIcon(":/menu-icons/copy.svg"), tr("Library Documents"), mainWindow);
     actionViewLibraryDocs->setStatusTip(tr("List Library documents..."));
     //actionViewLibraryDocs->setShortcut(QKeySequence(Qt::CTRL+Qt::SHIFT+Qt::Key_<REPLACE>));
 #endif
@@ -830,7 +831,7 @@ MainMenuView::MainMenuView(MainWindowView& mainWindowView)
 
     actionNoteStencil = new QAction(
         QIcon(":/menu-icons/stencil.svg"),
-        tr("Make &Stencil"),
+        tr("Make Stencil"),
         mainWindow
     );
     actionNoteStencil->setStatusTip(tr("Copy the current Notebook as to Stencil"));

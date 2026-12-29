@@ -237,7 +237,8 @@ struct OntologyFinding
         // repaired by adding a N to the Ontology
         NO_SECTION, UNDEFINED,
         // reported only - it is up to the user what to do w/ existing Ns
-        INCOMPLETE, DUPLICATE, ELSEWHERE, IGNORED_TAXONOMY
+        // (DUPLICATE is a macro in Windows headers)
+        INCOMPLETE, DUPLICATE_TERM, ELSEWHERE, IGNORED_TAXONOMY
     };
 
     Problem problem;

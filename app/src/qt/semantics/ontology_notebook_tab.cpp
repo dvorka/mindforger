@@ -42,7 +42,7 @@ QString problemOf(const OntologyFinding& f)
                   .arg(QString::fromStdString(f.similar));
     case OntologyFinding::Problem::INCOMPLETE:
         return QObject::tr("the definition does not say which term it defines");
-    case OntologyFinding::Problem::DUPLICATE:
+    case OntologyFinding::Problem::DUPLICATE_TERM:
         return f.used.isNote() && f.definition.isNote()
             ? QObject::tr("defined twice - %1 is used, %2 is ignored")
                   .arg(TermLook::path(f.used.note), TermLook::path(f.definition.note))
@@ -62,7 +62,7 @@ QString repairOf(const OntologyFinding& f)
         return QObject::tr("add the section Note");
     case OntologyFinding::Problem::UNDEFINED:
         return QObject::tr("add a definition Note");
-    case OntologyFinding::Problem::DUPLICATE:
+    case OntologyFinding::Problem::DUPLICATE_TERM:
         return QObject::tr("delete or rename one of them");
     default: return QObject::tr("up to you");
     }
@@ -70,7 +70,7 @@ QString repairOf(const OntologyFinding& f)
 
 QString whereOf(const OntologyFinding& f)
 {
-    if(f.problem == OntologyFinding::Problem::DUPLICATE) {
+    if(f.problem == OntologyFinding::Problem::DUPLICATE_TERM) {
         return QObject::tr(
                    "A term is known by its name only, so that both Notes define the "
                    "same one. If they mean the same, move what you need (description, "

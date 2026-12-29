@@ -1413,7 +1413,8 @@ vector<OntologyFinding> Semantics::checkOntology()
                 findings.push_back({Problem::INCOMPLETE, id, "", "", owner});
             } else if(ignored || !defined.insert(id).second) {
                 findings.push_back(
-                    {Problem::DUPLICATE, id, "", "", owner, SemanticTarget::of(used)});
+                    {Problem::DUPLICATE_TERM, id, "", "", owner,
+                     SemanticTarget::of(used)});
             } else if(owner.outline != o) {
                 findings.push_back({Problem::ELSEWHERE, id, "", "", owner});
             }
