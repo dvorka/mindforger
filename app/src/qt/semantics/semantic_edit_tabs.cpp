@@ -55,10 +55,14 @@ SemanticEditTabs::SemanticEditTabs(QWidget* descriptionEditor, QWidget* parent)
 
     // keyboard first: switching to attributes/relationships focuses the quick-add line
     // (deferred - the previous page takes the focus away when it is hidden)
+    // unless the editor was closed in the meantime (save reloads the tabs): hidden line
+    // would steal the focus from the view
     QObject::connect(this, &QTabWidget::currentChanged, this, [this](int index) {
         QTimer::singleShot(0, this, [this, index]() {
             for(ClaimsPanel* panel:{relationshipsPanel, attributesPanel}) {
-                if(widget(index) == panel) panel->focusQuickAdd();
+                if(widget(index) == panel && panel->isVisible()) {
+                    panel->focusQuickAdd();
+                }
             }
         });
     });
