@@ -1667,8 +1667,9 @@ void MainMenuView::showFacetMindSemantics(bool enabled)
     // shortcuts of hidden actions do not work
     actionFindSemantic->setVisible(enabled);
     actionViewOntology->setVisible(enabled);
+    actionOutlineOntology->setVisible(enabled);
     submenuOutlineSemantics->menuAction()->setVisible(enabled);
-    actionNoteNer->setVisible(enabled);
+    submenuNoteSemantics->menuAction()->setVisible(enabled);
 }
 
 void MainMenuView::showFacetMindAutolink(bool enabled)

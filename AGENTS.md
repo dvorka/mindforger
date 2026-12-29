@@ -35,7 +35,8 @@ for Linux, Windows and macOS).
   never released - say in one line that the entry was skipped and why. Before
   skipping a follow-up fix, check that its parent user-visible fix has an entry.
 - **l10n**: wrap user-visible strings in `tr()`, but do NOT run `make l10n*`
-  targets - translations are refreshed at release time.
+  targets - translations are refreshed at release time. Mind the nerd and normal
+  terminology (see *UI terminologies* in Architecture).
 - Do NOT run the application to test UI changes - a clean build plus green
   library tests is sufficient.
 
@@ -85,6 +86,34 @@ Code vs. UI terminology:
 | `NotebookTree` | Notebook shelf    |
 | `Organizer`    | Eisenhower matrix / Kanban |
 | `Orloj`        | central view switching facets (Notebook list, Note view, ...) |
+
+UI terminologies - **every** UI language has two, the user chooses one in the
+configuration (`isUiNerdTargetAudience()`), `app/src/qt/i18nl10n.cpp` loads it:
+
+- **nerd** (`mindforger_nerd_<lang>.ts`) - MindForger thinks like a mind. Strings in
+  the source code (`tr()`) are written in the **nerd** terminology.
+- **normal** (`mindforger_<lang>.ts`) - terms common in other applications.
+
+| Nerd = source code       | Normal                       |
+|--------------------------|------------------------------|
+| Mind (1st menu)          | Knowledge                    |
+| Recall (menu and items)  | Find                         |
+| Learn                    | Open                         |
+| Remember                 | Save                         |
+| Adapt                    | Preferences                  |
+| Remind                   | Recent                       |
+| Forget                   | Delete (Notebook: Deprecate) |
+
+- The maintainer may use either terminology: *Knowledge/Semantics* and
+  *Mind/Semantics* are the same menu item, *Find* is *Recall*. It is not a request to
+  rename anything - find the item in the source code by its nerd name.
+- A new string which is not translated yet is shown as is, i.e. **nerd** also in the
+  normal UI (*Recall by Semantics* among *Find ...* items). An empty translation in
+  `mindforger_en.ts` means "use the source string", therefore `make l10n-check` does
+  NOT detect it.
+- When you add or change a string with a nerd term, name it in your summary together
+  with its normal wording (`Recall by S&emantics` > `Find by S&emantics`), so that the
+  maintainer can add it to the catalogs when l10n is refreshed.
 
 Key places in `app/src/qt`:
 

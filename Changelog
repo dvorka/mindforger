@@ -4,8 +4,9 @@
       (DEPRECATES ml/mse) and attributes (price: 10000 CZK), which are edited in new
       Relationships and Attributes tabs of the editor, shown next to associations in
       the view and stored in a .cave file next to the Markdown file (ml.md > ml.cave).
-      Mind/Semantics shows or hides the tabs, Recall by Semantics and Ontology.
-      Ctrl+Shift+J shows the next tab.
+      Mind/Semantics shows or hides the tabs, Recall by Semantics, View/Ontology,
+      Notebook/Make Ontology, Notebook/Semantics and Note/Semantics. Ctrl+Shift+J shows
+      the next tab.
     * Feature: generated relationships and attributes (structure, tags, backlinks, web
       domains, attachments, broken links, deadlines, ...) are derived from Notebooks
       and Notes, they are not stored. Created, modified, reads, path, ... are among
