@@ -24,7 +24,6 @@
 
 #include "../../../src/gear/file_utils.h"
 #include "../../../src/model/outline.h"
-#include "../../../src/model/outline_type.h"
 #include "../../../src/model/note.h"
 #include "../../../src/model/tag.h"
 #include "../../../src/model/stencil.h"
@@ -86,7 +85,6 @@ TEST(NoteTestCase, AddNewStencilNoteToOutline) {
                 o->getKey(),
                 0,
                 &name,
-                mind.getOntology().findOrCreateNoteType(m8r::NoteType::KeyAction()),
                 0,
                 &tags,
                 0,
@@ -98,7 +96,6 @@ TEST(NoteTestCase, AddNewStencilNoteToOutline) {
                 o->getKey(),
                 2,
                 &deepName,
-                mind.getOntology().findOrCreateNoteType(m8r::NoteType::KeyAction()),
                 0,
                 &tags,
                 0,
@@ -737,9 +734,9 @@ TEST(NoteTestCase, MoveNoteUnder) {
     config.clear();
     config.setConfigFilePath("/tmp/cfg-ntc-mnu.md");
     config.setActiveRepository(
-        config.addRepository(m8r::RepositoryIndexer::getRepositoryForPath(repositoryDir)),
-        repositoryConfigRepresentation
-    );
+        config.addRepository(
+            m8r::RepositoryIndexer::getRepositoryForPath(repositoryDir)),
+        repositoryConfigRepresentation);
     m8r::Mind mind{config};
     m8r::Memory& memory = mind.remind();
     mind.learn();
@@ -1129,10 +1126,10 @@ TEST(NoteTestCase, DirectNoteChildren) {
 
 TEST(NoteTestCase, DescriptionSize) {
     // GIVEN Notes w/o description, w/ ASCII and w/ non-ASCII (multi-byte UTF-8) description
-    m8r::Note emptyNote{nullptr, nullptr};
-    m8r::Note asciiNote{nullptr, nullptr};
+    m8r::Note emptyNote{nullptr};
+    m8r::Note asciiNote{nullptr};
     asciiNote.setDescription(vector<string*>{new string{"abc"}, new string{""}, new string{"de"}});
-    m8r::Note utf8Note{nullptr, nullptr};
+    m8r::Note utf8Note{nullptr};
     // c with caron is 2 bytes in UTF-8
     utf8Note.setDescription(vector<string*>{new string{"\xc4\x8d"}});
 

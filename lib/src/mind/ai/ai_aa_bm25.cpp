@@ -21,6 +21,8 @@
 #include <algorithm>
 #include <cmath>
 
+#include "../semantics/cave_id.h"
+
 namespace m8r {
 
 using namespace std;
@@ -75,7 +77,8 @@ static bool bm25MatchesComparator(const std::pair<Note*,float>& p1, const std::p
 void AiAaBm25::selectQueryTerms(
     const string& query,
     const CommonWordsBlacklist& commonWords,
-    vector<string>& terms)
+    vector<string>& terms,
+    size_t maxTerms)
 {
     vector<string> words{};
     stringToLowerWords(query, words);
@@ -103,9 +106,68 @@ void AiAaBm25::selectQueryTerms(
         terms.begin(),
         terms.end(),
         [](const string& w1, const string& w2) { return w1.size() > w2.size(); });
-    if(terms.size() > MAX_QUERY_TERMS) {
-        terms.resize(MAX_QUERY_TERMS);
+    if(terms.size() > maxTerms) {
+        terms.resize(maxTerms);
     }
+}
+
+float AiAaBm25::idf(float documents, unsigned frequency)
+{
+    return std::log(1.f + (documents - frequency + 0.5f) / (frequency + 0.5f));
+}
+
+float AiAaBm25::saturatedHits(unsigned hits, size_t length, float averageLength)
+{
+    const float lengthNorm = averageLength > 0.f
+        ? 1.f - BM25_B + BM25_B * length/averageLength
+        : 1.f;
+    const float tf = static_cast<float>(hits);
+    return tf * (BM25_K1 + 1.f) / (tf + BM25_K1 * lengthNorm);
+}
+
+vector<size_t> AiAaBm25::rankNames(const vector<string>& names, const string& query)
+{
+    vector<string> terms{};
+    selectQueryTerms(
+        CaveId::withoutDiacritics(query), CommonWordsBlacklist{}, terms, query.size());
+
+    struct Match {
+        size_t name;
+        vector<unsigned> hits;
+        float score;
+    };
+    vector<Match> matches{};
+    vector<unsigned> frequencies(terms.size(), 0);
+    size_t length{0};
+    for(size_t i=0; i<names.size(); i++) {
+        length += names[i].size();
+        Match m{i, vector<unsigned>(terms.size(), 0), 0.f};
+        if(!countWordsIgnoreCase(
+               CaveId::withoutDiacritics(names[i]), terms, m.hits))
+            continue;
+        for(size_t t=0; t<terms.size(); t++) {
+            if(m.hits[t]) frequencies[t]++;
+        }
+        matches.push_back(m);
+    }
+
+    const float averageLength = static_cast<float>(length) / names.size();
+    for(Match& m:matches) {
+        for(size_t t=0; t<terms.size(); t++) {
+            m.score += idf(names.size(), frequencies[t])
+                * saturatedHits(m.hits[t], names[m.name].size(), averageLength);
+        }
+    }
+    // sort by name to make the order of equally scored names deterministic
+    std::stable_sort(
+        matches.begin(), matches.end(), [&names](const Match& a, const Match& b) {
+            return a.score != b.score ? a.score > b.score
+                                      : names[a.name] < names[b.name];
+        });
+    vector<size_t> ranked{};
+    ranked.reserve(matches.size());
+    for(const Match& m:matches) ranked.push_back(m.name);
+    return ranked;
 }
 
 bool AiAaBm25::matchCandidate(
@@ -142,11 +204,6 @@ bool AiAaBm25::matchCandidate(
 
 float AiAaBm25::textScore(const Candidate& c, const vector<float>& idfs, float avgDescriptionLength)
 {
-    // BM25: saturate description occurrences and normalize them by description length
-    const float lengthNorm = avgDescriptionLength > 0.f
-        ? 1.f - BM25_B + BM25_B * c.descriptionLength/avgDescriptionLength
-        : 1.f;
-
     float score = 0.f;
     for(size_t t=0; t<idfs.size(); ++t) {
         float termScore = 0.f;
@@ -154,8 +211,9 @@ float AiAaBm25::textScore(const Candidate& c, const vector<float>& idfs, float a
             termScore += W_TITLE;
         }
         if(c.descriptionHits[t]) {
-            const float tf = static_cast<float>(c.descriptionHits[t]);
-            termScore += W_DESCRIPTION * tf * (BM25_K1 + 1.f) / (tf + BM25_K1 * lengthNorm);
+            termScore += W_DESCRIPTION
+                * saturatedHits(
+                    c.descriptionHits[t], c.descriptionLength, avgDescriptionLength);
         }
         score += idfs[t] * termScore;
     }
@@ -248,7 +306,7 @@ void AiAaBm25::assessNotes(
     vector<float> termIdfs(terms.size());
     float termIdfsSum = 0.f;
     for(size_t t=0; t<terms.size(); ++t) {
-        termIdfs[t] = std::log(1.f + (n - termFrequencies[t] + 0.5f) / (termFrequencies[t] + 0.5f));
+        termIdfs[t] = idf(n, termFrequencies[t]);
         termIdfsSum += termIdfs[t];
     }
     vector<float> tagIdfs(tagFrequencies.size());

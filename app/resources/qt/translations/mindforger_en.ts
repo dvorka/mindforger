@@ -3318,6 +3318,21 @@ Choose new library source:</source>
         <source>&amp;Help</source>
         <translation type="unfinished"></translation>
     </message>
+    <message>
+        <location filename="../../../src/qt/main_menu_view.cpp" line="109"/>
+        <source>Show relationships and attributes when viewing and editing Notebooks and Notes, Recall by Semantics and Ontology</source>
+        <translation type="unfinished">Show relationships and attributes when viewing and editing Notebooks and Notes, Find by Semantics and Ontology</translation>
+    </message>
+    <message>
+        <location filename="../../../src/qt/main_menu_view.cpp" line="277"/>
+        <source>Recall by Embedd&amp;ings</source>
+        <translation type="unfinished">Find by Embedd&amp;ings</translation>
+    </message>
+    <message>
+        <location filename="../../../src/qt/main_menu_view.cpp" line="284"/>
+        <source>Recall by S&amp;emantics</source>
+        <translation type="unfinished">Find by S&amp;emantics</translation>
+    </message>
 </context>
 <context>
     <name>m8r::MainToolbarView</name>
@@ -4218,6 +4233,13 @@ Choose new library source:</source>
         <source>About MindForger</source>
         <translation type="unfinished"></translation>
     </message>
+    <message>
+        <location filename="../../../src/qt/main_window_presenter.cpp" line="3817"/>
+        <source>Notebook was NOT forgotten, its file cannot be moved to limbo:
+%1</source>
+        <translation type="unfinished">Notebook was NOT deprecated, its file cannot be moved to limbo:
+%1</translation>
+    </message>
 </context>
 <context>
     <name>m8r::MainWindowView</name>
@@ -4785,6 +4807,19 @@ Choose new library source:</source>
         <location filename="../../../src/qt/dialogs/ollama_config_dialog.cpp" line="222"/>
         <source>Please select or enter a model name.</source>
         <translation type="unfinished"></translation>
+    </message>
+</context>
+<context>
+    <name>m8r::OntologyDialog</name>
+    <message>
+        <location filename="../../../src/qt/semantics/ontology_dialog.cpp" line="192"/>
+        <source>&lt;b&gt;You use it&lt;/b&gt; - &lt;i&gt;Recall by Semantics&lt;/i&gt; finds Notes by their claims. The fewer claims wait for you, the more it finds.</source>
+        <translation type="unfinished">&lt;b&gt;You use it&lt;/b&gt; - &lt;i&gt;Find by Semantics&lt;/i&gt; finds Notes by their claims. The fewer claims wait for you, the more it finds.</translation>
+    </message>
+    <message>
+        <location filename="../../../src/qt/semantics/ontology_dialog.cpp" line="235"/>
+        <source>Find it - menu Recall/Recall by Semantics</source>
+        <translation type="unfinished">Find it - menu Find/Find by Semantics</translation>
     </message>
 </context>
 <context>
@@ -5906,6 +5941,22 @@ Referenced documents will NOT be deleted.
         <location filename="../../../src/qt/dialogs/scope_dialog.cpp" line="103"/>
         <source>Scope Mind</source>
         <translation type="unfinished"></translation>
+    </message>
+</context>
+<context>
+    <name>m8r::SemanticEditTabs</name>
+    <message>
+        <location filename="../../../src/qt/semantics/semantic_edit_tabs.cpp" line="133"/>
+        <source>Relationships and attributes make your Notes findable by their meaning: write them here, then use &lt;i&gt;Recall by Semantics&lt;/i&gt;.</source>
+        <translation type="unfinished">Relationships and attributes make your Notes findable by their meaning: write them here, then use &lt;i&gt;Find by Semantics&lt;/i&gt;.</translation>
+    </message>
+</context>
+<context>
+    <name>m8r::SemanticQueryDialog</name>
+    <message>
+        <location filename="../../../src/qt/semantics/semantic_query_dialog.cpp" line="77"/>
+        <source>Recall by Semantics</source>
+        <translation type="unfinished">Find by Semantics</translation>
     </message>
 </context>
 <context>

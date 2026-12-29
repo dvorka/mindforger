@@ -35,7 +35,8 @@ for Linux, Windows and macOS).
   never released - say in one line that the entry was skipped and why. Before
   skipping a follow-up fix, check that its parent user-visible fix has an entry.
 - **l10n**: wrap user-visible strings in `tr()`, but do NOT run `make l10n*`
-  targets - translations are refreshed at release time.
+  targets - translations are refreshed at release time. Mind the nerd and normal
+  terminology (see *UI terminologies* in Architecture).
 - Do NOT run the application to test UI changes - a clean build plus green
   library tests is sufficient.
 
@@ -52,6 +53,12 @@ cd lib/test/src && ./mindforger-lib-unit-tests    # all unit tests
 
 - A change is done when it compiles **without warnings** and the relevant tests
   pass.
+- Semantic memory only: `--gtest_filter='CaveTestCase.*'` (101 tests, ~1 s). Tests
+  use fixed `/tmp/mf-unit-*` paths: never run 2 instances at the same time.
+- Before a push: `cd build && make verify` = `lint-style` (added lines: 88 columns, tabs,
+  trailing whitespace), `lint-tidy` and `test-lib-sanitize` (ASAN, UBSAN
+  and leaks, `TEST='CaveTestCase.*'` selects tests). `test-lib-memcheck` is Valgrind.
+  `LINT_BASE` is the branch to compare with (default `master`).
 - `build/Makefile` is the Swiss knife for everything else (`cd build && make
   help`): `build-dev`, `test-lib` (clean full rebuild - slow), `l10n-*`,
   `api-reference` (Doxygen - always build docs using this target), `distro-*`,
@@ -80,6 +87,34 @@ Code vs. UI terminology:
 | `Organizer`    | Eisenhower matrix / Kanban |
 | `Orloj`        | central view switching facets (Notebook list, Note view, ...) |
 
+UI terminologies - **every** UI language has two, the user chooses one in the
+configuration (`isUiNerdTargetAudience()`), `app/src/qt/i18nl10n.cpp` loads it:
+
+- **nerd** (`mindforger_nerd_<lang>.ts`) - MindForger thinks like a mind. Strings in
+  the source code (`tr()`) are written in the **nerd** terminology.
+- **normal** (`mindforger_<lang>.ts`) - terms common in other applications.
+
+| Nerd = source code       | Normal                       |
+|--------------------------|------------------------------|
+| Mind (1st menu)          | Knowledge                    |
+| Recall (menu and items)  | Find                         |
+| Learn                    | Open                         |
+| Remember                 | Save                         |
+| Adapt                    | Preferences                  |
+| Remind                   | Recent                       |
+| Forget                   | Delete (Notebook: Deprecate) |
+
+- The maintainer may use either terminology: *Knowledge/Semantics* and
+  *Mind/Semantics* are the same menu item, *Find* is *Recall*. It is not a request to
+  rename anything - find the item in the source code by its nerd name.
+- A new string which is not translated yet is shown as is, i.e. **nerd** also in the
+  normal UI (*Recall by Semantics* among *Find ...* items). An empty translation in
+  `mindforger_en.ts` means "use the source string", therefore `make l10n-check` does
+  NOT detect it.
+- When you add or change a string with a nerd term, name it in your summary together
+  with its normal wording (`Recall by S&emantics` > `Find by S&emantics`), so that the
+  maintainer can add it to the catalogs when l10n is refreshed.
+
 Key places in `app/src/qt`:
 
 - `main_window_presenter.cpp` - action handlers (`doAction*()`) and dialogs.
@@ -88,6 +123,35 @@ Key places in `app/src/qt`:
 - `main_toolbar_view.cpp` - main toolbar.
 - `orloj_presenter.cpp` - facets (which view is shown).
 - `app/mf-resources.qrc` - icons and resources (`app/resources/`).
+
+Semantic memory (attributes and relationships of Notebooks and Notes, ontology,
+queries; `.cave` file next to `.md`):
+
+- `lib/src/representations/cave/` - parser, writer and load/save of `.cave`;
+  `lib/src/model/semantic_frame.h` - claims owned by `Outline` and `Note`.
+- `lib/src/mind/semantics/` - `Semantics` is the facade (IDs, index, facts,
+  ontology, `commit()`), `semantic_vocabulary` terms, `semantic_query` queries,
+  `semantic_rules` extraction w/o AI, `semantic_suggester` Wingman prompts,
+  `wikidata` suggestions from Wikidata.
+- MindForger never connects anywhere unless the user asks for it by an action.
+- `app/src/qt/semantics/` - `ClaimsPanel` (view and editor), `OntologyDialog`,
+  `SemanticQueryDialog`; `TermLook` is the only place which renders terms.
+- Generated and derived claims are **never** stored (only *Write all CAVE* writes them
+  tagged `#mf/generated`, they are dropped on load); `#suggested` claims are not
+  facts. Uncertain references are reported to the user, never guessed.
+- Call `Semantics::invalidate()` after a change of the model outside of
+  `Memory`; the index and facts are rebuilt lazily (facts take ~1 s on 25k Notes).
+- What the parser does not understand must survive load + save: every change of
+  the parser or writer needs a round trip test.
+- Say "semantic memory" and "relationship type", see `SM_GLOSSARY.md`.
+- Technical documentation is in `skunkworks/semantic-memory/` (~45k words). Do NOT
+  load all of it: open its `README.md` (index and backlog) and then only the section
+  you need, e.g. `grep -n '^##' skunkworks/semantic-memory/SM_DESIGN.md`. Design
+  changes are recorded in its decision log (§13); do not renumber its sections, code
+  comments refer to them.
+- `skunkworks/` is a **private** Git repository checked out inside of this one, which
+  ignores it. It might be missing (public clones): work without it then. Never copy
+  its content to the public repository, and commit to each repository separately.
 
 Checklists:
 

@@ -22,17 +22,16 @@
 #include <QtWidgets>
 
 #include "../../lib/src/model/tag.h"
-#include "../../lib/src/model/note_type.h"
 #include "../../lib/src/mind/ontology/ontology_vocabulary.h"
 #include "../../lib/src/mind/ontology/ontology.h"
 #include "../../lib/src/model/stencil.h"
 #include "../../lib/src/config/repository.h"
+#include "../../lib/src/mind/semantics/semantics.h"
 
 #include "../model_meta_definitions.h"
 #include "../widgets/edit_tags_panel.h"
 
 class QDialogButtonBox;
-class QTabWidget;
 
 namespace m8r {
 
@@ -41,14 +40,11 @@ class NoteNewDialog : public QDialog
     Q_OBJECT
 
     class GeneralTab;
-    class AdvancedTab;
 
 private:
     Ontology& ontology;
 
-    QTabWidget* tabWidget;
     GeneralTab* generalTab;
-    AdvancedTab* advancedTab;
 
     QDialogButtonBox* buttonBox;
 
@@ -62,19 +58,26 @@ public:
 
     QString getNoteName() const;
     Stencil* getStencil() const;
-    const NoteType* getNoteType() const;
     const std::vector<const Tag*>& getTags() const;
     int getProgress() const;
     QPushButton* getEmojisButton() const;
     bool isPositionBelow() const;
     bool isPositionAbove() const { return !isPositionBelow(); }
     bool isOpenInEditor() const;
+    /**
+     * @brief What the Shortcut Note stands for - invalid if it was not chosen.
+     */
+    SemanticTarget getShortcutTarget() const;
+    void setShortcutTarget(const SemanticTarget& target);
 
     void show(
         const QString& path,
         std::vector<Stencil*>& stencils,
         Repository::RepositoryType repositoryType
     );
+
+signals:
+    void signalChooseShortcutTarget();
 };
 
 /**
@@ -90,8 +93,14 @@ private:
     QLabel* nameLabel;
     QLineEdit* nameEdit;
     QPushButton* emojisButton;
-    QLabel* typeLabel;
-    QComboBox* typeCombo;
+    QCheckBox* shortcutCheck;
+    QWidget* targetPanel;
+    QLineEdit* targetEdit;
+    QPushButton* targetButton;
+    SemanticTarget shortcutTarget;
+    // name derived from the target - it is replaced when the target is changed
+    QString suggestedName;
+    QString outlinePath;
     QLabel* progressLabel;
     QSpinBox* progressSpin;
     QLabel* stencilLabel;
@@ -108,7 +117,6 @@ public:
     ~GeneralTab();
 
     QLineEdit* getNameEdit() const { return nameEdit; }
-    QComboBox* getTypeCombo() const { return typeCombo; }
     const std::vector<const Tag*>& getTags() { return editTagsGroup->getTags(); }
     QSpinBox* getProgressSpin() const { return progressSpin; }
     QPushButton* getEmojisButton() const { return emojisButton; }
@@ -119,26 +127,17 @@ public:
     bool isPositionBelow() const { return positionCombo->currentIndex()==1; }
     bool isOpenInEditor() const { return viewEditCombo->currentIndex()==0; }
 
-    void clean();
+    QPushButton* getTargetButton() const { return targetButton; }
+    const SemanticTarget& getShortcutTarget() const { return shortcutTarget; }
+    void setShortcutTarget(const SemanticTarget& target);
+
+    void clean(const QString& path);
 
     void showFacet(Repository::RepositoryType repositoryType);
-};
 
-/**
- * @brief Advanced tab of new Note dialog.
- */
-class NoteNewDialog::AdvancedTab : public QWidget
-{
-    Q_OBJECT
-
-private:
-    QLabel* fileLabel;
-    QLineEdit* fileLine;
-
-public:
-    explicit AdvancedTab(QWidget* parent);
-    void refreshLocation(const QString &path);
-    ~AdvancedTab();
+private slots:
+    void slotNameChanged(const QString& name);
+    void slotShortcutToggled(bool shortcut);
 };
 
 }

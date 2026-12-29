@@ -23,8 +23,6 @@ namespace m8r {
 using namespace std;
 
 string Ontology::KEY_THING = string("Thing");
-string Ontology::KEY_TAXONOMY_OUTLINE_TYPES = string("OutlineTypes");
-string Ontology::KEY_TAXONOMY_NOTE_TYPES = string("NoteTypes");
 string Ontology::KEY_TAXONOMY_RELATIONSHIP_TYPES = string("RelationshipTypes");
 string Ontology::KEY_TAXONOMY_TAGS = string("Tags");
 
@@ -79,48 +77,28 @@ Ontology::Ontology()
     tagTaxonomy.add(Tag::KeyWho(), new Tag{Tag::KeyWho(), &tagTaxonomy, Color::MF_TURQUOISE()});
     // features
     tagTaxonomy.add(Tag::KeyMindForgerHome(), new Tag{Tag::KeyMindForgerHome(), &tagTaxonomy, Color::MF_BLUE()});
+    tagTaxonomy.add(
+        Tag::KeyMindForgerOntology(),
+        new Tag{Tag::KeyMindForgerOntology(), &tagTaxonomy, Color::MF_BLUE()});
     taxonomies[tagTaxonomy.getName()] = &tagTaxonomy;
 
-    // taxonomy: outline types
-    outlineTypeTaxonomy.setName(KEY_TAXONOMY_OUTLINE_TYPES);
-    outlineTypeTaxonomy.setIsA(&thing);
-    this->defaultOutlineType = new OutlineType{OutlineType::KeyOutline(), &outlineTypeTaxonomy, Color::MF_GRAY()};;
-    outlineTypeTaxonomy.add(OutlineType::KeyOutline(), defaultOutlineType);
-    outlineTypeTaxonomy.add(OutlineType::KeyGrow(), new OutlineType(OutlineType::KeyGrow(), &outlineTypeTaxonomy, Color::MF_GRAY()));
-    outlineTypeTaxonomy.add(OutlineType::KeyPdf(), new OutlineType(OutlineType::KeyPdf(), &outlineTypeTaxonomy, Color::MF_GRAY()));
-
-    // taxonomy: note types
-    noteTypeTaxonomy.setName(KEY_TAXONOMY_NOTE_TYPES);
-    noteTypeTaxonomy.setIsA(&thing);
-    this->defaultNoteType = new NoteType{NoteType::KeyNote(), &noteTypeTaxonomy, Color::MF_GRAY()};
-    noteTypeTaxonomy.add(NoteType::KeyNote(), defaultNoteType);
-    noteTypeTaxonomy.add(NoteType::KeyAction(), new NoteType{NoteType::KeyAction(), &noteTypeTaxonomy, Color::MF_GRAY()});
-    noteTypeTaxonomy.add(NoteType::KeyConclusion(), new NoteType{NoteType::KeyConclusion(), &noteTypeTaxonomy, Color::MF_GRAY()});
-    noteTypeTaxonomy.add(NoteType::KeyExperience(), new NoteType{NoteType::KeyExperience(), &noteTypeTaxonomy, Color::MF_GRAY()});
-    noteTypeTaxonomy.add(NoteType::KeyFact(), new NoteType{NoteType::KeyFact(), &noteTypeTaxonomy, Color::MF_GRAY()});
-    noteTypeTaxonomy.add(NoteType::KeyIdea(), new NoteType{NoteType::KeyIdea(), &noteTypeTaxonomy, Color::MF_GRAY()});
-    noteTypeTaxonomy.add(NoteType::KeyLesson(), new NoteType{NoteType::KeyLesson(), &noteTypeTaxonomy, Color::MF_GRAY()});
-    noteTypeTaxonomy.add(NoteType::KeyOpportunity(), new NoteType{NoteType::KeyOpportunity(), &noteTypeTaxonomy, Color::MF_GRAY()});
-    noteTypeTaxonomy.add(NoteType::KeyOption(), new NoteType{NoteType::KeyOption(), &noteTypeTaxonomy, Color::MF_GRAY()});
-    noteTypeTaxonomy.add(NoteType::KeyQuestion(), new NoteType{NoteType::KeyQuestion(), &noteTypeTaxonomy, Color::MF_GRAY()});
-    noteTypeTaxonomy.add(NoteType::KeyResult(), new NoteType{NoteType::KeyResult(), &noteTypeTaxonomy, Color::MF_GRAY()});
-    noteTypeTaxonomy.add(NoteType::KeySolution(), new NoteType{NoteType::KeySolution(), &noteTypeTaxonomy, Color::MF_GRAY()});
-    noteTypeTaxonomy.add(NoteType::KeyStrength(), new NoteType{NoteType::KeyStrength(), &noteTypeTaxonomy, Color::MF_GRAY()});
-    noteTypeTaxonomy.add(NoteType::KeyTask(), new NoteType{NoteType::KeyTask(), &noteTypeTaxonomy, Color::MF_GRAY()});
-    noteTypeTaxonomy.add(NoteType::KeyThreat(), new NoteType{NoteType::KeyThreat(), &noteTypeTaxonomy, Color::MF_GRAY()});
-    noteTypeTaxonomy.add(NoteType::KeyWeakness(), new NoteType{NoteType::KeyWeakness(), &noteTypeTaxonomy, Color::MF_GRAY()});
-
     // relationship types
-    RELATIONSHIP_TYPE_IS_A = new RelationshipType(RelationshipType::KeyIsA(), &outlineTypeTaxonomy, Color::MF_GREEN());
+    RELATIONSHIP_TYPE_IS_A = new RelationshipType(
+        RelationshipType::KeyIsA(), &relationshipTypeTaxonomy, Color::MF_GREEN());
     RELATIONSHIP_TYPE_IS_A->setReflexive(true);
     RELATIONSHIP_TYPE_IS_A->setTransitive(true);
-    RELATIONSHIP_TYPE_SAME_AS = new RelationshipType(RelationshipType::KeySameAs(), &outlineTypeTaxonomy, Color::MF_GREEN());
+    RELATIONSHIP_TYPE_SAME_AS = new RelationshipType(
+        RelationshipType::KeySameAs(), &relationshipTypeTaxonomy, Color::MF_GREEN());
     RELATIONSHIP_TYPE_SAME_AS->setReflexive(true);
     RELATIONSHIP_TYPE_SAME_AS->setTransitive(true);
     RELATIONSHIP_TYPE_SAME_AS->setSymetric(true);
-    RELATIONSHIP_TYPE_OPPOSITE_OF = new RelationshipType(RelationshipType::KeyOppositeOf(), &outlineTypeTaxonomy, Color::MF_GREEN());
+    RELATIONSHIP_TYPE_OPPOSITE_OF = new RelationshipType(
+        RelationshipType::KeyOppositeOf(),
+        &relationshipTypeTaxonomy,
+        Color::MF_GREEN());
     RELATIONSHIP_TYPE_OPPOSITE_OF->setTransitive(true);
-    RELATIONSHIP_TYPE_DEPENDS_ON = new RelationshipType(RelationshipType::KeyDependsOn(), &outlineTypeTaxonomy, Color::MF_GREEN());
+    RELATIONSHIP_TYPE_DEPENDS_ON = new RelationshipType(
+        RelationshipType::KeyDependsOn(), &relationshipTypeTaxonomy, Color::MF_GREEN());
     RELATIONSHIP_TYPE_DEPENDS_ON->setTransitive(true);
 
     relationshipTypeTaxonomy.setName(KEY_TAXONOMY_RELATIONSHIP_TYPES);
@@ -129,17 +107,6 @@ Ontology::Ontology()
     relationshipTypeTaxonomy.add(RelationshipType::KeySameAs(), RELATIONSHIP_TYPE_SAME_AS);
     relationshipTypeTaxonomy.add(RelationshipType::KeyOppositeOf(), RELATIONSHIP_TYPE_OPPOSITE_OF);
     relationshipTypeTaxonomy.add(RelationshipType::KeyDependsOn(), RELATIONSHIP_TYPE_DEPENDS_ON);
-
-    // ontology metamodel ~ relationships among taxonomies and their categories, relationships, ...
-    string tripleName{};
-    metamodel.push_back(
-        new Triple(
-             tripleName,
-             noteTypeTaxonomy.get(NoteType::KeyStrength()), RELATIONSHIP_TYPE_OPPOSITE_OF, noteTypeTaxonomy.get(NoteType::KeyWeakness())));
-    metamodel.push_back(
-        new Triple(
-             tripleName,
-             noteTypeTaxonomy.get(NoteType::KeyOpportunity()), RELATIONSHIP_TYPE_OPPOSITE_OF, noteTypeTaxonomy.get(NoteType::KeyThreat())));
 }
 
 Ontology::~Ontology()
@@ -150,29 +117,11 @@ Ontology::~Ontology()
         }
         tagTaxonomy.clear();
     }
-    if(!outlineTypeTaxonomy.empty()) {
-        for(auto& t:outlineTypeTaxonomy.getClasses()) {
-            delete t.second;
-        }
-        outlineTypeTaxonomy.clear();
-    }
-    if(!noteTypeTaxonomy.empty()) {
-        for(auto& t:noteTypeTaxonomy.getClasses()) {
-            delete t.second;
-        }
-        noteTypeTaxonomy.clear();
-    }
     if(!relationshipTypeTaxonomy.empty()) {
         for(auto& t:relationshipTypeTaxonomy.getClasses()) {
             delete t.second;
         }
         relationshipTypeTaxonomy.clear();
-    }
-    if(!metamodel.empty()) {
-        for(auto& t:metamodel) {
-            delete t;
-        }
-        metamodel.clear();
     }
 }
 
@@ -184,24 +133,6 @@ const Tag* Ontology::findOrCreateTag(const string& key) {
     if(!result) {
         result = new Tag(k, &tagTaxonomy, colorPalette.colorForName(key));
         tagTaxonomy.add(k, result);
-    }
-    return result;
-}
-
-const OutlineType* Ontology::findOrCreateOutlineType(const string& key) {
-    auto result = outlineTypeTaxonomy.get(key);
-    if(!result) {
-        result = new OutlineType(key, &outlineTypeTaxonomy, Color::DARK_GRAY());
-        outlineTypeTaxonomy.add(key, result);
-    }
-    return result;
-}
-
-const NoteType* Ontology::findOrCreateNoteType(const std::string& key) {
-    auto result = noteTypeTaxonomy.get(key);
-    if(!result) {
-        result = new NoteType(key, &noteTypeTaxonomy, Color::DARK_GRAY());
-        noteTypeTaxonomy.add(key, result);
     }
     return result;
 }

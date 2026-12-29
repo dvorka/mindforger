@@ -22,14 +22,8 @@ using namespace std;
 
 namespace m8r {
 
-// IMPROVE this type is not bound to any parent Clazz in Ontology
-const NoteType Outline::NOTE_4_OUTLINE_TYPE{"Outline", nullptr, Color::RED()};
-
-bool Outline::isOutlineDescriptorNoteType(const NoteType* noteType) {
-    return noteType && noteType == &Outline::NOTE_4_OUTLINE_TYPE;
-}
 bool Outline::isOutlineDescriptorNote(const Note* note) {
-    return note && note->getType() && note->getType() == &Outline::NOTE_4_OUTLINE_TYPE;
+    return note && note->isOutlineDescriptor();
 }
 
 void Outline::sortByName(vector<Outline*>& os)
@@ -59,7 +53,7 @@ void Outline::sortByRead(vector<Note*>& ns)
     );
 }
 
-Outline::Outline(const OutlineType* type)
+Outline::Outline()
     : ThingInTime{},
       memoryLocation(OutlineMemoryLocation::NORMAL),
       flags{},
@@ -67,7 +61,6 @@ Outline::Outline(const OutlineType* type)
       preamble{},
       tags{},
       links{},
-      type{type},
       description{},
       modifiedPretty{},
       revision{},
@@ -76,12 +69,13 @@ Outline::Outline(const OutlineType* type)
       urgency{},
       progress{},
       notes{},
-      outlineDescriptorAsNote{new Note(&NOTE_4_OUTLINE_TYPE, this)},
+      outlineDescriptorAsNote{new Note{this}},
       bytesize{},
       dirty{false},
       readOnly{false},
       timeScope{}
 {
+    outlineDescriptorAsNote->setOutlineDescriptor();
 }
 
 Outline::~Outline() {
@@ -125,7 +119,6 @@ Outline::Outline(const Outline& o)
       preamble{},
       tags{},
       links{},
-      type{o.type},
       description{},
       modifiedPretty{},
       revision{},
@@ -180,10 +173,26 @@ Outline::Outline(const Outline& o)
         tags.insert(tags.end(), o.tags.begin(), o.tags.end());
     }
 
-    outlineDescriptorAsNote = new Note(&NOTE_4_OUTLINE_TYPE, this);
+    outlineDescriptorAsNote = new Note{this};
+    outlineDescriptorAsNote->setOutlineDescriptor();
 
     flags = o.flags;
     dirty = o.dirty;
+
+    // claims are cloned, identity is NOT (it is re-assigned on save)
+    semantics.copyContent(o.semantics);
+}
+
+Note* Outline::getNoteById(const string& id) const
+{
+    if(!id.empty()) {
+        for(Note* n:notes) {
+            if(n->getId() == id) {
+                return n;
+            }
+        }
+    }
+    return nullptr;
 }
 
 void Outline::completeProperties(const time_t fileModificationTime)
@@ -423,17 +432,6 @@ void Outline::incRevision()
     revision++;
 }
 
-const OutlineType* Outline::getType() const
-{
-    // return by reference
-    return type;
-}
-
-void Outline::setType(const OutlineType* type)
-{
-    this->type = type;
-}
-
 int8_t Outline::getUrgency() const
 {
     return urgency;
@@ -581,12 +579,19 @@ Note* Outline::getNoteByName(const std::string& noteName) const
 
 Note* Outline::getNoteByMangledName(const std::string& mangledName) const
 {
+    // "X >>>" has the same mangled name as "X" which is what the link is about
+    Note* shortcut{nullptr};
     for(Note* n:notes) {
         if(!n->getMangledName().compare(mangledName)) {
-            return n;
+            if(!n->isShortcut()) {
+                return n;
+            }
+            if(!shortcut) {
+                shortcut = n;
+            }
         }
     }
-    return nullptr;
+    return shortcut;
 }
 
 int Outline::getNoteOffset(const Note* note) const
@@ -1005,7 +1010,8 @@ void Outline::moveNoteUnder(Note* note, Note* parent, Outline::Patch* patch)
     notes.erase(notes.begin()+noteOffset, notes.begin()+noteOffset+subtreeSize);
     vector<Note*> parentDescendants{};
     getAllNoteChildren(parent, &parentDescendants);
-    const int newOffset = getNoteOffset(parent) + 1 + static_cast<int>(parentDescendants.size());
+    const int newOffset =
+        getNoteOffset(parent) + 1 + static_cast<int>(parentDescendants.size());
     notes.insert(notes.begin()+newOffset, subtree.begin(), subtree.end());
 
     for(Note* n:subtree) {
@@ -1159,6 +1165,9 @@ void Outline::setMemoryLocation(OutlineMemoryLocation memoryLocation)
 Note* Outline::getOutlineDescriptorAsNote()
 {
     outlineDescriptorAsNote->setName(name);
+    // lines are owned by this O: the ones given before are released, not deleted
+    vector<string*> released{};
+    outlineDescriptorAsNote->moveDescription(released);
     outlineDescriptorAsNote->setDescription(description);
 
     outlineDescriptorAsNote->setTags(&tags);

@@ -31,15 +31,6 @@ OutlineHeaderEditDialog::GeneralTab::GeneralTab(Ontology& ontology, QWidget *par
 {
     QGroupBox* basicGroup = new QGroupBox{tr("Basic"), this};
 
-    typeLabel = new QLabel{tr("Type")+":", this};
-    typeCombo = new QComboBox{this};
-    if(ontology.getOutlineTypes().size()) {
-        for(const OutlineType* t:ontology.getOutlineTypes().values()) {
-            typeCombo->addItem(QString::fromStdString(t->getName()), QVariant::fromValue<const OutlineType*>(t));
-        }
-        typeCombo->setCurrentText(QString::fromStdString(ontology.getDefaultOutlineType()->getName()));
-    }
-
     importanceLabel = new QLabel(tr("Importance")+":", this);
     importanceCombo = new ImportanceComboBox{this};
 
@@ -55,8 +46,6 @@ OutlineHeaderEditDialog::GeneralTab::GeneralTab(Ontology& ontology, QWidget *par
 
     // assembly
     QVBoxLayout* basicLayout = new QVBoxLayout{this};
-    basicLayout->addWidget(typeLabel);
-    basicLayout->addWidget(typeCombo);
     QWidget* wiu = new QWidget{this};
     QHBoxLayout* liu = new QHBoxLayout(wiu);
     liu->setContentsMargins(0,0,0,0);
@@ -87,8 +76,6 @@ OutlineHeaderEditDialog::GeneralTab::GeneralTab(Ontology& ontology, QWidget *par
 
 OutlineHeaderEditDialog::GeneralTab::~GeneralTab()
 {
-    delete typeLabel;
-    delete typeCombo;
     delete importanceLabel;
     delete importanceCombo;
     delete urgencyLabel;
@@ -124,71 +111,6 @@ OutlineHeaderEditDialog::PreambleTab::~PreambleTab()
 }
 
 /*
- * Advanced tab
- */
-
-OutlineHeaderEditDialog::AdvancedTab::AdvancedTab(QWidget* parent)
-    : QWidget(parent)
-{
-    QGroupBox* metadataGroup = new QGroupBox{tr("Metadata"), this};
-
-    createdLabel = new QLabel{tr("Created")+":", this};
-    createdLine = new QLineEdit{this};
-    createdLine->setDisabled(true);
-    modifiedPanel = new LabeledEditLinePanel{tr("Last Modified")+":", this};
-    modifiedPanel->setEnabled(false);
-    readPanel = new LabeledEditLinePanel{tr("Last Read")+":", this};
-    readPanel->setEnabled(false);
-    readsPanel = new LabeledEditLinePanel{tr("Reads")+":", this};
-    readsPanel->setDisabled(true);
-    writesPanel = new LabeledEditLinePanel{tr("Writes")+":", this};
-    writesPanel->setDisabled(true);
-    fileLabel = new QLabel{tr("File")+":", this};
-    fileLine = new QLineEdit{this};
-    fileLine->setDisabled(true);
-
-    QVBoxLayout* metadataLayout = new QVBoxLayout{this};
-    metadataLayout->addWidget(createdLabel);
-    metadataLayout->addWidget(createdLine);
-    QWidget* w = new QWidget{this};
-    QHBoxLayout* l = new QHBoxLayout(w);
-    l->setContentsMargins(0,0,0,0);
-    l->addWidget(modifiedPanel);
-    l->addWidget(readPanel);
-    w->setLayout(l);
-    metadataLayout->addWidget(w);
-    w = new QWidget{this};
-    l = new QHBoxLayout(w);
-    l->setContentsMargins(0,0,0,0);
-    l->addWidget(readsPanel);
-    l->addWidget(writesPanel);
-    w->setLayout(l);
-    metadataLayout->addWidget(w);
-    metadataGroup->setLayout(metadataLayout);
-
-    QGroupBox* locationGroup = new QGroupBox{tr("Location"), this};
-    QVBoxLayout* locationLayout = new QVBoxLayout{this};
-    locationLayout->addWidget(fileLabel);
-    locationLayout->addWidget(fileLine);
-    locationGroup->setLayout(locationLayout);
-
-    QVBoxLayout* boxesLayout = new QVBoxLayout{this};
-    boxesLayout->addWidget(metadataGroup);
-    boxesLayout->addWidget(locationGroup);
-    boxesLayout->addStretch();
-    setLayout(boxesLayout);
-}
-
-void OutlineHeaderEditDialog::AdvancedTab::refreshPath(const QString& path)
-{
-    fileLine->setText(path);
-}
-
-OutlineHeaderEditDialog::AdvancedTab::~AdvancedTab()
-{
-}
-
-/*
  * Dialog
  */
 
@@ -202,9 +124,6 @@ OutlineHeaderEditDialog::OutlineHeaderEditDialog(Ontology& ontology, QWidget *pa
 
     preambleTab = new PreambleTab(this);
     tabWidget->addTab(preambleTab, tr("Preamble"));
-
-    advancedTab = new AdvancedTab{this};
-    tabWidget->addTab(advancedTab, tr("Advanced"));
 
     buttonBox = new QDialogButtonBox{QDialogButtonBox::Ok | QDialogButtonBox::Cancel};
 
@@ -230,35 +149,18 @@ OutlineHeaderEditDialog::~OutlineHeaderEditDialog()
 {
     if(generalTab) delete generalTab;
     if(preambleTab) delete preambleTab;
-    if(advancedTab) delete advancedTab;
 }
 
 void OutlineHeaderEditDialog::show(Repository::RepositoryType repositoryType)
 {
     if(currentOutline) {
         // RDWR
-        if(currentOutline->getType()) {
-            int i = generalTab->typeCombo->findData(QVariant::fromValue<const OutlineType*>(currentOutline->getType()));
-            if(i>=0) {
-                generalTab->typeCombo->setCurrentIndex(i);
-            } else {
-                MF_DEBUG("Unknown Outline type: " << currentOutline->getType()->getName() << endl);
-            }
-        }
         generalTab->importanceCombo->setCurrentIndex(currentOutline->getImportance());
         generalTab->urgencyCombo->setCurrentIndex(currentOutline->getUrgency());
         generalTab->progressSpin->setValue(currentOutline->getProgress());
         generalTab->editTagsGroup->refresh(currentOutline->getTags());
 
         preambleTab->preambleText->setText(QString::fromStdString(currentOutline->getPreambleAsString()));
-
-        // RDONLY
-        advancedTab->createdLine->setText(QString::fromStdString(datetimeToString(currentOutline->getCreated())));
-        advancedTab->modifiedPanel->setText(QString::fromStdString(datetimeToString(currentOutline->getModified())));
-        advancedTab->readPanel->setText(QString::fromStdString(datetimeToString(currentOutline->getRead())));
-        advancedTab->readsPanel->setText(QString::number(currentOutline->getReads()));
-        advancedTab->writesPanel->setText(QString::number(currentOutline->getRevision()));
-        advancedTab->fileLine->setText(QString::fromStdString(currentOutline->getKey()));
     }
 
     generalTab->editTagsGroup->setFocusAddingTag();
@@ -279,9 +181,6 @@ void OutlineHeaderEditDialog::show(Repository::RepositoryType repositoryType)
 void OutlineHeaderEditDialog::toOutline()
 {
     if(currentOutline) {
-        if(generalTab->typeCombo->currentIndex() != -1) {
-            currentOutline->setType((const OutlineType*)(generalTab->typeCombo->itemData(generalTab->typeCombo->currentIndex(), Qt::UserRole).value<const OutlineType*>()));
-        }
         currentOutline->setImportance(generalTab->importanceCombo->currentIndex());
         currentOutline->setUrgency(generalTab->urgencyCombo->currentIndex());
         currentOutline->setProgress(generalTab->progressSpin->value());

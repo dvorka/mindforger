@@ -34,6 +34,24 @@
 using namespace std;
 using namespace m8r::filesystem;
 
+// original handler of Qt
+static QtMessageHandler qtMessageHandler{nullptr};
+
+/**
+ * @brief Drop the message which Qt 5 writes on every start on GNOME w/ Wayland.
+ *
+ * Qt chooses X11 (XWayland) there, which is right, but the message looks like
+ * a problem. It is written before QT_QPA_PLATFORM is read, so that it cannot be
+ * avoided by setting the platform.
+ */
+static void qtStartupMessageHandler(
+    QtMsgType type, const QMessageLogContext& context, const QString& message)
+{
+    if(!message.startsWith("Warning: Ignoring XDG_SESSION_TYPE=")) {
+        qtMessageHandler(type, context, message);
+    }
+}
+
 /**
  * @brief main MindForger function and command line interface.
  *
@@ -187,6 +205,7 @@ int main(int argc, char* argv[])
     // ensure nice icons by using high DPI pixmaps on HiDPI displays (Retina, 4K, QT_SCALE_FACTOR, ...)
     QCoreApplication::setAttribute(Qt::AA_UseHighDpiPixmaps);
 
+    qtMessageHandler = qInstallMessageHandler(qtStartupMessageHandler);
 #if QT_VERSION < QT_VERSION_CHECK(5, 15, 0) && defined(MF_QT_WEB_ENGINE)
     char ARG_DISABLE_WEB_SECURITY[] = "--disable-web-security";
     int newArgc = argc + 1 + 1;
@@ -213,6 +232,7 @@ int main(int argc, char* argv[])
 #else
     QApplication mindforgerApplication(argc, argv);
 #endif
+    qInstallMessageHandler(nullptr);
 
     QApplication::setApplicationName("MindForger");
     QApplication::setApplicationVersion(MINDFORGER_VERSION);

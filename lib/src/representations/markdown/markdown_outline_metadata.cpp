@@ -22,11 +22,10 @@
 
 namespace m8r {
 
-MarkdownOutlineMetadata::MarkdownOutlineMetadata(const Ontology& ontology)
+MarkdownOutlineMetadata::MarkdownOutlineMetadata()
     : MarkdownSectionMetadata()
 {
     importance = urgency = progress = 0;
-    outlineType = ontology.getDefaultOutlineType();
 }
 
 int8_t MarkdownOutlineMetadata::getImportance() const
@@ -37,16 +36,6 @@ int8_t MarkdownOutlineMetadata::getImportance() const
 void MarkdownOutlineMetadata::setImportance(int8_t importance)
 {
     this->importance = importance;
-}
-
-const OutlineType* MarkdownOutlineMetadata::getOutlineType() const
-{
-    return outlineType;
-}
-
-void MarkdownOutlineMetadata::setOutlineType(const OutlineType* outlineType)
-{
-    this->outlineType = outlineType;
 }
 
 int8_t MarkdownOutlineMetadata::getProgress() const

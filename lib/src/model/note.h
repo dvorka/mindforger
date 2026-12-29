@@ -25,9 +25,9 @@
 
 #include "../definitions.h"
 #include "outline.h"
-#include "note_type.h"
 #include "tag.h"
 #include "link.h"
+#include "semantic_frame.h"
 #include "../exceptions.h"
 
 namespace m8r {
@@ -55,6 +55,7 @@ class Note : public ThingInTime
 private:
     static constexpr int FLAG_MASK_POST_DECLARED_SECTION = 1;
     static constexpr int FLAG_MASK_TRAILING_HASHES_SECTION = 1<<1;
+    static constexpr int FLAG_MASK_OUTLINE_DESCRIPTOR = 1<<2;
 
 private:
     // parent outline - might be changed on refactoring
@@ -69,7 +70,6 @@ private:
     // IMPROVE hashset
     std::vector<const Tag*> tags;
     std::vector<Link*> links;
-    const NoteType* type;
     std::vector<std::string*> description;
 
     std::string modifiedPretty;
@@ -80,6 +80,11 @@ private:
     u_int8_t progress;
     time_t deadline;
 
+    // stable N identifier unique within O (Crockford Base32), empty if not assigned
+    std::string id;
+    // custom semantic claims (attributes and relationships) of this N
+    SemanticFrame semantics;
+
     /*
      * Transient fields
      */
@@ -87,8 +92,11 @@ private:
     int aiAaMatrixIndex;
 
 public:
+    // suffix of Shortcut Note name
+    static constexpr const char* SHORTCUT_SUFFIX = ">>>";
+
     Note() = delete;
-    explicit Note(const NoteType* type, Outline* outline);
+    explicit Note(Outline* outline);
     explicit Note(const Note&);
     Note(const Note&&) = delete;
     Note& operator=(const Note&) = delete;
@@ -106,7 +114,13 @@ public:
      *
      * See also https://github.com/dvorka/trainer/blob/master/markdow/section-links-mangling.md
      */
-    std::string getMangledName() const;
+    std::string getMangledName() const { return mangleName(name); }
+    static std::string mangleName(const std::string& name);
+    /**
+     * @brief Is it a Shortcut Note ("X >>>") i.e. is X described elsewhere?
+     */
+    bool isShortcut() const { return isShortcutName(name); }
+    static bool isShortcutName(const std::string& name);
     time_t getDeadline() const;
     void setDeadline(time_t deadline);
     u_int16_t getDepth() const;
@@ -152,8 +166,6 @@ public:
         return Tag::hasTagStrings(this->tags, filterTags);
     }
     void addName(const std::string& s);
-    const NoteType* getType() const;
-    void setType(const NoteType* type);
     const std::vector<std::string*>& getDescription() const;
     std::string getDescriptionAsString(const std::string& separator="\n") const;
     /**
@@ -178,6 +190,11 @@ public:
         links.clear();
     }
 
+    const std::string& getId() const { return id; }
+    void setId(const std::string& id) { this->id = id; }
+    SemanticFrame& getSemantics() { return semantics; }
+    const SemanticFrame& getSemantics() const { return semantics; }
+
     void promote();
     void demote();
 
@@ -185,6 +202,12 @@ public:
     bool isPostDeclaredSection() const { return flags & FLAG_MASK_POST_DECLARED_SECTION; }
     void setTrailingHashesSection() { flags |= FLAG_MASK_TRAILING_HASHES_SECTION; }
     bool isTrailingHashesSection() const { return flags & FLAG_MASK_TRAILING_HASHES_SECTION; }
+    /**
+     * @brief Auxiliary Note which represents name and description of its Outline,
+     * e.g. in FTS or in organizers.
+     */
+    void setOutlineDescriptor() { flags |= FLAG_MASK_OUTLINE_DESCRIPTOR; }
+    bool isOutlineDescriptor() const { return flags & FLAG_MASK_OUTLINE_DESCRIPTOR; }
 
     void makeDirty();
 

@@ -17,6 +17,7 @@
  along with this program. If not, see <http://www.gnu.org/licenses/>.
 */
 #include "openrouter_wingman.h"
+#include "openai_wingman.h"
 
 #include "../../../representations/json/nlohmann/json.hpp"
 
@@ -113,6 +114,7 @@ void OpenRouterWingman::listModelsHttpGet()
     QNetworkReply* reply = networkManager.get(request);
     QEventLoop loop;
     QObject::connect(reply, &QNetworkReply::finished, &loop, &QEventLoop::quit);
+    QTimer::singleShot(LIST_MODELS_TIMEOUT_SECONDS*1000, reply, &QNetworkReply::abort);
     loop.exec();
 
     auto error = reply->error();
@@ -128,6 +130,9 @@ void OpenRouterWingman::listModelsHttpGet()
 #else
     // CURL implementation
     curl_easy_setopt(curl, CURLOPT_HTTPGET, 1);
+    curl_easy_setopt(
+        curl, CURLOPT_TIMEOUT, static_cast<long>(LIST_MODELS_TIMEOUT_SECONDS));
+    curl_easy_setopt(curl, CURLOPT_NOSIGNAL, 1L);
     curl_easy_setopt(curl, CURLOPT_URL, url.c_str());
     curl_easy_setopt(curl, CURLOPT_WRITEFUNCTION, openrouterCurlWriteCallback);
     curl_easy_setopt(curl, CURLOPT_WRITEDATA, &responseString);
@@ -191,27 +196,8 @@ void OpenRouterWingman::curlGet(CommandWingmanChat& command) {
     CURL* curl = curl_easy_init();
     if (curl) {
 #endif
-        string escapedPrompt{command.prompt};
-        replaceAll("\n", " ", escapedPrompt);
-        replaceAll("\"", "\\\"", escapedPrompt);
 
-        nlohmann::json messageSystemJSon{};
-        messageSystemJSon["role"] = "system";
-        messageSystemJSon["content"] = "You are a helpful assistant.";
-
-        nlohmann::json messageUserJSon{};
-        messageUserJSon["role"] = "user";
-        messageUserJSon["content"] = escapedPrompt;
-
-        nlohmann::json requestJSon;
-        requestJSon["model"] = llmModel;
-        requestJSon["messages"] = nlohmann::json::array(
-            {
-                messageSystemJSon,
-                messageUserJSon,
-            }
-        );
-        string requestJSonStr = requestJSon.dump(4);
+        string requestJSonStr = OpenAiWingman::chatRequest(llmModel, command);
 
         MF_DEBUG(
             "OpenRouterWingman::curlGet() promptJSon:" << endl
@@ -239,7 +225,13 @@ void OpenRouterWingman::curlGet(CommandWingmanChat& command) {
         );
         QEventLoop loop;
         QObject::connect(reply, &QNetworkReply::finished, &loop, &QEventLoop::quit);
+        QTimer stopTimer;
+        QObject::connect(&stopTimer, &QTimer::timeout, reply, [&command, reply]() {
+            if(command.isStopped()) reply->abort();
+        });
+        stopTimer.start(250);
         loop.exec();
+        stopTimer.stop();
 
         command.status = m8r::WingmanStatusCode::WINGMAN_STATUS_CODE_OK;
 
@@ -287,6 +279,7 @@ void OpenRouterWingman::curlGet(CommandWingmanChat& command) {
         curl_easy_setopt(
             curl, CURLOPT_WRITEDATA,
             &command.httpResponse);
+        makeStoppable(curl, command);
 
         struct curl_slist* headers = NULL;
         headers = curl_slist_append(
@@ -373,10 +366,12 @@ void OpenRouterWingman::curlGet(CommandWingmanChat& command) {
                 && choice["message"].contains("content")
             ) {
                 choice["message"]["content"].get_to(command.answerMarkdown);
-                m8r::replaceAll(
-                    "\n",
-                    "<br/>",
-                    command.answerMarkdown);
+                if(!command.isStructured()) {
+                    m8r::replaceAll(
+                        "\n",
+                        "<br/>",
+                        command.answerMarkdown);
+                }
                 MF_DEBUG("  answer (HTML): " << command.answerMarkdown << endl);
             }
             if(choice.contains("finish_reason")) {

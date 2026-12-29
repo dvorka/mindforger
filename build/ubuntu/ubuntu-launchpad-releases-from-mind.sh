@@ -190,6 +190,8 @@ function checkoutMindforger {
     rm -rf${OPT_VERBOSE} ./lib/.qmake.stash ./lib/lib.pro.user ./lib/src/mindforger-lib-unit-tests
     rm -rf${OPT_VERBOSE} ./deps/cmark-gfm/.github
     rm -rf${OPT_VERBOSE} ./deps/mitie
+    # private repository, cp above does NOT respect .gitignore
+    rm -rf${OPT_VERBOSE} ./skunkworks
     # IMPROVE: static libraries lib*.a are NOT deleted to keep cmark-gfm dependency libs
     find . -type f \( -name "*moc_*.cpp" -or -name "*.o" -or -name "*.*~" -or -name ".gitignore" -or -name ".git" \) | while read F; do rm -vf $F; done
 

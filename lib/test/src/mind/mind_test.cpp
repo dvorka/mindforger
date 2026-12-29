@@ -52,9 +52,6 @@ void dumpOutline(m8r::Outline*& outline)
             cout << endl << "    " << (*outline->getTags())[t]->getName() << " (tag)";
         }
     }
-    cout << endl << "  "
-            << (outline->getType() ? outline->getType()->getName() : "NULL")
-            << " (type)";
     cout << endl << "  '" << outline->getName() << "' (name)";
     cout << endl << "  Description[" << outline->getDescription().size() << "]:";
     for (size_t d = 0; d < outline->getDescription().size(); d++) {
@@ -99,11 +96,6 @@ void dumpOutline(m8r::Outline*& outline)
                             << " (tag)";
                 }
             }
-            ASSERT_NE(nullptr, note->getType());
-            ASSERT_NE("", note->getType()->getName());
-            cout << endl << "    "
-                    << (note->getType() ? note->getType()->getName() : "NULL")
-                    << " (type)";
             cout << endl << "      Description[" << note->getDescription().size()
                     << "]:";
             for (string* description : note->getDescription()) {
@@ -215,9 +207,7 @@ TEST(MindTestCase, LearnAmnesiaLearn) {
     m8r::Mind mind(config);
     m8r::Memory& memory = mind.remind();
 
-    EXPECT_EQ(3, memory.getOntology().getOutlineTypes().size());
-    EXPECT_EQ(16, memory.getOntology().getNoteTypes().size());
-    EXPECT_EQ(18, memory.getOntology().getTags().size());
+    EXPECT_EQ(19, memory.getOntology().getTags().size());
 
     mind.learn();
     mind.think().get();
@@ -229,9 +219,7 @@ TEST(MindTestCase, LearnAmnesiaLearn) {
     EXPECT_EQ(3, memory.getOutlines().size());
     EXPECT_EQ(3, memory.getOutlinesCount());
     EXPECT_EQ(8, memory.getNotesCount());
-    EXPECT_EQ(3, memory.getOntology().getOutlineTypes().size());
-    EXPECT_EQ(16, memory.getOntology().getNoteTypes().size());
-    EXPECT_EQ(21, memory.getOntology().getTags().size());
+    EXPECT_EQ(22, memory.getOntology().getTags().size());
 
     // 2/3 amnesia - assert mind and memory cleaned (+Valgrind memory check)
     mind.amnesia();
@@ -241,10 +229,8 @@ TEST(MindTestCase, LearnAmnesiaLearn) {
     EXPECT_EQ(0, memory.getOutlines().size());
     EXPECT_EQ(0, memory.getOutlinesCount());
     EXPECT_EQ(0, memory.getNotesCount());
-    EXPECT_EQ(3, memory.getOntology().getOutlineTypes().size());
-    EXPECT_EQ(16, memory.getOntology().getNoteTypes().size());
     // tags are kept as it's not a problem - they are used as suggestion on new/edit of Os and Ns
-    EXPECT_EQ(21, memory.getOntology().getTags().size());
+    EXPECT_EQ(22, memory.getOntology().getTags().size());
 
     // 3/3 learn - MARKDOWN repository (not MINDFORGER repository as above)
     repositoryPath.assign("/tmp/mf-unit-amnesia");
@@ -300,10 +286,8 @@ TEST(MindTestCase, LearnAmnesiaLearn) {
     EXPECT_EQ(4, memory.getNotesCount());
     EXPECT_EQ(0, memory.getStencils(m8r::ResourceType::OUTLINE).size());
     EXPECT_EQ(0, memory.getStencils(m8r::ResourceType::NOTE).size());
-    EXPECT_EQ(3, memory.getOntology().getOutlineTypes().size());
-    EXPECT_EQ(16, memory.getOntology().getNoteTypes().size());
     // tags are kept as it's not a problem - they are used as suggestion on new/edit of Os and Ns
-    EXPECT_EQ(21, memory.getOntology().getTags().size());
+    EXPECT_EQ(22, memory.getOntology().getTags().size());
 }
 
 TEST(MindTestCase, CommonWordsBlacklist) {

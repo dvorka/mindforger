@@ -55,7 +55,7 @@ void OrganizerQuadrantModel::addRow(
 
     // IMPROVE consider moving this to HTML representation
     string h{note->getName().c_str()};
-    if(showOutline && note->getType() != &Outline::NOTE_4_OUTLINE_TYPE) {
+    if(showOutline && !note->isOutlineDescriptor()) {
         h += " (" + note->getOutline()->getName() + ") ";
     }
     htmlRepresentation->tagsToHtml(note->getTags(), h);
@@ -67,7 +67,7 @@ void OrganizerQuadrantModel::addRow(
     QString html{};
     html += QString::fromStdString(h);
 
-    if(Outline::isOutlineDescriptorNoteType(note->getType())) {
+    if(note->isOutlineDescriptor()) {
         // if N represents O, use O mode w/ importance and urgency
         Outline* outline=note->getOutline();
 

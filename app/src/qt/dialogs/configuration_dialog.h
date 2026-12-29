@@ -175,6 +175,7 @@ private:
     QComboBox* mathSupportCombo;
     QCheckBox* fullOPreviewCheck;
     QCheckBox* doubleClickViewerToEditCheck;
+    QCheckBox* semanticFactLineCheck;
     QCheckBox* diagramSupportCheck;
     QCheckBox* srcCodeHighlightSupportCheck;
 

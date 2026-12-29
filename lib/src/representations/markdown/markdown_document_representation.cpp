@@ -35,7 +35,7 @@ Outline* MarkdownDocumentRepresentation::to(
     const string& documentPath,
     const string& outlinePath
 ) {
-    Outline* o = new Outline{ontology.findOrCreateOutlineType(OutlineType::KeyPdf())};
+    Outline* o = new Outline{};
 
     o->setKey(outlinePath);
 

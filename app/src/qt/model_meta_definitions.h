@@ -25,11 +25,10 @@
 #include "../../lib/src/model/note.h"
 #include "../../lib/src/model/tag.h"
 #include "../../lib/src/model/stencil.h"
-#include "../../lib/src/model/outline_type.h"
-#include "../../lib/src/model/note_type.h"
 #include "../../lib/src/model/organizer.h"
 #include "../../lib/src/model/kanban.h"
 #include "../../lib/src/model/notebook_tree.h"
+#include "../../lib/src/model/semantic_frame.h"
 
 /*
  * Registration of custom Qt types allowing to use them in QVariant and Qt's widget models:
@@ -42,13 +41,9 @@
  */
 
 Q_DECLARE_METATYPE(m8r::Outline*)
-Q_DECLARE_METATYPE(m8r::OutlineType*)
-Q_DECLARE_METATYPE(const m8r::OutlineType*)
 
 Q_DECLARE_METATYPE(m8r::Note*)
 Q_DECLARE_METATYPE(const m8r::Note*)
-Q_DECLARE_METATYPE(m8r::NoteType*)
-Q_DECLARE_METATYPE(const m8r::NoteType*)
 
 Q_DECLARE_METATYPE(m8r::Tag*)
 Q_DECLARE_METATYPE(const m8r::Tag*)
@@ -61,5 +56,7 @@ Q_DECLARE_METATYPE(const m8r::Organizer*)
 
 Q_DECLARE_METATYPE(m8r::NotebookTree*)
 Q_DECLARE_METATYPE(const m8r::NotebookTree*)
+
+Q_DECLARE_METATYPE(m8r::CaveClaim)
 
 #endif // M8RUI_MODEL_META_DEFINITIONS_H

@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="UTF-8" standalone="no"?>
+<!-- Ontology toolbar icon: bigger version of menu-icons/light_ontology.svg -->
+<svg
+   xmlns="http://www.w3.org/2000/svg"
+   height="60"
+   width="60"
+   version="1.0"
+   id="svg1">
+  <path
+     id="classes"
+     d="M 20,7 H 40 V 22 H 20 z M 6,38 H 24 V 53 H 6 z M 36,38 H 54 V 53 H 36 z"
+     style="fill:none;stroke:#888888;stroke-width:5;stroke-linecap:round;stroke-linejoin:round" />
+  <path
+     id="hierarchy"
+     d="M 30,22 V 30 M 15,38 V 30 H 45 V 38"
+     style="fill:none;stroke:#888888;stroke-width:5;stroke-linecap:round;stroke-linejoin:round" />
+</svg>

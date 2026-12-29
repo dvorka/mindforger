@@ -317,9 +317,12 @@ void MarkdownRepositoryConfigurationRepresentation
                             FILE_PATH_SEPARATOR
                         )
                     );
-                } else if(t && line->find(CONFIG_SETTING_NBT_HOME) != std::string::npos) {
+                } else if(t && line->find(CONFIG_SETTING_NBT_HOME) != std::string::npos)
+                {
                     t->setHome(
-                        line->find(CONFIG_SETTING_NBT_HOME_YES, strlen(CONFIG_SETTING_NBT_HOME))
+                        line->find(
+                            CONFIG_SETTING_NBT_HOME_YES,
+                            strlen(CONFIG_SETTING_NBT_HOME))
                         != std::string::npos);
                 }
             }
@@ -425,7 +428,8 @@ string& MarkdownRepositoryConfigurationRepresentation::to(Configuration* c, stri
                        FILE_PATH_SEPARATOR)
                 << endl;
                 if(t->isHome()) {
-                    tss << CONFIG_SETTING_NBT_HOME << CONFIG_SETTING_NBT_HOME_YES << endl;
+                    tss << CONFIG_SETTING_NBT_HOME << CONFIG_SETTING_NBT_HOME_YES
+                        << endl;
                 }
                 tss << endl;
             }

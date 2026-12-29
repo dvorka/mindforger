@@ -37,7 +37,11 @@ public:
             const std::string& extension) = 0;
     virtual void load(Stencil* stencil) = 0;
     virtual bool isWriteable(const std::string& outlineKey) = 0;
-    virtual void save(Outline* outline) = 0;
+    /**
+     * @brief Save Outline to its file.
+     * @return `false` if the file cannot be written, else `true`.
+     */
+    virtual bool save(Outline* outline) = 0;
     /**
      * @brief Export Outline to an HTML file.
      * @return `false` if the file cannot be written, else `true`.

@@ -159,7 +159,8 @@ SOURCES += \
     ./mind/outline_test.cpp \
     ./mind/filesystem_information_test.cpp \
     ./csv/csv_test.cpp \
-    ./emoji/emoji_test.cpp
+    ./emoji/emoji_test.cpp \
+    ./semantics/cave_test.cpp
 
 HEADERS += \
     ./test_gear.h

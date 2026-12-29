@@ -197,7 +197,6 @@ void AiAaBoW::calculateAaRow(size_t y)
                 Note* n2 = notes[y];
 
                 aaFeature.setHaveMutualRel(false); // TODO
-                aaFeature.setTypeMatches(n1->getType()==n2->getType());
                 aaFeature.setSimilaritySameOutline(n1->getOutline()==n2->getOutline());
                 aaFeature.setSimilarityByTags(calculateSimilarityByTags(n1->getTags(),n2->getTags()));
                 aaFeature.setSimilarityByTitles(calculateSimilarityByTitles(n1->getName(),n2->getName()));
@@ -257,7 +256,6 @@ void AiAaBoW::precalculateAa()
                 Note* n2 = notes[y];
 
                 aaFeature.setHaveMutualRel(false); // TODO
-                aaFeature.setTypeMatches(n1->getType()==n2->getType());
                 aaFeature.setSimilaritySameOutline(n1->getOutline()==n2->getOutline());
                 aaFeature.setSimilarityByTags(calculateSimilarityByTags(n1->getTags(),n2->getTags()));
                 aaFeature.setSimilarityByTitles(calculateSimilarityByTitles(n1->getName(),n2->getName()));

@@ -69,6 +69,9 @@ MainToolbarView::MainToolbarView(MainWindowView* mainWindowView)
     actionViewNavigator = addAction(
         QIcon(":/icons/view-navigator.svg"),
         tr("View Knowledge Graph Navigator"));
+    actionViewOntology = addAction(
+        QIcon(":/icons/view-ontology.svg"),
+        tr("View Ontology"));
     actionViewTags = addAction(
         QIcon(":/icons/view-tags.svg"),
         tr("View Tags"));

@@ -42,22 +42,9 @@ Note* MarkdownOutlineRepresentation::note(vector<MarkdownAstNodeSection*>* ast, 
 {
     // IMPROVE move declarations to for scope
     Note* note = nullptr;
-    const NoteType* noteType;
     vector<string*>* body;
-    const string* s;
     for(size_t i = astindex; i < ast->size(); i++) {
-        s = ast->at(i)->getMetadata().getType();
-        if(s) {
-            // IMPROVE consider string normalization to make parsing more robust
-            // std::transform(s.begin(), s.end(), s.begin(), ::tolower);
-            // s[0] = toupper(s[0])
-            if((noteType = ontology.getNoteTypes().get(*s)) == nullptr) {
-                noteType = ontology.getDefaultNoteType();
-            }
-        } else {
-            noteType = ontology.getDefaultNoteType();
-        }
-        note = new Note{noteType, outline};
+        note = new Note{outline};
         if(ast->at(i)->isPostDeclaredSection()) note->setPostDeclaredSection();
         if(ast->at(i)->isTrailingHashesSection()) note->setTrailingHashesSection();
         // TODO pull pointer > do NOT copy
@@ -79,6 +66,7 @@ Note* MarkdownOutlineRepresentation::note(vector<MarkdownAstNodeSection*>* ast, 
         note->setReads(ast->at(i)->getMetadata().getReads());
         note->setDeadline(ast->at(i)->getMetadata().getDeadline());
         note->setProgress(ast->at(i)->getMetadata().getProgress());
+        note->setId(ast->at(i)->getMetadata().getId());
 
         if(ast->at(i)->getMetadata().getLinks().size()) {
             for(auto l:ast->at(i)->getMetadata().getLinks()) {
@@ -120,7 +108,7 @@ Outline* MarkdownOutlineRepresentation::outline(const File& file)
 
 Outline* MarkdownOutlineRepresentation::outline(vector<MarkdownAstNodeSection*>* ast)
 {
-    Outline* outline = new Outline{ontology.getDefaultOutlineType()};
+    Outline* outline = new Outline{};
     if(ast) {
         size_t off = 0;
         if(ast->size()) {
@@ -150,17 +138,6 @@ Outline* MarkdownOutlineRepresentation::outline(vector<MarkdownAstNodeSection*>*
                 if(astNode->getText()!=nullptr) {
                     // IMPROVE pull pointer > do NOT copy
                     outline->setName(*(astNode->getText()));
-                }
-                const string* s = astNode->getMetadata().getType();
-                if(s) {
-                    const OutlineType* outlineType;
-                    // IMPROVE consider string normalization to make parsing more robust
-                    //std::transform(s.begin(), s.end(), s.begin(), ::tolower);
-                    //s[0] = toupper(s[0])
-                    if((outlineType=ontology.getOutlineTypes().get(*s))==nullptr) {
-                        outlineType = ontology.getDefaultOutlineType();
-                    }
-                    outline->setType(outlineType);
                 }
                 outline->setCreated(astNode->getMetadata().getCreated());
                 outline->setModified(astNode->getMetadata().getModified());
@@ -250,6 +227,9 @@ Note* MarkdownOutlineRepresentation::note(const string *text)
 Note* MarkdownOutlineRepresentation::note(const File& file)
 {
     string* md = fileToString(file.name);
+    if(!md) {
+        return nullptr;
+    }
     Note* n = note(md);
     delete md;
     return n;
@@ -299,7 +279,6 @@ void MarkdownOutlineRepresentation::toHeader(Outline* outline, string* md)
         if(outline->getFormat() == MarkdownDocument::Format::MINDFORGER) {
             char buffer[50];
             md->append(" <!-- Metadata:");
-            md->append(" type: "); md->append(outline->getType()->getName()); md->append(";");
             if(outline->getTags()->size()) { md->append(" tags: "); md->append(to(outline->getTags())); md->append(";"); }
             if(outline->getLinksCount()) { md->append(" links: "); md->append(to(outline->getLinks())); md->append(";"); }
             md->append(" created: "); md->append(datetimeToString(outline->getCreated())); md->append(";");
@@ -503,7 +482,6 @@ string* MarkdownOutlineRepresentation::to(const Note* note, string* md, bool inc
     if(includeMetadata) {
         char buffer[50];
         md->append(" <!-- Metadata:");
-        md->append(" type: "); md->append(note->getType()->getName()); md->append(";");
         if(note->getTags()->size()) { md->append(" tags: "); md->append(to(note->getTags())); md->append(";"); }
         if(note->getLinksCount()) { md->append(" links: "); md->append(to(note->getLinks())); md->append(";"); }
         md->append(" created: "); md->append(datetimeToString(note->getCreated())); md->append(";");
@@ -516,6 +494,11 @@ string* MarkdownOutlineRepresentation::to(const Note* note, string* md, bool inc
         }
         if(note->getDeadline()) {
             md->append(" deadline: "); md->append(datetimeToString(note->getDeadline())); md->append(";");
+        }
+        // id MUST be the last property: older MindForger versions skip all properties
+        // after an unknown one
+        if(!note->getId().empty()) {
+            md->append(" id: "); md->append(note->getId()); md->append(";");
         }
         md->append(" -->");
     }

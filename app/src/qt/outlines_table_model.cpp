@@ -66,8 +66,6 @@ void OutlinesTableModel::addRow(Outline* outline)
         pathToDirectoryAndFile(tooltip, dir, html);
     }
     htmlRepresentation->tagsToHtml(outline->getTags(), html);
-    // IMPROVE make showing of type  configurable
-    htmlRepresentation->outlineTypeToHtml(outline->getType(), html);
     // item
     item = new QStandardItem(QString::fromStdString(html));
     item->setToolTip(QString::fromStdString(tooltip));

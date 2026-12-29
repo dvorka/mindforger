@@ -419,7 +419,6 @@ TEST(MarkdownParserTestCase, MarkdownRepresentation)
                 cout << endl << "      " << (*note->getTags())[t]->getName() << " (tag)";
             }
         }
-        cout << endl << "    " << (note->getType()?note->getType()->getName():"NULL") << " (type)";
         cout << endl << "      Description[" << note->getDescription().size() << "]:";
         for(string* description:note->getDescription()) {
             cout << endl << "        '" << *description << "' (description)";
@@ -742,39 +741,70 @@ TEST(MarkdownParserTestCase, FileSystemPersistence)
 
 TEST(MarkdownParserBugsTestCase, EmptyNameSkipsEof)
 {
-    string repositoryPath{"/lib/test/resources/bugs-repository"};
-    repositoryPath.insert(0, getMindforgerGitHomePath());
-
+    // GIVEN sections w/o name: w/ metadata, w/ spaces, w/o anything and the last one in
+    // the file
+    m8r::TestSandbox box{"", true};
+    string filePath{box.addMdFile(
+        "bug-37.md",
+        "# Bug 37\n"
+        "O text.\n"
+        "## First\n"
+        "First text.\n"
+        "##  <!-- Metadata: type: Note; created: 2016-05-02 21:30:28; reads: 0; -->\n"
+        "Metadata text.\n"
+        "## Second\n"
+        "Second text.\n"
+        "##   \n"
+        "Spaces text.\n"
+        "## Third\n"
+        "Third text.\n"
+        "##\n"
+        "Nothing text.\n"
+        "## Last\n"
+        "Last text.\n"
+        "##\n")};
     m8r::MarkdownRepositoryConfigurationRepresentation repositoryConfigRepresentation{};
     m8r::Configuration& config = m8r::Configuration::getInstance();
     config.clear();
-    config.setConfigFilePath("/tmp/cfg-mptc-ense.md");
+    config.setConfigFilePath(box.configPath);
     config.setActiveRepository(
-        config.addRepository(m8r::RepositoryIndexer::getRepositoryForPath(repositoryPath)),
-        repositoryConfigRepresentation
-    );
+        config.addRepository(
+            m8r::RepositoryIndexer::getRepositoryForPath(box.repositoryPath)),
+        repositoryConfigRepresentation);
     m8r::Ontology ontology{};
-
     m8r::MarkdownOutlineRepresentation mdr{ontology, nullptr};
-    string outlineFilename{"/lib/test/resources/bugs-repository/memory/bug-37.md"};
-    outlineFilename.insert(0, getMindforgerGitHomePath());
-    m8r::Outline* o = mdr.outline(outlineFilename);
-    string* s = mdr.to(o);
 
-    cout << endl << "-----------------------------------------------";
-    cout << *s;
-    cout << endl << "-----------------------------------------------";
+    // WHEN the file is parsed, and serialized and parsed again
+    unique_ptr<m8r::Outline> o{mdr.outline(m8r::filesystem::File{filePath})};
+    ASSERT_NE(nullptr, o);
+    unique_ptr<string> serialized{mdr.to(o.get())};
+    m8r::stringToFile(filePath, *serialized);
+    unique_ptr<m8r::Outline> again{mdr.outline(m8r::filesystem::File{filePath})};
+    ASSERT_NE(nullptr, again);
 
-    // TODO asserts
-
-    std::ofstream out("./tests/resources/bugs-repository/memory/bug-37-PARSER-OUTPUT.md");
-    out << *s;
-    out.close();
-
-    delete o;
-    delete s;
-
-    cout << endl << "- DONE ----------------------------------------------";
+    // THEN nothing is skipped up to the end of the file, sections w/o name get the
+    // default one
+    const vector<pair<string,string>> expected{
+        {"First", "First text."},
+        {"Note", "Metadata text."},
+        {"Second", "Second text."},
+        {"Note", "Spaces text."},
+        {"Third", "Third text."},
+        {"Note", "Nothing text."},
+        {"Last", "Last text."},
+        {"Note", ""}};
+    for(m8r::Outline* parsed:{o.get(), again.get()}) {
+        EXPECT_EQ("Bug 37", parsed->getName());
+        ASSERT_EQ(expected.size(), parsed->getNotes().size());
+        for(size_t i=0; i<expected.size(); i++) {
+            m8r::Note* n = parsed->getNotes()[i];
+            EXPECT_EQ(expected[i].first, n->getName()) << "Note " << i;
+            EXPECT_EQ(
+                expected[i].second,
+                n->getDescription().empty() ? "" : *n->getDescription()[0])
+                << "Note " << i;
+        }
+    }
 }
 
 TEST(MarkdownParserTestCase, TimeScope)
@@ -1025,4 +1055,38 @@ TEST(MarkdownParserTestCase, Bug622Loop64kLinesOverflow)
     ASSERT_EQ(71234, parser.getAst()->size());
     cout << endl << "- DONE ----------------------------------------------";
     cout << endl;
+}
+
+TEST(MarkdownParserTestCase, TypeWrittenByOlderVersionsIsIgnored)
+{
+    // GIVEN O and Ns written by older MindForger versions, w/ type anywhere
+    string content{
+        "# Outline <!-- Metadata: type: Goal; tags: cool; reads: 7; "
+        "importance: 3/5; -->\n"
+        "## First <!-- Metadata: type: Experience; reads: 5; progress: 50%; "
+        "id: abc; -->\n"
+        "text\n"
+        "## Second <!-- Metadata: reads: 6; type: Unknown; progress: 60%; -->\n"
+        "## Third <!-- Metadata: reads: 8; progress: 70%; -->\n"};
+    m8r::Ontology ontology{};
+    m8r::MarkdownOutlineRepresentation mdr{ontology, nullptr};
+
+    // WHEN
+    unique_ptr<m8r::Outline> o{mdr.header(&content)};
+
+    // THEN other properties are read
+    ASSERT_EQ(3, o->getNotesCount());
+    EXPECT_EQ(7, o->getReads());
+    EXPECT_EQ(3, o->getImportance());
+    EXPECT_EQ(1, o->getTags()->size());
+    EXPECT_EQ("abc", o->getNotes()[0]->getId());
+    EXPECT_EQ(50, o->getNotes()[0]->getProgress());
+    EXPECT_EQ(60, o->getNotes()[1]->getProgress());
+    EXPECT_EQ(8, o->getNotes()[2]->getReads());
+
+    // AND the type is not written
+    unique_ptr<string> md{mdr.to(o.get())};
+    EXPECT_EQ(string::npos, md->find("type:"));
+    EXPECT_NE(string::npos, md->find("# Outline <!-- Metadata: tags: cool;"));
+    EXPECT_NE(string::npos, md->find("## Third <!-- Metadata: created:"));
 }
