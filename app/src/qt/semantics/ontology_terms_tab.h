@@ -38,7 +38,6 @@ private:
         RELATIONSHIPS,
         ATTRIBUTES,
         CLASSES,
-        UNDOCUMENTED,
         UNUSED,
         SHOW_COUNT
     };

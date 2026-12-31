@@ -90,10 +90,8 @@ QString nameOf(const ReferenceFinding& f)
 
 OntologyReferencesTab::OntologyReferencesTab(QWidget* parent)
     : OntologyTab(
-          TermLook::claimDefinition() + " "
-              + tr("If a Notebook or Note was renamed, copied or deleted and it is not "
-                   "certain which one a claim means, MindForger does not guess - the "
-                   "claim waits here for your decision. Nothing is lost meanwhile."),
+          tr("If a Note was renamed or deleted and it is not "
+              "certain what a claim means, then it waits here for your decision."),
           {tr("What"), tr("Problem"), tr("Notebook")},
           COL_PROBLEM,
           parent)

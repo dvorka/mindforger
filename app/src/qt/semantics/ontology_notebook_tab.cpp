@@ -94,8 +94,7 @@ QString whereOf(const OntologyFinding& f)
 
 OntologyNotebookTab::OntologyNotebookTab(QWidget* parent)
     : OntologyTab(
-          tr("Your terms are defined by Notes of one Notebook. Repair only adds the "
-             "ticked Notes to it, your Notes are never changed, moved or deleted."),
+          tr("Your terms are defined by Notes of the following Notebook:"),
           {tr("Term"), tr("Problem"), tr("Repair")},
           COL_PROBLEM,
           parent)

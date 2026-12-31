@@ -65,9 +65,8 @@ QString originDescription(TermOrigin origin)
 
 OntologyTermsTab::OntologyTermsTab(QWidget* parent)
     : OntologyTab(
-          TermLook::claimDefinition() + " "
-              + tr("Terms are the words you build claims from. Every term can be "
-                   "described and customized by a Note."),
+          tr("Terms are the words you build claims from. "
+             "Claims are short sentences about Notes."),
           {"", tr("Term"), tr("Description"), tr("Uses"), tr("Origin")},
           COL_DESCRIPTION,
           parent)
@@ -148,8 +147,6 @@ bool OntologyTermsTab::isShown(const Row& row, int show)
     case RELATIONSHIPS: return row.kind == TermKind::VERB;
     case ATTRIBUTES: return row.kind == TermKind::ATTRIBUTE;
     case CLASSES: return row.kind == TermKind::CLASS;
-    case UNDOCUMENTED:
-        return row.term->description.empty() && row.term->origin != TermOrigin::SYSTEM;
     case UNUSED: return row.uses == 0 && row.term->origin == TermOrigin::DEFINED;
     default: return true;
     }
@@ -190,10 +187,9 @@ void OntologyTermsTab::fill()
 
     const QStringList titles{
         tr("All"),
-        TermLook::kindIcon(TermKind::VERB) + " " + tr("Rel Types"),
+        TermLook::kindIcon(TermKind::VERB) + " " + tr("Relationships"),
         TermLook::kindIcon(TermKind::ATTRIBUTE) + " " + tr("Attributes"),
         TermLook::kindIcon(TermKind::CLASS) + " " + tr("Classes"),
-        tr("No description"),
         tr("Unused")};
     for(int show=0; show<SHOW_COUNT; show++) {
         auto n = count_if(rows.begin(), rows.end(), [show](const Row& r) {

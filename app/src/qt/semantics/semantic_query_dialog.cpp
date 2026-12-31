@@ -80,8 +80,7 @@ SemanticQueryDialog::SemanticQueryDialog(QWidget* parent)
     // MindForger
     askTab = new QWidget{this};
     QLabel* askHelp = new QLabel{
-        tr("Ask about your notes - Wingman turns the question into queries and runs "
-           "them."),
+        tr("Ask about your notes - talk to your knowledge."),
         askTab};
     askHelp->setWordWrap(true);
     askHelp->setEnabled(false);
@@ -91,7 +90,7 @@ SemanticQueryDialog::SemanticQueryDialog(QWidget* parent)
     wingmanLabel->setTextFormat(Qt::PlainText);
     wingmanLabel->setToolTip(
         tr("LLM which turns questions into queries - choose it in the preferences"));
-    communicationCheck = new QCheckBox{tr("Show communication with &Wingman"), askTab};
+    communicationCheck = new QCheckBox{tr("&verbose"), askTab};
     communicationCheck->setToolTip(
         tr("Show prompts sent to Wingman and its raw answers for all the questions"));
     QHBoxLayout* wingmanRow = new QHBoxLayout{};
@@ -423,7 +422,7 @@ void SemanticQueryDialog::refreshTranscript()
 
 void SemanticQueryDialog::setWingman(const QString& wingman)
 {
-    wingmanLabel->setText(tr("Wingman: %1").arg(wingman));
+    wingmanLabel->setText(tr("Model: %1").arg(wingman));
 }
 
 void SemanticQueryDialog::setCommunicationVisible(bool visible)
