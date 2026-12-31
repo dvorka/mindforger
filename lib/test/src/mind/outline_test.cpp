@@ -24,7 +24,6 @@
 
 #include "../../../src/gear/file_utils.h"
 #include "../../../src/model/outline.h"
-#include "../../../src/model/outline_type.h"
 #include "../../../src/model/note.h"
 #include "../../../src/model/tag.h"
 #include "../../../src/model/stencil.h"
@@ -100,7 +99,6 @@ TEST(OutlineTestCase, NewOutlineFromStencil) {
     string name{"MIND's stencil Outline"};
     mind.outlineNew(
         &name,
-        mind.getOntology().findOrCreateOutlineType(m8r::OutlineType::KeyOutline()),
         1,
         2,
         55,
@@ -120,7 +118,6 @@ TEST(OutlineTestCase, NewOutlineFromStencil) {
     tags.push_back(mind.getOntology().findOrCreateTag(m8r::Tag::KeyImportant()));
     mind.outlineNew(
         &name,
-        mind.getOntology().findOrCreateOutlineType(m8r::OutlineType::KeyGrow()),
         3,
         5,
         66,

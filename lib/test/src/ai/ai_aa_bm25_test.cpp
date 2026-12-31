@@ -99,6 +99,23 @@ static void printAssociations(const string& query, const vector<pair<m8r::Note*,
  * Tests
  */
 
+TEST(AiAaBm25TestCase, RankNames)
+{
+    // GIVEN
+    const vector<string> names{
+        "Notes about sleep", "A very long name which mentions sleep somewhere", "Sleep",
+        "Insomnia", "Other", "The"};
+
+    // WHEN / THEN a rare word wins, short names are better than long ones
+    EXPECT_EQ(
+        (vector<size_t>{2, 0, 1}), m8r::AiAaBm25::rankNames(names, "the sleep"));
+    EXPECT_EQ(
+        (vector<size_t>{3, 2, 0, 1}),
+        m8r::AiAaBm25::rankNames(names, "sleep insomnia"));
+    EXPECT_TRUE(m8r::AiAaBm25::rankNames(names, "").empty());
+    EXPECT_TRUE(m8r::AiAaBm25::rankNames({}, "sleep").empty());
+}
+
 TEST(AiAaBm25TestCase, SelectQueryTerms)
 {
     // GIVEN

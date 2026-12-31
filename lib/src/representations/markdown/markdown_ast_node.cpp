@@ -176,16 +176,6 @@ void MarkdownAstSectionMetadata::setRevision(u_int32_t revision)
     this->revision = revision;
 }
 
-const string* MarkdownAstSectionMetadata::getType() const
-{
-    return type;
-}
-
-void MarkdownAstSectionMetadata::setType(const string* type)
-{
-    this->type = type;
-}
-
 int8_t MarkdownAstSectionMetadata::getUrgency() const
 {
     return urgency;
@@ -196,16 +186,12 @@ MarkdownAstSectionMetadata::MarkdownAstSectionMetadata()
     deadline = created = read = modified = 0;
     importance = urgency = progress = 0;
     revision = reads = 0;
-    type = nullptr;
 }
 
 MarkdownAstSectionMetadata::~MarkdownAstSectionMetadata()
 {
     if(tags.size()) {
         for(string* s:tags) delete s;
-    }
-    if(type) {
-        delete type;
     }
 }
 

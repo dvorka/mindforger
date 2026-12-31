@@ -138,6 +138,7 @@ SOURCES += \
     ../benchmark/trie_benchmark.cpp \
     ../benchmark/ai_benchmark.cpp \
     ./ai/nlp_test.cpp \
+    ./ai/wingman_test.cpp \
     ./ai/ai_aa_bm25_test.cpp \
     ./ai/autolinking_test.cpp \
     ./ai/autolinking_cmark_test.cpp \
@@ -158,7 +159,8 @@ SOURCES += \
     ./mind/outline_test.cpp \
     ./mind/filesystem_information_test.cpp \
     ./csv/csv_test.cpp \
-    ./emoji/emoji_test.cpp
+    ./emoji/emoji_test.cpp \
+    ./semantics/cave_test.cpp
 
 HEADERS += \
     ./test_gear.h

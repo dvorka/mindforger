@@ -35,6 +35,9 @@ class FindNoteByNameDialog : public FindOutlineByNameDialog
 
 private:
     Outline* scope;
+    QCheckBox* shortcutsCheckBox;
+    std::vector<Note*> notes;
+    std::vector<Outline*> outlines;
 
 public:
     explicit FindNoteByNameDialog(QWidget* parent);
@@ -48,7 +51,17 @@ public:
     void setScope(Outline* o) { scope = o; }
     Outline* getScope() { return scope; }
 
-    void show(std::vector<Note*>&);
+    /**
+     * @brief Choose N, or O if there are any - Os are listed before Ns.
+     */
+    void show(
+        const std::vector<Note*>& notes, const std::vector<Outline*>& outlines = {});
+
+private:
+    void showThings(bool init);
+
+private slots:
+    void slotIncludeShortcuts();
 };
 
 }

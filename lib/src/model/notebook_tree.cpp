@@ -82,13 +82,15 @@ std::string NotebookTree::resolveNotebookTreeKey(
 }
 
 NotebookTree::NotebookTree(const std::string& name, const std::string& key)
-    : Thing{name}
+    : Thing{name},
+      home{false}
 {
     this->key = key;
 }
 
 NotebookTree::NotebookTree(const NotebookTree& t)
-    : Thing{t.getName()}
+    : Thing{t.getName()},
+      home{t.home}
 {
     this->key = t.key;
 }

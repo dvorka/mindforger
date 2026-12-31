@@ -26,7 +26,7 @@
 MINDFORGER_VERSION := $(shell sed -n 's/.*MINDFORGER_VERSION_STRING "\(.*\)"/\1/p' ../lib/src/app_info.h)
 MINDFORGER_VERSION_MAJOR_MINOR := $(word 1,$(subst ., ,$(MINDFORGER_VERSION))).$(word 2,$(subst ., ,$(MINDFORGER_VERSION)))
 MINDFORGER_PREVIOUS_MINOR_VERSION := $(shell echo $(MINDFORGER_VERSION) | awk -F. '{minor=$$2-1; if (minor<0) minor=0; print $$1"."minor".0"}')
-MINDFORGER_RELEASE_BASE_DIR := /home/dvorka/p/mindforger/release
+MINDFORGER_RELEASE_BASE_DIR := $(HOME)/p/mindforger/release
 MINDFORGER_RELEASE_DIR := $(MINDFORGER_RELEASE_BASE_DIR)/$(MINDFORGER_VERSION)-maker
 
 MF_MAKER_WORKING_DIR := $(MINDFORGER_RELEASE_BASE_DIR)/maker-at-work
@@ -35,8 +35,6 @@ MF_MAKER_WORKING_DIR := $(MINDFORGER_RELEASE_BASE_DIR)/maker-at-work
 CLASS_NAME := "New_Class"
 # l10n language: cs, en, es, hi, zh_cn
 MF_LANG := "en"
-# Ubuntu distro: trusty xenial bionic focal jammy kinetic
-DISTRO := "bionic"
 # Debian release codename: bookworm trixie (see debian/debian-releases.conf)
 DEBIAN_RELEASE :=
 # Fedora release number: 43 44 (see fedora/fedora-releases.conf)
@@ -79,7 +77,6 @@ diagnostics:
 	@echo "  MF_MAKER_WORKING_DIR: $(MF_MAKER_WORKING_DIR)"
 	@echo "  CLASS_NAME: $(CLASS_NAME)"
 	@echo "  MF_LANG: $(MF_LANG)"
-	@echo "  DISTRO: $(DISTRO)"
 	@echo "  CPU_CORES: $(CPU_CORES)"
 	@echo "  PATH: ${PATH}"
 	@echo "  QTDIR: ${QTDIR}"
@@ -151,14 +148,14 @@ gen-ui-class: ## generate UI C++ class skeleton: CLASS_NAME=My_Class
 
 
 ../app/mindforger: ../Makefile
-	@echo "Building PRODUCTION MindForger executable..."
+	@echo "Building MindForger executable w/ the current qmake configuration..."
 	cd .. && make -j $(CPU_CORES) ; cd build
 	@echo "If build succeeded, then MindForger executable can be found in:\n  ../app/mindforger"
 	@echo ""
 	ls -al ../app/mindforger
 
 
-build: clean-app ../app/mindforger ## build production MindForger application binary
+build: clean-app ../app/mindforger ## build MindForger w/ the current qmake configuration: production, or the one of the last build-dev, build-rc, ...
 	ls -al ../app/mindforger
 
 
@@ -204,41 +201,43 @@ build-ci: clean-app ## build CI MindForger application binary
 #
 
 
-run: ../app/mindforger ## run production MindForger
+run: ../app/mindforger ## run MindForger built by 'build'
 	# cd ../app && pwd && ./mindforger
-	cd ../app && pwd && ./mindforger /home/dvorka/mf-devel/library-trainer
-	# cd ../app && pwd && ./mindforger /home/dvorka/mf-devel/computer-hw.md
-	# cd ../app && pwd && ./mindforger /home/dvorka/mf-devel/bug-copy-image
+	cd ../app && pwd && ./mindforger $(HOME)/mf-devel/library-trainer
+	# cd ../app && pwd && ./mindforger $(HOME)/mf-devel/computer-hw.md
+	# cd ../app && pwd && ./mindforger $(HOME)/mf-devel/bug-copy-image
 
 
 run-rc: build-rc ## run MindForger RC build
-	cd ../app && pwd && ./mindforger /home/dvorka/mf-devel/library-trainer
+	cd ../app && pwd && ./mindforger $(HOME)/mf-devel/library-trainer
 
 
 run-ci: build-ci ## run MindForger CI build
-	cd ../app && pwd && ./mindforger /home/dvorka/mf-devel/library-trainer
+	cd ../app && pwd && ./mindforger $(HOME)/mf-devel/library-trainer
 
 
 run-dev: build-dev ## run MindForger development build
 ifeq ($(UNAME), Darwin)
 	cd ../app/mindforger.app/Contents/MacOS && ./mindforger /Users/dvorka/mf-devel/mf-copy
 else
-	cd ../app && pwd && ./mindforger /home/dvorka/mf-devel/library-trainer
-	# cd ../app && pwd && ./mindforger /home/dvorka/mf-devel/computer-hw.md
-	# cd ../app && pwd && ./mindforger /home/dvorka/mf-devel/bug-copy-image
+	cd ../app && pwd && ./mindforger $(HOME)/mf-devel/library-trainer
+	# cd ../app && pwd && ./mindforger $(HOME)/mf-devel/computer-hw.md
+	# cd ../app && pwd && ./mindforger $(HOME)/mf-devel/bug-copy-image
 endif
 
 
-run-gdb: clean build-dev ## run MindForger using gdb
 ifeq ($(UNAME), Darwin)
-	cd ../app/mindforger.app/Contents/MacOS && ./mindforger /Users/dvorka/mf-devel/mf-copy
+run-gdb:
+	@echo "ERROR: gdb is not supported on macOS - use: make build-dev && lldb ../app/mindforger.app/Contents/MacOS/mindforger"
+	@exit 1
 else
-	cd ../app && pwd && gdb --args ./mindforger /home/dvorka/mf-devel/library-trainer
+run-gdb: clean build-dev ## run MindForger using gdb (not on macOS)
+	cd ../app && pwd && gdb --args ./mindforger $(HOME)/mf-devel/library-trainer
 endif
 
 
 run-production: build-rc ## run MindForger on the production knowledge base
-	cd ../app && pwd && ./mindforger /home/dvorka/mf
+	cd ../app && pwd && ./mindforger $(HOME)/mf
 
 
 #
@@ -307,9 +306,8 @@ devenv-debian: ## dev env for build/debian/debian-make-deb.sh, which is pinned t
 	sudo apt-get install build-essential zlib1g-dev libcurl4-gnutls-dev libhunspell-dev qtwebengine5-dev libqt5webkit5-dev qttools5-dev-tools ccache cmake debhelper
 
 
-install-dev-local: ../deps/cmark-gfm/build ../Makefile ../lib/tests/Makefile clean build-rc ## install MindForger RC build to ~/bin as 'mind' executable
-	cp -vf ../app/mindforger ~/bin
-	mv -vf ~/bin/mindforger ~/bin/mind
+install-dev-local: ../deps/cmark-gfm/build ../Makefile ../lib/test/Makefile clean build-rc ## install MindForger RC build to ~/bin as 'mind' executable
+	cp -vf ../app/mindforger ~/bin/mind
 	~/bin/mind --version
 
 
@@ -375,7 +373,7 @@ releng-pad-refresh: ## refresh PAD.xml release fields (version, date, changelog,
 	./make/distro-pad-refresh.py
 
 
-../lib/tests/Makefile:
+../lib/test/Makefile:
 	@echo "Generating lib test Makefile..."
 	cd ../lib/test && qmake -r mindforger-lib-unit-tests.pro ; cd ../../build
 
@@ -388,6 +386,59 @@ test-lib: clean ## compile and run lib/ unit tests
 test-lib-valgrind: clean ## compile and run lib/ unit tests w/ Valgrind to check memory leaks
 	@command -v valgrind > /dev/null || { echo "ERROR: Valgrind not found - install it e.g. using: sudo apt install valgrind"; exit 1; }
 	cd make && OPTION_RUN_VALGRIND=yes ./test-lib-units.sh
+
+
+# static analysis and sanitizers - LINT_BASE is the branch to compare with
+# (uncommitted changes and new files which are not in Git yet are checked too)
+LINT_BASE ?= master
+LINT_CPUS ?= 4
+TEST ?= *
+SANITIZE_DIR ?= $(CURDIR)/../../mindforger-sanitize
+SANITIZE_FLAGS = -O0 -g1 -fsanitize=address,undefined -fno-omit-frame-pointer
+LINT_STYLE_FILES = 'lib/*.cpp' 'lib/*.h' 'app/*.cpp' 'app/*.h'
+LINT_FILES = $(shell cd .. && git diff --merge-base --name-only --diff-filter=d $(LINT_BASE) -- 'lib/src/*.cpp'; git ls-files -o --exclude-standard -- 'lib/src/*.cpp')
+LINT_CXX_DIRS = $(shell echo | g++ -xc++ -E -v - 2>&1 | sed -n '/<...>/,/End of/p' | grep '^ ' | sed 's/^ /-isystem /')
+
+.PHONY: lint-style
+lint-style: ## check lines added since LINT_BASE=master: length, tabs, trailing whitespace
+	@cd .. && { git diff --merge-base -U0 $(LINT_BASE) -- $(LINT_STYLE_FILES); \
+	    git ls-files -o -z --exclude-standard -- $(LINT_STYLE_FILES) \
+	        | xargs -0 -r -I{} git diff --no-index -U0 /dev/null {}; } | awk '\
+	    /^\+\+\+ /{f=substr($$2,3)} \
+	    /^@@/{split($$3,a,","); n=substr(a[1],2)-1} \
+	    /^\+/ && !/^\+\+\+ /{n++; l=substr($$0,2); \
+	        if(length(l)>88 || l ~ /[ \t]$$/ || l ~ /\t/) {print f":"n": "length(l); e++}} \
+	    END{if(e) {print "ERROR: "e" lines"; exit 1} print "DONE"}'
+
+
+.PHONY: lint-tidy
+lint-tidy: ## clang-tidy of lib/ files changed since LINT_BASE=master
+	@command -v clang-tidy > /dev/null || { echo "ERROR: clang-tidy not found"; exit 1; }
+	cd .. && printf '%s\n' $(LINT_FILES) | xargs -P $(LINT_CPUS) -I{} clang-tidy --quiet \
+	    --checks='-*,clang-analyzer-*,bugprone-*,performance-*,-clang-analyzer-optin.performance.Padding,-bugprone-easily-swappable-parameters,-bugprone-narrowing-conversions,-bugprone-implicit-widening-of-multiplication-result,-bugprone-branch-clone,-performance-noexcept-move-constructor' \
+	    {} -- -std=gnu++14 $(LINT_CXX_DIRS) -Ilib -Ilib/src -Ideps/cmark-gfm/src -Ideps/cmark-gfm/extensions -Ideps/cmark-gfm/build/src -Ideps/cmark-gfm/build/extensions -DMF_MD_2_HTML_CMARK -DCMARK_GFM_STATIC_DEFINE
+
+
+.PHONY: test-lib-sanitize
+test-lib-sanitize: ## incremental build + lib/ unit tests w/ ASAN and UBSAN: TEST='CaveTestCase.*'
+	mkdir -p $(SANITIZE_DIR)/lib/test
+	cd $(SANITIZE_DIR)/lib/test && qmake -r $(CURDIR)/../lib/test/mindforger-lib-unit-tests.pro CONFIG+=mfnoccache \
+	    "QMAKE_CXXFLAGS_RELEASE=$(SANITIZE_FLAGS)" "QMAKE_LFLAGS+=-fsanitize=address,undefined"
+	$(MAKE) -C $(SANITIZE_DIR)/lib/test -j $(LINT_CPUS)
+	cd $(SANITIZE_DIR)/lib/test/src && M8R_GIT_PATH=$(abspath $(CURDIR)/..) \
+	    UBSAN_OPTIONS=halt_on_error=1:print_stacktrace=1 ./mindforger-lib-unit-tests --gtest_filter='$(TEST)'
+
+
+.PHONY: test-lib-memcheck
+test-lib-memcheck: ## Valgrind of selected lib/ unit tests w/o clean: TEST='CaveTestCase.*'
+	@command -v valgrind > /dev/null || { echo "ERROR: Valgrind not found"; exit 1; }
+	cd ../lib/test && $(MAKE) -j $(LINT_CPUS)
+	cd ../lib/test/src && M8R_GIT_PATH=$(abspath $(CURDIR)/..) valgrind -q --leak-check=full \
+	    --errors-for-leak-kinds=definite --error-exitcode=1 ./mindforger-lib-unit-tests --gtest_filter='$(TEST)'
+
+
+.PHONY: verify
+verify: lint-style lint-tidy test-lib-sanitize ## all checks before a push
 
 
 .PHONY: distro-work-clean
@@ -547,19 +598,6 @@ distro-fedora-add-new-version: ## build current MF version .rpms locally, then i
 	./fedora/fedora-copr.sh verify supported
 	@echo "DONE: MindForger $(MINDFORGER_VERSION) released to Fedora COPR"
 	@echo "NEXT: attach MF_FEDORA_RPM_DIR/copr/*.rpm (see the configuration printed above) to the GitHub release"
-
-
-#
-# DISTRIBUTION: Ubuntu
-#
-
-.PHONY: distro-ubuntu-deb
-distro-ubuntu-deb: ## locally build .deb for any Ubuntu version: DISTRO=bionic
-	@echo "Building Ubuntu $(DISTRO) .deb ..."
-	@echo "Copying latest version of .sh script to launchpad/ ..."
-	@echo "Running .sh script ..."
-	@echo "Copying .deb from build area to the current directory ..."
-	false
 
 
 #
@@ -745,13 +783,14 @@ distro-winget-hash-url: ## print SHA256 of the published Windows installer witho
 # tools
 #
 
-.PHONY: distro-all-clean
-distro-all-clean:
+.PHONY: distro-tarball-deb-clean
+distro-tarball-deb-clean:
 	rm -rvf $(MINDFORGER_RELEASE_DIR)
 
 
-distro-all: distro-all-clean $(MINDFORGER_RELEASE_DIR) distro-tarball distro-deb ## build all distributions
-	@echo "Building all $(MINDFORGER_VERSION) distributions"
+.PHONY: distro-tarball-deb
+distro-tarball-deb: distro-tarball-deb-clean $(MINDFORGER_RELEASE_DIR) distro-tarball distro-deb ## build tarball and Debian distributions to a clean release directory
+	@echo "DONE: tarball and Debian distributions of $(MINDFORGER_VERSION)"
 
 
 .PHONY: doc-to-wiki

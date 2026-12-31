@@ -186,7 +186,7 @@ void OpenAiConfigDialog::handleRefresh()
     }
     try {
         OpenAiWingman wingman{apiKey};
-        const vector<string>& models = wingman.getModels();
+        const vector<string>& models = wingman.listModels();
 
         llmModelCombo->clear();
         for (const auto& model : models) {
@@ -241,6 +241,7 @@ void OpenAiConfigDialog::handleProbe()
 
     // live check
     OpenAiWingman wingman{effectiveApiKey};
+    wingman.listModels();
     if (wingman.didLastListModelsSucceed()) {
         QMessageBox::information(
             this,

@@ -45,10 +45,8 @@ HEADERS += \
     ../../lib/src/mind/working_memory.h \
     ../../lib/src/mind/mind.h \
     ../../lib/src/mind/memory.h \
-    ../../lib/src/model/outline_type.h \
     ../../lib/src/model/outline.h \
     ../../lib/src/model/note.h \
-    ../../lib/src/model/note_type.h \
     ../../lib/src/model/tag.h \
     ../../lib/src/repository_indexer.h \
     ../../lib/src/gear/string_utils.h \
@@ -122,7 +120,6 @@ HEADERS += \
     ../../src/qt/dialogs/note_edit_dialog.h \
     ../../src/qt/dialogs/configuration_dialog.h \
     ../../src/qt/widgets/edit_tags_panel.h \
-    ../../src/qt/widgets/labeled_edit_line_panel.h \
     ../../src/qt/widgets/line_number_panel.h \
     ../../src/qt/dialogs/outline_header_edit_dialog.h \
     ../../src/qt/widgets/urgency_combo_box.h \
@@ -145,8 +142,6 @@ SOURCES += \
     ../../lib/src/mind/working_memory.cpp \
     ../../lib/src/repository_indexer.cpp \
     ../../lib/src/model/outline.cpp \
-    ../../lib/src/model/note_type.cpp \
-    ../../lib/src/model/outline_type.cpp \
     ../../lib/src/model/note.cpp \
     ../../lib/src/model/tag.cpp \
     ../../lib/src/gear/file_utils.cpp \
@@ -216,7 +211,6 @@ SOURCES += \
     ../../src/qt/dialogs/note_edit_dialog.cpp \
     ../../src/qt/dialogs/configuration_dialog.cpp \
     ../../src/qt/widgets/edit_tags_panel.cpp \
-    ../../src/qt/widgets/labeled_edit_line_panel.cpp \
     ../../src/qt/widgets/line_number_panel.cpp \
     ../../src/qt/dialogs/outline_header_edit_dialog.cpp \
     ../../src/qt/widgets/urgency_combo_box.cpp \

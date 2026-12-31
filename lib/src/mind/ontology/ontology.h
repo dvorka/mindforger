@@ -27,8 +27,6 @@
 
 #include "../../config/palette.h"
 #include "../../model/tag.h"
-#include "../../model/outline_type.h"
-#include "../../model/note_type.h"
 #include "ontology_vocabulary.h"
 
 namespace m8r {
@@ -89,8 +87,6 @@ class Ontology
 {
 private:
     static std::string KEY_THING;
-    static std::string KEY_TAXONOMY_OUTLINE_TYPES;
-    static std::string KEY_TAXONOMY_NOTE_TYPES;
     static std::string KEY_TAXONOMY_RELATIONSHIP_TYPES;
     static std::string KEY_TAXONOMY_TAGS;
 
@@ -108,21 +104,11 @@ private:
      * @brief Taxonomies.
      *
      * Ontology defined taxonomies like: tags (important, todo, personal, ...),
-     * outline types, note types, etc.
+     * relationship types, etc.
      *
      * Clazz must be instead of Taxonomy because of generics.
      */
     std::map<std::string,Clazz*> taxonomies;
-
-    /**
-     * Outline type naming convention: first uppercase; e.g. Grow
-     */
-    Taxonomy<OutlineType> outlineTypeTaxonomy;
-
-    /**
-     * Note type naming convention: first uppercase; e.g. Question
-     */
-    Taxonomy<NoteType> noteTypeTaxonomy;
 
     /**
      * @brief Relationship types.
@@ -147,22 +133,6 @@ private:
     RelationshipType* RELATIONSHIP_TYPE_SAME_AS;
     RelationshipType* RELATIONSHIP_TYPE_OPPOSITE_OF;
     RelationshipType* RELATIONSHIP_TYPE_DEPENDS_ON;
-
-    /**
-     * Ontology metamodel captures meta-model level relationships among O types, N types,
-     * relationship types and tags e.g. child-rel opposite-of parent-rel.
-     *
-     * Ontology triples can be/are used to infer new triples on top of Mind's triples
-     * e.g. by leveraging transitivity or opposite-of properties of a rel.
-     */
-    std::vector<Triple*> metamodel;
-
-    /*
-     * Defaults
-     */
-
-    OutlineType* defaultOutlineType;
-    NoteType* defaultNoteType;
 
     /*
      * Aux
@@ -196,14 +166,6 @@ public:
      */
     const Tag* findOrCreateTag(const std::string& key);
     Taxonomy<Tag>& getTags() { return tagTaxonomy; }
-
-    const OutlineType* findOrCreateOutlineType(const std::string& key);
-    const OutlineType* getDefaultOutlineType() const { return defaultOutlineType; }
-    Taxonomy<OutlineType>& getOutlineTypes() { return outlineTypeTaxonomy; }
-
-    const NoteType* findOrCreateNoteType(const std::string& key);
-    const NoteType* getDefaultNoteType() const { return defaultNoteType; }
-    Taxonomy<NoteType>& getNoteTypes() { return noteTypeTaxonomy; }
 };
 
 class OntologyProvider {

@@ -680,31 +680,9 @@ const vector<Outline*>& Mind::getOutlines() const
     }
 }
 
-vector<Outline*>* Mind::getOutlinesOfType(const OutlineType& type) const
-{
-    UNUSED_ARG(type);
-
-    return nullptr;
-}
-
 std::vector<Note*>& Mind::getAllNotes(vector<Note*>& notes, bool sortByRead, bool addNoteForOutline) const
 {
     return memory.getAllNotes(notes, sortByRead, addNoteForOutline);
-}
-
-vector<Note*>* Mind::getNotesOfType(const NoteType& type) const
-{
-    UNUSED_ARG(type);
-
-    return nullptr;
-}
-
-vector<Note*>* Mind::getNotesOfType(const NoteType& type, const Outline& outline) const
-{
-    UNUSED_ARG(type);
-    UNUSED_ARG(outline);
-
-    return nullptr;
 }
 
 void Mind::findOutlinesByTags(const vector<const Tag*>& tags, vector<Outline*>& result) const
@@ -851,7 +829,6 @@ bool Mind::setOutlineUniqueTag(const Tag* tag, const string& outlineKey)
 string Mind::outlineNew(
     // IMPROVE pass name by reference
     const string* name,
-    const OutlineType* outlineType,
     const int8_t importance,
     const int8_t urgency,
     const int8_t progress,
@@ -865,7 +842,7 @@ string Mind::outlineNew(
         outline = memory.createOutline(outlineStencil);
         outline->setModified();
     } else {
-        outline = new Outline{ontology.getDefaultOutlineType()};
+        outline = new Outline{};
     }
 
     if(preamble && preamble->size()) {
@@ -878,9 +855,6 @@ string Mind::outlineNew(
         if(name && !name->empty()) {
             outline->setName(*name);
         }
-        if(outlineType) {
-            outline->setType(outlineType);
-        }
         outline->setImportance(importance);
         outline->setUrgency(urgency);
         outline->setProgress(progress);
@@ -890,7 +864,7 @@ string Mind::outlineNew(
             }
         }
         if(outline->getNotes().empty()) {
-            Note* note = new Note{memory.getOntology().getNoteTypes().get(NoteType::KeyNote()), outline};
+            Note* note = new Note{outline};
             note->completeProperties(datetimeNow());
             outline->addNote(note);
         }
@@ -914,6 +888,13 @@ string Mind::outlineNew(Outline* outline)
     return outline?outline->getKey():nullptr;
 }
 
+
+Outline* Mind::ontologyRestore()
+{
+    Outline* o = memory.restoreOntology();
+    onRemembering();
+    return o;
+}
 
 Outline* Mind::learnOutlineTWiki(const string& twikiFile)
 {
@@ -963,6 +944,19 @@ bool Mind::outlineForget(string outlineKey)
 {
     Outline* o = memory.getOutline(outlineKey);
     if(o) {
+        // files first: if they can't be moved, then O would be back after restart
+        auto k = memory.createLimboKey(&o->getName());
+        const string caveKey = CaveOutlineRepresentation::sidecarPath(outlineKey);
+        const string caveLimboKey = CaveOutlineRepresentation::sidecarPath(k);
+        if(isFile(outlineKey.c_str()) && !moveFile(outlineKey, k)) {
+            return false;
+        }
+        // semantic sidecar follows its Markdown file to limbo
+        if(isFile(caveKey.c_str()) && !moveFile(caveKey, caveLimboKey)) {
+            moveFile(k, outlineKey);
+            return false;
+        }
+
         deleteWatermark++;
 
         // remove the Outline from every Notebook tree BEFORE it's forgotten
@@ -970,9 +964,8 @@ bool Mind::outlineForget(string outlineKey)
         notebookTreeRemoveOutlineFromAll(outlineKey);
 
         forget(o);
-        auto k = memory.createLimboKey(&o->getName());
         o->setKey(k);
-        moveFile(outlineKey, k);
+        if(o->isOntology()) memory.findDeletedOntology();
         return true;
     }
     return false;
@@ -1017,8 +1010,7 @@ Outline* Mind::notebookTreeNew(const string& treeKey, const string& name)
     // NOTE: unlike the legacy, singleton Outlines map, a new Notebook
     // tree starts EMPTY - Notebooks are added to it by explicit user
     // action only (Mind::notebookTreeAddOutline)
-    Outline* notebookTree = new Outline{
-        memory.getOntology().getDefaultOutlineType()};
+    Outline* notebookTree = new Outline{};
 
     notebookTree->setName(name);
     notebookTree->setKey(treeKey);
@@ -1101,7 +1093,7 @@ Outline* Mind::notebookTreeLearn(const string& treeKey)
 
     // normalization: set Ns types to O + resolve O links to absolute
     #ifdef MF_DEBUG_LIBRARY
-    MF_DEBUG("Setting tree's Ns type O" << endl);
+    MF_DEBUG("Setting tree's Ns to represent Os" << endl);
     #endif
     for(auto n:notebookTree->getNotes()) {
         #ifdef MF_DEBUG_LIBRARY
@@ -1111,7 +1103,7 @@ Outline* Mind::notebookTreeLearn(const string& treeKey)
             << " to O" << endl
         );
         #endif
-        n->setType(&Outline::NOTE_4_OUTLINE_TYPE);
+        n->setOutlineDescriptor();
 
         Link* oMemPathLink = n->getLinkByName(LINK_NAME_OUTLINE_PATH);
         if(oMemPathLink && oMemPathLink->getUrl().size() > 0) {
@@ -1336,7 +1328,6 @@ Note* Mind::noteNew(
     const uint16_t offset,
     // IMPROVE pass name by reference
     const std::string* name,
-    const NoteType* noteType,
     u_int16_t depth,
     const std::vector<const Tag*>* tags,
     const int8_t progress,
@@ -1346,17 +1337,13 @@ Note* Mind::noteNew(
     if(o) {
         Note* n = memory.createNote(noteStencil);
         if(!n) {
-            // IMPROVE make note type method parameter w/ a default
-            n = new Note(ontology.findOrCreateNoteType(NoteType::KeyNote()),o);
+            n = new Note{o};
         }
         n->setOutline(o);
         if(name) {
             n->setName(*name);
         }
         n->setModified();
-        if(noteType) {
-            n->setType(noteType);
-        }
         n->setDepth(depth);
         if(tags) {
             n->setTags(tags);
@@ -1372,6 +1359,85 @@ Note* Mind::noteNew(
     } else {
         throw MindForgerException("Outline for given key not found!");
     }
+}
+
+string Mind::getLinkTo(const SemanticTarget& target, const Outline* from) const
+{
+    string path{target.outline->getKey()};
+    if(target.isNote()) {
+        path += "#" + target.note->getMangledName();
+    }
+    string link = RepositoryIndexer::makePathRelative(
+        config.getActiveRepository(), const_cast<Outline*>(from)->getKey(), path);
+    pathToLinuxDelimiters(link, link);
+    // characters which would end the link
+    string encoded{};
+    for(char c:link) {
+        switch(c) {
+        case ' ': encoded += "%20"; break;
+        case '(': encoded += "%28"; break;
+        case ')': encoded += "%29"; break;
+        default: encoded += c;
+        }
+    }
+    return encoded;
+}
+
+void Mind::noteShortcutTo(Note* note, const SemanticTarget& target)
+{
+    if(!note || !target.isValid()) {
+        return;
+    }
+    vector<string*> text{
+        new string{
+            "[" + target.getName() + "](" + getLinkTo(target, note->getOutline())
+            + ")"},
+        new string{}};
+    // text of the stencil is kept below the link
+    if(note->getDescriptionAsString().find_first_not_of(" \n") != string::npos) {
+        text.insert(
+            text.end(), note->getDescription().begin(), note->getDescription().end());
+    }
+    note->setDescription(text);
+
+    Semantics& semantics = memory.getSemantics();
+    semantics.invalidate();
+    vector<CaveClaim> claims = note->getSemantics().claims;
+    claims.push_back(
+        CaveClaim::relationship(Semantics::VERB_SHORTCUT_TO, semantics.getId(target)));
+    for(Outline* o:semantics.commit(SemanticTarget::of(note), claims)) {
+        memory.remember(o);
+    }
+    memory.remember(note->getOutline());
+}
+
+bool Mind::noteShortcutRepair(Note* note)
+{
+    Semantics& semantics = memory.getSemantics();
+    const string broken = semantics.getRepairableShortcutLink(note);
+    if(broken.empty()) {
+        return false;
+    }
+    const string link = getLinkTo(
+        semantics.getShortcutTarget(note), note->getOutline());
+    bool repaired{false};
+    for(string* line:note->getDescription()) {
+        const string wrong = "](" + broken;
+        for(size_t i=line->find(wrong); i!=string::npos; i=line->find(wrong, i+1)) {
+            // #a must not repair #ab
+            const size_t end = i + wrong.size();
+            if(end < line->size() && (line->at(end) == ')' || line->at(end) == ' ')) {
+                line->replace(i+2, broken.size(), link);
+                repaired = true;
+            }
+        }
+    }
+    if(repaired) {
+        note->makeModified();
+        semantics.invalidate();
+        memory.remember(note->getOutline());
+    }
+    return repaired;
 }
 
 Note* Mind::noteClone(const string& outlineKey, const Note* newNote, const bool deep)
@@ -1436,6 +1502,13 @@ void Mind::noteDown(Note* note, Outline::Patch* patch)
 {
     if(note) {
         note->getOutline()->moveNoteDown(note, patch);
+    }
+}
+
+void Mind::noteMoveUnder(Note* note, Note* parent, Outline::Patch* patch)
+{
+    if(note) {
+        note->getOutline()->moveNoteUnder(note, parent, patch);
     }
 }
 
@@ -1616,7 +1689,6 @@ void Mind::initWingman()
     case WingmanLlmProviders::WINGMAN_PROVIDER_OLLAMA:
         MF_DEBUG("  MIND Wingman init: ollama" << endl);
         wingman = (Wingman*)new OllamaWingman{provider->url};
-        wingman->listModels();
         wingman->setLlmModel(provider->llmModel);
         break;
     case WingmanLlmProviders::WINGMAN_PROVIDER_OPENROUTER: {
@@ -1747,72 +1819,6 @@ CommandWingmanChat Mind::wingmanChat(CommandWingmanChat& command)
     }
 
     return command;
-}
-
-void Mind::refreshEmbeddings()
-{
-    MF_DEBUG("MIND: Refreshing embeddings..." << endl);
-    if(getWingman()) {
-        vector<Note*> allNotes{};
-        memory.getAllNotes(allNotes);
-#ifdef DO_MF_DEBUG
-        int embeddingsSizeB=0;
-        int counter=0;
-        MF_DEBUG("  Embedding for " << allNotes.size() << " Notes:" << endl);
-        auto beginTs = chrono::high_resolution_clock::now();
-#endif
-        for(Note* n:allNotes) {
-            MF_DEBUG(
-                "    " <<
-                ++counter << "/" << allNotes.size() <<
-                " getting embeddings for '" << n->getName() << "'" << endl);
-
-            CommandWingmanEmbeddings command{};
-            command.prompt = n->getDescriptionAsString();
-            // TODO: truncate text
-
-            // TODO: calculate embeddings ONLY if not in cache (timestamp not changed)
-
-            getWingman()->embeddings(command);
-#ifdef DO_MF_DEBUG
-            if(command.answerEmbeddings.size()) {
-                embeddingsSizeB += command.answerEmbeddings.size()*sizeof(command.answerEmbeddings[0]);
-            }
-#endif
-            // TODO: store embeddings to embeddings cache: note key -> modified/embeddings vector
-        }
-#ifdef DO_MF_DEBUG
-        auto endTs = chrono::high_resolution_clock::now();
-        auto duration = chrono::duration_cast<chrono::milliseconds>(endTs - beginTs);
-        auto nDuration = to_string(float(duration.count()) / float(allNotes.size()));
-        auto nps = to_string(1000.0 / (float(duration.count()) / float(allNotes.size())));
-        MF_DEBUG(
-            "Embeddings of " <<
-            allNotes.size() <<
-            " Notes via LLM in " <<
-            to_string(duration.count()) << "ms" <<
-            " (" << nDuration << "ms/N) " <<
-            " (" << nps << "N/s)" <<
-            endl);
-        MF_DEBUG(
-            "Embeddings size of " << allNotes.size() << " Notes: " <<
-            stringIntFormat(std::to_string(embeddingsSizeB)) << " bytes " <<
-            "(" << stringIntFormat(
-                std::to_string(
-                    int(
-                        float(embeddingsSizeB) / float(allNotes.size())))) << " bytes/N)" <<
-            endl
-        );
-
-        // BENCHMARK:
-        // - production repository: 15.000 Notes
-        // - ~7 Notes / second
-        // - 38' for 15.000 Notes
-        // - 250MB embedding vectors cache for 15.000 Notes > 16kB/Note
-#endif
-    }
-
-    MF_DEBUG("MIND: DONE refreshing embeddings" << endl);
 }
 
 } /* namespace */

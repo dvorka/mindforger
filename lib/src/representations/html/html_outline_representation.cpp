@@ -62,36 +62,6 @@ void HtmlOutlineRepresentation::fgBgTextColorStyle(string& html)
     html += ";";
 }
 
-void HtmlOutlineRepresentation::outlineTypeToHtml(const OutlineType* outlineType, string& html)
-{
-    if(outlineType) {
-        html += "<span style='color: ";
-        html += outlineType->getColor().asHtml();
-        html += "; font-style: italic;'> ";
-        html += outlineType->getName();
-        html += " </span>";
-    }
-}
-
-void HtmlOutlineRepresentation::noteTypeToHtml(
-    const NoteType* noteType, string& html
-) {
-    if(noteType) {
-        html += "&nbsp;&nbsp;<span style='color: ";
-        html += noteType->getColor().asHtml();
-        html += "; font-style: italic;'> ";
-        html += noteType->getName();
-
-        // TODO parent-child relationship rendering
-        html += " ";
-        html += "&#9670;"; // composition
-        //html += "&#9671;"; // aggregation
-        //html += "&#9651;"; // isa
-
-        html += " </span>";
-    }
-}
-
 void HtmlOutlineRepresentation::organizerTypeToHtml(
     const Organizer* organizer, string& html
 ) {
@@ -120,11 +90,45 @@ void HtmlOutlineRepresentation::tagsToHtml(const vector<const Tag*>* tags, strin
     }
 }
 
+void HtmlOutlineRepresentation::factsToHtml(const SemanticFrame& frame, string& html)
+{
+    auto escape = [](const string& s) {
+        string e{};
+        for(char c:s) {
+            switch(c) {
+            case '<': e += "&lt;"; break;
+            case '>': e += "&gt;"; break;
+            case '&': e += "&amp;"; break;
+            case '\'': e += "&#39;"; break;
+            default: e += c;
+            }
+        }
+        return e;
+    };
+
+    size_t count{0};
+    for(const CaveClaim& c:frame.claims) {
+        if(!c.isAttribute() || count >= MAX_FACT_LINE_ATTRIBUTES) continue;
+        html +=
+            count++ ? " &middot; " : "<div style='font-size: smaller; opacity: 0.75;'>";
+        html += "<b>" + escape(c.key) + "</b>: " + escape(c.value);
+        if(c.value.size() == 7 && c.value[0] == '#'
+           && c.value.find_first_not_of("0123456789abcdefABCDEF", 1) == string::npos)
+        {
+            html += " <span style='background-color: " + c.value
+                + ";'>&nbsp;&nbsp;&nbsp;</span>";
+        }
+    }
+    if(count) {
+        html += "</div>";
+    }
+}
+
 void HtmlOutlineRepresentation::outlineMetadataToHtml(const Outline* outline, string& html)
 {
     if(outline) {
         html += "<span style='color: ";
-        html += outline->getType()->getColor().asHtml();
+        html += Color::MF_GRAY().asHtml();
         html += "; font-style: italic;' title='Last read on ";
         html += datetimeToString(outline->getRead());
         html += ", last write on ";
@@ -404,9 +408,6 @@ string* HtmlOutlineRepresentation::to(
         htmlHeader += outline->getName();
         htmlHeader += "</h2>";
 
-        // O type
-        outlineTypeToHtml(outline->getType(), htmlHeader);
-
         // tags, reads/writes and timestamps
         // IMPROVE show rs/ws/... only if it's MF repository (hide it otherwise) + configuration allows to hide it in all cases
         outlineMetadataToHtml(outline, htmlHeader);
@@ -476,6 +477,9 @@ string* HtmlOutlineRepresentation::to(
         // O tags
         tagsToHtml(outline->getTags(), htmlHeader);
         htmlHeader += "<br/>";
+        if(config.isUiSemanticFactLine()) {
+            factsToHtml(outline->getSemantics(), htmlHeader);
+        }
 
         // HTML completion
         string outlineMd{};
@@ -548,15 +552,20 @@ string* HtmlOutlineRepresentation::to(
     to(markdown, html, &path, false, yScrollTo);
     delete markdown;
 
-    // N tags (aligned with O header rendering): under N title
+    // N tags (aligned with O header rendering) and attributes: under N title
+    string underTitleHtml{};
     if(config.isUiHtmlTheme()) {
-        string tagsHtml{};
-        tagsToHtml(note->getTags(), tagsHtml);
-        if(!tagsHtml.empty()) {
-            tagsHtml.insert(0, "<div>");
-            tagsHtml += "</div>";
-            html->insert(findNoteTitleEnd(*html), tagsHtml);
+        tagsToHtml(note->getTags(), underTitleHtml);
+        if(!underTitleHtml.empty()) {
+            underTitleHtml.insert(0, "<div>");
+            underTitleHtml += "</div>";
         }
+    }
+    if(config.isUiSemanticFactLine()) {
+        factsToHtml(note->getSemantics(), underTitleHtml);
+    }
+    if(!underTitleHtml.empty()) {
+        html->insert(findNoteTitleEnd(*html), underTitleHtml);
     }
 
     return html;

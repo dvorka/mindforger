@@ -21,7 +21,6 @@
 
 #include <vector>
 
-#include "../../model/note_type.h"
 #include "../../mind/ontology/ontology.h"
 #include "markdown_section_metadata.h"
 
@@ -36,18 +35,15 @@ class MarkdownNoteMetadata : public MarkdownSectionMetadata
 {
 private:
     std::vector<char*> tags;
-    const NoteType* noteType;
 
 public:
-    explicit MarkdownNoteMetadata(Ontology& ontology);
+    explicit MarkdownNoteMetadata();
     MarkdownNoteMetadata(const MarkdownNoteMetadata&) = delete;
     MarkdownNoteMetadata(const MarkdownNoteMetadata&&) = delete;
     MarkdownNoteMetadata &operator=(const MarkdownNoteMetadata&) = delete;
     MarkdownNoteMetadata &operator=(const MarkdownNoteMetadata&&) = delete;
     virtual ~MarkdownNoteMetadata();
 
-    const NoteType* getNoteType() const;
-    void setNoteType(const NoteType* noteType);
     const std::vector<char*>& getTags() const;
     void setTags(const std::vector<char*>& tags);
 };

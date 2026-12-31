@@ -28,6 +28,7 @@ NoteEditView::NoteEditView(QWidget* parent)
     // widgets
     topNamePanel = new EditNamePanel{MfWidgetMode::NOTE_MODE, this};
     noteEditor = new NoteEditorView{this};
+    tabs = new SemanticEditTabs{noteEditor, this};
     bottomButtonsPanel = new EditButtonsPanel{MfWidgetMode::NOTE_MODE, this};
 
     // assembly
@@ -35,7 +36,7 @@ NoteEditView::NoteEditView(QWidget* parent)
     // ensure that wont be extra space around member widgets
     layout->setContentsMargins(QMargins(0,0,0,0));
     layout->addWidget(topNamePanel);
-    layout->addWidget(noteEditor);
+    layout->addWidget(tabs);
     layout->addWidget(bottomButtonsPanel);
     setLayout(layout);
 

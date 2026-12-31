@@ -29,7 +29,7 @@ namespace {
 
 m8r::Note* createNote(m8r::Outline* o, const string& name, time_t read, time_t modified)
 {
-    m8r::Note* n = new m8r::Note{nullptr, o};
+    m8r::Note* n = new m8r::Note{o};
     n->setName(name);
     n->setRead(read);
     n->setModified(modified);
@@ -42,7 +42,7 @@ m8r::Note* createNote(m8r::Outline* o, const string& name, time_t read, time_t m
 TEST(RecentNotesTestCase, ToHistoryViewedOrEdited)
 {
     // GIVEN Notes viewed and edited at different times
-    m8r::Outline a{nullptr}, b{nullptr};
+    m8r::Outline a{}, b{};
     m8r::Note* a1 = createNote(&a, "A1", 100, 10);
     m8r::Note* a2 = createNote(&a, "A2", 0, 500);  // edited, never viewed
     m8r::Note* b1 = createNote(&b, "B1", 300, 20);
@@ -64,7 +64,7 @@ TEST(RecentNotesTestCase, ToHistoryViewedOrEdited)
 TEST(RecentNotesTestCase, ToHistoryEditedOnly)
 {
     // GIVEN the most recently viewed Note is NOT the most recently edited
-    m8r::Outline a{nullptr}, b{nullptr};
+    m8r::Outline a{}, b{};
     m8r::Note* a1 = createNote(&a, "A1", 900, 10);
     m8r::Note* b1 = createNote(&b, "B1", 0, 20);
     m8r::Note* b2 = createNote(&b, "B2", 0, 30);
@@ -84,12 +84,12 @@ TEST(RecentNotesTestCase, ToHistoryEditedOnly)
 TEST(RecentNotesTestCase, ToHistoryLimitAndSkipping)
 {
     // GIVEN Notes including one w/o timestamp and one w/o Notebook
-    m8r::Outline a{nullptr}, b{nullptr};
+    m8r::Outline a{}, b{};
     m8r::Note* a1 = createNote(&a, "A1", 0, 300);
     m8r::Note* a2 = createNote(&a, "A2", 0, 0);   // no timestamp
     m8r::Note* b1 = createNote(&b, "B1", 0, 200);
     m8r::Note* b2 = createNote(&b, "B2", 0, 100); // beyond the limit
-    m8r::Note orphan{nullptr, nullptr};
+    m8r::Note orphan{nullptr};
     orphan.setModified(1000);
     vector<m8r::Note*> notes{a1, a2, b1, b2, &orphan, nullptr};
 
@@ -106,7 +106,7 @@ TEST(RecentNotesTestCase, ToHistoryLimitAndSkipping)
 TEST(RecentNotesTestCase, ToHistoryNotebookDescriptors)
 {
     // GIVEN Notes and Notebook descriptors (as Notes) - like when Notebooks are included in recent
-    m8r::Outline a{nullptr}, b{nullptr};
+    m8r::Outline a{}, b{};
     m8r::Note* a1 = createNote(&a, "A1", 0, 400);
     m8r::Note* a2 = createNote(&a, "A2", 0, 200);
     a.setModified(300);
@@ -140,7 +140,7 @@ TEST(RecentNotesTestCase, ToHistoryNotebookDescriptors)
 TEST(RecentNotesTestCase, GroupConsecutiveSplitsInterruptedNotebooks)
 {
     // GIVEN history where Notebook A is interrupted by Notebook B
-    m8r::Outline a{nullptr}, b{nullptr};
+    m8r::Outline a{}, b{};
     m8r::Note* a1 = createNote(&a, "A1", 0, 1);
     m8r::Note* a2 = createNote(&a, "A2", 0, 1);
     m8r::Note* a3 = createNote(&a, "A3", 0, 1);
@@ -170,7 +170,7 @@ TEST(RecentNotesTestCase, GroupConsecutiveSplitsInterruptedNotebooks)
 TEST(RecentNotesTestCase, GroupConsecutiveNotebookEntriesAndSkipping)
 {
     // GIVEN history w/ Notebook visits (no Note) and an entry w/o Notebook
-    m8r::Outline a{nullptr}, b{nullptr};
+    m8r::Outline a{}, b{};
     m8r::Note* a1 = createNote(&a, "A1", 0, 1);
     vector<m8r::RecentNotes::HistoryEntry> history{
         {&b, nullptr}, {&a, nullptr}, {&a, a1}, {nullptr, a1}, {&a, nullptr}

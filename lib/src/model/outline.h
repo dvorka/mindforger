@@ -24,7 +24,7 @@
 
 #include "../mind/ontology/thing_class_rel_triple.h"
 #include "note.h"
-#include "outline_type.h"
+#include "semantic_frame.h"
 #include "eisenhower_matrix.h"
 #include "kanban.h"
 #include "../representations/markdown/markdown_document.h"
@@ -61,12 +61,6 @@ public:
     static const int NO_SIBLING = -1;
     static const u_int16_t MAX_NOTE_DEPTH = 100;
 
-    /**
-     * @brief Auxiliary Note type that is used to represent Outline's name and description, e.g. in FTS.
-     */
-    static const NoteType NOTE_4_OUTLINE_TYPE;
-
-    static bool isOutlineDescriptorNoteType(const NoteType* noteType);
     static bool isOutlineDescriptorNote(const Note* note);
 
     static void sortByName(std::vector<Outline*>& sorted);
@@ -124,7 +118,6 @@ private:
     // IMPROVE hashset
     std::vector<const Tag*> tags;
     std::vector<Link*> links;
-    const OutlineType* type;
     std::vector<std::string*> description;
 
     std::string modifiedPretty;
@@ -139,6 +132,12 @@ private:
     std::vector<Note*> notes;
 
     Note* outlineDescriptorAsNote;
+
+    // custom semantic claims (attributes and relationships) of this O
+    SemanticFrame semantics;
+    // .cave frames which belong neither to this O nor to its Ns (free entities,
+    // orphans, hand-written content) - kept and written back unchanged
+    std::vector<SemanticFrame> foreignSemantics;
 
     /**
      * @brief Markdown file size.
@@ -166,8 +165,7 @@ private:
     TimeScope timeScope;
 
 public:
-    Outline() = delete;
-    explicit Outline(const OutlineType* type);
+    explicit Outline();
     explicit Outline(const Outline&);
     Outline(const Outline&&) = delete;
     Outline& operator =(const Outline&) = delete;
@@ -226,6 +224,14 @@ public:
             return true;
         }
     }
+    /**
+     * @brief Is it the Ontology Notebook i.e. has it the mindforger-ontology tag?
+     */
+    bool isOntology() const {
+        return std::any_of(tags.begin(), tags.end(), [](const Tag* t) {
+            return t->getName() == Tag::KeyMindForgerOntology();
+        });
+    }
     bool hasTagStrings(std::vector<std::string>& filterTags) {
         return Tag::hasTagStrings(this->tags, filterTags);
     }
@@ -242,8 +248,6 @@ public:
     void setRevision(u_int32_t revision);
     void incRevision();
     void incReads() { reads++; }
-    const OutlineType* getType() const;
-    void setType(const OutlineType* type);
     int8_t getUrgency() const;
     void setUrgency(int8_t urgency);
     u_int32_t getReads() const;
@@ -326,11 +330,24 @@ public:
     void moveNoteUp(Note* note, Outline::Patch* patch=nullptr);
     void moveNoteDown(Note* note, Outline::Patch* patch=nullptr);
     void moveNoteToLast(Note* note, Outline::Patch* patch=nullptr);
+    /**
+     * @brief Move Note (with its children) to be the last child of the parent.
+     *
+     * Note depth (and depth of its children) is changed to fit the parent.
+     * The move is NOT performed (patch is NO) if the parent is the Note itself,
+     * if it is one of the Note's children, if the Note already is the last child
+     * of the parent or if the move would exceed MAX_NOTE_DEPTH.
+     */
+    void moveNoteUnder(Note* note, Note* parent, Outline::Patch* patch=nullptr);
+
+    SemanticFrame& getSemantics() { return semantics; }
+    const SemanticFrame& getSemantics() const { return semantics; }
+    std::vector<SemanticFrame>& getForeignSemantics() { return foreignSemantics; }
+    const std::vector<SemanticFrame>& getForeignSemantics() const
+    { return foreignSemantics; }
+    Note* getNoteById(const std::string& id) const;
 
     Note* getOutlineDescriptorAsNote();
-    const NoteType* getOutlineDescriptorNoteType() const {
-        return &NOTE_4_OUTLINE_TYPE;
-    }
 
     bool isDirty() const { return dirty; }
     void makeDirty() { dirty = true; }

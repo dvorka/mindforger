@@ -319,6 +319,7 @@ bool MarkdownParserSections::sectionMetadataRule(
             time_t t;
             vector<string*>* tags;
             vector<Link*>* links;
+            string* s;
             while(!done && (next=lookahead(offset+1))!=nullptr) {
                 offset++;
                 switch(next->getType()) {
@@ -355,7 +356,8 @@ bool MarkdownParserSections::sectionMetadataRule(
                     meta.setRevision(parsePropertyValueInteger(offset));
                     break;
                 case MarkdownLexemType::META_PROPERTY_type:
-                    meta.setType(parsePropertyValueString(offset));
+                    // type was removed, but older MindForger versions still write it
+                    parsePropertyValue(offset);
                     break;
                 case MarkdownLexemType::META_PROPERTY_urgency:
                     meta.setUrgency(parsePropertyValueFraction(offset));
@@ -366,6 +368,13 @@ bool MarkdownParserSections::sectionMetadataRule(
                 case MarkdownLexemType::META_PROPERTY_deadline:
                     if((t = parsePropertyValueTimestamp(offset))!=0) {
                         meta.setDeadline(t);
+                    }
+                    break;
+                case MarkdownLexemType::META_PROPERTY_id:
+                    s = parsePropertyValueString(offset);
+                    if(s) {
+                        meta.setId(*s);
+                        delete s;
                     }
                     break;
                 case MarkdownLexemType::META_PROPERTY_links:

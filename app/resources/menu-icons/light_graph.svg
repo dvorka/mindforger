@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="UTF-8" standalone="no"?>
+<svg
+   xmlns="http://www.w3.org/2000/svg"
+   width="22"
+   height="22"
+   viewBox="0 0 22 22"
+   version="1.1">
+  <title>Knowledge graph: linked things around the central one</title>
+  <path
+     style="fill:none;stroke:#cacaca;stroke-width:1"
+     d="M 10.5,11.5 L 5,5 M 10.5,11.5 L 16.5,4.5 M 10.5,11.5 L 18,13 M 10.5,11.5 L 12.5,18.5 M 10.5,11.5 L 4,15 M 5,5 L 4,15 M 18,13 L 12.5,18.5" />
+  <g style="fill:#cacaca;stroke:none">
+    <circle cx="10.5" cy="11.5" r="3" />
+    <circle cx="5" cy="5" r="2" />
+    <circle cx="16.5" cy="4.5" r="2" />
+    <circle cx="18" cy="13" r="2" />
+    <circle cx="12.5" cy="18.5" r="2" />
+    <circle cx="4" cy="15" r="2" />
+  </g>
+</svg>

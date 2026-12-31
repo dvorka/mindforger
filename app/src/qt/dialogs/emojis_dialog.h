@@ -60,6 +60,16 @@ public:
     EmojisDialog& operator=(const EmojisDialog&&) = delete;
     ~EmojisDialog();
 
+    /**
+     * @brief Place the dialog next to the input where emojis will be inserted.
+     *
+     * The dialog is placed below the target (text cursor in case of multi-line
+     * editors) so that the user can see the text being changed. If there is no
+     * space below, then it is placed above. If the target is not visible,
+     * then the dialog is centered over its parent.
+     */
+    void placeNear(QWidget* target);
+
 signals:
     void emojiSelected(const QString& c);
 
@@ -85,6 +95,9 @@ private:
     void addSection(QBoxLayout* sectionsLayout, const EmojiSection& emojiSection);
     QString getSectionName(const EmojiSection& emojiSection) const;
     void decorateButton(QPushButton* button, const Emoji& emoji, int index);
+
+    QRect getAnchorRect(QWidget* target) const;
+    QRect getScreenRect(const QPoint& point) const;
 
     void insertEmoji(QPushButton* button);
     void insertMatchingEmoji(int index);

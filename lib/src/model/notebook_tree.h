@@ -38,6 +38,10 @@ namespace m8r {
  */
 class NotebookTree : public Thing
 {
+private:
+    // home shelf is opened by View/Home Shelf - at most one shelf is home
+    bool home;
+
 public:
     static std::string createNotebookTreeKey(
         const std::set<std::string>& keys,
@@ -82,6 +86,13 @@ public:
     ~NotebookTree();
 
     void setKey(const std::string& key) { this->key = key; }
+
+    /**
+     * @brief Home flag - use RepositoryConfiguration::setHomeNotebookTree()
+     * to keep the home shelf unique.
+     */
+    bool isHome() const { return home; }
+    void setHome(bool home) { this->home = home; }
 };
 
 }

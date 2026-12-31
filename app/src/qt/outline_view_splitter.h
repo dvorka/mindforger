@@ -24,20 +24,26 @@
 #include "outline_view.h"
 #include "outline_tree_view.h"
 #include "assoc_leaderboard_view.h"
+#include "semantics/claims_panel.h"
+#include "semantics/semantic_diagram_view.h"
 
 namespace m8r {
 
 /**
  * @brief Outline view splitter.
  *
- * - Splitter ----------
- * | OutlineView       |
- * |   OutlineLabel    |
- * |   OutlineTreeView |
- * ---------------------
- * | AALeaderboardView |
- * ---------------------
+ * - Splitter --------------------------------------
+ * | OutlineView                                   |
+ * |   OutlineLabel                                |
+ * |   OutlineTreeView                             |
+ * -------------------------------------------------
+ * | Associations | Map | Relationships | Attributes |
+ * |   AALeaderboardView, SemanticDiagramView      |
+ * |   or (read-only) ClaimsPanel                  |
+ * -------------------------------------------------
  *
+ * Associations tab is present only if Mind is thinking, the other tabs only if
+ * semantics is shown. The bottom panel is hidden if there is no tab.
  */
 class OutlineViewSplitter : public QSplitter
 {
@@ -45,7 +51,11 @@ class OutlineViewSplitter : public QSplitter
 
 private:
     OutlineView* outlineView;
+    QTabWidget* bottomTabs;
     AssocLeaderboardView* assocLeaderboardView;
+    SemanticDiagramView* diagramView;
+    ClaimsPanel* attributesView;
+    ClaimsPanel* relationshipsView;
 
 public:
     explicit OutlineViewSplitter(QWidget* parent);
@@ -59,6 +69,37 @@ public:
     const QPushButton* getNameLabel() const { return outlineView->getNameLabel(); }
     OutlineTreeView* getOutlineTree() const { return outlineView->getOutlineTree(); }
     AssocLeaderboardView* getAssocLeaderboard() const { return assocLeaderboardView; }
+    SemanticDiagramView* getDiagramView() const { return diagramView; }
+    ClaimsPanel* getAttributesView() const { return attributesView; }
+    ClaimsPanel* getRelationshipsView() const { return relationshipsView; }
+
+    /**
+     * @brief Show/hide the bottom panel and its tabs by the state of Mind (thinking)
+     * and configuration (semantics).
+     */
+    void refreshBottomPanel();
+
+    bool isAssociationsTabSelected() const {
+        return bottomTabs->currentWidget() == assocLeaderboardView;
+    }
+
+    /**
+     * @brief Show map and (read-only) attributes and relationships of O/N.
+     */
+    void refreshSemantics(Semantics& semantics, const SemanticTarget& target);
+
+    /**
+     * @brief Show the next tab of the bottom panel.
+     */
+    void showNextTab();
+
+signals:
+    void signalAssociationsTabSelected();
+
+private:
+    void refreshAssociationsTab();
+    void refreshClaimsTabs();
+    void refreshDiagramTab();
 };
 
 }

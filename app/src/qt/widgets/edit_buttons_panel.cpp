@@ -105,11 +105,17 @@ void EditButtonsPanel::handleCloseOutlineHeaderEditDialog()
     outlineHeaderEditDialog->toOutline();
 }
 
+bool EditButtonsPanel::hasNoteProperties()
+{
+    return Configuration::getInstance().getActiveRepository()->getType()
+        == Repository::RepositoryType::MINDFORGER;
+}
+
 void EditButtonsPanel::handleShowNoteEditDialog()
 {
-    noteEditDialog->show(
-        Configuration::getInstance().getActiveRepository()->getType()
-    );
+    if(hasNoteProperties()) {
+        noteEditDialog->show();
+    }
 }
 
 void EditButtonsPanel::handleCloseNoteEditDialog()

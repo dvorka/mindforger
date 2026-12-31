@@ -109,4 +109,21 @@ void RepositoryConfiguration::touchNotebookTree(NotebookTree* notebookTree)
     this->notebookTrees.insert(this->notebookTrees.begin(), notebookTree);
 }
 
+void RepositoryConfiguration::setHomeNotebookTree(NotebookTree* notebookTree)
+{
+    for(NotebookTree* t:this->notebookTrees) {
+        t->setHome(t == notebookTree);
+    }
+}
+
+NotebookTree* RepositoryConfiguration::getHomeNotebookTree() const
+{
+    for(NotebookTree* t:this->notebookTrees) {
+        if(t->isHome()) {
+            return t;
+        }
+    }
+    return nullptr;
+}
+
 } // m8r namespace

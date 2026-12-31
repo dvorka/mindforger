@@ -39,6 +39,13 @@ namespace m8r {
 class OpenAiWingman: Wingman
 {
 public:
+    /**
+     * @brief OpenAI compatible chat request (system prompt, structured output) - shared
+     * by OpenAI and OpenRouter.
+     */
+    static std::string chatRequest(
+        const std::string& llmModel, const CommandWingmanChat& command);
+
     static const std::string LLM_MODEL_OPENAI_GPT35;
     static const std::string LLM_MODEL_OPENAI_GPT4;
 
@@ -69,8 +76,8 @@ public:
     virtual std::vector<std::string>& listModels() override;
 
     /**
-     * @brief Get the already-cached LLM model names without triggering
-     * another live listModels() fetch (the constructor already fetches once).
+     * @brief Get the LLM model names cached by the last listModels() call
+     * w/o contacting the API (empty if listModels() was not called).
      */
     const std::vector<std::string>& getModels() const { return llmModels; }
 

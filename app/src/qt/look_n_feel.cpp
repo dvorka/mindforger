@@ -476,7 +476,7 @@ void LookAndFeels::setNativeTheme(bool fixedFont)
 
 #ifdef _WIN32
 /*
- * Ensures that MindForger @ Qt 5 on Win uses the right font size (of text/textarea/*)
+ * Ensures that MindForger @ Qt 5 on Win uses the right font size (of text/textarea/...)
  * widgets even if user scales the display from 100% to a different (even high) DPI
  * setting. This function must be called before widgets are created.
  */

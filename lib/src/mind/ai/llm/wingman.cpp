@@ -18,6 +18,10 @@
 */
 #include "wingman.h"
 
+#if !defined(__APPLE__) && !defined(_WIN32)
+  #include <curl/curl.h>
+#endif
+
 namespace m8r {
 
 using namespace std;
@@ -35,5 +39,25 @@ Wingman::Wingman(WingmanLlmProviders llmProvider)
 Wingman::~Wingman()
 {
 }
+
+#if !defined(__APPLE__) && !defined(_WIN32)
+namespace {
+
+// called by cURL at least once per second, non-zero aborts the request
+int stopCallback(void* command, curl_off_t, curl_off_t, curl_off_t, curl_off_t)
+{
+    return static_cast<const CommandWingmanChat*>(command)->isStopped() ? 1 : 0;
+}
+
+} // anonymous namespace
+
+void Wingman::makeStoppable(void* curl, CommandWingmanChat& command)
+{
+    curl_easy_setopt(curl, CURLOPT_NOPROGRESS, 0L);
+    curl_easy_setopt(curl, CURLOPT_NOSIGNAL, 1L);
+    curl_easy_setopt(curl, CURLOPT_XFERINFOFUNCTION, stopCallback);
+    curl_easy_setopt(curl, CURLOPT_XFERINFODATA, &command);
+}
+#endif
 
 } // m8r namespace

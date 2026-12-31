@@ -1,5 +1,5 @@
 /*
- note_type.cpp     MindForger thinking notebook
+ http_utils.h     MindForger thinking notebook
 
  Copyright (C) 2016-2026 Martin Dvorak <martin.dvorak@mindforger.com>
 
@@ -15,20 +15,32 @@
 
  You should have received a copy of the GNU General Public License
  along with this program. If not, see <http://www.gnu.org/licenses/>.
- */
-#include "note_type.h"
+*/
+#ifndef M8R_HTTP_UTILS_H
+#define M8R_HTTP_UTILS_H
 
-using namespace std;
+#include <atomic>
+#include <string>
 
 namespace m8r {
 
-NoteType::NoteType(const string& name, Clazz* isA, const Color& color)
-    : Clazz{name, isA}, color(color)
+struct HttpResponse
 {
-}
+    std::string body{};
+    // empty if the request succeeded
+    std::string error{};
+};
 
-NoteType::~NoteType()
-{
-}
+/**
+ * @brief HTTP GET - blocks the calling thread until the response is read, the request
+ * is stopped (from any thread), or it times out.
+ */
+HttpResponse httpGet(const std::string& url, const std::atomic<bool>& stop);
 
-} // m8r namespace
+/**
+ * @brief Percent-encode a value of the URL query.
+ */
+std::string urlEncode(const std::string& text);
+
+}
+#endif // M8R_HTTP_UTILS_H

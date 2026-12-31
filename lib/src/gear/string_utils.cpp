@@ -79,6 +79,54 @@ bool stringEndsWith(const string& s, const char* suffix)
     return strncmp(s.c_str() + sLng - suffixLng, suffix, suffixLng) == 0;
 }
 
+size_t stringToNumber(const string& s, double& number)
+{
+    auto isDigit = [&s](size_t i) {
+        return i < s.size() && s[i] >= '0' && s[i] <= '9';
+    };
+    auto isDigits = [&isDigit](size_t i, size_t count) {
+        while(count && isDigit(i)) { i++; count--; }
+        return !count;
+    };
+    size_t i{0};
+    while(i < s.size() && (s[i] == ' ' || s[i] == '\t')) i++;
+    const bool negative = i < s.size() && s[i] == '-';
+    if(i < s.size() && (s[i] == '-' || s[i] == '+')) i++;
+
+    double value{0};
+    const size_t begin = i;
+    for(; isDigit(i); i++) value = value*10 + (s[i]-'0');
+    const size_t digits = i - begin;
+    // space or non-breaking space, 3 digits and no other digit or letter: 1 000 CZK,
+    // but not 3 200W
+    auto separator = [&s](size_t at) -> size_t {
+        return s.compare(at, 1, " ") == 0       ? 1
+            : s.compare(at, 2, "\xC2\xA0") == 0 ? 2
+                                                : 0;
+    };
+    auto isThousands = [&](size_t at) {
+        const size_t e = at + separator(at) + 3;
+        return separator(at) && isDigits(e - 3, 3)
+            && (e == s.size() || separator(e) || s[e] == '.' || s[e] == ','
+                || s[e] == '%');
+    };
+    while(digits && digits <= 3 && i < s.size() && isThousands(i)) {
+        i += separator(i);
+        for(const size_t e=i+3; i<e; i++) value = value*10 + (s[i]-'0');
+    }
+    if(i < s.size() && (s[i] == '.' || s[i] == ',') && isDigit(i + 1)
+       && (digits || s[i] == '.'))
+    {
+        double scale{1};
+        for(i++; isDigit(i); i++, scale*=10) value = value*10 + (s[i]-'0');
+        value /= scale;
+    } else if(!digits) {
+        return 0;
+    }
+    number = negative ? -value : value;
+    return i;
+}
+
 /**
  * @brief Split spring using delimiter and return array of tokens.
  *
@@ -389,6 +437,23 @@ void stringToLowerWords(const string& s, vector<string>& words)
 
         b = e;
     }
+}
+
+size_t editDistance(const string& a, const string& b)
+{
+    // distances of the current prefix of a to all prefixes of b
+    vector<size_t> row(b.size()+1);
+    for(size_t j=0; j<=b.size(); j++) row[j] = j;
+    for(size_t i=1; i<=a.size(); i++) {
+        size_t diagonal = row[0];
+        row[0] = i;
+        for(size_t j=1; j<=b.size(); j++) {
+            size_t replace = diagonal + (a[i-1] == b[j-1] ? 0 : 1);
+            diagonal = row[j];
+            row[j] = min(replace, min(row[j], row[j-1]) + 1);
+        }
+    }
+    return row[b.size()];
 }
 
 size_t countWordsIgnoreCase(

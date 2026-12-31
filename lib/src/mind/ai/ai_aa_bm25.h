@@ -124,9 +124,29 @@ public:
     static void selectQueryTerms(
         const std::string& query,
         const CommonWordsBlacklist& commonWords,
-        std::vector<std::string>& terms);
+        std::vector<std::string>& terms,
+        size_t maxTerms = MAX_QUERY_TERMS);
+
+    /**
+     * @brief Rank names by BM25: indices of the names which have any of the query
+     * words, the best first.
+     *
+     * Case and diacritics are ignored, the number of the words is not limited.
+     */
+    static std::vector<size_t> rankNames(
+        const std::vector<std::string>& names, const std::string& query);
 
 private:
+    /**
+     * @brief Rare terms weigh more than common ones.
+     */
+    static float idf(float documents, unsigned frequency);
+
+    /**
+     * @brief Saturated number of hits normalized by the length of the text.
+     */
+    static float saturatedHits(unsigned hits, size_t length, float averageLength);
+
     std::shared_future<bool> associate(
         const std::string& query,
         std::vector<std::pair<Note*,float>>& associations,

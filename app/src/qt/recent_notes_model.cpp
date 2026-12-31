@@ -98,10 +98,6 @@ void RecentNotesModel::addGroup(const RecentNotes::Group& group)
     for(Note* n:group.notes) {
         QList<QStandardItem*> noteItems;
         QStandardItem* noteItem = createNameItem(n->getName(), n->getMangledName(), n->getTags());
-        // IMPROVE make showing of type configurable
-        string typeHtml{};
-        htmlRepresentation->noteTypeToHtml(n->getType(), typeHtml);
-        noteItem->setText(noteItem->text() + QString::fromStdString(typeHtml));
         noteItem->setData(QVariant::fromValue(o), ROLE_OUTLINE);
         noteItem->setData(QVariant::fromValue(n), ROLE_NOTE);
         noteItems += noteItem;

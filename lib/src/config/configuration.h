@@ -233,6 +233,11 @@ struct LlmProviderConfig {
         : providerType(WINGMAN_PROVIDER_NONE),
           isValid(false),
           useEnvVar(false) {}
+
+    /**
+     * @brief Does the provider run on this machine, i.e. nothing is sent out?
+     */
+    bool isLocal() const;
 };
 
 // improve platform/language specific
@@ -335,7 +340,6 @@ public:
     static constexpr const bool DEFAULT_AUTOLINKING_CASE_INSENSITIVE = true;
     static constexpr const bool DEFAULT_SAVE_READS_METADATA = true;
 
-    static constexpr const bool DEFAULT_SEMANTIC_SEARCH = false;
 
     static constexpr const bool UI_DEFAULT_NERD_TARGET_AUDIENCE = true;
     static const std::string DEFAULT_STARTUP_VIEW_NAME;
@@ -370,6 +374,9 @@ public:
     static constexpr const int DEFAULT_OS_TABLE_SORT_COLUMN = 7;
     static constexpr const bool DEFAULT_OS_TABLE_SORT_ORDER = false;
     static constexpr const bool DEFAULT_CLICK_NOTE_VIEW_TO_EDIT = true;
+    static constexpr const bool DEFAULT_UI_SEMANTIC_FACT_LINE = false;
+    static constexpr const bool DEFAULT_UI_SHOW_SEMANTICS = true;
+    static constexpr const bool DEFAULT_UI_SHOW_WINGMAN_COMMUNICATION = false;
     static constexpr const bool DEFAULT_RECENT_NOTES_EDITED_ONLY = false;
 
     static constexpr int EDITOR_MAX_AUTOCOMPLETE_LINES = 1000;
@@ -409,7 +416,6 @@ private:
     bool autolinkingColonSplit;
     bool autolinkingCaseInsensitive;
 
-    bool semanticSearch;
 
     // Wingman: collection of configured LLM providers
     std::vector<LlmProviderConfig> llmProviders;
@@ -472,6 +478,12 @@ private:
     int uiOsTableSortColumn;
     bool uiOsTableSortOrder; // true if ascending, else descending
     bool uiDoubleClickNoteViewToEdit;
+    // show O/N attributes in the HTML view (one line under the title)
+    bool uiSemanticFactLine;
+    // show attributes and relationships in O/N view and editor
+    bool uiShowSemantics;
+    // show prompts and raw answers in Recall by Semantics/Ask
+    bool uiShowWingmanCommunication;
     bool uiRecentNotesEditedOnly; // true if edited Ns only, else viewed or edited Ns
 
     // organizers
@@ -575,8 +587,6 @@ public:
     void setAutolinkingColonSplit(bool autolinkingColonSplit) { this->autolinkingColonSplit=autolinkingColonSplit; }
     bool isAutolinkingCaseInsensitive() const { return autolinkingCaseInsensitive; }
     void setAutolinkingCaseInsensitive(bool autolinkingCaseInsensitive) { this->autolinkingCaseInsensitive=autolinkingCaseInsensitive; }
-    bool isSemanticSearch() const { return semanticSearch; }
-    void setSemanticSearch(bool semanticSearch) { this->semanticSearch=semanticSearch; }
     unsigned int getMd2HtmlOptions() const { return md2HtmlOptions; }
     AssociationAssessmentAlgorithm getAaAlgorithm() const { return aaAlgorithm; }
     void setAaAlgorithm(AssociationAssessmentAlgorithm aaa) { aaAlgorithm = aaa; }
@@ -800,6 +810,16 @@ public:
     void setUiOsTableSortOrder(const bool ascending) { this->uiOsTableSortOrder = ascending; }
     bool isUiDoubleClickNoteViewToEdit() const { return this->uiDoubleClickNoteViewToEdit; }
     void setUiDoubleClickNoteViewToEdit(bool enable) { this->uiDoubleClickNoteViewToEdit = enable; }
+    bool isUiSemanticFactLine() const { return this->uiSemanticFactLine; }
+    void setUiSemanticFactLine(bool enable) { this->uiSemanticFactLine = enable; }
+    bool isUiShowSemantics() const { return this->uiShowSemantics; }
+    void setUiShowSemantics(bool show) { this->uiShowSemantics = show; }
+    bool isUiShowWingmanCommunication() const {
+        return this->uiShowWingmanCommunication;
+    }
+    void setUiShowWingmanCommunication(bool show) {
+        this->uiShowWingmanCommunication = show;
+    }
     bool isUiRecentNotesEditedOnly() const { return this->uiRecentNotesEditedOnly; }
     void setUiRecentNotesEditedOnly(bool editedOnly) { this->uiRecentNotesEditedOnly = editedOnly; }
 };

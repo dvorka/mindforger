@@ -70,7 +70,14 @@ public:
     }
     void setNote(Note* note) {
         noteEditDialog->setNote(note);
+        moreButton->setVisible(hasNoteProperties());
     }
+
+private:
+    /**
+     * @brief Note metadata are saved to MindForger repositories only.
+     */
+    static bool hasNoteProperties();
 
 public slots:
     void handleShowNoteEditDialog();

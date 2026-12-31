@@ -107,7 +107,6 @@ public:
 class MarkdownAstSectionMetadata
 {
 private:
-    const std::string* type;
 
     time_t created;
     time_t modified;
@@ -124,6 +123,8 @@ private:
     TimeScope timeScope;
     time_t deadline;
     std::vector<Link*> links;
+    // stable Note identifier used by the semantic memory (empty if not assigned)
+    std::string id;
 
 public:
     explicit MarkdownAstSectionMetadata();
@@ -133,7 +134,7 @@ public:
     MarkdownAstSectionMetadata &operator=(const MarkdownAstSectionMetadata&&) = delete;
     virtual ~MarkdownAstSectionMetadata();
 
-    bool isVirgin() const { return type==nullptr && created==0 && tags.size(); }
+    bool isVirgin() const { return created==0 && tags.size(); }
 
     time_t getCreated() const;
     void setCreated(time_t created);
@@ -149,8 +150,6 @@ public:
     void setReads(u_int32_t reads);
     u_int32_t getRevision() const;
     void setRevision(u_int32_t revision);
-    const std::string* getType() const;
-    void setType(const std::string* type);
     int8_t getUrgency() const;
     void setUrgency(int8_t urgency);
     const std::vector<std::string*>& getTags() const;
@@ -164,6 +163,8 @@ public:
     const std::vector<Link*>& getLinks() const;
     void setLinks(std::vector<Link*>* links);
     void clearLinks() { links.clear(); }
+    const std::string& getId() const { return id; }
+    void setId(const std::string& id) { this->id = id; }
 };
 
 class MarkdownAstNodeSection : public MarkdownAstNode

@@ -68,6 +68,7 @@ public:
     void showFacetMindThink();
     void showFacetMindSleep();
 
+    void showFacetMindSemantics(bool enabled);
     void showFacetMindAutolink(bool enabled);
 
     void showFacetLiveNotePreview(bool enabled);

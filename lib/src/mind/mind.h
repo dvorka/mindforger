@@ -209,7 +209,10 @@ private:
 
 public:
     /**
-     * Configuration driven Wingman initialization.
+     * @brief Configuration driven Wingman initialization.
+     *
+     * Initialization is cheap and does NOT contact the LLM provider (it
+     * runs at startup) - the network is used on the first Wingman use.
      */
     void initWingman();
 
@@ -512,11 +515,8 @@ public:
             Outline* currentO=nullptr);
     // IMPROVE rename to getAllOs()
     const std::vector<Outline*>& getOutlines() const;
-    std::vector<Outline*>* getOutlinesOfType(const OutlineType& type) const;
 
     std::vector<Note*>& getAllNotes(std::vector<Note*>& notes, bool sortByRead=false, bool addNoteForOutline=false) const;
-    std::vector<Note*>* getNotesOfType(const NoteType& type) const;
-    std::vector<Note*>* getNotesOfType(const NoteType& type, const Outline& outline) const;
 
     /*
      * ASSOCIATIONS
@@ -548,7 +548,6 @@ public:
      */
     std::string outlineNew(
             const std::string* name = nullptr,
-            const OutlineType* outlineType = nullptr,
             const int8_t importance = 0,
             const int8_t urgency = 0,
             const int8_t progress = 0,
@@ -569,6 +568,10 @@ public:
      */
     Outline* outlineClone(const std::string& outlineKey);
 
+    /**
+     * @brief Restore the deleted Ontology O from limbo - see Memory::restoreOntology().
+     */
+    Outline* ontologyRestore();
     /**
      * @brief Move Outline to limbo.
      *
@@ -628,11 +631,27 @@ public:
             const uint16_t offset,
             // IMPROVE pass name by reference
             const std::string* name = nullptr,
-            const NoteType* noteType = nullptr,
             u_int16_t depth = 0,
             const std::vector<const Tag*>* tags = nullptr,
             const int8_t progress = 0,
             Stencil* noteStencil = nullptr);
+
+    /**
+     * @brief Make the Shortcut Note ("X >>>") point to the Notebook or Note where X is
+     * described.
+     *
+     * Link is added to its text (for people), SHORTCUT-TO claim w/ ID of the target
+     * survives renames.
+     */
+    void noteShortcutTo(Note* note, const SemanticTarget& target);
+
+    /**
+     * @brief Replace broken link of the Shortcut Note by the link to its target (which
+     * was renamed or moved).
+     *
+     * @return false if there is nothing to repair, or the target is not known.
+     */
+    bool noteShortcutRepair(Note* note);
 
     /**
      * @brief Clone Note.
@@ -676,6 +695,10 @@ public:
      * @brief Move note to the end on the current level of depth.
      */
     void noteLast(Note* note, Outline::Patch* patch=nullptr);
+    /**
+     * @brief Move note (with its children) to be the last child of the parent note.
+     */
+    void noteMoveUnder(Note* note, Note* parent, Outline::Patch* patch=nullptr);
     /**
      * @brief Move note one position up on the current level of depth.
      */
@@ -731,10 +754,6 @@ public:
      */
     Wingman* getWingman();
     CommandWingmanChat wingmanChat(CommandWingmanChat& command);
-    /**
-     * @brief Use ollama Wingman to refresh text embeddings for all Notes.
-     */
-    void refreshEmbeddings();
 
     /*
      * DIAGNOSTICS
@@ -747,6 +766,11 @@ public:
     MindStatistics* getStatistics();
 
 private:
+    /**
+     * @brief Relative Markdown link from O to O/N.
+     */
+    std::string getLinkTo(const SemanticTarget& target, const Outline* from) const;
+
     /**
      * @brief Dream to reset, detox, optimize, check/clean up mind/memory and prepare to think.
      *

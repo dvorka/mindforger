@@ -20,6 +20,7 @@
 #define M8RUI_MAIN_WINDOW_PRESENTER_H
 
 #include <chrono>
+#include <functional>
 
 #include "../../lib/src/mind/mind.h"
 #include "../../lib/src/mind/ai/autolinking_preprocessor.h"
@@ -51,6 +52,10 @@
 #include "dialogs/find_note_by_name_dialog.h"
 #include "dialogs/find_note_by_metadata_dialog.h"
 #include "dialogs/find_note_by_tag_dialog.h"
+#include "semantics/semantic_query_dialog.h"
+#include "semantics/ner_dialog.h"
+#include "semantics/ner_review_dialog.h"
+#include "semantics/ontology_dialog.h"
 #include "dialogs/refactor_note_to_outline_dialog.h"
 #include "dialogs/scope_dialog.h"
 #include "dialogs/configuration_dialog.h"
@@ -138,9 +143,23 @@ private:
     FindOutlineByNameDialog* findThingByNameDialog;
     FindOutlineByNameDialog* findOutlineForNotebookTreeDialog;
     FindNoteByNameDialog* findNoteByNameDialog;
+    FindNoteByNameDialog* moveNoteUnderDialog;
+    FindNoteByNameDialog* shortcutTargetDialog;
     FindNoteByMetadataDialog* findNoteByMetadataDialog;
     FindOutlineByTagDialog* findOutlineByTagDialog;
     FindNoteByTagDialog* findNoteByTagDialog;
+    SemanticQueryDialog* semanticQueryDialog;
+
+    // what is sent to Wingman: text of Notes, or just their names
+    enum class SentToWingman { TEXT, NAMES };
+    // did the user approve it - by provider
+    std::map<std::pair<std::string, SentToWingman>, bool> remoteProviderAnswers;
+    // the running Wingman request, set stop to true to abort it (null if nothing runs)
+    QFuture<CommandWingmanChat> wingmanRequest;
+    std::shared_ptr<std::atomic<bool>> stopWingman;
+    // files which could not be saved and the user does not know about them yet
+    QStringList unsavedFiles;
+    OntologyDialog* ontologyDialog;
     RefactorNoteToOutlineDialog* refactorNoteToOutlineDialog;
     ConfigurationDialog* configDialog;
     TerminalDialog* terminalDialog;
@@ -207,8 +226,9 @@ public slots:
     void doActionMindThink();
     void doActionMindSleep();
     void doActionMindToggleThink();
+    void doActionMindToggleSemantics();
+    void doActionShowNextTab();
     void doActionMindToggleAutolink();
-    void doActionMindToggleSemanticSearch();
     void doActionMindLearnRepository();
     void doActionMindLearnFile();
     void doActionMindRelearn(QString path);
@@ -232,6 +252,47 @@ public slots:
     void handleFindNoteByName();
     void doActionFindNoteByMetadata();
     void handleFindNoteByMetadata();
+    void doActionSemanticQuery(const QString& query=QString{});
+    void slotOntologyCreate();
+    void slotOntologyNewTaxonomy();
+    void slotOntologyAddThoughts();
+    void slotOntologyRestore();
+    void slotOntologyChoose();
+    void slotOntologyDefine(const TermId& term);
+    void slotOntologyWriteAllCave();
+    void slotOntologyRepair(const std::vector<OntologyFinding>& findings);
+    void slotOntologyResolve(
+        const ReferenceFinding& finding,
+        ReferenceDecision decision,
+        const SemanticTarget& target);
+    void slotOntologyReview(
+        const std::vector<SemanticSuggestion>& suggestions, bool accepted);
+    void doActionSuggestMissingValues();
+    void doActionSuggestMissingValuesOfNotebook();
+    void slotAskSemantics(const QString& question);
+    /**
+     * @brief Abort the running Wingman request (if any) - it ends within a second or
+     * so.
+     */
+    void slotStopWingman();
+    void slotShowUnsavedFiles();
+    void doActionClassifyListItems();
+    void doActionClassifyChildren();
+    /**
+     * @brief Suggest claims of the Note from Wikidata - the only place which connects
+     * to it.
+     */
+    void doActionSuggestFromWikidata();
+    /**
+     * @brief Find names of things in the Note, or in the Notebook and all its Notes.
+     */
+    void doActionNoteNer();
+    void doActionOutlineNer();
+    /**
+     * @brief Open O/N found by semantics (query, relationship) - unless O/N is being
+     * edited.
+     */
+    void showFoundThing(Outline* outline, Note* note);
     void doActionFindOutlineByTag(const std::string& tag="");
     void handleFindOutlineByTag();
     void doActionFindNoteByTag();
@@ -244,10 +305,12 @@ public slots:
     void doActionViewOrganizer();
     void doActionViewTagCloud();
     bool doActionViewHome();
+    void doActionViewHomeShelf();
     void doActionViewOutlines();
     void doActionViewNotebookTrees();
     void doActionViewRecentNotes();
     void doActionViewKnowledgeGraphNavigator();
+    void doActionViewOntology();
     void doActionCli();
     void doActionViewTerminal();
     void doActionViewLimbo();
@@ -276,6 +339,7 @@ public slots:
     void doActionNotebookTreeNew();
     void handleCreateOrRenameNotebookTree();
     void doActionNotebookTreeRename();
+    void doActionNotebookTreeHome();
     void doActionNotebookTreeDelete();
     void doActionNotebookTreeAddOutline();
     void handleNotebookTreeAddOutlineChoice();
@@ -343,6 +407,7 @@ public slots:
     void handleOutlineNew();
     void doActionOutlineClone();
     void doActionOutlineHome();
+    void doActionOutlineOntology();
     void doActionOutlineForget();
     void doActionOutlineHtmlExport();
     void handleOutlineHtmlExport();
@@ -366,8 +431,32 @@ public slots:
 
     // Note
     void doActionNoteNew();
+    /**
+     * @brief O/N editor would overwrite changes made elsewhere: show error and return
+     * `false` if it is open.
+     */
+    bool withoutOpenEditor();
+    /**
+     * @brief Get the selected Note if it can be changed, tell the user why if it can't.
+     */
+    Note* selectedNoteToChange(const QString& title);
+    bool withChangeableOntology();
+    /**
+     * @brief Show or hide semantic memory in the menu and toolbar.
+     */
+    void showFacetMindSemantics();
+    void rememberOntology(Outline* o);
+    void openDefinition(Note* definition);
+    /**
+     * @brief Make O the only Ontology Notebook, return `false` if a file can't be
+     * written.
+     */
+    bool makeOntology(Outline* o);
     bool withWriteableOutline(const std::string& outlineKey);
     void handleNoteNew();
+    void doActionChooseShortcutTarget();
+    void handleShortcutTarget();
+    void doActionNoteShortcutTarget();
     void doActionNoteHoist();
     void doActionOutlineOrNoteEdit();
     void doActionOutlineShow();
@@ -380,6 +469,8 @@ public slots:
     void doActionNoteDemote();
     void doActionNoteDown();
     void doActionNoteLast();
+    void doActionNoteMoveUnder();
+    void handleNoteMoveUnder();
     void doActionNoteClone();
     void doActionNoteExtract();
     void doActionRefactorNoteToOutline();
@@ -418,6 +509,54 @@ public slots:
     void slotInsertEmoji(const QString& c);
 
 private:
+    /**
+     * @brief Ask Wingman for missing values of the N, suggestions are added to changed.
+     *
+     * @return false if Wingman failed or an editor was opened (stop), true otherwise.
+     */
+    bool suggestMissingValues(Note* note, std::set<Outline*>& changed);
+    /**
+     * @brief NER: choose classes, find names, review them and save what is approved.
+     */
+    void runNer(const std::vector<SemanticTarget>& targets, const QString& where);
+    /**
+     * @brief Find known names and, if asked, new ones by Wingman.
+     *
+     * @return why the search is not complete, empty if it is.
+     */
+    QString findNames(
+        SemanticNer& ner, const std::vector<SemanticTarget>& targets, bool wingman);
+    /**
+     * @brief Save what the user changed in the dialog to definitions of classes.
+     */
+    void saveNerChanges(NerDialog& dialog);
+    /**
+     * @brief Privacy first: a provider which does not run on this machine must be
+     * approved. The user is asked once, the answer (yes or no) is kept until MindForger
+     * is closed.
+     */
+    bool confirmRemoteProvider(SentToWingman content);
+    /**
+     * @brief Run the Wingman request in a worker thread, the UI is responsive and the
+     * request can be stopped.
+     * @return false if Wingman failed or was stopped (it is in the status bar and in
+     * the command).
+     */
+    bool runWingmanRequest(CommandWingmanChat& command);
+    /**
+     * @brief Read the URLs in a worker thread, the user can stop it.
+     *
+     * @param parse returns an error, empty if the response is fine.
+     * @return false if it failed or was stopped (it is in the status bar).
+     */
+    bool readWikidata(
+        const std::vector<std::string>& urls,
+        const std::function<std::string(const std::string&)>& parse);
+    /**
+     * @brief Show the modal progress dialog whose button stops the running Wingman
+     * request.
+     */
+    void showWingmanProgress(QProgressDialog& progress, const QString& title);
     void injectMarkdownText(const QString& text, bool newline=false, int offset=0);
     void injectDiagramBlock(const QString& diagramText);
     void copyLinkOrImageToRepository(const std::string& srcPath, QString& path);

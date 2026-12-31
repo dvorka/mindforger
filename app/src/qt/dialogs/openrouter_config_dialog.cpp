@@ -193,6 +193,7 @@ void OpenRouterConfigDialog::handleProbe()
     }
 
     OpenRouterWingman wingman{effectiveApiKey};
+    wingman.listModels();
     if (wingman.didLastListModelsSucceed()) {
         QMessageBox::information(
             this,

@@ -56,8 +56,6 @@ void OutlinesMapModel::createNameText(string& html, Note* note)
     html += note->getName();
 
     htmlRepresentation->tagsToHtml(note->getTags(), html);
-    // IMPROVE make showing of type configurable
-    htmlRepresentation->noteTypeToHtml(note->getType(), html);
 }
 
 void OutlinesMapModel::createRowFor(Note* note, QList<QStandardItem*>& rowItems)

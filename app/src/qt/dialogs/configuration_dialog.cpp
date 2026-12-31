@@ -301,6 +301,8 @@ ConfigurationDialog::ViewerTab::ViewerTab(QWidget* parent)
     fullOPreviewCheck = new QCheckBox{tr("whole notebook preview"), this};
     doubleClickViewerToEditCheck = new QCheckBox{
         tr("double click HTML preview to edit"), this};
+    semanticFactLineCheck = new QCheckBox{
+        tr("show attributes under the title"), this};
 
     diagramSupportCheck = new QCheckBox{
         tr("diagram support"), this};
@@ -328,6 +330,7 @@ ConfigurationDialog::ViewerTab::ViewerTab(QWidget* parent)
     QVBoxLayout* viewerLayout = new QVBoxLayout{this};
     viewerLayout->addWidget(doubleClickViewerToEditCheck);
     viewerLayout->addWidget(fullOPreviewCheck);
+    viewerLayout->addWidget(semanticFactLineCheck);
     viewerLayout->addWidget(srcCodeHighlightSupportCheck);
     viewerLayout->addWidget(diagramSupportCheck);
     viewerLayout->addWidget(mathSupportLabel);
@@ -363,6 +366,7 @@ ConfigurationDialog::ViewerTab::~ViewerTab()
     delete fullOPreviewCheck;
     delete diagramSupportCheck;
     delete doubleClickViewerToEditCheck;
+    delete semanticFactLineCheck;
 }
 
 void ConfigurationDialog::ViewerTab::refresh()
@@ -387,6 +391,7 @@ void ConfigurationDialog::ViewerTab::refresh()
         config.getUiEnableDiagramsInMd() != Configuration::JavaScriptLibSupport::NO
     );
     doubleClickViewerToEditCheck->setChecked(config.isUiDoubleClickNoteViewToEdit());
+    semanticFactLineCheck->setChecked(config.isUiSemanticFactLine());
 }
 
 void ConfigurationDialog::ViewerTab::save()
@@ -416,6 +421,7 @@ void ConfigurationDialog::ViewerTab::save()
             : Configuration::JavaScriptLibSupport::NO
     );
     config.setUiDoubleClickNoteViewToEdit(doubleClickViewerToEditCheck->isChecked());
+    config.setUiSemanticFactLine(semanticFactLineCheck->isChecked());
 }
 
 void ConfigurationDialog::ViewerTab::slotFindCssFile()
@@ -1082,6 +1088,7 @@ void ConfigurationDialog::WingmanTab::handleTestConnection()
         }
         if (config.validateOpenAiProviderInput(effectiveApiKey, provider->llmModel, errorMessage)) {
             OpenAiWingman wingman{effectiveApiKey};
+            wingman.listModels();
             success = wingman.didLastListModelsSucceed();
             if (!success) {
                 errorMessage = "Could not connect to the OpenAI API with the given API key";
@@ -1106,6 +1113,7 @@ void ConfigurationDialog::WingmanTab::handleTestConnection()
         }
         if (config.validateOpenRouterProviderInput(effectiveApiKey, provider->llmModel, errorMessage)) {
             OpenRouterWingman wingman{effectiveApiKey};
+            wingman.listModels();
             success = wingman.didLastListModelsSucceed();
             if (!success) {
                 errorMessage = "Could not connect to the OpenRouter API with the given API key";

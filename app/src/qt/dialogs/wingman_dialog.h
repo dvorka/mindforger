@@ -104,6 +104,7 @@ private:
     QLineEdit* contextEdit;
 
     QProgressBar* progressBar;
+    QPushButton* stopButton;
     bool cmdEditVisibilityCache;
     bool predefPromptsVisibilityCache;
 
@@ -214,6 +215,9 @@ public:
         }
 
         progressBar->setVisible(visible);
+        stopButton->setVisible(visible);
+        stopButton->setEnabled(true);
+        askButton->setEnabled(!visible);
     }
 
 private:
@@ -222,6 +226,8 @@ private:
 
 signals:
     void signalRunWingman();
+    // Stop, or the dialog was closed
+    void signalStopWingman();
 
 private slots:
     void handleRunPrompt();

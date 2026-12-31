@@ -84,6 +84,38 @@ static inline void stringToLower(const std::string& s, std::string& lowerS)
 }
 
 /**
+ * @brief ASCII letters in lowercase, other (UTF-8) characters are kept.
+ */
+static inline std::string stringToLower(std::string s)
+{
+    for(char& c:s) {
+        if(c >= 'A' && c <= 'Z') c = static_cast<char>(c - 'A' + 'a');
+    }
+    return s;
+}
+
+/**
+ * @brief Copy of the string w/o the characters at its beginning and end.
+ */
+static inline std::string stringStrip(const std::string& s, const char* chars=" \t")
+{
+    const size_t b = s.find_first_not_of(chars);
+    return b == std::string::npos ? std::string{}
+                                  : s.substr(b, s.find_last_not_of(chars) - b + 1);
+}
+
+/**
+ * @brief Read the number at the beginning of the string - the result doesn't depend on
+ * the locale.
+ *
+ * Both 15.6 and 15,6 are decimal numbers, thousands can be separated by spaces: 1 000
+ * 000.
+ *
+ * @return number of read characters, 0 if there is no number.
+ */
+size_t stringToNumber(const std::string& s, double& number);
+
+/**
  * @brief Trim leading and trailing whitespaces.
  *
  * New trimmed string is created and returned - caller is responsible for freeing it.
@@ -236,6 +268,19 @@ static inline bool isWordByte(const char c)
 }
 
 /**
+ * @brief Prefix of at most n bytes which doesn't split a UTF-8 character (JSON requires
+ * valid UTF-8).
+ */
+static inline std::string utf8Prefix(const std::string& s, size_t n)
+{
+    if(s.size() <= n) {
+        return s;
+    }
+    while(n > 0 && (static_cast<unsigned char>(s[n]) & 0xC0) == 0x80) n--;
+    return s.substr(0, n);
+}
+
+/**
  * @brief Split string to lower case words.
  *
  * Words are the longest sequences of word bytes (see isWordByte()). The case
@@ -245,6 +290,12 @@ static inline bool isWordByte(const char c)
  * @param words lower case words are APPENDED to this vector
  */
 void stringToLowerWords(const std::string& s, std::vector<std::string>& words);
+
+/**
+ * @brief Number of characters to insert, delete or replace to get b from a
+ * (Levenshtein).
+ */
+size_t editDistance(const std::string& a, const std::string& b);
 
 /**
  * @brief Count whole word occurrences of the terms in the text ignoring case.

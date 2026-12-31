@@ -42,14 +42,16 @@ public:
     QAction* actionOpenRepository;
     QAction* actionOpenFile;
     QAction* actionViewOutlines;
+    QAction* actionViewShelves;
     QAction* actionViewOrganizers;
     QAction* actionViewNavigator;
+    QAction* actionViewOntology;
     QAction* actionViewTags;
     QAction* actionViewRecentNotes;
     QAction* actionHomeOutline;
     QAction* actionThink;
-    QAction* actionScope;
-    QAction* actionAdapt;
+    // REMOVED: Scope Mind action (scope.svg icon kept in resources for later use)
+    QAction* actionPreferences;
     QAction* actionHelp;
 
     // IMPORTANT: hide event hidden as it was causing undesired configuration

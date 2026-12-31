@@ -211,6 +211,10 @@ public:
     void showFacetOutlinesMap(Outline* outlinesMap);
     void showFacetNotebookTreeList(const std::vector<NotebookTree*>& notebookTrees);
     /**
+     * @brief Open the Notebook tree (shelf) and make it the current one.
+     */
+    void showNotebookTree(NotebookTree* notebookTree);
+    /**
      * @brief Drop every reference to the Notebook trees shown by this Orloj.
      *
      * To be called BEFORE the Mind relearns (and thus deletes both the

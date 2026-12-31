@@ -1,0 +1,41 @@
+<?xml version="1.0" encoding="UTF-8" standalone="no"?>
+<!-- Notebook shelves toolbar icon in the style of the Flat Icon Collection icons (frame of flat-view-outlines.svg) -->
+<svg
+   xmlns="http://www.w3.org/2000/svg"
+   height="60"
+   width="60"
+   version="1.0"
+   id="svg1">
+  <path
+     id="frame"
+     d="M 8.0407272,5.6260567 L 51.959272,5.6260567 C 53.298138,5.6260567 54.375995,6.7610941 54.375995,8.1709823 L 54.375995,51.829016 C 54.375995,53.238905 53.298138,54.373943 51.959272,54.373943 L 8.0407272,54.373943 C 6.7018632,54.373943 5.6240050,53.238905 5.6240050,51.829016 L 5.6240050,8.1709823 C 5.6240050,6.7610941 6.7018632,5.6260567 8.0407272,5.6260567 z"
+     style="fill:none;stroke:#888888;stroke-width:5;stroke-linecap:round;stroke-linejoin:round" />
+  <path
+     id="shelf"
+     d="M 5.624005,30 H 54.375995"
+     style="fill:none;stroke:#888888;stroke-width:5;stroke-linecap:round;stroke-linejoin:round" />
+  <path
+     id="book-1"
+     d="M 15,13 V 25"
+     style="fill:none;stroke:#888888;stroke-width:5;stroke-linecap:round;stroke-linejoin:round" />
+  <path
+     id="book-2"
+     d="M 23,13 V 25"
+     style="fill:none;stroke:#888888;stroke-width:5;stroke-linecap:round;stroke-linejoin:round" />
+  <path
+     id="book-3"
+     d="M 31,25 L 37,13.5"
+     style="fill:none;stroke:#888888;stroke-width:5;stroke-linecap:round;stroke-linejoin:round" />
+  <path
+     id="book-4"
+     d="M 23,47 L 29,35.5"
+     style="fill:none;stroke:#888888;stroke-width:5;stroke-linecap:round;stroke-linejoin:round" />
+  <path
+     id="book-5"
+     d="M 37,35 V 47"
+     style="fill:none;stroke:#888888;stroke-width:5;stroke-linecap:round;stroke-linejoin:round" />
+  <path
+     id="book-6"
+     d="M 45,35 V 47"
+     style="fill:none;stroke:#888888;stroke-width:5;stroke-linecap:round;stroke-linejoin:round" />
+</svg>
