@@ -101,14 +101,13 @@ OntologyNotebookTab::OntologyNotebookTab(QWidget* parent)
 {
     notebookLabel = new QLabel{this};
     notebookLabel->setWordWrap(true);
-    top->addSpacing(fontMetrics().lineSpacing());
     top->addWidget(notebookLabel);
 
     openButton = addButton(tr("&Open"), tr("Open the Ontology Notebook"));
     repairButton =
         addButton(tr("&Repair"), tr("Add the ticked Notes to the Ontology Notebook"));
     taxonomyButton = addButton(
-        tr("New Ta&xonomy..."),
+        tr("New Ta&xonomy"),
         tr("Add the root of a tree of classes to the Ontology Notebook and open it"));
     thoughtsButton = addButton(
         tr("Add Thou&ghts"),
@@ -120,15 +119,20 @@ OntologyNotebookTab::OntologyNotebookTab(QWidget* parent)
            "idea, question, fact, ...)"));
     restoreButton = addButton(
         tr("Rest&ore"), tr("Copy the deleted Ontology Notebook from limbo back"));
-    chooseButton = addButton(tr("C&hoose..."),
+    chooseButton = addButton(tr("C&hoose"),
         tr("Choose the Notebook which is the ontology - it gets tag '%1'")
             .arg(QString::fromStdString(Tag::KeyMindForgerOntology())));
+    writeButton = addButton(
+        tr("&Write CAVE"),
+        tr("Write .cave files of all Notebooks for AI agents and other applications"));
 
     QObject::connect(openButton, &QPushButton::clicked, this, [this]() {
         emit signalNavigate(semantics->getOntology(), nullptr);
     });
     QObject::connect(
         createButton, &QPushButton::clicked, this, &OntologyNotebookTab::signalCreate);
+    QObject::connect(
+        chooseButton, &QPushButton::clicked, this, &OntologyNotebookTab::signalChoose);
     QObject::connect(
         taxonomyButton, &QPushButton::clicked,
         this, &OntologyNotebookTab::signalNewTaxonomy);
@@ -139,7 +143,8 @@ OntologyNotebookTab::OntologyNotebookTab(QWidget* parent)
         restoreButton, &QPushButton::clicked, this,
         &OntologyNotebookTab::signalRestore);
     QObject::connect(
-        chooseButton, &QPushButton::clicked, this, &OntologyNotebookTab::signalChoose);
+        writeButton, &QPushButton::clicked,
+        this, &OntologyNotebookTab::signalWriteAllCave);
     QObject::connect(repairButton, &QPushButton::clicked, this, [this]() {
         emit signalRepair(tickedFindings());
     });
@@ -214,7 +219,7 @@ void OntologyNotebookTab::refreshNotebook()
         state == OntologyState::MISSING || state == OntologyState::DELETED);
     restoreButton->setVisible(state == OntologyState::DELETED);
     chooseButton->setVisible(state != OntologyState::UNAVAILABLE);
-    chooseButton->setText(o ? tr("C&hange...") : tr("C&hoose..."));
+    chooseButton->setText(o ? tr("C&hange") : tr("C&hoose"));
 }
 
 vector<OntologyFinding> OntologyNotebookTab::tickedFindings() const

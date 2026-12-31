@@ -58,7 +58,7 @@
       relationships and attributes. MindForger connects to it only when asked to.
     * Feature: safe references - if it is not certain which Notebook or Note a claim
       belongs to (copied, renamed or merged files), View/Ontology/Claims asks.
-    * Feature: View/Ontology/Actions/Write all CAVE writes .cave files of all Notebooks
+    * Feature: View/Ontology/Ontology/Write all CAVE writes .cave files of all Notebooks
       including generated relationships and attributes for AI agents and other
       applications. MindForger ignores generated ones (#mf/generated) on read.
     * Feature: Shortcut Notes - 'X >>>' says that X is described elsewhere. New Note

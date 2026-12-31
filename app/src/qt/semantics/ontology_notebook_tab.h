@@ -42,6 +42,7 @@ private:
     QPushButton* thoughtsButton;
     QPushButton* restoreButton;
     QPushButton* chooseButton;
+    QPushButton* writeButton;
 
 public:
     explicit OntologyNotebookTab(QWidget* parent);
@@ -55,6 +56,7 @@ signals:
     void signalRestore();
     void signalChoose();
     void signalRepair(const std::vector<OntologyFinding>& findings);
+    void signalWriteAllCave();
 
 protected:
     void fill() override;

@@ -48,12 +48,10 @@ OntologyDialog::OntologyDialog(QWidget* parent)
     tabWidget->addTab(claimsTab, QString{});
     addTab(claimsTab, referencesTab);
     addTab(claimsTab, suggestionsTab);
-    actionsTab = createActionsTab();
-    tabWidget->addTab(actionsTab, tr("Act&ions"));
     helpTab = new QTextBrowser{this};
     helpTab->setHtml(helpHtml());
     tabWidget->addTab(helpTab, tr("He&lp"));
-    // actions and help have no buttons in the row
+    // help has no buttons in the row
     tabButtons->addWidget(new QWidget{this});
 
     QPushButton* closeButton = new QPushButton{tr("&Close"), this};
@@ -101,6 +99,9 @@ OntologyDialog::OntologyDialog(QWidget* parent)
         notebookTab, &OntologyNotebookTab::signalRepair, this,
         &OntologyDialog::signalRepair);
     QObject::connect(
+        notebookTab, &OntologyNotebookTab::signalWriteAllCave, this,
+        &OntologyDialog::signalWriteAllCave);
+    QObject::connect(
         referencesTab, &OntologyReferencesTab::signalResolve, this,
         &OntologyDialog::signalResolve);
     QObject::connect(
@@ -132,33 +133,6 @@ void OntologyDialog::addTab(QTabWidget* parent, OntologyTab* tab)
             hide();
             emit signalNavigate(outline, note);
         });
-}
-
-QWidget* OntologyDialog::createActionsTab()
-{
-    QWidget* tab = new QWidget{this};
-    QPushButton* writeButton = new QPushButton{tr("&Write all CAVE"), tab};
-    writeButton->setAutoDefault(false);
-    QLabel* writeLabel = new QLabel{
-        tr("Write .cave files of all Notebooks including generated relationships and "
-           "attributes (structure, tags, links, dates, ...), so that AI agents and "
-           "other applications can read them. Markdown files are not changed.\n\n"
-           "Generated claims have tag #%1. MindForger ignores them when it reads the "
-           "files, because it always generates the current ones. They are a snapshot: "
-           "when a Notebook is saved, only your claims stay in its .cave file (a file "
-           "without them is deleted) until you write all again.")
-            .arg(CAVE_TAG_GENERATED),
-        tab};
-    writeLabel->setWordWrap(true);
-
-    QVBoxLayout* layout = new QVBoxLayout{tab};
-    layout->addWidget(writeButton, 0, Qt::AlignLeft);
-    layout->addWidget(writeLabel);
-    layout->addStretch(1);
-
-    QObject::connect(
-        writeButton, &QPushButton::clicked, this, &OntologyDialog::signalWriteAllCave);
-    return tab;
 }
 
 void OntologyDialog::onTabChanged()
@@ -245,19 +219,16 @@ QString OntologyDialog::helpHtml() const
           {"EXTENDS vehicle", tr("one more parent of the class")},
           {"IS NOT mf/class", tr("the Note is not a class, e.g. a remark")}}}};
 
-    return "<h3>" + tr("Ontology") + "</h3>" + TermLook::claimHelpHtml() + "<p>"
-        + tr("Each of your terms is defined by a Note of the Ontology Notebook - its "
-             "text is the description. A new term is added when you use it for the "
-             "first time.")
-        + "</p><p>"
-        + tr("<b>Terms</b> - what you can use, describe and customize.<br/>"
-             "<b>Ontology</b> - where your terms are defined and what to repair.<br/>"
-             "<b>Claims/References</b> - claims for which MindForger does not know "
-             "which Note they mean.<br/>"
-             "<b>Claims/Suggestions</b> - claims proposed by Wingman or Wikidata to "
-             "accept or reject.<br/>"
-             "<b>Actions</b> - write .cave files for AI agents and other applications.")
-        + "</p>" + lifecycleHtml() + "<h3>" + TermLook::ICON_TAXONOMY + " "
+    return "<h3>" + tr("Ontology") + "</h3>" + TermLook::claimHelpHtml()
+        + "<h4>" + tr("Tabs of this dialog") + "</h4>"
+        + TermLook::glossaryHtml({
+            {tr("Terms"), tr("What you can use, describe and customize.")},
+            {tr("Ontology"), tr("Where your terms are defined and what to repair.")},
+            {tr("Claims/References"),
+             tr("Claims for which MindForger does not know which Note they mean.")},
+            {tr("Claims/Suggestions"),
+             tr("Claims proposed by Wingman or Wikidata to accept or reject.")}})
+        + lifecycleHtml() + "<h3>" + TermLook::ICON_TAXONOMY + " "
         + tr("Taxonomy") + "</h3><p>"
         + tr("A taxonomy is a tree of classes for one area, e.g. road cycling or "
              "machine learning. You write it as nested Notes of the Ontology Notebook:")
@@ -265,7 +236,7 @@ QString OntologyDialog::helpHtml() const
         + "        " + tr("Bike") + "\n" + "            " + tr("Gravel bike") + "\n"
         + "        " + tr("Component") + "\n" + "            " + tr("Tire")
         + "</pre><h4>" + tr("Create it") + "</h4><ol><li>"
-        + tr("Tab <i>Ontology</i>, button <i>New Taxonomy...</i>: type the "
+        + tr("Tab <i>Ontology</i>, button <i>New Taxonomy</i>: type the "
              "name of the area, e.g. <i>Road cycling</i>. Its Note is added to "
              "<i>Taxonomies</i> and opened.")
         + "</li><li>"
@@ -314,6 +285,17 @@ QString OntologyDialog::helpHtml() const
              "<code>notebook</code> - every Notebook has its own, e.g. "
              "<code>action/project-x-ingest-data</code> (default of classes action and "
              "task)")
+        + "</p><h3>" + tr("Write all CAVE") + "</h3><p>"
+        + tr("Tab <i>Ontology</i>, button <i>Write all CAVE</i>: write .cave files of "
+             "all Notebooks including generated relationships and attributes "
+             "(structure, tags, links, dates, ...), so that AI agents and other "
+             "applications can read them. Markdown files are not changed.")
+        + "</p><p>"
+        + tr("Generated claims have tag <code>#%1</code>. MindForger ignores them when "
+             "it reads the files, because it always generates the current ones. They "
+             "are a snapshot: when a Notebook is saved, only your claims stay in its "
+             ".cave file (a file without them is deleted) until you write all again.")
+              .arg(CAVE_TAG_GENERATED)
         + "</p><h3>" + tr("Icons")
         + "</h3><h4>" + tr("Terms") + "</h4><p>" + TermLook::termLegendDetails()
         + "</p><h4>" + tr("Things") + "</h4><p>" + TermLook::legendDetails()

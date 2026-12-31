@@ -1473,6 +1473,17 @@ void MainWindowPresenter::slotOntologyWriteAllCave()
     if(!withoutOpenEditor()) {
         return;
     }
+    if(QMessageBox::question(
+           ontologyDialog, tr("Write all CAVE"),
+           tr("Do you want to write .cave files of all Notebooks including generated "
+              "relationships and attributes, so that AI agents and other applications "
+              "can read them?\n\n"
+              "Markdown files are not changed. See Help for details."),
+           QMessageBox::Yes | QMessageBox::Cancel, QMessageBox::Yes)
+       != QMessageBox::Yes)
+    {
+        return;
+    }
     QApplication::setOverrideCursor(Qt::WaitCursor);
     const size_t written = mind->remind().rememberCompleteSemantics();
     QApplication::restoreOverrideCursor();

@@ -155,7 +155,12 @@ public:
      */
     static QString claimDefinition();
     /**
-     * @brief Rich text: what a claim is w/ examples, and what terms are.
+     * @brief Table: name > explanation (both rich text).
+     */
+    static QString glossaryHtml(
+        const std::vector<std::pair<QString, QString>>& entries);
+    /**
+     * @brief Rich text: examples of claims and glossary.
      */
     static QString claimHelpHtml();
     /**

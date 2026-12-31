@@ -90,8 +90,8 @@ QString nameOf(const ReferenceFinding& f)
 
 OntologyReferencesTab::OntologyReferencesTab(QWidget* parent)
     : OntologyTab(
-          tr("If a Note was renamed or deleted and it is not "
-              "certain what a claim means, then it waits here for your decision."),
+          tr("If a Note was renamed/deleted and it's not certain what a claim means, "
+             "then it waits here for your decision."),
           {tr("What"), tr("Problem"), tr("Notebook")},
           COL_PROBLEM,
           parent)
@@ -217,9 +217,7 @@ void OntologyReferencesTab::showDetails()
             || !findings[static_cast<size_t>(i)].outlines.empty()));
     if(i < 0) {
         details->setHtml(
-            tr("Nothing waits for your decision. A row is added here when, for "
-               "example, you delete a Note which other Notes refer to, or when you "
-               "rename or copy files outside of MindForger."));
+            tr("Nothing waits for your decision."));
         return;
     }
     const ReferenceFinding& f = findings[static_cast<size_t>(i)];

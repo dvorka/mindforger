@@ -51,7 +51,6 @@ private:
     OntologyNotebookTab* notebookTab;
     OntologyReferencesTab* referencesTab;
     OntologySuggestionsTab* suggestionsTab;
-    QWidget* actionsTab;
     QTextBrowser* helpTab;
     // the only button row: buttons of the current tab (Tab, the last row is empty) and
     // Close
@@ -96,7 +95,6 @@ signals:
 
 private:
     void addTab(QTabWidget* parent, OntologyTab* tab);
-    QWidget* createActionsTab();
     /**
      * @brief Tabs w/ a table in the order of Tab.
      */

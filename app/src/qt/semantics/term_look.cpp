@@ -446,6 +446,16 @@ QString TermLook::claimDefinition()
         "a value (Alice - birthday - 2000-05-02).");
 }
 
+QString TermLook::glossaryHtml(const vector<pair<QString, QString>>& entries)
+{
+    QString html{"<table cellpadding='4'>"};
+    for(const auto& e:entries) {
+        html += "<tr><td style='white-space: nowrap;'><b>" + e.first + "</b></td><td>"
+            + e.second + "</td></tr>";
+    }
+    return html + "</table>";
+}
+
 QString TermLook::claimHelpHtml()
 {
     auto row = [](const QStringList& cells, const QString& tag) {
@@ -454,39 +464,54 @@ QString TermLook::claimHelpHtml()
             html += "<" + tag + " align='left'>" + c + "</" + tag + ">";
         return html + "</tr>";
     };
-    return "<p><b>"
-        + QObject::tr("A claim is a short sentence about a Notebook or Note. "
-                      "There are two kinds:")
-        + "</b></p><p>"
-        + QObject::tr("<b>Relationship</b> connects it with something else, or says "
-                      "what it is:")
+    const QString relationship = QObject::tr("Relationship");
+    const QString attribute = QObject::tr("Attribute");
+
+    return "<h4>" + QObject::tr("Claims") + "</h4><p>"
+        + QObject::tr("You describe Notebooks and Notes by claims - short sentences "
+                      "with three parts:")
         + "</p><table cellpadding='4'>"
-        + row({QObject::tr("Subject"), QObject::tr("Relationship"),
-               QObject::tr("Target")}, "th")
-        + row({"Alice", "LIKES", "chocolate"}, "td")
-        + row({"Alice", "IS", "friend"}, "td")
-        + "</table><p>" + QObject::tr("<b>Attribute</b> gives it a value:")
-        + "</p><table cellpadding='4'>"
-        + row({QObject::tr("Subject"), QObject::tr("Attribute"),
-               QObject::tr("Value")}, "th")
-        + row({"Alice", "birthday", "2000-05-02"}, "td")
-        + "</table><p>"
-        + QObject::tr(
-              "The target is a Notebook, a Note, a class, or something without a Note, "
-              "e.g. <code>food/chocolate</code>. RDF calls a claim a statement or "
-              "triple.")
-        + "</p><p>"
-        + QObject::tr(
-              "<b>Terms are the words you build claims from:</b> relationship types "
-              "(<code>LIKES</code>), classes (<code>friend</code>) and attributes "
-              "(<code>birthday</code>). The Ontology is their dictionary.")
-        + "</p><p>"
-        + QObject::tr(
-              "<b>IS, or EXTENDS?</b> <code>Alice IS friend</code> - Alice is one of "
-              "your friends. <code>friend EXTENDS person</code> - friend is a kind of "
-              "person, so that every friend is a person too. A child Note in "
-              "a taxonomy says the same as <code>EXTENDS</code>.")
-        + "</p>";
+        + row({QObject::tr("Claim"), QObject::tr("Subject"),
+               relationship + " / " + attribute,
+               QObject::tr("Target") + " / " + QObject::tr("Value")}, "th")
+        + row({relationship, "Alice", "<code>LIKES</code>", "chocolate"}, "td")
+        + row({relationship, "Alice", "<code>IS</code>", "friend"}, "td")
+        + row({attribute, "Alice", "<code>birthday</code>", "2000-05-02"}, "td")
+        + "</table><h4>" + QObject::tr("Glossary") + "</h4>"
+        + glossaryHtml({
+            {QObject::tr("Claim"),
+             QObject::tr("A short sentence about a Notebook or Note: a relationship or "
+                         "an attribute. RDF calls it a statement or triple.")},
+            {relationship,
+             QObject::tr("A claim which connects the subject with something else, or "
+                         "says what it is.")},
+            {attribute,
+             QObject::tr("A claim which gives the subject a value: a text, number, "
+                         "date, ...")},
+            {QObject::tr("Target"),
+             QObject::tr("What a relationship points to: a Notebook, a Note, a class, "
+                         "or something without a Note, e.g. "
+                         "<code>food/chocolate</code>.")},
+            {QObject::tr("Class"),
+             QObject::tr("A kind of things, e.g. <code>friend</code>. Alice is its "
+                         "instance.")},
+            {QObject::tr("Taxonomy"),
+             QObject::tr("A tree of classes, from general to specific ones.")},
+            {QObject::tr("Term"),
+             QObject::tr("A word you build claims from: a relationship type "
+                         "(<code>LIKES</code>), an attribute (<code>birthday</code>) "
+                         "or a class (<code>friend</code>).")},
+            {QObject::tr("Ontology"),
+             QObject::tr("The dictionary of your terms. Each one is defined by a Note "
+                         "of the Ontology Notebook, its text is the description. A new "
+                         "term is added when you use it for the first time.")}})
+        + "<h4>" + QObject::tr("IS, or EXTENDS?") + "</h4>"
+        + glossaryHtml({
+            {"<code>Alice IS friend</code>",
+             QObject::tr("Alice is one of your friends.")},
+            {"<code>friend EXTENDS person</code>",
+             QObject::tr("Friend is a kind of person, so that every friend is a person "
+                         "too. A child Note in a taxonomy says the same.")}});
 }
 
 QString TermLook::helpHtml(const HelpSections& sections, const QPalette& palette)

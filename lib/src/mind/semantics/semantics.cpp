@@ -1558,7 +1558,7 @@ size_t Semantics::ensureSection(Outline* o, const string& section) const
                 new string{"Trees of classes. The root (e.g. Road cycling) is a child "
                            "Note w/ relationship IS mf/taxonomy, its child Notes are "
                            "classes. Add it by menu View/Ontology, tab Ontology, "
-                           "button New Taxonomy... - see also tab Help there."});
+                           "button New Taxonomy - see also tab Help there."});
         }
         o->addNote(n, static_cast<int>(offset));
     }
