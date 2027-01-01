@@ -58,7 +58,7 @@ AddLlmProviderDialog::AddLlmProviderDialog(QWidget* parent)
 
     // dialog
     setWindowTitle(tr("New LLM Provider"));
-    resize(fontMetrics().averageCharWidth()*55, height());
+    resize(fontMetrics().averageCharWidth()*55, sizeHint().height());
     setModal(true);
 }
 

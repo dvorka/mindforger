@@ -56,7 +56,9 @@ OpenRouterConfigDialog::OpenRouterConfigDialog(
     envVarInfoLabel = new QLabel(
         tr("You can set env var: %1")
         .arg(providerConfig.apiKeyVariable()), this);
-    envVarInfoLabel->setStyleSheet("QLabel { color: gray; font-size: small; }");
+    envVarInfoLabel->setFont(
+        QFontDatabase::systemFont(QFontDatabase::SmallestReadableFont));
+    envVarInfoLabel->setWordWrap(true);
 
     QLabel* modelLabel = new QLabel(tr("LLM Model:"), this);
     llmModelCombo = new QComboBox(this);
@@ -71,7 +73,9 @@ OpenRouterConfigDialog::OpenRouterConfigDialog(
              "<a href='https://openrouter.ai/models'>openrouter.ai/models</a>"),
         this);
     modelHelpLabel->setOpenExternalLinks(true);
-    modelHelpLabel->setStyleSheet("QLabel { color: gray; font-size: small; }");
+    modelHelpLabel->setFont(
+        QFontDatabase::systemFont(QFontDatabase::SmallestReadableFont));
+    modelHelpLabel->setWordWrap(true);
 
     // buttons
     probeButton = new QPushButton(tr("Probe"), this);
@@ -118,7 +122,7 @@ OpenRouterConfigDialog::OpenRouterConfigDialog(
     });
 
     setWindowTitle(tr("Configure %1 Provider").arg(gatewayName));
-    resize(fontMetrics().averageCharWidth()*60, height());
+    resize(fontMetrics().averageCharWidth()*60, sizeHint().height());
     setModal(true);
 }
 
@@ -142,6 +146,7 @@ void OpenRouterConfigDialog::showEvent(QShowEvent* event)
     bool showEnvVarOption = envVarExists || (editMode && providerConfig.useEnvVar);
     useEnvVarCheckbox->setEnabled(showEnvVarOption);
     useEnvVarCheckbox->setVisible(showEnvVarOption);
+    envVarInfoLabel->setVisible(!showEnvVarOption);
     if(!showEnvVarOption) {
         useEnvVarCheckbox->setChecked(false);
         useEnvVarCheckbox->setToolTip(
@@ -166,6 +171,13 @@ void OpenRouterConfigDialog::showEvent(QShowEvent* event)
     apiKeyEdit->setEnabled(!useEnvVarCheckbox->isChecked());
 
     QDialog::showEvent(event);
+}
+
+void OpenRouterConfigDialog::resizeEvent(QResizeEvent* event)
+{
+    QDialog::resizeEvent(event);
+    // The hints can wrap when the user narrows the dialog.
+    setMinimumHeight(layout()->totalHeightForWidth(event->size().width()));
 }
 
 void OpenRouterConfigDialog::handleEnvVarCheckbox(int state)
