@@ -50,7 +50,8 @@ enum WingmanLlmProviders {
     WINGMAN_PROVIDER_MOCK,
     WINGMAN_PROVIDER_OPENAI,
     WINGMAN_PROVIDER_OLLAMA,
-    WINGMAN_PROVIDER_OPENROUTER
+    WINGMAN_PROVIDER_OPENROUTER,
+    WINGMAN_PROVIDER_XINDU
 };
 
 constexpr const auto LLM_MODEL_NONE = "";
@@ -63,6 +64,7 @@ constexpr const auto LLM_MODEL_PHI = "phi";
 // Default URLs for LLM providers
 constexpr const auto DEFAULT_OLLAMA_URL = "http://localhost:11434";
 constexpr const auto DEFAULT_OPENAI_API_URL = "https://api.openai.com/v1";
+constexpr const auto DEFAULT_XINDU_API_URL = "https://xindu.xyz/v1";
 constexpr const auto DEFAULT_OPENROUTER_API_URL = "https://openrouter.ai/api/v1";
 
 // const in constexpr makes value const
@@ -212,6 +214,7 @@ struct KnowledgeTool
 constexpr const auto ENV_VAR_OPENAI_API_KEY = "MINDFORGER_OPENAI_API_KEY";
 constexpr const auto ENV_VAR_OPENAI_LLM_MODEL = "MINDFORGER_OPENAI_LLM_MODEL";
 constexpr const auto ENV_VAR_OPENROUTER_API_KEY = "MINDFORGER_OPENROUTER_API_KEY";
+constexpr const auto ENV_VAR_XINDU_API_KEY = "MINDFORGER_XINDU_API_KEY";
 constexpr const auto ENV_VAR_OPENROUTER_LLM_MODEL = "MINDFORGER_OPENROUTER_LLM_MODEL";
 
 /**
@@ -222,12 +225,15 @@ constexpr const auto ENV_VAR_OPENROUTER_LLM_MODEL = "MINDFORGER_OPENROUTER_LLM_M
 struct LlmProviderConfig {
     std::string id;                    // unique identifier (e.g., "ollama-local")
     std::string displayName;           // user-friendly name (e.g., "OpenAI GPT-4", "Local Ollama")
-    WingmanLlmProviders providerType;  // WINGMAN_PROVIDER_OLLAMA, WINGMAN_PROVIDER_OPENAI, WINGMAN_PROVIDER_OPENROUTER
+    WingmanLlmProviders providerType;
     std::string url;                   // for ollama: base URL, for OpenAI: empty
-    std::string apiKey;                // for OpenAI/OpenRouter: stored API key (empty when useEnvVar is true)
+    std::string apiKey;                // empty when useEnvVar is true
     std::string llmModel;              // model name (e.g., "gpt-4", "llama2")
     bool isValid;                      // whether configuration was validated/probed
     bool useEnvVar;                    // if true, resolve API key from environment variable at runtime
+
+    const char* apiKeyVariable() const;
+    std::string effectiveApiKey() const;
 
     LlmProviderConfig()
         : providerType(WINGMAN_PROVIDER_NONE),
@@ -599,6 +605,8 @@ public:
             return "ollama";
         } else if(provider == WingmanLlmProviders::WINGMAN_PROVIDER_OPENROUTER) {
             return "openrouter";
+        } else if(provider == WINGMAN_PROVIDER_XINDU) {
+            return "xindu";
         }
 
         return "none";
@@ -619,7 +627,8 @@ public:
     std::string getActiveLlmProviderId() const { return activeLlmProviderId; }
     bool validateOpenAiProviderInput(const std::string& apiKey, const std::string& model, std::string& errorMessage);
     bool validateOllamaProviderInput(const std::string& url, const std::string& model, std::string& errorMessage);
-    bool validateOpenRouterProviderInput(const std::string& apiKey, const std::string& model, std::string& errorMessage);
+    bool validateGatewayProviderInput(
+        const std::string& apiKey, const std::string& model, std::string& errorMessage);
 
     /**
      * @brief Check whether a Wingman LLM provider is ready from

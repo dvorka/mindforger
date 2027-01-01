@@ -32,6 +32,7 @@ AddLlmProviderDialog::AddLlmProviderDialog(QWidget* parent)
     providerTypeCombo->addItem(tr("ollama"), WINGMAN_PROVIDER_OLLAMA);
     providerTypeCombo->addItem(tr("OpenRouter"), WINGMAN_PROVIDER_OPENROUTER);
     providerTypeCombo->addItem(tr("OpenAI"), WINGMAN_PROVIDER_OPENAI);
+    providerTypeCombo->addItem(tr("Xindu"), WINGMAN_PROVIDER_XINDU);
 
     nextButton = new QPushButton(tr("Next >"), this);
     nextButton->setDefault(true);
@@ -57,7 +58,7 @@ AddLlmProviderDialog::AddLlmProviderDialog(QWidget* parent)
 
     // dialog
     setWindowTitle(tr("New LLM Provider"));
-    resize(fontMetrics().averageCharWidth()*55, height());
+    resize(fontMetrics().averageCharWidth()*55, sizeHint().height());
     setModal(true);
 }
 

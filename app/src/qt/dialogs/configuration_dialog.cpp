@@ -975,8 +975,9 @@ void ConfigurationDialog::WingmanTab::handleAddProvider()
                 stagedProviders.push_back(configDialog.getProviderConfig());
                 refreshProvidersUi();
             }
-        } else if (providerType == WINGMAN_PROVIDER_OPENROUTER) {
-            OpenRouterConfigDialog configDialog(this);
+        } else if(providerType == WINGMAN_PROVIDER_OPENROUTER
+                  || providerType == WINGMAN_PROVIDER_XINDU) {
+            OpenRouterConfigDialog configDialog(this, providerType);
             if (configDialog.exec() == QDialog::Accepted) {
                 stagedProviders.push_back(configDialog.getProviderConfig());
                 refreshProvidersUi();
@@ -1015,8 +1016,9 @@ void ConfigurationDialog::WingmanTab::handleEditProvider()
             *findStagedProviderById(editedProvider.id) = configDialog.getProviderConfig();
             refreshProvidersUi();
         }
-    } else if (editedProvider.providerType == WINGMAN_PROVIDER_OPENROUTER) {
-        OpenRouterConfigDialog configDialog(this);
+    } else if(editedProvider.providerType == WINGMAN_PROVIDER_OPENROUTER
+              || editedProvider.providerType == WINGMAN_PROVIDER_XINDU) {
+        OpenRouterConfigDialog configDialog(this, editedProvider.providerType);
         configDialog.setEditProvider(editedProvider);
         if (configDialog.exec() == QDialog::Accepted) {
             *findStagedProviderById(editedProvider.id) = configDialog.getProviderConfig();
@@ -1096,19 +1098,15 @@ void ConfigurationDialog::WingmanTab::handleTestConnection()
                 errorMessage = "Could not connect to the ollama server at " + provider->url;
             }
         }
-    } else if (provider->providerType == WINGMAN_PROVIDER_OPENROUTER) {
-        string effectiveApiKey = provider->apiKey;
-        if (provider->useEnvVar) {
-            const char* envKey = std::getenv(ENV_VAR_OPENROUTER_API_KEY);
-            if (envKey) {
-                effectiveApiKey = string(envKey);
-            }
-        }
-        if (config.validateOpenRouterProviderInput(effectiveApiKey, provider->llmModel, errorMessage)) {
-            OpenRouterWingman wingman{effectiveApiKey};
+    } else if(provider->providerType == WINGMAN_PROVIDER_OPENROUTER
+              || provider->providerType == WINGMAN_PROVIDER_XINDU) {
+        const auto key = provider->effectiveApiKey();
+        if(config.validateGatewayProviderInput(key, provider->llmModel, errorMessage)) {
+            OpenRouterWingman wingman(key, provider->providerType);
+            wingman.listModels();
             success = wingman.didLastListModelsSucceed();
-            if (!success) {
-                errorMessage = "Could not connect to the OpenRouter API with the given API key";
+            if(!success) {
+                errorMessage = tr("Could not retrieve the model list.").toStdString();
             }
         }
     }
@@ -1157,8 +1155,11 @@ void ConfigurationDialog::WingmanTab::handleProviderSelectionChanged(int index)
         providerTypeValue->setText(tr("ollama"));
         privacyValue->setText(tr("will not be shared w/ 3rd party"));
         privacyValue->setStyleSheet("QLabel { color: green; }");
-    } else if (provider->providerType == WINGMAN_PROVIDER_OPENROUTER) {
-        providerTypeValue->setText(tr("OpenRouter"));
+    } else if(provider->providerType == WINGMAN_PROVIDER_OPENROUTER
+              || provider->providerType == WINGMAN_PROVIDER_XINDU) {
+        providerTypeValue->setText(
+            provider->providerType == WINGMAN_PROVIDER_XINDU
+            ? tr("Xindu") : tr("OpenRouter"));
         privacyValue->setText(tr("will be shared w/ 3rd party"));
         privacyValue->setStyleSheet("QLabel { color: red; }");
     } else {

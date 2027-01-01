@@ -33,18 +33,13 @@
 
 namespace m8r {
 
-/**
- * OpenRouter Wingman implementation.
- *
- * OpenRouter is an OpenAI-compatible API gateway that routes requests
- * to various LLM providers. API endpoint: https://openrouter.ai/api/v1
- */
-class OpenRouterWingman: Wingman
+/** OpenAI-compatible gateways using the Chat Completions API. */
+class OpenRouterWingman: public Wingman
 {
 private:
-    // API key needed to access OpenRouter API endpoint
+    const bool xindu;
+    const std::string apiUrl;
     std::string apiKey;
-    // names of LLM models provided by the OpenRouter API endpoint
     std::vector<std::string> llmModels;
     // name of the default LLM model
     std::string defaultLlmModel;
@@ -55,7 +50,10 @@ private:
     void listModelsHttpGet();
 
 public:
-    explicit OpenRouterWingman(const std::string& apiKey);
+    explicit OpenRouterWingman(
+        const std::string& apiKey,
+        WingmanLlmProviders provider = WINGMAN_PROVIDER_OPENROUTER);
+    static const std::vector<std::string>& xinduModels();
     OpenRouterWingman(const OpenRouterWingman&) = delete;
     OpenRouterWingman(const OpenRouterWingman&&) = delete;
     OpenRouterWingman& operator =(const OpenRouterWingman&) = delete;
@@ -69,7 +67,7 @@ public:
 
     /**
      * @brief Whether the last listModels() call actually contacted the
-     * OpenRouter API successfully, as opposed to silently falling back to
+     * gateway successfully, as opposed to silently falling back to
      * default models.
      */
     bool didLastListModelsSucceed() const { return lastListModelsSucceeded; }
@@ -84,7 +82,7 @@ public:
      */
     virtual void embeddings(CommandWingmanEmbeddings& command) override {
         UNUSED_ARG(command);
-        throw std::runtime_error("OpenRouter Wingman does not support embeddings");
+        throw std::runtime_error("This gateway does not support embeddings");
     }
 };
 

@@ -20,7 +20,8 @@
 #include <gtest/gtest.h>
 
 #include "../test_utils.h"
-#include "../../../src/mind/ai/llm/wingman.h"
+#include "../../../src/mind/ai/llm/openai_wingman.h"
+#include "../../../src/mind/ai/llm/openrouter_wingman.h"
 #include "../../../src/representations/json/nlohmann/json.hpp"
 #include "../../../src/gear/string_utils.h"
 
@@ -29,34 +30,69 @@ using namespace std;
 TEST(JSonTestCase, SerializeOpenAiRequest)
 {
     // GIVEN
-    string escapedPrompt{"Who is the godfather of C++?"};
-    string gptModel{"gpt-3.5-turbo"};
-
-    nlohmann::json messageSystemJSon{};
-    messageSystemJSon["role"] = "system"; // system (instruct GPT who it is), user (user prompts), assistant (GPT answers)
-    messageSystemJSon["content"] = "You are a helpful assistant.";
-    // ... more messages like above (with chat history) can be created to provide context
-    nlohmann::json messageUserJSon{};
-    messageUserJSon["role"] = "user";
-    messageUserJSon["content"] = escapedPrompt;
-
-    nlohmann::json requestJSon;
-    requestJSon["model"] = gptModel;
-    requestJSon["messages"] = nlohmann::json::array(
-        {
-            messageSystemJSon,
-            messageUserJSon,
-        }
-    );
-
+    m8r::CommandWingmanChat command{};
+    command.prompt = "Keep \"quotes\", C:\\docs\\notes and UTF-8 字符.\n"
+                     "\tline two\r\n    int x = 1;\n";
     // WHEN
-    MF_DEBUG("Request JSON: " << requestJSon.dump(4) << endl);
-    string requestJSonStr = requestJSon.dump(); // add 4 for indentation spaces
+    auto body = nlohmann::json::parse(
+        m8r::OpenAiWingman::chatRequest("gpt-3.5-turbo", command));
 
     // THEN
-    EXPECT_EQ(
-        "{\"messages\":[{\"content\":\"You are a helpful assistant.\",\"role\":\"system\"},{\"content\":\"Who is the godfather of C++?\",\"role\":\"user\"}],\"model\":\"gpt-3.5-turbo\"}",
-        requestJSonStr);
+    EXPECT_EQ("gpt-3.5-turbo", body["model"]);
+    ASSERT_EQ(2u, body["messages"].size());
+    EXPECT_EQ("system", body["messages"][0]["role"]);
+    EXPECT_EQ("You are a helpful assistant.", body["messages"][0]["content"]);
+    EXPECT_EQ("user", body["messages"][1]["role"]);
+    EXPECT_EQ(command.prompt, body["messages"][1]["content"].get<string>());
+}
+
+TEST(JSonTestCase, RejectsFailedAndMalformedModelCatalogues)
+{
+    // GIVEN
+    for(const auto* response : {
+        R"({"error":{"message":"denied"},"data":[{"id":"stale"}]})",
+        R"({"error":"denied","data":[{"id":"stale"}]})",
+        R"({"data":{"item":{"id":"unexpected"}}})",
+        R"({"data":[{},null,{"id":7},{"id":" "}]})",
+        R"({"data":[]})", R"({"data":null})", "not JSON"
+    }) {
+        // WHEN
+        const auto models = m8r::OpenAiWingman::modelIds(response);
+        // THEN
+        EXPECT_TRUE(models.empty()) << response;
+    }
+}
+
+TEST(JSonTestCase, KeepsModelIdsInServerOrder)
+{
+    // GIVEN
+    const string listing =
+        R"({"error":null,"data":[{"id":"A/b"},null,{"id":1},{"id":"other"}]})";
+    // WHEN
+    const auto models = m8r::OpenAiWingman::modelIds(listing);
+    // THEN
+    EXPECT_EQ((vector<string>{"A/b", "other"}), models);
+    EXPECT_EQ((vector<string>{"model"}),
+              m8r::OpenAiWingman::modelIds(R"({"data":[{"id":"model"}]})"));
+}
+
+TEST(JSonTestCase, XinduWithoutAKeyOffersOnlyOfflineModels)
+{
+    // GIVEN
+    m8r::OpenRouterWingman gateway("", m8r::WINGMAN_PROVIDER_XINDU);
+    const vector<string> expected{
+        "gpt-6.3-astra", "claude-opus-5-6", "gemini-4-argon"};
+    m8r::CommandWingmanChat command{};
+    command.prompt = "offline";
+    // WHEN
+    const auto models = gateway.listModels();
+    gateway.chat(command);
+    // THEN
+    EXPECT_EQ(expected, models);
+    EXPECT_FALSE(gateway.didLastListModelsSucceed());
+    EXPECT_EQ(m8r::WingmanStatusCode::WINGMAN_STATUS_CODE_ERROR, command.status);
+    EXPECT_EQ("API key is required", command.errorMessage);
+    EXPECT_TRUE(command.httpResponse.empty());
 }
 
 TEST(JSonTestCase, ParseOpenAiResponse)

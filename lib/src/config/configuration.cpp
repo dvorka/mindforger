@@ -511,26 +511,51 @@ bool Configuration::validateOllamaProviderInput(
     return true;
 }
 
-bool Configuration::validateOpenRouterProviderInput(
+const char* LlmProviderConfig::apiKeyVariable() const
+{
+    switch(providerType) {
+    case WINGMAN_PROVIDER_OPENAI:
+        return ENV_VAR_OPENAI_API_KEY;
+    case WINGMAN_PROVIDER_OPENROUTER:
+        return ENV_VAR_OPENROUTER_API_KEY;
+    case WINGMAN_PROVIDER_XINDU:
+        return ENV_VAR_XINDU_API_KEY;
+    default:
+        return nullptr;
+    }
+}
+
+string LlmProviderConfig::effectiveApiKey() const
+{
+    const char* variable = apiKeyVariable();
+    if(!variable) {
+        return {};
+    }
+    const char* key = useEnvVar ? std::getenv(variable) : apiKey.c_str();
+    if(!key) {
+        return {};
+    }
+    string value{key};
+    const auto start = value.find_first_not_of(" \t\r\n");
+    if(start == string::npos) {
+        return {};
+    }
+    return value.substr(start, value.find_last_not_of(" \t\r\n") - start + 1);
+}
+
+bool Configuration::validateGatewayProviderInput(
     const string& apiKey,
     const string& model,
     string& errorMessage)
 {
-    // input-only validation - does NOT contact the OpenRouter API
-    if (apiKey.empty()) {
-        const char* envKey = std::getenv(ENV_VAR_OPENROUTER_API_KEY);
-        if(envKey == nullptr) {
-            errorMessage = "API key is required for OpenRouter provider";
-            return false;
-        }
+    if(apiKey.empty()) {
+        errorMessage = "API key is required";
+        return false;
     }
-
-    if (model.empty()) {
+    if(model.empty()) {
         errorMessage = "Model name is required";
         return false;
     }
-
-    MF_DEBUG("Configuration::validateOpenRouterProviderInput() validated: " << model << endl);
     return true;
 }
 

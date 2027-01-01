@@ -22,47 +22,60 @@ namespace m8r {
 
 using namespace std;
 
-OpenRouterConfigDialog::OpenRouterConfigDialog(QWidget* parent)
+OpenRouterConfigDialog::OpenRouterConfigDialog(
+    QWidget* parent, WingmanLlmProviders type)
     : QDialog(parent),
       config(Configuration::getInstance()),
+      gatewayName{type == WINGMAN_PROVIDER_XINDU ? tr("Xindu") : tr("OpenRouter")},
       configValid(false),
       editMode(false)
 {
+    providerConfig.providerType = type;
+    const bool xindu = type == WINGMAN_PROVIDER_XINDU;
     QLabel* apiKeyLabel = new QLabel(tr("API Key:"), this);
     apiKeyEdit = new QLineEdit(this);
     apiKeyEdit->setEchoMode(QLineEdit::Password);
-    apiKeyEdit->setPlaceholderText(tr("sk-or-..."));
+    apiKeyEdit->setPlaceholderText(xindu ? tr("Xindu API key") : tr("sk-or-..."));
 
     resetButton = new QPushButton(tr("Reset"), this);
 
     QHBoxLayout* apiKeyLayout = new QHBoxLayout();
     apiKeyLayout->addWidget(apiKeyEdit);
     apiKeyLayout->addWidget(resetButton);
+    if(xindu) {
+        auto* getKey = new QLabel(
+            tr("<a href='https://xindu.xyz'>Get API key</a>"), this);
+        getKey->setOpenExternalLinks(true);
+        getKey->setTextInteractionFlags(Qt::TextBrowserInteraction);
+        apiKeyLayout->addWidget(getKey);
+    }
 
     useEnvVarCheckbox = new QCheckBox(
-        tr("Use environment variable %1").arg(ENV_VAR_OPENROUTER_API_KEY), this);
+        tr("Use environment variable %1").arg(providerConfig.apiKeyVariable()),
+        this);
     envVarInfoLabel = new QLabel(
         tr("You can set env var: %1")
-        .arg(ENV_VAR_OPENROUTER_API_KEY), this);
-    envVarInfoLabel->setStyleSheet("QLabel { color: gray; font-size: small; }");
+        .arg(providerConfig.apiKeyVariable()), this);
+    envVarInfoLabel->setFont(
+        QFontDatabase::systemFont(QFontDatabase::SmallestReadableFont));
+    envVarInfoLabel->setWordWrap(true);
 
     QLabel* modelLabel = new QLabel(tr("LLM Model:"), this);
     llmModelCombo = new QComboBox(this);
     llmModelCombo->setEditable(true);
 
-    llmModelCombo->addItem("openrouter/free");
-    llmModelCombo->addItem("meta-llama/llama-3.3-70b-instruct:free");
-    llmModelCombo->addItem("openai/gpt-oss-120b:free");
-    llmModelCombo->addItem("nvidia/nemotron-3-nano-omni-30b-a3b-reasoning:free");
-    llmModelCombo->addItem("openai/gpt-4");
-    llmModelCombo->addItem("anthropic/claude-3-haiku");
-    llmModelCombo->addItem("anthropic/claude-3-sonnet");
-    llmModelCombo->addItem("google/gemini-pro");
+    resetModels();
 
     QLabel* modelHelpLabel = new QLabel(
-        tr("Enter any model ID from <a href='https://openrouter.ai/models'>openrouter.ai/models</a>"), this);
+        xindu
+        ? tr("Use Probe to list models available to your API key.")
+        : tr("Enter any model ID from "
+             "<a href='https://openrouter.ai/models'>openrouter.ai/models</a>"),
+        this);
     modelHelpLabel->setOpenExternalLinks(true);
-    modelHelpLabel->setStyleSheet("QLabel { color: gray; font-size: small; }");
+    modelHelpLabel->setFont(
+        QFontDatabase::systemFont(QFontDatabase::SmallestReadableFont));
+    modelHelpLabel->setWordWrap(true);
 
     // buttons
     probeButton = new QPushButton(tr("Probe"), this);
@@ -98,9 +111,18 @@ OpenRouterConfigDialog::OpenRouterConfigDialog(QWidget* parent)
     QObject::connect(addButton, &QPushButton::clicked, this, &OpenRouterConfigDialog::handleAdd);
     QObject::connect(cancelButton, &QPushButton::clicked, this, &QDialog::reject);
 
-    // dialog
-    setWindowTitle(tr("Configure OpenRouter Provider"));
-    resize(fontMetrics().averageCharWidth()*60, height());
+    connect(apiKeyEdit, &QLineEdit::textEdited, this, [this]() {
+        configValid = false;
+        if(providerConfig.providerType == WINGMAN_PROVIDER_XINDU) {
+            resetModels();
+        }
+    });
+    connect(llmModelCombo, &QComboBox::currentTextChanged, this, [this]() {
+        configValid = false;
+    });
+
+    setWindowTitle(tr("Configure %1 Provider").arg(gatewayName));
+    resize(fontMetrics().averageCharWidth()*60, sizeHint().height());
     setModal(true);
 }
 
@@ -114,21 +136,22 @@ void OpenRouterConfigDialog::setEditProvider(const LlmProviderConfig& provider)
     providerConfig = provider;
     configValid = provider.isValid;
 
-    setWindowTitle(tr("Edit OpenRouter Provider"));
+    setWindowTitle(tr("Edit %1 Provider").arg(gatewayName));
     addButton->setText(tr("Save"));
 }
 
 void OpenRouterConfigDialog::showEvent(QShowEvent* event)
 {
-    bool envVarExists = (std::getenv(ENV_VAR_OPENROUTER_API_KEY) != nullptr);
+    bool envVarExists = (std::getenv(providerConfig.apiKeyVariable()) != nullptr);
     bool showEnvVarOption = envVarExists || (editMode && providerConfig.useEnvVar);
     useEnvVarCheckbox->setEnabled(showEnvVarOption);
     useEnvVarCheckbox->setVisible(showEnvVarOption);
+    envVarInfoLabel->setVisible(!showEnvVarOption);
     if(!showEnvVarOption) {
         useEnvVarCheckbox->setChecked(false);
         useEnvVarCheckbox->setToolTip(
             tr("Set %1 environment variable to enable this option.")
-            .arg(ENV_VAR_OPENROUTER_API_KEY));
+            .arg(providerConfig.apiKeyVariable()));
     } else {
         useEnvVarCheckbox->setToolTip(QString{});
     }
@@ -140,6 +163,7 @@ void OpenRouterConfigDialog::showEvent(QShowEvent* event)
             ? QString{}
             : QString::fromStdString(providerConfig.apiKey));
         llmModelCombo->setCurrentText(QString::fromStdString(providerConfig.llmModel));
+        configValid = providerConfig.isValid;
     } else {
         apiKeyEdit->clear();
         configValid = false;
@@ -149,8 +173,17 @@ void OpenRouterConfigDialog::showEvent(QShowEvent* event)
     QDialog::showEvent(event);
 }
 
+void OpenRouterConfigDialog::resizeEvent(QResizeEvent* event)
+{
+    QDialog::resizeEvent(event);
+    // The hints can wrap when the user narrows the dialog.
+    setMinimumHeight(layout()->totalHeightForWidth(event->size().width()));
+}
+
 void OpenRouterConfigDialog::handleEnvVarCheckbox(int state)
 {
+    configValid = false;
+    resetModels();
     bool useEnv = (state == Qt::Checked);
     apiKeyEdit->setEnabled(!useEnv);
     if(useEnv) {
@@ -158,8 +191,33 @@ void OpenRouterConfigDialog::handleEnvVarCheckbox(int state)
     }
 }
 
+void OpenRouterConfigDialog::resetModels()
+{
+    const auto current = llmModelCombo->currentText();
+    llmModelCombo->clear();
+    if(providerConfig.providerType == WINGMAN_PROVIDER_XINDU) {
+        for(const auto& model : OpenRouterWingman::xinduModels()) {
+            llmModelCombo->addItem(QString::fromStdString(model));
+        }
+    } else {
+        llmModelCombo->addItem("openrouter/free");
+        llmModelCombo->addItem("meta-llama/llama-3.3-70b-instruct:free");
+        llmModelCombo->addItem("openai/gpt-oss-120b:free");
+        llmModelCombo->addItem("nvidia/nemotron-3-nano-omni-30b-a3b-reasoning:free");
+        llmModelCombo->addItem("openai/gpt-4");
+        llmModelCombo->addItem("anthropic/claude-3-haiku");
+        llmModelCombo->addItem("anthropic/claude-3-sonnet");
+        llmModelCombo->addItem("google/gemini-pro");
+    }
+    if(!current.isEmpty()) {
+        llmModelCombo->setCurrentText(current);
+    }
+}
+
 void OpenRouterConfigDialog::handleReset()
 {
+    configValid = false;
+    resetModels();
     useEnvVarCheckbox->setChecked(false);
     apiKeyEdit->clear();
     apiKeyEdit->setEnabled(true);
@@ -168,51 +226,51 @@ void OpenRouterConfigDialog::handleReset()
 
 void OpenRouterConfigDialog::handleProbe()
 {
-    string apiKey = useEnvVarCheckbox->isChecked()
-        ? string{}
-        : apiKeyEdit->text().trimmed().toStdString();
-    string model = llmModelCombo->currentText().toStdString();
+    LlmProviderConfig candidate{providerConfig};
+    candidate.useEnvVar = useEnvVarCheckbox->isChecked();
+    candidate.apiKey = apiKeyEdit->text().trimmed().toStdString();
+    const auto key = candidate.effectiveApiKey();
+    const auto model = llmModelCombo->currentText().trimmed();
     string errorMessage;
 
-    if (!config.validateOpenRouterProviderInput(apiKey, model, errorMessage)) {
+    configValid = false;
+    if(!config.validateGatewayProviderInput(key, model.toStdString(), errorMessage)) {
         QMessageBox::critical(
-            this,
-            tr("Configuration Invalid"),
-            tr("OpenRouter provider configuration is invalid: %1")
-            .arg(QString::fromStdString(errorMessage)));
-        configValid = false;
+            this, tr("Configuration Invalid"), QString::fromStdString(errorMessage));
         return;
     }
 
-    string effectiveApiKey = apiKey;
-    if (useEnvVarCheckbox->isChecked()) {
-        const char* envKey = std::getenv(ENV_VAR_OPENROUTER_API_KEY);
-        if (envKey) {
-            effectiveApiKey = string(envKey);
-        }
+    OpenRouterWingman wingman(key, candidate.providerType);
+    const auto& models = wingman.listModels();
+    if(!wingman.didLastListModelsSucceed()) {
+        QMessageBox::critical(
+            this, tr("Configuration Invalid"),
+            tr("Could not retrieve models from %1. Check your API key.")
+            .arg(gatewayName));
+        return;
     }
 
-    OpenRouterWingman wingman{effectiveApiKey};
-    if (wingman.didLastListModelsSucceed()) {
-        QMessageBox::information(
-            this,
-            tr("Configuration Valid"),
-            tr("OpenRouter provider configuration is valid - successfully connected to the OpenRouter API."));
-        configValid = true;
-    } else {
-        QMessageBox::critical(
-            this,
-            tr("Configuration Invalid"),
-            tr("Could not connect to the OpenRouter API with the given API key. Please check the key and try again."));
-        configValid = false;
+    if(candidate.providerType == WINGMAN_PROVIDER_XINDU) {
+        llmModelCombo->clear();
+        for(const auto& id : models) {
+            llmModelCombo->addItem(QString::fromStdString(id));
+        }
+        const int index = llmModelCombo->findText(model);
+        if(index >= 0) {
+            llmModelCombo->setCurrentIndex(index);
+        }
     }
+    configValid = true;
+    QMessageBox::information(
+        this, tr("Configuration Valid"),
+        tr("Retrieved the model list from %1.").arg(gatewayName));
 }
 
 void OpenRouterConfigDialog::handleAdd()
 {
     bool useEnv = useEnvVarCheckbox->isChecked();
     string apiKey = useEnv ? string{} : apiKeyEdit->text().trimmed().toStdString();
-    string model = llmModelCombo->currentText().toStdString();
+    string model = llmModelCombo->currentText().trimmed().toStdString();
 
     if(!useEnv && apiKey.empty()) {
         QMessageBox::warning(
@@ -232,11 +290,12 @@ void OpenRouterConfigDialog::handleAdd()
 
     if(!editMode) {
         auto now = chrono::system_clock::now();
-        auto timestamp = chrono::duration_cast<chrono::seconds>(now.time_since_epoch()).count();
-        providerConfig.id = "openrouter-" + to_string(timestamp);
+        auto timestamp = chrono::duration_cast<chrono::seconds>(
+            now.time_since_epoch()).count();
+        providerConfig.id = Configuration::getWingmanLlmProviderAsString(
+            providerConfig.providerType) + "-" + to_string(timestamp);
     }
-    providerConfig.displayName = "OpenRouter " + model;
-    providerConfig.providerType = WINGMAN_PROVIDER_OPENROUTER;
+    providerConfig.displayName = gatewayName.toStdString() + " " + model;
     providerConfig.apiKey = apiKey;  // empty when useEnvVar is true
     providerConfig.llmModel = model;
     providerConfig.isValid = configValid;
