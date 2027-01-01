@@ -505,6 +505,8 @@ void MarkdownConfigurationRepresentation::configurationSection(
                                 p.providerType = WingmanLlmProviders::WINGMAN_PROVIDER_OLLAMA;
                             } else if(typeStr == Configuration::getWingmanLlmProviderAsString(WingmanLlmProviders::WINGMAN_PROVIDER_OPENROUTER)) {
                                 p.providerType = WingmanLlmProviders::WINGMAN_PROVIDER_OPENROUTER;
+                            } else if(typeStr == "xindu") {
+                                p.providerType = WINGMAN_PROVIDER_XINDU;
                             } else {
                                 p.providerType = WingmanLlmProviders::WINGMAN_PROVIDER_NONE;
                             }

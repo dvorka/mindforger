@@ -33,6 +33,7 @@ class OpenRouterConfigDialog : public QDialog
 
 private:
     Configuration& config;
+    const QString gatewayName;
 
     QLineEdit* apiKeyEdit;
     QCheckBox* useEnvVarCheckbox;
@@ -48,7 +49,7 @@ private:
     bool editMode;
 
 public:
-    explicit OpenRouterConfigDialog(QWidget* parent);
+    explicit OpenRouterConfigDialog(QWidget* parent, WingmanLlmProviders type);
     OpenRouterConfigDialog(const OpenRouterConfigDialog&) = delete;
     OpenRouterConfigDialog(const OpenRouterConfigDialog&&) = delete;
     OpenRouterConfigDialog& operator=(const OpenRouterConfigDialog&) = delete;
@@ -65,6 +66,7 @@ protected:
 
 private slots:
     void handleEnvVarCheckbox(int state);
+    void resetModels();
     void handleReset();
     void handleProbe();
     void handleAdd();

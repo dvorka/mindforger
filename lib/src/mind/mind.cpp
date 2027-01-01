@@ -1619,21 +1619,14 @@ void Mind::initWingman()
         wingman->listModels();
         wingman->setLlmModel(provider->llmModel);
         break;
-    case WingmanLlmProviders::WINGMAN_PROVIDER_OPENROUTER: {
-        MF_DEBUG("  MIND Wingman init: OpenRouter" << endl);
-        string effectiveKey = provider->apiKey;
-        if(provider->useEnvVar) {
-            const char* envKey = std::getenv(ENV_VAR_OPENROUTER_API_KEY);
-            if(envKey) {
-                effectiveKey = string(envKey);
-                MF_DEBUG("  MIND Wingman OpenRouter: using env var key" << endl);
-            } else {
-                MF_DEBUG("  MIND Wingman OpenRouter: env var " << ENV_VAR_OPENROUTER_API_KEY << " not set > NO Wingman" << endl);
-                wingmanActiveLlmProviderId.clear();
-                return;
-            }
+    case WINGMAN_PROVIDER_OPENROUTER:
+    case WINGMAN_PROVIDER_XINDU: {
+        const auto key = provider->effectiveApiKey();
+        if(key.empty()) {
+            wingmanActiveLlmProviderId.clear();
+            return;
         }
-        wingman = (Wingman*)new OpenRouterWingman{effectiveKey};
+        wingman = new OpenRouterWingman(key, provider->providerType);
         wingman->setLlmModel(provider->llmModel);
         break;
     }

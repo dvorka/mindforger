@@ -508,3 +508,81 @@ TEST(ConfigurationTestCase, HtmlRenderingWebEngineBackendCanBeToggled)
     // cleanup
     c.setHtmlRenderingWebEngineBackend(backup);
 }
+
+TEST(ConfigurationTestCase, GatewayKeysStayWithTheirProvider)
+{
+    // GIVEN
+    m8r::LlmProviderConfig provider{};
+    // WHEN
+    provider.providerType = m8r::WINGMAN_PROVIDER_XINDU;
+    // THEN
+    EXPECT_STREQ("MINDFORGER_XINDU_API_KEY", provider.apiKeyVariable());
+    EXPECT_TRUE(provider.effectiveApiKey().empty());
+    provider.apiKey = " \t\n";
+    EXPECT_TRUE(provider.effectiveApiKey().empty());
+    provider.apiKey = "  fixture-key  ";
+    EXPECT_EQ("fixture-key", provider.effectiveApiKey());
+
+    provider.providerType = m8r::WINGMAN_PROVIDER_OPENROUTER;
+    EXPECT_STREQ("MINDFORGER_OPENROUTER_API_KEY", provider.apiKeyVariable());
+    provider.providerType = m8r::WINGMAN_PROVIDER_OPENAI;
+    EXPECT_STREQ("MINDFORGER_OPENAI_API_KEY", provider.apiKeyVariable());
+}
+
+TEST(ConfigurationTestCase, XinduAndOpenRouterRoundTripIndependently)
+{
+    // GIVEN
+    m8r::MarkdownConfigurationRepresentation format{};
+    auto& config = m8r::Configuration::getInstance();
+    const auto oldPath = config.getConfigFilePath();
+    const auto oldProviders = config.getLlmProviders();
+    const auto oldActive = config.getActiveLlmProviderId();
+    m8r::TestSandbox box{"", true};
+    m8r::MarkdownRepositoryConfigurationRepresentation repositoryFormat{};
+    const bool hadRepository = config.isActiveRepository();
+    if(!hadRepository) {
+        auto* repo = m8r::RepositoryIndexer::getRepositoryForPath(box.repositoryPath);
+        config.setActiveRepository(config.addRepository(repo), repositoryFormat);
+    }
+    config.setConfigFilePath(box.configPath);
+
+    m8r::LlmProviderConfig router{};
+    router.id = "openrouter-existing";
+    router.providerType = m8r::WINGMAN_PROVIDER_OPENROUTER;
+    router.displayName = "Existing gateway";
+    router.apiKey = "router-fixture";
+    router.llmModel = "openrouter/free";
+    m8r::LlmProviderConfig xindu{};
+    xindu.id = "xindu-fixture";
+    xindu.providerType = m8r::WINGMAN_PROVIDER_XINDU;
+    xindu.displayName = "Xindu";
+    xindu.useEnvVar = true;
+    xindu.llmModel = "claude-opus-5-6";
+    config.setLlmProviders({router, xindu});
+    config.setActiveLlmProvider(router.id);
+    // WHEN
+    format.save(config);
+    config.setLlmProviders({});
+    EXPECT_TRUE(format.load(config));
+    // THEN
+    EXPECT_EQ(router.id, config.getActiveLlmProviderId());
+    const auto* gateway = config.getLlmProviderById(xindu.id);
+    const auto* existing = config.getLlmProviderById(router.id);
+    EXPECT_NE(nullptr, gateway);
+    EXPECT_NE(nullptr, existing);
+    if(gateway && existing) {
+        EXPECT_EQ(m8r::WINGMAN_PROVIDER_XINDU, gateway->providerType);
+        EXPECT_TRUE(gateway->useEnvVar);
+        EXPECT_TRUE(gateway->apiKey.empty());
+        EXPECT_EQ(xindu.llmModel, gateway->llmModel);
+        EXPECT_EQ(m8r::WINGMAN_PROVIDER_OPENROUTER, existing->providerType);
+        EXPECT_EQ(router.apiKey, existing->apiKey);
+    }
+
+    if(!hadRepository) {
+        config.clear();
+    }
+    config.setLlmProviders(oldProviders);
+    config.setActiveLlmProvider(oldActive);
+    config.setConfigFilePath(oldPath);
+}

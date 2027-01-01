@@ -41,19 +41,24 @@ size_t openrouterCurlWriteCallback(void* contents, size_t size, size_t nmemb, st
  * OpenRouter Wingman class implementation.
  */
 
-OpenRouterWingman::OpenRouterWingman(const std::string& apiKey)
-    : Wingman(WingmanLlmProviders::WINGMAN_PROVIDER_OPENROUTER),
+const vector<string>& OpenRouterWingman::xinduModels()
+{
+    static const vector<string> models{
+        "gpt-6.3-astra", "claude-opus-5-6", "gemini-4-argon"};
+    return models;
+}
+
+OpenRouterWingman::OpenRouterWingman(
+    const string& apiKey, WingmanLlmProviders provider)
+    : Wingman{provider},
+      xindu{provider == WINGMAN_PROVIDER_XINDU},
+      apiUrl{xindu ? DEFAULT_XINDU_API_URL : DEFAULT_OPENROUTER_API_URL},
       apiKey{apiKey},
       llmModels{},
-      defaultLlmModel{"openai/gpt-3.5-turbo"},
+      defaultLlmModel{xindu ? xinduModels().front() : "openai/gpt-3.5-turbo"},
       lastListModelsSucceeded{false}
 {
-    // never log the raw API key - debug logs get shared for troubleshooting
-    MF_DEBUG(
-        "OpenRouterWingman::OpenRouterWingman() apiKey configured: "
-        << boolalpha << !this->apiKey.empty() << endl);
-
-    listModels();
+    // Listing models is an explicit action, never a side effect of startup.
 }
 
 OpenRouterWingman::~OpenRouterWingman()
@@ -64,7 +69,6 @@ std::vector<std::string>& OpenRouterWingman::listModels()
 {
     llmModels.clear();
 
-    // try to fetch models from OpenRouter API
     try {
         listModelsHttpGet();
     } catch (...) {
@@ -72,7 +76,9 @@ std::vector<std::string>& OpenRouterWingman::listModels()
     }
 
     // if API call failed or returned no models, use defaults
-    if (llmModels.empty()) {
+    if(llmModels.empty() && xindu) {
+        llmModels = xinduModels();
+    } else if(llmModels.empty()) {
         llmModels.push_back("openai/gpt-3.5-turbo");
         llmModels.push_back("openai/gpt-4");
         llmModels.push_back("anthropic/claude-3-haiku");
@@ -86,7 +92,10 @@ void OpenRouterWingman::listModelsHttpGet()
 {
     lastListModelsSucceeded = false;
 
-    string url = string{DEFAULT_OPENROUTER_API_URL} + "/models";
+    if(apiKey.empty()) {
+        return;
+    }
+    string url = apiUrl + "/models";
 
     MF_DEBUG("OpenRouterWingman::listModelsHttpGet() url: " << url << endl);
 
@@ -165,7 +174,7 @@ void OpenRouterWingman::curlGet(CommandWingmanChat& command) {
 #endif
         string requestJSonStr = OpenAiWingman::chatRequest(llmModel, command);
 
-        string chatUrl = string{DEFAULT_OPENROUTER_API_URL} + "/chat/completions";
+        string chatUrl = apiUrl + "/chat/completions";
 
 #if defined(_WIN32) || defined(__APPLE__)
         QNetworkAccessManager networkManager;
@@ -191,7 +200,7 @@ void OpenRouterWingman::curlGet(CommandWingmanChat& command) {
         auto error = reply->error();
         if(error != QNetworkReply::NoError) {
             command.errorMessage =
-                "Error: request to OpenRouter Wingman provider failed due a network error - " +
+                "Gateway network error: " +
                 reply->errorString().toStdString();
             MF_DEBUG(command.errorMessage << endl);
             command.status = m8r::WingmanStatusCode::WINGMAN_STATUS_CODE_ERROR;
@@ -202,7 +211,7 @@ void OpenRouterWingman::curlGet(CommandWingmanChat& command) {
 
             if(read.isEmpty()) {
                 command.errorMessage =
-                    "Error: Request to OpenRouter Wingman provider failed - response is empty";
+                    "The gateway returned an empty response";
                 MF_DEBUG(command.errorMessage << endl);
                 command.status = m8r::WingmanStatusCode::WINGMAN_STATUS_CODE_ERROR;
             }
@@ -213,9 +222,6 @@ void OpenRouterWingman::curlGet(CommandWingmanChat& command) {
             command.httpResponse = qCommandResponse.toStdString();
             command.errorMessage.clear();
             command.status = m8r::WingmanStatusCode::WINGMAN_STATUS_CODE_OK;
-            MF_DEBUG(
-                "Successful OpenRouter Wingman provider response:" << endl <<
-                "  '" << command.httpResponse << "'" << endl);
         }
         reply->deleteLater();
 #else
@@ -256,11 +262,6 @@ void OpenRouterWingman::curlGet(CommandWingmanChat& command) {
 
         // finish error handling (shared by QNetwork/CURL)
         if(command.status == WingmanStatusCode::WINGMAN_STATUS_CODE_ERROR) {
-            std::cerr <<
-            "Error: Wingman OpenRouter cURL/QtNetwork request failed (error message/HTTP response):" << endl <<
-             "  '" << command.errorMessage << "'" << endl <<
-             "  '" << command.httpResponse << "'" << endl;
-
             command.httpResponse.clear();
             command.answerMarkdown.clear();
             command.answerTokens = 0;
@@ -274,13 +275,8 @@ void OpenRouterWingman::curlGet(CommandWingmanChat& command) {
         try {
             httpResponseJSon = nlohmann::json::parse(command.httpResponse);
         } catch (...) {
-            MF_DEBUG(
-                "Error: unable to parse OpenRouter JSon response:" << endl <<
-                "'" << command.httpResponse << "'" << endl
-            );
-
             command.status = WingmanStatusCode::WINGMAN_STATUS_CODE_ERROR;
-            command.errorMessage = "Error: unable to parse OpenRouter JSon response: '" + command.httpResponse + "'";
+            command.errorMessage = "Unable to parse gateway response";
             command.answerMarkdown.clear();
             command.answerTokens = 0;
             command.answerLlmModel = llmModel;
@@ -288,14 +284,6 @@ void OpenRouterWingman::curlGet(CommandWingmanChat& command) {
             return;
         }
 
-        MF_DEBUG(
-            "OpenRouterWingman::curlGet() parsed response:" << endl
-            << ">>>"
-            << httpResponseJSon.dump(4)
-            << "<<<"
-            << endl);
-
-        MF_DEBUG("OpenRouterWingman::curlGet() fields:" << endl);
         if(httpResponseJSon.contains("model")) {
             httpResponseJSon["model"].get_to(command.answerLlmModel);
             MF_DEBUG("  model: " << command.answerLlmModel << endl);
@@ -322,7 +310,6 @@ void OpenRouterWingman::curlGet(CommandWingmanChat& command) {
                     "\n",
                     "<br/>",
                     command.answerMarkdown);
-                MF_DEBUG("  answer (HTML): " << command.answerMarkdown << endl);
             }
             if(choice.contains("finish_reason")) {
                 string statusStr{};
@@ -332,7 +319,7 @@ void OpenRouterWingman::curlGet(CommandWingmanChat& command) {
                 } else {
                     command.status = m8r::WingmanStatusCode::WINGMAN_STATUS_CODE_ERROR;
                     command.errorMessage.assign(
-                        "OpenRouter API HTTP request failed with finish_reason: "
+                        "Gateway HTTP request failed with finish_reason: "
                         + statusStr);
                     command.answerMarkdown.clear();
                     command.answerTokens = 0;
@@ -352,7 +339,7 @@ void OpenRouterWingman::curlGet(CommandWingmanChat& command) {
                 httpResponseJSon["error"]["message"].get_to(command.errorMessage);
             } else {
                 command.errorMessage.assign(
-                    "No choices in the OpenRouter API HTTP response");
+                    "No choices in the gateway response");
             }
         }
 #if !defined(__APPLE__) && !defined(_WIN32)
@@ -360,17 +347,22 @@ void OpenRouterWingman::curlGet(CommandWingmanChat& command) {
     else {
         command.status = m8r::WingmanStatusCode::WINGMAN_STATUS_CODE_ERROR;
         command.errorMessage.assign(
-            "OpenRouter API HTTP request failed: unable to initialize cURL");
+            "Gateway HTTP request failed: unable to initialize cURL");
     }
 #endif
 }
 
 void OpenRouterWingman::chat(CommandWingmanChat& command) {
-    MF_DEBUG("OpenRouterWingman::chat() prompt:" << endl << command.prompt << endl);
+    if(apiKey.empty()) {
+        command.status = WingmanStatusCode::WINGMAN_STATUS_CODE_ERROR;
+        command.errorMessage = "API key is required";
+        command.httpResponse.clear();
+        command.answerMarkdown.clear();
+        command.answerTokens = 0;
+        return;
+    }
 
     curlGet(command);
-
-    MF_DEBUG("OpenRouterWingman::chat() answer:" << endl << command.answerMarkdown << endl);
 }
 
 } // m8r namespace

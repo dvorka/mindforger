@@ -21,6 +21,7 @@
 
 #include "../test_utils.h"
 #include "../../../src/mind/ai/llm/openai_wingman.h"
+#include "../../../src/mind/ai/llm/openrouter_wingman.h"
 #include "../../../src/representations/json/nlohmann/json.hpp"
 #include "../../../src/gear/string_utils.h"
 
@@ -73,6 +74,25 @@ TEST(JSonTestCase, KeepsModelIdsInServerOrder)
     EXPECT_EQ((vector<string>{"A/b", "other"}), models);
     EXPECT_EQ((vector<string>{"model"}),
               m8r::OpenAiWingman::modelIds(R"({"data":[{"id":"model"}]})"));
+}
+
+TEST(JSonTestCase, XinduWithoutAKeyOffersOnlyOfflineModels)
+{
+    // GIVEN
+    m8r::OpenRouterWingman gateway("", m8r::WINGMAN_PROVIDER_XINDU);
+    const vector<string> expected{
+        "gpt-6.3-astra", "claude-opus-5-6", "gemini-4-argon"};
+    m8r::CommandWingmanChat command{};
+    command.prompt = "offline";
+    // WHEN
+    const auto models = gateway.listModels();
+    gateway.chat(command);
+    // THEN
+    EXPECT_EQ(expected, models);
+    EXPECT_FALSE(gateway.didLastListModelsSucceed());
+    EXPECT_EQ(m8r::WingmanStatusCode::WINGMAN_STATUS_CODE_ERROR, command.status);
+    EXPECT_EQ("API key is required", command.errorMessage);
+    EXPECT_TRUE(command.httpResponse.empty());
 }
 
 TEST(JSonTestCase, ParseOpenAiResponse)
