@@ -130,6 +130,7 @@ void OpenAiWingman::listModelsHttpGet()
 #else
     // CURL implementation
     curl_easy_setopt(curl, CURLOPT_HTTPGET, 1);
+    curl_easy_setopt(curl, CURLOPT_FAILONERROR, 1L);
     curl_easy_setopt(curl, CURLOPT_URL, url.c_str());
     curl_easy_setopt(curl, CURLOPT_WRITEFUNCTION, openaiCurlWriteCallback);
     curl_easy_setopt(curl, CURLOPT_WRITEDATA, &responseString);
@@ -150,40 +151,45 @@ void OpenAiWingman::listModelsHttpGet()
     }
 #endif
 
-    // parse JSON response
-    nlohmann::json httpResponseJson;
-    try {
-        httpResponseJson = nlohmann::json::parse(responseString);
-    } catch (...) {
-        MF_DEBUG(
-            "Error: unable to parse OpenAI models JSON response:" << endl <<
-            "'" << responseString << "'" << endl
-        );
-        return;
+    auto models = modelIds(responseString);
+    lastListModelsSucceeded = !models.empty();
+    for(const auto& model : models) {
+        if(model.find("gpt") != string::npos) {
+            llmModels.push_back(model);
+        }
     }
-    
-    MF_DEBUG(
-        "OpenAiWingman::listModelsHttpGet() parsed response:" << endl
-        << ">>>"
-        << httpResponseJson.dump(4)
-        << "<<<"
-        << endl);
+}
 
-    // OpenAI returns HTTP 200 with a JSON error body (e.g. bad API key), so a
-    // successful parse alone doesn't mean success - a "data" array does
-    if (httpResponseJson.contains("data")) {
-        lastListModelsSucceeded = true;
-        for (const auto& item : httpResponseJson["data"].items()) {
-            if (item.value().contains("id")) {
-                string modelId = item.value()["id"];
-                // filter to only include GPT models (optional)
-                if (modelId.find("gpt") != string::npos) {
-                    llmModels.push_back(modelId);
-                    MF_DEBUG("  Added model: " << modelId << endl);
-                }
+vector<string> OpenAiWingman::modelIds(const string& response)
+{
+    const auto json = nlohmann::json::parse(response, nullptr, false);
+    if(!json.is_object() || (json.contains("error") && !json["error"].is_null())
+        || !json.contains("data") || !json["data"].is_array()) {
+        return {};
+    }
+
+    vector<string> models;
+    for(const auto& row : json["data"]) {
+        if(row.contains("id") && row["id"].is_string()) {
+            const auto& id = row["id"].get_ref<const string&>();
+            if(id.find_first_not_of(" \t\r\n") != string::npos) {
+                models.push_back(id);
             }
         }
     }
+    return models;
+}
+
+string OpenAiWingman::chatRequest(
+    const string& llmModel, const CommandWingmanChat& command)
+{
+    nlohmann::json request;
+    request["model"] = llmModel;
+    request["messages"] = nlohmann::json::array({
+        {{"role", "system"}, {"content", "You are a helpful assistant."}},
+        {{"role", "user"}, {"content", command.prompt}}
+    });
+    return request.dump();
 }
 
 // TODO refactor to parent class so that all wingmans can use it
@@ -199,55 +205,7 @@ void OpenAiWingman::curlGet(CommandWingmanChat& command) {
     CURL* curl = curl_easy_init();
     if (curl) {
 #endif
-        string escapedPrompt{command.prompt};
-        replaceAll("\n", " ", escapedPrompt);
-        replaceAll("\"", "\\\"", escapedPrompt);
-
-        /*
-        OpenAI API JSon request example (see unit test):
-
-        {
-            "messages": [
-                {
-                    "content": "You are a helpful assistant.",
-                    "role": "system"
-                },
-                {
-                    "content": "Hey hello! I'm MindForger user - how can you help me?",
-                    "role": "user"
-                }
-            ],
-            "model": "gpt-3.5-turbo"
-        }
-
-        */
-        nlohmann::json messageSystemJSon{};
-        messageSystemJSon["role"] = "system"; // system (instruct LLM who it is), user (user prompts), assistant (LLM answers)
-        messageSystemJSon["content"] =
-            // "You are a helpful assistant that returns HTML-formatted answers to the user's prompts."
-            "You are a helpful assistant."
-            ;
-        // ... more messages like above (with chat history) can be created to provide context
-        nlohmann::json messageUserJSon{};
-        messageUserJSon["role"] = "user";
-        messageUserJSon["content"] = escapedPrompt;
-
-        nlohmann::json requestJSon;
-        requestJSon["model"] = llmModel;
-        requestJSon["messages"] = nlohmann::json::array(
-            {
-                messageSystemJSon,
-                messageUserJSon,
-            }
-        );
-        string requestJSonStr = requestJSon.dump(4);
-
-        MF_DEBUG(
-            "OpenAiWingman::curlGet() promptJSon:" << endl
-            << ">>>"
-            << requestJSonStr
-            << "<<<"
-            << endl);
+        string requestJSonStr = OpenAiWingman::chatRequest(llmModel, command);
 
         // TODO this must be refactored to parent class so that all Wingmans can use it
 #if defined(_WIN32) || defined(__APPLE__)

@@ -1,3 +1,10 @@
+Unreleased
+
+    * Fix: preserve line breaks, quotes and backslashes in Wingman prompts
+      sent to OpenAI and OpenRouter.
+    * Fix: reject failed or unusable model listings when probing Wingman
+      providers, even when the server responds with HTTP 200.
+
 2026-10-28  Martin Dvorak  <martin.dvorak@mindforger.com>
 
     * Released v2.6.0 - editor minimap, find Note by metadata, hierarchical recent notes,

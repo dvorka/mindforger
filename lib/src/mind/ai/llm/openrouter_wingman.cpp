@@ -17,6 +17,7 @@
  along with this program. If not, see <http://www.gnu.org/licenses/>.
 */
 #include "openrouter_wingman.h"
+#include "openai_wingman.h"
 
 #include "../../../representations/json/nlohmann/json.hpp"
 
@@ -127,6 +128,7 @@ void OpenRouterWingman::listModelsHttpGet()
 #else
     // CURL implementation
     curl_easy_setopt(curl, CURLOPT_HTTPGET, 1);
+    curl_easy_setopt(curl, CURLOPT_FAILONERROR, 1L);
     curl_easy_setopt(curl, CURLOPT_URL, url.c_str());
     curl_easy_setopt(curl, CURLOPT_WRITEFUNCTION, openrouterCurlWriteCallback);
     curl_easy_setopt(curl, CURLOPT_WRITEDATA, &responseString);
@@ -147,37 +149,8 @@ void OpenRouterWingman::listModelsHttpGet()
     }
 #endif
 
-    // parse JSON response
-    nlohmann::json httpResponseJson;
-    try {
-        httpResponseJson = nlohmann::json::parse(responseString);
-    } catch (...) {
-        MF_DEBUG(
-            "Error: unable to parse OpenRouter models JSON response:" << endl <<
-            "'" << responseString << "'" << endl
-        );
-        return;
-    }
-
-    MF_DEBUG(
-        "OpenRouterWingman::listModelsHttpGet() parsed response:" << endl
-        << ">>>"
-        << httpResponseJson.dump(4)
-        << "<<<"
-        << endl);
-
-    // OpenRouter returns HTTP 200 with a JSON error body (e.g. bad API key), so
-    // a successful parse alone doesn't mean success - a "data" array does
-    if (httpResponseJson.contains("data")) {
-        lastListModelsSucceeded = true;
-        for (const auto& item : httpResponseJson["data"].items()) {
-            if (item.value().contains("id")) {
-                string modelId = item.value()["id"];
-                llmModels.push_back(modelId);
-                MF_DEBUG("  Added model: " << modelId << endl);
-            }
-        }
-    }
+    llmModels = OpenAiWingman::modelIds(responseString);
+    lastListModelsSucceeded = !llmModels.empty();
 }
 
 /**
@@ -190,34 +163,7 @@ void OpenRouterWingman::curlGet(CommandWingmanChat& command) {
     CURL* curl = curl_easy_init();
     if (curl) {
 #endif
-        string escapedPrompt{command.prompt};
-        replaceAll("\n", " ", escapedPrompt);
-        replaceAll("\"", "\\\"", escapedPrompt);
-
-        nlohmann::json messageSystemJSon{};
-        messageSystemJSon["role"] = "system";
-        messageSystemJSon["content"] = "You are a helpful assistant.";
-
-        nlohmann::json messageUserJSon{};
-        messageUserJSon["role"] = "user";
-        messageUserJSon["content"] = escapedPrompt;
-
-        nlohmann::json requestJSon;
-        requestJSon["model"] = llmModel;
-        requestJSon["messages"] = nlohmann::json::array(
-            {
-                messageSystemJSon,
-                messageUserJSon,
-            }
-        );
-        string requestJSonStr = requestJSon.dump(4);
-
-        MF_DEBUG(
-            "OpenRouterWingman::curlGet() promptJSon:" << endl
-            << ">>>"
-            << requestJSonStr
-            << "<<<"
-            << endl);
+        string requestJSonStr = OpenAiWingman::chatRequest(llmModel, command);
 
         string chatUrl = string{DEFAULT_OPENROUTER_API_URL} + "/chat/completions";
 
