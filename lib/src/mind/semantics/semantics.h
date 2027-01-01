@@ -586,6 +586,11 @@ public:
      */
     const std::vector<SemanticFact>& getFacts();
     /**
+     * @brief Claims of the user and extracted list items whose subject or object is the
+     * thing - fast, other generated facts are not needed.
+     */
+    std::vector<SemanticFact> getFactsAbout(const std::string& id);
+    /**
      * @brief Frames of O, its Ns and list items w/ both custom and generated claims.
      *
      * Generated ones are tagged by CAVE_TAG_GENERATED. O and its Ns are not changed.

@@ -2447,6 +2447,35 @@ const vector<SemanticFact>& Semantics::getFacts()
     return facts;
 }
 
+vector<SemanticFact> Semantics::getFactsAbout(const string& id)
+{
+    refreshFacts(FactsLevel::CUSTOM);
+    vector<SemanticFact> result{};
+    for(const auto* index:{&factsBySubject, &factsByObject}) {
+        auto known = index->find(id);
+        if(known == index->end()) continue;
+        for(size_t f:known->second) if(f < customFacts) result.push_back(facts[f]);
+    }
+    for(Outline* o:outlines) {
+        // cached: the items must not be copied for every thing
+        if(!isExtracting(o, EXTRACT_LIST_ITEMS)) continue;
+        if(!itemsCache.count(o)) getItems(o);
+        for(const SemanticItem& i:itemsCache[o]) {
+            if(i.id == id) {
+                result.push_back(
+                    SemanticFact{
+                        getId(SemanticTarget::of(i.note)), VERB_MENTIONS, "", id});
+            }
+            for(const CaveClaim& c:i.claims) {
+                if(c.negated || (i.id != id && (c.isAttribute() || c.value != id)))
+                    continue;
+                result.push_back(SemanticFact{i.id, c.verb, c.key, c.value});
+            }
+        }
+    }
+    return result;
+}
+
 vector<SemanticFrame> Semantics::getCompleteFrames(Outline* outline)
 {
     const vector<SemanticFrame> custom = CaveOutlineRepresentation::detach(outline);

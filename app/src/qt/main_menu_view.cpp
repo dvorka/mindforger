@@ -353,7 +353,8 @@ MainMenuView::MainMenuView(MainWindowView& mainWindowView)
     actionViewNavigator = new QAction(
         QIcon(":/menu-icons/graph.svg"), tr("Knowledge Graph &Navigator"), mainWindow);
     actionViewNavigator->setShortcut(QKeySequence(Qt::CTRL+Qt::SHIFT+Qt::Key_K));
-    actionViewNavigator->setStatusTip(tr("Open knowledge graph Navigator..."));
+    actionViewNavigator->setStatusTip(
+        tr("Show or hide knowledge graph Navigator, the Note next to it is kept"));
 
     actionViewOntology =
         new QAction(QIcon(":/menu-icons/ontology.svg"), tr("Ontolo&gy"), mainWindow);
@@ -457,11 +458,12 @@ MainMenuView::MainMenuView(MainWindowView& mainWindowView)
     actionNavigatorEdgesStretch->setStatusTip(tr("Stretch knowledge graph edges"));
 
 #ifdef __APPLE__
-    actionNavigatorEdgesShrink= new QAction(tr("&Sh&rink edge"), mainWindow);
+    actionNavigatorEdgesShrink= new QAction(tr("Sh&rink edges"), mainWindow);
 #else
-    actionNavigatorEdgesShrink= new QAction(tr("&Sh&rink edge\tE | mouse wheel"), mainWindow);
+    actionNavigatorEdgesShrink = new QAction(
+        tr("Sh&rink edges\tE | mouse wheel"), mainWindow);
 #endif
-    actionNavigatorEdgesShrink->setStatusTip(tr("Shring knowledge graph edges"));
+    actionNavigatorEdgesShrink->setStatusTip(tr("Shrink knowledge graph edges"));
 
     actionNavigatorZoomIn = new QAction(tr("Zoom &in\tz"), mainWindow);
     actionNavigatorZoomIn->setStatusTip(tr("Zoom in knowledge graph"));
@@ -472,7 +474,46 @@ MainMenuView::MainMenuView(MainWindowView& mainWindowView)
     actionNavigatorShuffle = new QAction(tr("&Shuffle\tSpace"), mainWindow);
     actionNavigatorShuffle->setStatusTip(tr("Shuffle knowledge graph"));
 
+    actionNavigatorMind = new QAction(tr("&Mind\tHome"), mainWindow);
+    actionNavigatorMind->setStatusTip(
+        tr("Show Notebooks, Notes, tags and classes in the middle of the graph"));
+
+    actionNavigatorBack = new QAction(tr("&Back\tBackspace"), mainWindow);
+    actionNavigatorBack->setStatusTip(tr("Return to the previous thing"));
+
+    actionNavigatorTwoSteps = new QAction(tr("&Two steps\t2 | 1"), mainWindow);
+    actionNavigatorTwoSteps->setStatusTip(
+        tr("Show also things which are related to neighbors"));
+    actionNavigatorTwoSteps->setCheckable(true);
+
+    auto newFilter = [this](const QString& name, const QString& tip) {
+        QAction* action = new QAction(name, mainWindow);
+        action->setStatusTip(tip);
+        action->setCheckable(true);
+        action->setChecked(true);
+        return action;
+    };
+    actionNavigatorRelationships = newFilter(
+        tr("Re&lationships"),
+        tr("Show relationships from the semantic memory (colored lines)"));
+    actionNavigatorLinks = newFilter(
+        tr("Lin&ks"),
+        tr("Show links between Notebooks and Notes (dashed lines)"));
+    actionNavigatorStructure = newFilter(
+        tr("Str&ucture"),
+        tr("Show parents, children and classes (gray lines)"));
+    actionNavigatorTags = newFilter(tr("Ta&gs"), tr("Show tags"));
+
     menuNavigator = qMenuBar->addMenu(tr("N&avigate"));
+    menuNavigator->addAction(actionNavigatorMind);
+    menuNavigator->addAction(actionNavigatorBack);
+    menuNavigator->addSeparator();
+    menuNavigator->addAction(actionNavigatorRelationships);
+    menuNavigator->addAction(actionNavigatorLinks);
+    menuNavigator->addAction(actionNavigatorStructure);
+    menuNavigator->addAction(actionNavigatorTags);
+    menuNavigator->addAction(actionNavigatorTwoSteps);
+    menuNavigator->addSeparator();
     menuNavigator->addAction(actionNavigatorEdgesStretch);
     menuNavigator->addAction(actionNavigatorEdgesShrink);
     menuNavigator->addSeparator();

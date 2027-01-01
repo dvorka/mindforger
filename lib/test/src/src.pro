@@ -149,6 +149,7 @@ SOURCES += \
     ./gear/grid_navigator_test.cpp \
     ./gear/minimap_geometry_test.cpp \
     ./mind/fts_test.cpp \
+    ./mind/knowledge_graph_test.cpp \
     ./mind/memory_test.cpp \
     ./mind/mind_test.cpp \
     ./mind/note_test.cpp \

@@ -66,291 +66,187 @@
  **
  ****************************************************************************/
 
-#include "edge.h"
 #include "node.h"
-#include "navigator_view.h"
 
-#include <QGraphicsScene>
-#include <QGraphicsSceneMouseEvent>
-#include <QPainter>
-#include <QStyleOption>
+#include "../semantics/term_look.h"
+#include "navigator_view.h"
 
 namespace m8r {
 
-NavigatorNode::NavigatorNode(
-        KnowledgeGraphNode* knowledgeGraphNode,
-        NavigatorView* navigator,
-        const QColor& color,
-        bool bold
-    )
+using namespace std;
+
+NavigatorNode::NavigatorNode(const string& key, NavigatorView* navigator)
     : navigator(navigator),
-      knowledgeGraphNode(knowledgeGraphNode),
-      nodeColor(color),
-      showBold(bold)
+      key(key),
+      nodeType{KnowledgeGraphNodeType::MIND},
+      border{Qt::SolidLine},
+      isList{false},
+      isCentral{false},
+      nameWidth{0},
+      dragging{false}
 {
-    nodeName = QString::fromStdString(knowledgeGraphNode->getName());
-    showType = true;
-    switch(knowledgeGraphNode->getType()) {
-    case KnowledgeGraphNodeType::TAG:
-        nodeType.append("t");
-        break;
-    case KnowledgeGraphNodeType::OUTLINE:
-        nodeType.append("o");
-        break;
-    case KnowledgeGraphNodeType::NOTE:
-        nodeType.append("n");
-        break;
-    default:
-        showType = false;
-        break;
-    }
-    if(knowledgeGraphNode->getCardinality()) {
-        nodeCardinality = QString::number(knowledgeGraphNode->getCardinality());
-        nodeCardinalityPixelWidth = (log10(knowledgeGraphNode->getCardinality()) - 1) * 9;
-    } else {
-        nodeCardinalityPixelWidth = 0;
-    }
-
-    // Qt flags
-	setFlag(ItemIsMovable);
-	setFlag(ItemSendsGeometryChanges);
-	setCacheMode(DeviceCoordinateCache);
-
-    // ensure nodes are rendered above edges: higher Z makes item rendered later i.e. above items w/ lower Z
+    setAcceptHoverEvents(true);
+    setAcceptedMouseButtons(Qt::LeftButton);
+    setCursor(Qt::PointingHandCursor);
+    // nodes are above edges
     setZValue(2);
 }
 
-void NavigatorNode::addEdge(NavigatorEdge* edge)
+void NavigatorNode::setNode(
+    const KnowledgeGraphNode& node, bool isCentral, Semantics& semantics)
 {
-	edgeList << edge;
-	edge->adjust();
+    prepareGeometryChange();
+    this->isCentral = isCentral;
+    nodeType = node.type;
+    isList = node.isCore();
+    border = node.type == KnowledgeGraphNodeType::GROUP
+        || node.type == KnowledgeGraphNodeType::MORE ? Qt::DashLine : Qt::SolidLine;
+    name = nameOf(node, semantics);
+    // number of things is a part of the name of the group
+    cardinality = node.cardinality && border == Qt::SolidLine
+        ? "  " + QString::number(node.cardinality) : QString{};
+    color = colorOf(node, semantics);
+    nameColor = color.lightness() > 150 ? Qt::black : Qt::white;
+
+    const QFontMetricsF metrics{navigator->getNodeFont()};
+    nameWidth = metrics.horizontalAdvance(name) + 2;
+    const qreal width =
+        nameWidth + metrics.horizontalAdvance(cardinality) + 2*PADDING_WIDTH;
+    const qreal height = metrics.height() + 2*PADDING_HEIGHT;
+    box = QRectF{-width/2, -height/2, width, height};
+    update();
 }
 
-QList<NavigatorEdge *> NavigatorNode::edges() const
+QString NavigatorNode::nameOf(const KnowledgeGraphNode& node, Semantics& semantics)
 {
-	return edgeList;
-}
-
-/**
- * @brief Force-drive graph: repulse magnets and rubber bands.
- *
- * IMPORTANT: method primarily calculates RELATIVE coordinates change for this node (vectors),
- *            finally it calculates new node position which is stored to newPos
- */
-void NavigatorNode::calculateForces()
-{
-	if (!scene() || scene()->mouseGrabberItem() == this) {
-		newPos = pos();
-		return;
-	}
-
-    // NODES ~ REPULSE MAGNETS: sum up all forces pushing this node AWAY
-    qreal xVelocity = 0;
-    qreal yVelocity = 0;
-    foreach(QGraphicsItem* otherItem, scene()->items()) {
-        NavigatorNode* otherNode = qgraphicsitem_cast<NavigatorNode*>(otherItem);
-        if(!otherNode) {
-			continue;
+    if(node.type == KnowledgeGraphNodeType::MORE) {
+        return QObject::tr("+ %1 more").arg(node.cardinality);
+    }
+    if(node.type == KnowledgeGraphNodeType::GROUP) {
+        switch(node.memberType) {
+        case KnowledgeGraphNodeType::NOTE:
+            return QObject::tr("%1 Notes").arg(node.cardinality);
+        case KnowledgeGraphNodeType::OUTLINE:
+            return QObject::tr("%1 Notebooks").arg(node.cardinality);
+        case KnowledgeGraphNodeType::TAG:
+            return QObject::tr("%1 tags").arg(node.cardinality);
+        case KnowledgeGraphNodeType::CLASS:
+            return QObject::tr("%1 classes").arg(node.cardinality);
+        default:
+            return QObject::tr("%1 things").arg(node.cardinality);
         }
-
-        // this node's coordinate system:
-        // - this node is in [0, 0]
-        // - other node coordinate is in fact vector:
-        //   > this node is at the beginning of the vector
-        //   > other node is at the end of other vector
-        QPointF vector = mapToItem(otherNode, 0, 0);
-        qreal dx = vector.x();
-        qreal dy = vector.y();
-        // formula that calculates and ADDs forces driving this node away in X and Y direction
-        double l = 2.0 * (dx*dx + dy*dy);
-        // if nodes have DIFFERENT coordinates, then add AWAY forces
-        if(l > 0) {
-            xVelocity += (dx * navigator->getInitialEdgeLenght()) / l;
-            yVelocity += (dy * navigator->getInitialEdgeLenght()) / l;
-        }
-	}
-
-    // EDGES ~ RUBBER BANDS: sum up all forces pulling this node TOGETHER & SUBSTRACT it from forces pulling items together
-	double weight = (edgeList.size() + 1) * 10;
-    foreach(NavigatorEdge* edge, edgeList) {
-        QPointF vector;
-        if(edge->getSrcNode() == this) {
-            vector = mapToItem(edge->getDstNode(), 0, 0);
-        } else {
-            vector = mapToItem(edge->getSrcNode(), 0, 0);
-        }
-        // substract TOGETHER forces from away forces
-        xVelocity -= vector.x() / weight;
-        yVelocity -= vector.y() / weight;
-	}
-
-    // round velocity to avoid moving FOREVER
-    // - stops redraw if change is small
-    // - higher threshold avoids "floating" graph moving a tiny fraction of pixels
-    // - original value 0.1
-    if(qAbs(xVelocity) < 0.3 && qAbs(yVelocity) < 0.3) {
-        xVelocity = yVelocity = 0;
     }
 
-    // ensure node fits in scene
-	QRectF sceneRect = scene()->sceneRect();
-    newPos = pos() + QPointF(xVelocity, yVelocity);
-	newPos.setX(qMin(qMax(newPos.x(), sceneRect.left() + 10), sceneRect.right() - 10));
-	newPos.setY(qMin(qMax(newPos.y(), sceneRect.top() + 10), sceneRect.bottom() - 10));
-
-    // newPos contains new node position which will be applied on moved() (previously advance()) invocation
-}
-
-/**
- * @brief Apply new position calculated by calculateForces()
- */
-bool NavigatorNode::moved()
-{
-    if (newPos == pos()) {
-		return false;
+    auto shorten = [](const string& name, int length) {
+        const QString text = QString::fromStdString(name).simplified();
+        return text.size() > length ? text.left(length - 1) + "…" : text;
+    };
+    // both names have to fit: wide nodes would leave no place for the others
+    const QString notebook = node.notebook.empty()
+        ? QString{} : " · " + shorten(node.notebook, MAX_NOTEBOOK_LENGTH);
+    const QString text =
+        shorten(node.name, MAX_NAME_LENGTH - notebook.size()) + notebook;
+    if(node.isCore()) {
+        return text;
     }
-
-	setPos(newPos);
-
-	return true;
+    if(node.type == KnowledgeGraphNodeType::TAG) {
+        return "# " + text;
+    }
+    const string id =
+        node.target.isValid() ? semantics.getId(node.target) : node.id;
+    // more O/Ns might have the same ID, but it is known which one is this
+    const ThingKind kind = node.type == KnowledgeGraphNodeType::NOTE
+        ? ThingKind::NOTE
+        : node.type == KnowledgeGraphNodeType::OUTLINE ? ThingKind::NOTEBOOK
+                                                       : semantics.getKind(id);
+    const ClassTerm* clazz = TermLook::iconClass(semantics, id);
+    return TermLook::kindIcon(kind) + " "
+        + (clazz ? QString::fromStdString(clazz->icon) + " " : QString{}) + text;
 }
 
-// IMPORTANT boundingRect MUST be sec correctly, otherwise this node rendering is CLIPPED (text or shape)
+QColor NavigatorNode::colorOf(const KnowledgeGraphNode& node, Semantics& semantics)
+{
+    if(node.type == KnowledgeGraphNodeType::ENTITY && semantics.isDangling(node.id)) {
+        return QColor{TermLook::COLOR_MISSING};
+    }
+    if(node.type == KnowledgeGraphNodeType::CLASS) {
+        const ClassTerm* clazz = semantics.getVocabulary().getClass(node.id);
+        const QColor color{clazz ? QString::fromStdString(clazz->color) : QString{}};
+        if(color.isValid()) return color;
+    }
+    return QColor{static_cast<QRgb>(node.color)};
+}
+
 QRectF NavigatorNode::boundingRect() const
 {
-    qreal adjust = 2; // spacing + type rect
-    qreal typeAdjust = 20;
-    return QRectF(
-                -defaultNodeWidth/2 - adjust,
-                -defaultNodeHeight/2 - adjust - typeAdjust,
-                defaultNodeWidth + adjust + typeAdjust + 10+nodeCardinalityPixelWidth,
-                defaultNodeHeight + adjust + 2*typeAdjust);
+    return box.adjusted(-2, -2, 2, 2);
 }
 
-/**
- * @brief Shape size is used to get vieport for accepting click events related to this graphics object.
- */
-QPainterPath NavigatorNode::shape() const
+void NavigatorNode::paint(
+    QPainter* painter, const QStyleOptionGraphicsItem*, QWidget*)
 {
-	QPainterPath path;
-    path.addRect(-defaultNodeWidth/2, -defaultNodeHeight/2, defaultNodeWidth, defaultNodeHeight);
-	return path;
-}
+    const QPen pen = isCentral
+        ? QPen{navigator->palette().color(QPalette::Highlight), 3}
+        : QPen{Qt::gray, 1, border};
+    painter->setPen(pen);
+    painter->setBrush(color);
+    const qreal radius = isList ? box.height()/2 : 3;
+    painter->drawRoundedRect(box, radius, radius);
 
-// IMPORTANT this method must be FAST - every CPU tick matters
-void NavigatorNode::paint(QPainter* painter, const QStyleOptionGraphicsItem*, QWidget*)
-{
-    // IMPROVE color and shape driven by node type
-
-    // IMPROVE get font from navigator
-    //navigator->getNodeFont();
-    // IMPROVE calculate this only ONCE - font to be passed from parent and used through all the code
-    QFont font = painter->font();
-    font.setPointSize(10);
-    font.setBold(showBold);
-    painter->setFont(font);
-
-    QFontMetrics fm = painter->fontMetrics();
-    qreal PADDING_WIDTH = 10;
-    qreal PADDING_HEIGHT = 6;
-#if QT_VERSION >= QT_VERSION_CHECK(5, 11, 0)
-    int textWidth = fm.horizontalAdvance(nodeName);
-#else
-    int textWidth = fm.width(nodeName);
-#endif
-    int textHeight = fm.height();
-    defaultNodeWidth = textWidth + PADDING_WIDTH;
-    defaultNodeHeight = textHeight + PADDING_HEIGHT;
-
-    // node name
-    // rectangle
-    QRectF rectF{-defaultNodeWidth/2,-defaultNodeHeight/2, defaultNodeWidth, defaultNodeHeight};
-    painter->setPen(QPen(Qt::darkGray, 0));
-    painter->setBrush(nodeColor);
-    if(showType) {
-        painter->drawRect(rectF);
-    } else {
-        painter->drawRoundedRect(rectF, 25, 25, Qt::RelativeSize);
+    if(QStyleOptionGraphicsItem::levelOfDetailFromTransform(painter->worldTransform())
+       < MIN_NAME_SCALE)
+    {
+        return;
     }
-    // text
-    //   IMPORTANT: check boundingRect() to ensure text is NOT clipped
-    //   IMPROVE detect white to avoid white on white
-    painter->setPen(Qt::white);
-    painter->drawText((-defaultNodeWidth+PADDING_WIDTH)/2, 0+PADDING_HEIGHT/2+2, nodeName);
-
-    // node type
-    if(showType) {
-        // rectangle
-        QRectF rectT{defaultNodeWidth/2 - 5, defaultNodeHeight/2 - 5, 15, 15};
-        painter->setPen(QPen(Qt::black, 0));
-        painter->setBrush(Qt::black);
-        painter->drawRect(rectT);
-        // text
-        painter->setPen(Qt::white);
-        int textPadding = 7;
-        painter->drawText(defaultNodeWidth/2 - 5 + textPadding - 3, defaultNodeHeight/2 + textPadding, nodeType);
+    painter->setFont(navigator->getNodeFont());
+    painter->setPen(nameColor);
+    const QRectF text = box.adjusted(PADDING_WIDTH, 0, 0, 0);
+    painter->drawText(text, Qt::AlignVCenter | Qt::AlignLeft, name);
+    if(!cardinality.isEmpty()) {
+        QColor dimmed = nameColor;
+        dimmed.setAlphaF(0.65);
+        painter->setPen(dimmed);
+        painter->drawText(
+            text.adjusted(nameWidth, 0, 0, 0), Qt::AlignVCenter | Qt::AlignLeft,
+            cardinality);
     }
-
-    // node cardinality
-    if(nodeCardinalityPixelWidth) {
-        // rectangle
-        QRectF rectT{defaultNodeWidth/2 - 5, -20, 15+9 + nodeCardinalityPixelWidth, 15};
-        painter->setPen(QPen(Qt::white, 0));
-        painter->setBrush(Qt::white);
-        painter->drawRect(rectT);
-        // text
-        painter->setPen(Qt::black);
-        painter->drawText(defaultNodeWidth/2, -8, nodeCardinality);
-    }
-}
-
-QVariant NavigatorNode::itemChange(GraphicsItemChange change, const QVariant &value)
-{
-    switch(change) {
-	case ItemPositionHasChanged:
-        foreach (NavigatorEdge *edge, edgeList) {
-			edge->adjust();
-        }
-        navigator->itemMoved();
-		break;
-	default:
-		break;
-	};
-
-	return QGraphicsItem::itemChange(change, value);
 }
 
 void NavigatorNode::mousePressEvent(QGraphicsSceneMouseEvent* event)
 {
-	update();
-	QGraphicsItem::mousePressEvent(event);
+    // accepted press makes the node to get move and release
+    event->accept();
+    dragging = false;
 }
 
 void NavigatorNode::mouseMoveEvent(QGraphicsSceneMouseEvent* event)
 {
-    if ((event->buttons() & Qt::LeftButton)) {
-        dragging=true;
+    const QPoint moved =
+        event->screenPos() - event->buttonDownScreenPos(Qt::LeftButton);
+    if(!dragging && moved.manhattanLength() >= QApplication::startDragDistance()) {
+        dragging = true;
     }
-
-    update();
-    QGraphicsItem::mouseMoveEvent(event);
+    if(dragging) navigator->dragNode(this, event->scenePos());
 }
 
-void NavigatorNode::mouseReleaseEvent(QGraphicsSceneMouseEvent* event)
+void NavigatorNode::mouseReleaseEvent(QGraphicsSceneMouseEvent*)
 {
-    update();
-    QGraphicsItem::mouseReleaseEvent(event);
-
-    if(event->button() == Qt::LeftButton) {
-        if(dragging) {
-            // drag & drop
-            dragging = false;
-        }
-        else {
-            // click ~ node selected ~ let navigator know about node selection
-            navigator->iWasSelected(this);
-        }
+    if(dragging) {
+        dragging = false;
+        navigator->dropNode();
+    } else {
+        navigator->selectNode(this);
     }
+}
+
+void NavigatorNode::hoverEnterEvent(QGraphicsSceneHoverEvent*)
+{
+    navigator->highlight(this);
+}
+
+void NavigatorNode::hoverLeaveEvent(QGraphicsSceneHoverEvent*)
+{
+    navigator->highlight(nullptr);
 }
 
 } // m8r namespace

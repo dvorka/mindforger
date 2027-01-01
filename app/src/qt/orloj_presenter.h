@@ -155,7 +155,7 @@ public:
     NoteEditPresenter* getNoteEdit() const { return noteEditPresenter; }
 
     bool isFacetActive(const OrlojPresenterFacets facet) const { return activeFacet==facet;}
-    bool isFacetActiveOutlineOrNoteView() {
+    bool isFacetActiveOutlineOrNoteView() const {
         if(isFacetActive(OrlojPresenterFacets::FACET_VIEW_OUTLINE)
              ||
            isFacetActive(OrlojPresenterFacets::FACET_VIEW_NOTE)
@@ -167,7 +167,7 @@ public:
             return false;
         }
     }
-    bool isFacetActiveOutlineOrNoteEdit() {
+    bool isFacetActiveOutlineOrNoteEdit() const {
         if(isFacetActive(OrlojPresenterFacets::FACET_EDIT_NOTE)
              ||
            isFacetActive(OrlojPresenterFacets::FACET_EDIT_OUTLINE_HEADER))
@@ -177,6 +177,12 @@ public:
             return false;
         }
     }
+
+    /**
+     * @brief Notebook which is viewed or edited - also next to the graph in Navigator,
+     * nullptr if there is none.
+     */
+    Outline* getOpenedOutline() const;
 
     OrlojPresenterFacets getFacet() const { return activeFacet; }
     void setFacet(OrlojPresenterFacets facet) {
@@ -223,7 +229,11 @@ public:
      */
     void forgetNotebookTrees();
     void showFacetRecentNotes(const std::vector<Note*>& notes);
-    void showFacetKnowledgeGraphNavigator();
+    /**
+     * @brief Show the graph w/ the current O/N, or return from the graph to the
+     * Notebook and keep O/N which is next to it.
+     */
+    void toggleFacetKnowledgeGraphNavigator();
     void showFacetFtsResult(std::vector<Note*>* result);
     void showFacetOutline(Outline* outline);
     void showFacetNoteView();
@@ -267,6 +277,7 @@ signals:
     void signalLinksForHeaderPattern(const QString& completionPrefix, std::vector<std::string>* links);
 
 private:
+    void leaveNavigator();
     bool avoidDataLossOnNoteEdit();
 };
 

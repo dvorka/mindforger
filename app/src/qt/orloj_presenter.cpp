@@ -50,7 +50,7 @@ OrlojPresenter::OrlojPresenter(
     this->outlineHeaderEditPresenter = new OutlineHeaderEditPresenter(view->getOutlineHeaderEdit(), mainPresenter, this);
     this->noteViewPresenter = new NoteViewPresenter(view->getNoteView(), this);
     this->noteEditPresenter = new NoteEditPresenter(view->getNoteEdit(), mainPresenter, this);
-    this->navigatorPresenter = new NavigatorPresenter(view->getNavigator(), this, mind->getKnowledgeGraph());
+    this->navigatorPresenter = new NavigatorPresenter(view->getNavigator(), this, mind);
 
     /* Orloj presenter WIRES signals and slots between VIEWS and PRESENTERS.
      *
@@ -328,40 +328,88 @@ void OrlojPresenter::showFacetKanban(
     );
 }
 
-void OrlojPresenter::showFacetKnowledgeGraphNavigator()
+void OrlojPresenter::toggleFacetKnowledgeGraphNavigator()
 {
-    switch(activeFacet) {
+    if(activeFacet == OrlojPresenterFacets::FACET_NAVIGATOR) {
+        leaveNavigator();
+        return;
+    }
+
+    const OrlojPresenterFacets from = activeFacet;
+    setFacet(OrlojPresenterFacets::FACET_NAVIGATOR);
+    // the graph is calculated for the visible view
+    switch(from) {
     case OrlojPresenterFacets::FACET_VIEW_OUTLINE_HEADER:
-    case OrlojPresenterFacets::FACET_EDIT_OUTLINE_HEADER:
     case OrlojPresenterFacets::FACET_VIEW_OUTLINE:
-        setFacet(OrlojPresenterFacets::FACET_NAVIGATOR);
-        navigatorPresenter->showInitialView(outlineViewPresenter->getCurrentOutline());
-        slotShowOutlineNavigator(outlineViewPresenter->getCurrentOutline());
+        // O or N which is shown already is not rendered again to keep its scroll
+        view->showFacetNavigatorOutline();
+        navigatorPresenter->showInitialView(
+            SemanticTarget::of(outlineViewPresenter->getCurrentOutline()));
+        break;
+    case OrlojPresenterFacets::FACET_EDIT_OUTLINE_HEADER:
+        outlineHeaderViewPresenter->refresh(outlineViewPresenter->getCurrentOutline());
+        view->showFacetNavigatorOutline();
+        navigatorPresenter->showInitialView(
+            SemanticTarget::of(outlineViewPresenter->getCurrentOutline()));
         break;
     case OrlojPresenterFacets::FACET_VIEW_NOTE:
-        setFacet(OrlojPresenterFacets::FACET_NAVIGATOR);
-        navigatorPresenter->showInitialView(noteViewPresenter->getCurrentNote());
-        slotShowNoteNavigator(noteViewPresenter->getCurrentNote());
+        view->showFacetNavigatorNote();
+        navigatorPresenter->showInitialView(
+            SemanticTarget::of(noteViewPresenter->getCurrentNote()));
         break;
     case OrlojPresenterFacets::FACET_EDIT_NOTE:
-        setFacet(OrlojPresenterFacets::FACET_NAVIGATOR);
-        navigatorPresenter->showInitialView(noteEditPresenter->getCurrentNote());
-        slotShowNoteNavigator(noteEditPresenter->getCurrentNote());
+        noteViewPresenter->refresh(noteEditPresenter->getCurrentNote());
+        view->showFacetNavigatorNote();
+        navigatorPresenter->showInitialView(
+            SemanticTarget::of(noteEditPresenter->getCurrentNote()));
         break;
     case OrlojPresenterFacets::FACET_TAG_CLOUD:
-        setFacet(OrlojPresenterFacets::FACET_NAVIGATOR);
-        navigatorPresenter->showInitialViewTags();
         view->showFacetNavigator();
+        navigatorPresenter->showInitialView(KnowledgeGraphNodeType::TAGS);
         break;
     default:
-        setFacet(OrlojPresenterFacets::FACET_NAVIGATOR);
-        navigatorPresenter->showInitialView();
         view->showFacetNavigator();
+        navigatorPresenter->showInitialView(KnowledgeGraphNodeType::MIND);
         break;
     }
 
     mainPresenter->getMainMenu()->showFacetNavigator();
     mainPresenter->getStatusBar()->showMindStatistics();
+}
+
+Outline* OrlojPresenter::getOpenedOutline() const
+{
+    if(activeFacet == OrlojPresenterFacets::FACET_NAVIGATOR) {
+        // there is only the graph if its center is not O/N, e.g. a tag
+        const bool isGraphOnly = view->getNoteView()->isHidden()
+            && view->getOutlineHeaderView()->isHidden();
+        return isGraphOnly ? nullptr : navigatorPresenter->getLastShown().outline;
+    }
+    return isFacetActiveOutlineOrNoteView() || isFacetActiveOutlineOrNoteEdit()
+        ? outlineViewPresenter->getCurrentOutline() : nullptr;
+}
+
+void OrlojPresenter::leaveNavigator()
+{
+    const SemanticTarget shown = navigatorPresenter->getLastShown();
+    if(!shown.isValid()) {
+        slotShowOutlines();
+        return;
+    }
+
+    // only the graph is replaced by the Notebook: what is next to it is not rendered
+    // again, so that its scroll is kept and it is not counted as another read
+    if(outlineViewPresenter->getCurrentOutline() != shown.outline) {
+        outlineViewPresenter->refresh(shown.outline);
+    }
+    if(shown.isNote()) {
+        showFacetNoteView();
+        outlineViewPresenter->selectRowByNote(shown.note);
+    } else {
+        setFacet(OrlojPresenterFacets::FACET_VIEW_OUTLINE);
+        view->showFacetOutlineHeaderView();
+        mainPresenter->getMainMenu()->showFacetOutlineView();
+    }
 }
 
 void OrlojPresenter::showFacetOutlineList(const vector<Outline*>& outlines)
@@ -533,18 +581,19 @@ void OrlojPresenter::showFacetOutline(Outline* outline)
     if(activeFacet == OrlojPresenterFacets::FACET_NAVIGATOR) {
         outlineHeaderViewPresenter->refresh(outline);
         view->showFacetNavigatorOutline();
+        navigatorPresenter->follow(SemanticTarget::of(outline));
+        mainPresenter->getMainMenu()->showFacetNavigator();
     } else {
         setFacet(OrlojPresenterFacets::FACET_VIEW_OUTLINE);
 
         outlineViewPresenter->refresh(outline);
         outlineHeaderViewPresenter->refresh(outline);
         view->showFacetOutlineHeaderView();
+        mainPresenter->getMainMenu()->showFacetOutlineView();
     }
 
     outline->incReads();
     outline->makeDirty();
-
-    mainPresenter->getMainMenu()->showFacetOutlineView();
 
     mainPresenter->getStatusBar()->showInfo(QString("Notebook '%1'   %2").arg(outline->getName().c_str()).arg(outline->getKey().c_str()));
 }
@@ -705,7 +754,8 @@ void OrlojPresenter::showFacetNoteView(Note* note)
     if(activeFacet == OrlojPresenterFacets::FACET_NAVIGATOR) {
         noteViewPresenter->refresh(note);
         view->showFacetNavigatorNote();
-        mainPresenter->getMainMenu()->showFacetOutlineView();
+        navigatorPresenter->follow(SemanticTarget::of(note));
+        mainPresenter->getMainMenu()->showFacetNavigator();
     } else {
         if(outlineViewPresenter->getCurrentOutline()!=note->getOutline()) {
             showFacetOutline(note->getOutline());
@@ -949,7 +999,7 @@ void OrlojPresenter::slotShowNavigator()
 void OrlojPresenter::slotShowNoteNavigator(Note* note)
 {
     if(note) {
-        note->incReads();
+        // the read is counted by N view
         note->makeDirty();
 
         showFacetNoteView(note);

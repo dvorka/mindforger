@@ -64,11 +64,27 @@
     * Feature: Shortcut Notes - 'X >>>' says that X is described elsewhere. New Note
       dialog chooses the target, Note/Follow Shortcut Note (Alt+Right) opens it and
       offers to repair a broken link. Find Note by Name hides Shortcut Notes by default.
+    * Feature: View/Knowledge Graph Navigator shows relationships (with their type and
+      direction) and links, also among neighbors. Entities and classes can be browsed
+      too, attributes are shown on hover. Navigate menu filters relationships, links,
+      structure and tags, shows two steps, goes back (Backspace) and to Mind (Home).
+    * Enhancement: Ctrl+Shift+K hides Knowledge Graph Navigator and keeps the viewed Note
+      with its Notebook on the left.
+    * Enhancement: Knowledge Graph Navigator is smooth, nodes move like on rubber bands and
+      settle in a second, fewer lines cross, names do not
+      overlap, things known from the previous graph stay and dragged ones are pinned. Names
+      are always readable: only what fits to the window is shown, recently read Notebooks
+      and Notes and the most used tags first. A click on '+ N more' finds the others.
+      Notes whose name is used more than once have the name of their Notebook.
     * Enhancement: every Wingman request can be stopped and MindForger does not freeze
       when the LLM provider does not answer.
     * Enhancement: associations are searched for only if Associations tab is selected.
     * Enhancement: Ctrl+Shift+T opens View/Tags (it was Ctrl+Shift+G), main toolbar has
       Ontology button, Find on Web was moved from Mind to Recall menu.
+    * Fix: Knowledge Graph Navigator - shuffle threw nodes away, big graphs had no way
+      back, stretch and zoom menu items did nothing, a click might be ignored, links
+      clicked in the Note did not change the graph, memory leak, dark theme, reads
+      counted twice and Find ignored the Notebook viewed next to the graph.
     * Fix: link to a section opens Note X, not the Note 'X >>>' above it.
     * Fix: no scary "Ignoring XDG_SESSION_TYPE=wayland on Gnome" warning on start.
     * Fix: associations were deleted twice.

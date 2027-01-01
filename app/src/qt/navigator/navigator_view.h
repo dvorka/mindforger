@@ -69,104 +69,155 @@
 #ifndef M8R_NAVIGATOR_VIEW_H
 #define M8R_NAVIGATOR_VIEW_H
 
-#include <mutex>
+#include <functional>
+#include <memory>
+#include <string>
+#include <vector>
 
-#include <QGraphicsView>
+#include <QtWidgets>
 
 #include "../../../../lib/src/mind/knowledge_graph.h"
-#include "../../../../lib/src/model/outline.h"
-#include "../look_n_feel.h"
+#include "../../../../lib/src/mind/knowledge_graph_layout.h"
 
 namespace m8r {
 
+class NavigatorEdge;
 class NavigatorNode;
-
-// IMPROVE enjoy improving this class to achieve maximum rendering performance, there
-//         is a lot of space for improvement
 
 /**
  * @brief Knowledge graph navigator view.
  *
- * Knowledge graph is based on force-directed graph based (FDB) - magnets and rubber bands.
+ * Draws the graph whose layout (magnets and rubber bands) is calculated by the library.
+ * Few steps of the layout are done per frame and nodes follow it as if they were on
+ * rubber bands: they go a bit too far and return. When it is settled then nothing is
+ * calculated nor painted.
  *
- * Synchronization & UI threads: selected node sets subgraph, timerEvent()
- * then refreshes view which avoids the need for extra synchronization.
+ * Nodes have always the same (readable) size: only as many of them as fit to the view
+ * are shown and the graph is never scaled, unless the user zooms it.
  *
- * @see http://doc.qt.io/qt-5/qtwidgets-graphicsview-elasticnodes-example.html
+ * Nodes which are in both the former and the new graph stay where they are, new ones
+ * grow from the node which was clicked.
+ *
+ * @see skunkworks/semantic-memory/SM_SPIDERS.md
  */
 class NavigatorView : public QGraphicsView
 {
     Q_OBJECT
 
-    static constexpr qreal EDGE_LENGTH_DEFAULT = 300.0;
-    static constexpr qreal EDGE_LENGTH_DELTA = 30.0;
-    static constexpr qreal EDGE_LENGTH_MAX = 5000.0;
-    static constexpr qreal EDGE_LENGTH_MIN = EDGE_LENGTH_DELTA*2.0;
+public:
+    using Cards = std::function<QString(const std::string& key)>;
 
 private:
+    static constexpr int FRAME_MS = 16;
+    static constexpr int RESIZE_MS = 100;
+    // the rest of the frame is for painting
+    static constexpr int LAYOUT_MS = 8;
+    static constexpr int MAX_STEPS_PER_FRAME = 14;
+
     QGraphicsScene* navigatorScene;
+    QFont nodeFont;
+    QFont labelFont;
+    Cards cards;
 
-    // IMPROVE is mutex still needed?
-    std::mutex refreshMutex;
+    // in the order of nodes and edges of the graph
+    std::vector<NavigatorNode*> nodes;
+    std::vector<NavigatorEdge*> edges;
+    // moves of nodes in the last frame
+    std::vector<QPointF> velocities;
+    std::unique_ptr<KnowledgeGraphLayout> layout;
+    QBasicTimer timer;
+    // resizing of the window or of the panel next to the graph is finished
+    QBasicTimer resizeTimer;
 
-    int timerId, w, h;
-
-    // stupid and ugly: multi-threading & weak Qt API
-    std::vector<QGraphicsItem*> garbageItems;
-
-    // subgraph to be rendered
-    KnowledgeSubGraph* subgraph;
-
-    qreal initialEdgeLenght;
-
-    bool isDashboardlet;
+    // where new nodes grow from
+    QPointF origin;
+    NavigatorNode* dragged;
+    qreal stretch;
+    // the graph is in the middle until the user zooms or moves it
+    bool isCentering;
+    QPointF viewCenter;
 
 public:
-    NavigatorView(QWidget* parent, bool isDashboardlet=false);
-    ~NavigatorView();
+    explicit NavigatorView(QWidget* parent);
+    NavigatorView(const NavigatorView&) = delete;
+    NavigatorView(const NavigatorView&&) = delete;
+    NavigatorView& operator=(const NavigatorView&) = delete;
+    NavigatorView& operator=(const NavigatorView&&) = delete;
+    ~NavigatorView() override;
 
-    qreal getInitialEdgeLenght() const { return initialEdgeLenght; }
-    void checkAndFixInitialEdgeLength(qreal& l);
+    const QFont& getNodeFont() const { return nodeFont; }
+    const QFont& getLabelFont() const { return labelFont; }
+    /**
+     * @brief Set function which gives the (rich text) card of the node shown on hover.
+     */
+    void setCards(const Cards& cards) { this->cards = cards; }
 
-    void itemMoved();
+    /**
+     * @brief How many of the first nodes can be shown by the view?
+     */
+    size_t countFitting(const KnowledgeSubGraph& graph, Semantics& semantics);
+    void setGraph(const KnowledgeSubGraph& graph, Semantics& semantics);
+    void clear();
+    bool isSettled() const { return !timer.isActive(); }
 
-    void iWasSelected(NavigatorNode* selectedNode);
-    void refreshOnNextTimerTick(KnowledgeSubGraph* subgraph) {
-        std::lock_guard<std::mutex> criticalSection{refreshMutex};
-
-        updateNavigatorView();
-        this->subgraph = subgraph;
-        itemMoved(); // kick timer if not running
-    }
-    void refreshOnNextTimerTick() {
-        refreshOnNextTimerTick(subgraph);
-    }
-
-    void cleanupBeforeHide();
-
-protected:
-    void scaleView(qreal scaleFactor);
-
-    void resizeEvent(QResizeEvent *event) override;
-    void keyPressEvent(QKeyEvent *event) override;
-    void timerEvent(QTimerEvent *event) override;
-#ifndef QT_NO_WHEELEVENT
-    void wheelEvent(QWheelEvent *event) override;
-#endif
-    void mousePressEvent(QMouseEvent* mouseEvent) override;
-
-private:
-    void updateNavigatorView();
-    void clearGarbageItems();
+    // called by nodes
+    void selectNode(NavigatorNode* node);
+    void dragNode(NavigatorNode* node, const QPointF& position);
+    void dropNode();
+    /**
+     * @brief Dim everything but the node and its neighbors, nullptr cancels it.
+     */
+    void highlight(const NavigatorNode* node);
 
 signals:
-    void nodeSelectedSignal(NavigatorNode* selectedNode);
-    void clickToSwitchFacet();
+    void signalNodeSelected(const QString& key);
+    void signalBack();
+    void signalMind();
+    void signalTwoSteps(bool twoSteps);
+    // different number of nodes fits to the view
+    void signalResized();
 
 public slots:
-    void shuffle();
-    void zoomIn();
-    void zoomOut();
+    void slotShuffle();
+    void slotZoomIn() { zoom(1.2); }
+    void slotZoomOut() { zoom(1/1.2); }
+    void slotStretchEdges() { stretchEdges(1.15); }
+    void slotShrinkEdges() { stretchEdges(1/1.15); }
+
+protected:
+    void keyPressEvent(QKeyEvent* event) override;
+    void timerEvent(QTimerEvent* event) override;
+    void resizeEvent(QResizeEvent* event) override;
+    void wheelEvent(QWheelEvent* event) override;
+    void mouseMoveEvent(QMouseEvent* event) override;
+    bool viewportEvent(QEvent* event) override;
+
+private:
+    void animate();
+    /**
+     * @brief Moving nodes are painted from cached images: icons (emojis) are slow to
+     * paint. Settled ones are painted directly to be sharp.
+     */
+    void setNodesCached(bool cached);
+    /**
+     * @brief Move nodes to their places in the layout like on springs.
+     *
+     * @return false if they are there.
+     */
+    bool followLayout();
+    /**
+     * @brief Move the view to have the graph in the middle and return to 100% size.
+     *
+     * @return false if it is there.
+     */
+    bool center();
+    KnowledgeGraphLayout::Size getArea() const;
+    void zoom(qreal factor);
+    void stretchEdges(qreal factor);
+    /**
+     * @brief Show labels which cover neither nodes nor other labels.
+     */
+    void placeLabels();
 };
 
 }

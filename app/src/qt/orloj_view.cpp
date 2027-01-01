@@ -227,22 +227,30 @@ void OrlojView::showFacetNoteEdit()
     }
 }
 
+void OrlojView::showNavigatorChildren(const QSet<QWidget*>& visibleChildren)
+{
+    hideChildren(visibleChildren);
+    // just shown child has no width until events are processed, but the graph is
+    // calculated for the size of the view
+    splitWidth(nullptr);
+}
+
 void OrlojView::showFacetNavigator()
 {
     QSet<QWidget*> v; v << navigator;
-    hideChildren(v);
+    showNavigatorChildren(v);
 }
 
 void OrlojView::showFacetNavigatorOutline()
 {
     QSet<QWidget*> v; v << navigator << outlineHeaderView;
-    hideChildren(v);
+    showNavigatorChildren(v);
 }
 
 void OrlojView::showFacetNavigatorNote()
 {
     QSet<QWidget*> v; v << navigator << noteView;
-    hideChildren(v);
+    showNavigatorChildren(v);
 }
 
 /*

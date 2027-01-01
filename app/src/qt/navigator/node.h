@@ -69,71 +69,84 @@
 #ifndef M8RUI_NAVIGATOR_NODE_H
 #define M8RUI_NAVIGATOR_NODE_H
 
+#include <string>
+
 #include <QtWidgets>
 
 #include "../../../../lib/src/mind/knowledge_graph.h"
+#include "../../../../lib/src/mind/knowledge_graph_layout.h"
 
 namespace m8r {
 
-class NavigatorEdge;
 class NavigatorView;
 
 /**
- * @brief Knowledge graph navigator node.
+ * @brief Knowledge graph navigator node: box w/ an icon, name and number of things.
+ *
+ * Everything needed to paint the node is prepared in advance to make painting fast.
  */
 class NavigatorNode : public QGraphicsItem
 {
+    static constexpr int MAX_NAME_LENGTH = 40;
+    static constexpr int MAX_NOTEBOOK_LENGTH = 20;
+    static constexpr qreal PADDING_WIDTH = 7;
+    static constexpr qreal PADDING_HEIGHT = 4;
+    // smaller names can't be read
+    static constexpr qreal MIN_NAME_SCALE = 0.35;
+
     NavigatorView* navigator;
-    KnowledgeGraphNode* knowledgeGraphNode;
+    std::string key;
+    KnowledgeGraphNodeType nodeType;
 
-    QString nodeType;
-    QString nodeName;
-    QString nodeCardinality;
-    qreal nodeCardinalityPixelWidth;
-    QColor nodeColor;
-
-    bool showType;
-    bool showBold;
-
-    qreal defaultNodeWidth = 100;
-    qreal defaultNodeHeight = 15;
+    QString name;
+    QString cardinality;
+    QColor color;
+    QColor nameColor;
+    Qt::PenStyle border;
+    bool isList;
+    bool isCentral;
+    qreal nameWidth;
+    QRectF box;
 
     bool dragging;
 
- public:
-    NavigatorNode(
-            KnowledgeGraphNode* knowledgeGraphNode,
-            NavigatorView* navigator,
-            const QColor& color,
-            bool bold=false);
+public:
+    /**
+     * @brief Node w/o content, it is given by setNode().
+     */
+    explicit NavigatorNode(const std::string& key, NavigatorView* navigator);
 
-    KnowledgeGraphNode* getKnowledgeGraphNode() const { return knowledgeGraphNode; }
-    const QString& getName() const { return nodeName; }
+    /**
+     * @brief Show the thing as it is now.
+     */
+    void setNode(const KnowledgeGraphNode& node, bool isCentral, Semantics& semantics);
 
-    void addEdge(NavigatorEdge* edge);
-    QList<NavigatorEdge*> edges() const;
+    const std::string& getKey() const { return key; }
+    const QString& getName() const { return name; }
+    bool isListNode() const { return isList; }
+    KnowledgeGraphNodeType getNodeType() const { return nodeType; }
+    KnowledgeGraphLayout::Size getSize() const { return {box.width(), box.height()}; }
+    QRectF getSceneBox() const { return box.translated(pos()); }
 
-    // IMPROVE to be removed - no longer neeed?
-	enum { Type = UserType + 1 };
+    enum { Type = UserType + 1 };
     int type() const override { return Type; }
 
-	void calculateForces();
-    bool moved();
-
     QRectF boundingRect() const override;
-    QPainterPath shape() const override;
-    void paint(QPainter* painter, const QStyleOptionGraphicsItem* option, QWidget* widget) override;
+    void paint(
+        QPainter* painter,
+        const QStyleOptionGraphicsItem* option,
+        QWidget* widget) override;
 
- protected:
-    QVariant itemChange(GraphicsItemChange change, const QVariant &value) override;
+protected:
+    void mousePressEvent(QGraphicsSceneMouseEvent* event) override;
+    void mouseMoveEvent(QGraphicsSceneMouseEvent* event) override;
+    void mouseReleaseEvent(QGraphicsSceneMouseEvent* event) override;
+    void hoverEnterEvent(QGraphicsSceneHoverEvent* event) override;
+    void hoverLeaveEvent(QGraphicsSceneHoverEvent* event) override;
 
-    virtual void mousePressEvent(QGraphicsSceneMouseEvent* event) override;
-    virtual void mouseMoveEvent(QGraphicsSceneMouseEvent* event) override;
-    virtual void mouseReleaseEvent(QGraphicsSceneMouseEvent* event) override;
-
- private:
-    QList<NavigatorEdge*> edgeList;
-	QPointF newPos;
+private:
+    static QString nameOf(const KnowledgeGraphNode& node, Semantics& semantics);
+    static QColor colorOf(const KnowledgeGraphNode& node, Semantics& semantics);
 };
 
 }

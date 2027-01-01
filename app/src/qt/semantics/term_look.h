@@ -170,12 +170,13 @@ public:
         std::vector<std::pair<QString, std::vector<std::pair<QString, QString>>>>;
     static QString helpHtml(const HelpSections& sections, const QPalette& palette);
 
-private:
     /**
      * @brief The term which gives the thing its icon: the class itself or the class of
      * the thing.
      */
     static const ClassTerm* iconClass(Semantics& semantics, const std::string& id);
+
+private:
     static QString tooltip(
         const SemanticTerm* term, const std::string& name, const QStringList& details);
     /**

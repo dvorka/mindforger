@@ -200,6 +200,7 @@ private:
      * @brief Split width among children 50%/50% or 40%/60% if narrower child is set.
      */
     void splitWidth(QWidget* narrowerChild);
+    void showNavigatorChildren(const QSet<QWidget*>& visibleChildren);
 };
 
 }

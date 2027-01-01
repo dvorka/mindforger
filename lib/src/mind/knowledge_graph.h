@@ -19,8 +19,12 @@
 #ifndef M8R_KNOWLEDGE_GRAPH_H
 #define M8R_KNOWLEDGE_GRAPH_H
 
-#include "mind.h"
-#include "../model/tag.h"
+#include <map>
+#include <set>
+#include <string>
+#include <vector>
+
+#include "semantics/semantic_diagram.h"
 
 namespace m8r {
 
@@ -34,110 +38,219 @@ enum class KnowledgeGraphNodeType {
     NOTE,
     TAGS,
     TAG,
-    //STENCILS,
-    //STENCIL,
-    //LIMBO
+    CLASSES,
+    CLASS,
+    // thing which is known from claims only e.g. person/alice
+    ENTITY,
+    // things connected by the same type of relationship, collapsed to one node
+    GROUP,
+    // number of things which are not shown, because there is no place for them
+    MORE
 };
 
-class KnowledgeGraphNode {
-
-    enum KnowledgeGraphNodeType type;
-    std::string name;
-    long unsigned color;
-    unsigned int cardinality;
-    Thing* thing;
-
-public:
-    explicit KnowledgeGraphNode(
-       KnowledgeGraphNodeType type,
-       const std::string& name,
-       long unsigned color=0x000000,
-       unsigned int cardinality=0
-    ) {
-        this->type = type;
-        this->name = name;
-        this->color = color;
-        this->cardinality = cardinality;
-    }
-    void setThing(Thing* thing) { this->thing = thing; }
-    const std::string& getName() const { return name; }
-    long getColor() const { return color; }
-    int getCardinality() const { return cardinality; }
-    void setCardinality(unsigned int cardinality) { this->cardinality = cardinality; }
-    KnowledgeGraphNodeType getType() const { return type; }
-    Thing* getThing() const { return thing; }
-    Outline* getOutline() const { return static_cast<Outline*>(thing); }
-    Note* getNode() const { return static_cast<Note*>(thing); }
-};
-
-class KnowledgeSubGraph
+/**
+ * @brief Node of the knowledge graph.
+ */
+struct KnowledgeGraphNode
 {
-    KnowledgeGraphNode* centralNode;
-    std::vector<KnowledgeGraphNode*> parents;
-    std::vector<KnowledgeGraphNode*> children;
-    // IMPROVE map<> all;
+    KnowledgeGraphNodeType type{KnowledgeGraphNodeType::MIND};
+    // CAVE ID (class, entity), name of the tag or key of the group
+    std::string id;
+    std::string name;
+    // name of the O if the name of the N is not enough to recognize it, otherwise empty
+    std::string notebook;
+    unsigned long color{0};
+    // things below the node, things in the group or things left out
+    size_t cardinality{0};
+    // O or N, otherwise invalid
+    SemanticTarget target;
+    // type of things in the group
+    KnowledgeGraphNodeType memberType{KnowledgeGraphNodeType::MIND};
 
-    // ensure that knowledge graph size (number of nodes) is smaller than limit
-    int maxSubgraphNodes;
-    int count;
-
-public:
-    explicit KnowledgeSubGraph(KnowledgeGraphNode* centralNode, int limit=INT_MAX);
-    KnowledgeSubGraph(const KnowledgeSubGraph&) = delete;
-    KnowledgeSubGraph(const KnowledgeSubGraph&&) = delete;
-    KnowledgeSubGraph &operator=(const KnowledgeSubGraph&) = delete;
-    KnowledgeSubGraph &operator=(const KnowledgeSubGraph&&) = delete;
-    ~KnowledgeSubGraph() {}
-
-    void setCentralNode(KnowledgeGraphNode* centralNode) { this->centralNode = centralNode; }
-    void setMaxNodes(int maxNodes) { this->maxSubgraphNodes = maxNodes; }
-    KnowledgeGraphNode* getCentralNode() const { return centralNode; }
-    // IMPROVE bool contains(KnowledgeGraphNode node) { return false; }
-    void addParent(KnowledgeGraphNode* p) { if(count-- > 0) parents.push_back(p); }
-    void addChild(KnowledgeGraphNode* c) { if(count-- > 0) children.push_back(c); }
-    std::vector<KnowledgeGraphNode*>& getParents() { return parents; }
-    std::vector<KnowledgeGraphNode*>& getChildren() { return children; }
-    size_t size() { return 1 + parents.size() + children.size(); }
-    void clear() {
-        centralNode = nullptr;
-        parents.clear();
-        children.clear();
-        count = maxSubgraphNodes-1;
-    }
+    /**
+     * @brief Identity of the node among all nodes of the knowledge graph.
+     */
+    std::string getKey() const;
+    /**
+     * @brief Node which lists things of one type: MIND, notebooks, notes, ...
+     */
+    bool isCore() const;
 };
 
+/**
+ * @brief Why are two things connected - from the weakest to the strongest.
+ */
+enum class KnowledgeGraphEdgeKind {
+    // O > N > child N, tags
+    STRUCTURE,
+    // IS, EXTENDS
+    TAXONOMY,
+    LINK,
+    RELATIONSHIP
+};
+
+/**
+ * @brief Single statement shown by an edge.
+ */
+struct KnowledgeGraphStatement
+{
+    KnowledgeGraphEdgeKind kind;
+    // empty for structure
+    std::string verb;
+    // the subject is at the end of the edge
+    bool reversed;
+
+    bool operator==(const KnowledgeGraphStatement& o) const
+    { return kind == o.kind && verb == o.verb && reversed == o.reversed; }
+};
+
+/**
+ * @brief The only line between two things - it has all what connects them.
+ */
+struct KnowledgeGraphEdge
+{
+    // indices of nodes of the subgraph
+    size_t from;
+    size_t to;
+    std::vector<KnowledgeGraphStatement> statements;
+
+    /**
+     * @brief The strongest kind of statements - it gives the edge its look.
+     */
+    KnowledgeGraphEdgeKind getKind() const;
+    /**
+     * @brief Statements of the strongest kind.
+     */
+    std::vector<KnowledgeGraphStatement> getMainStatements() const;
+    bool pointsToEnd() const;
+    bool pointsToStart() const;
+};
+
+/**
+ * @brief What to show around the central node.
+ */
+struct KnowledgeGraphOptions
+{
+    static constexpr size_t DEFAULT_MAX_NODES = 150;
+
+    bool relationships{true};
+    bool links{true};
+    bool structure{true};
+    bool tags{true};
+    // show also things connected to neighbors
+    bool twoSteps{false};
+    size_t maxNodes{DEFAULT_MAX_NODES};
+    // things connected to the central node which were shown by previous batches
+    size_t skipped{0};
+    // keys of groups to be shown as things
+    std::set<std::string> expandedGroups;
+    // node which is shown even if it is connected only indirectly (N deep in the O),
+    // nullptr if there is none
+    const KnowledgeGraphNode* kept{nullptr};
+};
+
+/**
+ * @brief Central node, its neighborhood and edges among all of them.
+ */
+struct KnowledgeSubGraph
+{
+    // the central node is the first one
+    std::vector<KnowledgeGraphNode> nodes;
+    std::vector<KnowledgeGraphEdge> edges;
+    // KnowledgeGraphOptions::skipped of the next batch, 0 to start from the first one
+    size_t next{0};
+
+    /**
+     * @brief Node w/ the key, nullptr if there is none.
+     */
+    const KnowledgeGraphNode* find(const std::string& key) const;
+    const KnowledgeGraphEdge* findEdge(size_t a, size_t b) const;
+};
+
+/**
+ * @brief Knowledge graph: structure of Notebooks, tags, links and semantic memory.
+ *
+ * Only facts are in the graph: neither suggestions nor negations.
+ */
 class KnowledgeGraph
 {
+public:
+    // more things connected by the same type of relationship are collapsed to a group
+    static constexpr size_t MAX_THINGS = SemanticDiagram::MAX_THINGS;
+    // ... and more child Ns or tags
+    static constexpr size_t MAX_CHILDREN = 20;
+
+    static constexpr unsigned long COLOR_MIND = 0x008C00;
+    static constexpr unsigned long COLOR_CORE = 0x000000;
+    static constexpr unsigned long COLOR_OUTLINE = 0x440000;
+    static constexpr unsigned long COLOR_NOTE = 0x000044;
+    static constexpr unsigned long COLOR_ENTITY = 0x444444;
+
+private:
     Mind* mind;
 
-    KnowledgeGraphNode* mindNode;
-    KnowledgeGraphNode* tagsNode;
-    KnowledgeGraphNode* outlinesNode;
-    KnowledgeGraphNode* notesNode;
-    //KnowledgeGraphNode* limboNode;
-    //KnowledgeGraphNode* stencilsNode;
-
-    long unsigned coreColor;
-    long unsigned outlinesColor;
-    long unsigned notesColor;
+    struct Connection
+    {
+        KnowledgeGraphNode node;
+        // as seen from the node whose connection it is
+        KnowledgeGraphStatement statement;
+    };
+    class Builder;
 
 public:
-    explicit KnowledgeGraph(
-        Mind* mind,
-        long unsigned mindColor=0x008C00,
-        long unsigned coreColor=0x000000,
-        long unsigned outlinesColor=0x220000,
-        long unsigned notesColor=0x000022);
+    explicit KnowledgeGraph(Mind* mind) : mind{mind} {}
     KnowledgeGraph(const KnowledgeGraph&) = delete;
     KnowledgeGraph(const KnowledgeGraph&&) = delete;
-    KnowledgeGraph &operator=(const KnowledgeGraph&) = delete;
-    KnowledgeGraph &operator=(const KnowledgeGraph&&) = delete;
-    ~KnowledgeGraph();
+    KnowledgeGraph& operator=(const KnowledgeGraph&) = delete;
+    KnowledgeGraph& operator=(const KnowledgeGraph&&) = delete;
+    ~KnowledgeGraph() = default;
 
-    KnowledgeGraphNode* getNode(KnowledgeGraphNodeType type);
-    KnowledgeGraphNode* getNode(Outline* outline);
-    KnowledgeGraphNode* getNode(Note* note);
-    void getRelatedNodes(KnowledgeGraphNode* centralNode, KnowledgeSubGraph& subgraph);
+    /**
+     * @brief Node which lists things of one type: MIND, notebooks, notes, ...
+     */
+    KnowledgeGraphNode getNode(KnowledgeGraphNodeType type) const;
+    KnowledgeGraphNode getNode(const SemanticTarget& target) const;
+    KnowledgeGraphNode getNode(const Tag* tag) const;
+    /**
+     * @brief Node of the thing w/ CAVE ID: O, N, class or entity.
+     */
+    KnowledgeGraphNode getNode(const std::string& id) const;
+    /**
+     * @brief Is the O or N still in the memory?
+     */
+    bool exists(const SemanticTarget& target) const;
+    /**
+     * @brief Can the node become the central one?
+     */
+    bool canBeCentral(const KnowledgeGraphNode& node) const;
+
+    /**
+     * @brief N which defines the class, invalid if there is none.
+     */
+    SemanticTarget getDefinition(const KnowledgeGraphNode& node) const;
+
+    KnowledgeSubGraph getRelatedNodes(
+        const KnowledgeGraphNode& central, const KnowledgeGraphOptions& options) const;
+
+private:
+    Semantics& semantics() const;
+    /**
+     * @brief Everything what the thing is connected to by claims, links and its parent.
+     */
+    std::vector<Connection> getConnections(const KnowledgeGraphNode& node) const;
+    /**
+     * @brief Everything what is shown only if the node is the central one: items of the
+     * list, children, tags, ...
+     *
+     * @param limit maximum number of Os and Ns: making nodes of all is slow
+     * @param omitted number of Os and Ns over the limit
+     */
+    std::vector<Connection> getMembers(
+        const KnowledgeGraphNode& central, size_t limit, size_t& omitted) const;
+    void addClaims(
+        const SemanticTarget& target, std::vector<Connection>& connections) const;
+    void addFacts(
+        const std::string& id, std::vector<Connection>& connections) const;
 };
 
 }

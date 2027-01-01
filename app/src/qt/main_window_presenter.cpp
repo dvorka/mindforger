@@ -89,6 +89,7 @@ MainWindowPresenter::MainWindowPresenter(MainWindowView& view)
         this}; view.getOrloj()->setMainMenu(mainMenu->getView());
     cli = new CliAndBreadcrumbsPresenter{this, view.getCli(), mind};
     orloj = new OrlojPresenter{this, view.getOrloj(), mind};
+    mainMenu->connectNavigator(orloj->getNavigator());
 
     // initialize components
     newLibraryDialog = new AddLibraryDialog{&view};
@@ -106,6 +107,8 @@ MainWindowPresenter::MainWindowPresenter(MainWindowView& view)
     ftsDialogPresenter = new FtsDialogPresenter(ftsDialog, mind, orloj);
     findOutlineByNameDialog = new FindOutlineByNameDialog{&view};
     findThingByNameDialog = new FindOutlineByNameDialog{&view};
+    findTagByNameDialog = new FindOutlineByNameDialog{&view};
+    findTagByNameDialog->setWindowTitle(tr("Find Tag by Name"));
     findNoteByNameDialog = new FindNoteByNameDialog{&view};
     moveNoteUnderDialog = new FindNoteByNameDialog{&view};
     moveNoteUnderDialog->setWindowTitle(tr("Move Note Under Note"));
@@ -204,6 +207,18 @@ MainWindowPresenter::MainWindowPresenter(MainWindowView& view)
         findOutlineByNameDialog, SIGNAL(searchFinished()), this, SLOT(handleFindOutlineByName()));
     QObject::connect(
         findThingByNameDialog, SIGNAL(searchFinished()), this, SLOT(handleFindThingByName()));
+    QObject::connect(
+        findTagByNameDialog, SIGNAL(searchFinished()),
+        this, SLOT(handleFindTagByName()));
+    QObject::connect(
+        orloj->getNavigator(), SIGNAL(signalFindOutline()),
+        this, SLOT(doActionFindOutlineByName()));
+    QObject::connect(
+        orloj->getNavigator(), SIGNAL(signalFindNote()),
+        this, SLOT(doActionFindNoteByName()));
+    QObject::connect(
+        orloj->getNavigator(), SIGNAL(signalFindTag()),
+        this, SLOT(doActionFindTagByName()));
     QObject::connect(
         findNoteByNameDialog, SIGNAL(searchFinished()), this, SLOT(handleFindNoteByName()));
     QObject::connect(
@@ -395,6 +410,7 @@ MainWindowPresenter::~MainWindowPresenter()
     if(ftsDialog) delete ftsDialog;
     if(findOutlineByNameDialog) delete findOutlineByNameDialog;
     if(findThingByNameDialog) delete findThingByNameDialog;
+    if(findTagByNameDialog) delete findTagByNameDialog;
     if(findNoteByNameDialog) delete findNoteByNameDialog;
     if(moveNoteUnderDialog) delete moveNoteUnderDialog;
     if(shortcutTargetDialog) delete shortcutTargetDialog;
@@ -1030,16 +1046,13 @@ void MainWindowPresenter::doFts(const QString& pattern, bool doSearch)
         ftsDialog->setSearchPattern(pattern);
     }
 
-    if(orloj->isFacetActiveOutlineOrNoteView()) {
-        ftsDialog->setWindowTitle(tr("Notebook Full-text Search"));
-        ftsDialog->setScope(
-            ResourceType::OUTLINE,
-            orloj->getOutlineView()->getCurrentOutline());
-    } else if(orloj->isFacetActiveOutlineOrNoteEdit()) {
+    Outline* opened = orloj->getOpenedOutline();
+    if(orloj->isFacetActiveOutlineOrNoteEdit()) {
         ftsDialog->setWindowTitle(tr("Note Full-text Search"));
-        ftsDialog->setScope(
-            ResourceType::NOTE,
-            orloj->getOutlineView()->getCurrentOutline());
+        ftsDialog->setScope(ResourceType::NOTE, opened);
+    } else if(opened) {
+        ftsDialog->setWindowTitle(tr("Notebook Full-text Search"));
+        ftsDialog->setScope(ResourceType::OUTLINE, opened);
     } else {
         ftsDialog->setWindowTitle(tr("Full-text Search"));
         ftsDialog->clearScope();
@@ -1112,6 +1125,27 @@ void MainWindowPresenter::doActionFindOutlineByName(const std::string& phrase)
     }
 }
 
+void MainWindowPresenter::doActionFindTagByName()
+{
+    vector<const Tag*> tags = mind->getTags().values();
+    sort(tags.begin(), tags.end(), [](const Tag* a, const Tag* b) {
+        return a->getName() < b->getName();
+    });
+    vector<Thing*> things{};
+    for(const Tag* t:tags) things.push_back(const_cast<Tag*>(t));
+    findTagByNameDialog->show(things);
+}
+
+void MainWindowPresenter::handleFindTagByName()
+{
+    if(findTagByNameDialog->getChoice()
+       && orloj->isFacetActive(OrlojPresenterFacets::FACET_NAVIGATOR))
+    {
+        orloj->getNavigator()->showTag(
+            static_cast<const Tag*>(findTagByNameDialog->getChoice()));
+    }
+}
+
 void MainWindowPresenter::handleFindOutlineByName()
 {
     if(findOutlineByNameDialog->getChoice()) {
@@ -1169,18 +1203,12 @@ void MainWindowPresenter::handleFindOutlineByTag()
 void MainWindowPresenter::doActionFindNoteByTag()
 {
     // IMPROVE rebuild model ONLY if dirty i.e. an outline name was changed on save
-    if(orloj->isFacetActiveOutlineOrNoteView() || orloj->isFacetActiveOutlineOrNoteEdit()) {
-        findNoteByTagDialog->setWindowTitle(tr("Find Note by Tags in Notebook"));
-        findNoteByTagDialog->setScope(orloj->getOutlineView()->getCurrentOutline());
-        vector<Note*> allNotes(findNoteByTagDialog->getScope()->getNotes());
-        findNoteByTagDialog->show(allNotes);
-    } else {
-        findNoteByTagDialog->setWindowTitle(tr("Find Note by Tags"));
-        findNoteByTagDialog->clearScope();
-        vector<Note*> allNotes{};
-        mind->getAllNotes(allNotes);
-        findNoteByTagDialog->show(allNotes);
-    }
+    vector<Note*> notes{};
+    Outline* scope = getFindNotesScope(notes);
+    findNoteByTagDialog->setWindowTitle(
+        scope ? tr("Find Note by Tags in Notebook") : tr("Find Note by Tags"));
+    findNoteByTagDialog->setScope(scope);
+    findNoteByTagDialog->show(notes);
 }
 
 void MainWindowPresenter::doTriggerFindNoteByTag(const Tag* tag)
@@ -1261,12 +1289,9 @@ void MainWindowPresenter::handleRefactorNoteToOutline()
 Outline* MainWindowPresenter::getFindNotesScope(vector<Note*>& notes)
 {
     // opened Notebook scopes the search to its Notes, otherwise all Notes are searched
-    if(orloj->isFacetActiveOutlineOrNoteView() || orloj->isFacetActiveOutlineOrNoteEdit()) {
-        Outline* scope = orloj->getOutlineView()->getCurrentOutline();
-        if(scope) {
-            notes = scope->getNotes();
-            return scope;
-        }
+    if(Outline* scope = orloj->getOpenedOutline()) {
+        notes = scope->getNotes();
+        return scope;
     }
 
     mind->getAllNotes(notes);
@@ -2239,6 +2264,13 @@ void MainWindowPresenter::showFoundThing(Outline* outline, Note* note)
 
 void MainWindowPresenter::showFoundNote(Note* note)
 {
+    if(orloj->isFacetActive(OrlojPresenterFacets::FACET_NAVIGATOR)) {
+        // the found Note becomes the center of the graph, the read is counted by N view
+        note->makeDirty();
+        orloj->showFacetNoteView(note);
+        return;
+    }
+
     note->incReads();
     note->makeDirty();
 
@@ -2331,7 +2363,7 @@ void MainWindowPresenter::doActionViewOrganizer()
 
 void MainWindowPresenter::doActionViewKnowledgeGraphNavigator()
 {
-    orloj->showFacetKnowledgeGraphNavigator();
+    orloj->toggleFacetKnowledgeGraphNavigator();
 }
 
 bool MainWindowPresenter::doActionViewHome()
@@ -2419,13 +2451,6 @@ void MainWindowPresenter::doActionViewFullscreen()
         view.showMaximized();
     } else {
         view.showFullScreen();
-    }
-}
-
-void MainWindowPresenter::doActionNavigatorShuffle()
-{
-    if(orloj->isFacetActive(OrlojPresenterFacets::FACET_NAVIGATOR)) {
-        orloj->getNavigator()->shuffle();
     }
 }
 

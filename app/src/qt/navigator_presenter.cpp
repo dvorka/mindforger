@@ -18,71 +18,309 @@
 */
 #include "navigator_presenter.h"
 
+#include "../../lib/src/mind/semantics/cave_id.h"
+#include "semantics/term_look.h"
+
 namespace m8r {
 
-NavigatorPresenter::NavigatorPresenter(NavigatorView* view, QObject* parent, KnowledgeGraph* knowledgeGraph)
+using namespace std;
+
+NavigatorPresenter::NavigatorPresenter(NavigatorView* view, QObject* parent, Mind* mind)
     : QObject(parent),
       view{view},
-      knowledgeGraph{knowledgeGraph},
-      // TODO improve configuration
-      subgraph{knowledgeGraph->getNode(KnowledgeGraphNodeType::MIND), Configuration::getInstance().getNavigatorMaxNodes()}
+      mind{mind}
 {
-    // signals
-    QObject::connect(view, SIGNAL(nodeSelectedSignal(NavigatorNode*)), this, SLOT(slotNodeSelected(NavigatorNode*)));
+    view->setCards([this](const string& key) { return card(key); });
+    // the clicked node might be deleted, but it still handles the click
+    QObject::connect(
+        view, SIGNAL(signalNodeSelected(QString)),
+        this, SLOT(slotNodeSelected(QString)), Qt::QueuedConnection);
+    QObject::connect(view, SIGNAL(signalBack()), this, SLOT(slotBack()));
+    QObject::connect(view, SIGNAL(signalMind()), this, SLOT(slotMind()));
+    QObject::connect(
+        view, SIGNAL(signalTwoSteps(bool)), this, SLOT(slotSetTwoSteps(bool)));
+    QObject::connect(view, SIGNAL(signalResized()), this, SLOT(slotResized()));
 }
 
-NavigatorPresenter::~NavigatorPresenter()
+void NavigatorPresenter::showInitialView(KnowledgeGraphNodeType type)
 {
+    startVisit(knowledgeGraph().getNode(type), SemanticTarget{});
 }
 
-void NavigatorPresenter::showInitialView()
+void NavigatorPresenter::showInitialView(const SemanticTarget& target)
 {
-    subgraph.setMaxNodes(Configuration::getInstance().getNavigatorMaxNodes());
-    knowledgeGraph->getRelatedNodes(knowledgeGraph->getNode(KnowledgeGraphNodeType::MIND), subgraph);
-    view->refreshOnNextTimerTick(&subgraph);
+    startVisit(knowledgeGraph().getNode(target), target);
 }
 
-void NavigatorPresenter::showInitialView(Outline* outline)
+void NavigatorPresenter::startVisit(
+    const KnowledgeGraphNode& node, const SemanticTarget& target)
 {
-    subgraph.setMaxNodes(Configuration::getInstance().getNavigatorMaxNodes());
-    knowledgeGraph->getRelatedNodes(knowledgeGraph->getNode(outline), subgraph);
-    view->refreshOnNextTimerTick(&subgraph);
+    view->clear();
+    trail.clear();
+    shown = target;
+    setCentral(node);
+    view->setFocus();
 }
 
-void NavigatorPresenter::showInitialView(Note* note)
+void NavigatorPresenter::follow(const SemanticTarget& target)
 {
-    subgraph.setMaxNodes(Configuration::getInstance().getNavigatorMaxNodes());
-    knowledgeGraph->getRelatedNodes(knowledgeGraph->getNode(note), subgraph);
-    view->refreshOnNextTimerTick(&subgraph);
+    if(shown == target) {
+        return;
+    }
+    shown = target;
+    trail.push_back(central);
+    setCentral(knowledgeGraph().getNode(target));
 }
 
-void NavigatorPresenter::showInitialViewTags()
+SemanticTarget NavigatorPresenter::getLastShown() const
 {
-    subgraph.setMaxNodes(Configuration::getInstance().getNavigatorMaxNodes());
-    knowledgeGraph->getRelatedNodes(knowledgeGraph->getNode(KnowledgeGraphNodeType::TAGS), subgraph);
-    view->refreshOnNextTimerTick(&subgraph);
+    return knowledgeGraph().exists(shown) ? shown : SemanticTarget{};
 }
 
-void NavigatorPresenter::shuffle()
+void NavigatorPresenter::setCentral(const KnowledgeGraphNode& node)
 {
-    view->shuffle();
+    central = node;
+    options.expandedGroups.clear();
+    options.skipped = 0;
+    refresh();
 }
 
-void NavigatorPresenter::slotNodeSelected(NavigatorNode* node)
+void NavigatorPresenter::refresh()
 {
-    knowledgeGraph->getRelatedNodes(node->getKnowledgeGraphNode(), subgraph);
-    view->refreshOnNextTimerTick(&subgraph);
-    switch(node->getKnowledgeGraphNode()->getType()) {
-    case KnowledgeGraphNodeType::OUTLINE:
-        emit signalOutlineSelected(static_cast<Outline*>(node->getKnowledgeGraphNode()->getThing()));
+    options.maxNodes = static_cast<size_t>(
+        max(Configuration::getInstance().getNavigatorMaxNodes(), 2));
+    options.kept = trail.empty() || !knowledgeGraph().canBeCentral(trail.back())
+        ? nullptr : &trail.back();
+    graph = knowledgeGraph().getRelatedNodes(central, options);
+    // sizes of nodes are known only to the view
+    size_t fitting = view->countFitting(graph, semantics());
+    while(fitting < graph.nodes.size() && fitting < options.maxNodes) {
+        options.maxNodes = fitting;
+        graph = knowledgeGraph().getRelatedNodes(central, options);
+        fitting = view->countFitting(graph, semantics());
+    }
+    view->setGraph(graph, semantics());
+}
+
+void NavigatorPresenter::slotResized()
+{
+    if(view->isVisible()) refresh();
+}
+
+bool NavigatorPresenter::isMoreFound() const
+{
+    return central.type == KnowledgeGraphNodeType::OUTLINES
+        || central.type == KnowledgeGraphNodeType::NOTES
+        || central.type == KnowledgeGraphNodeType::TAGS;
+}
+
+void NavigatorPresenter::showMore()
+{
+    switch(central.type) {
+    case KnowledgeGraphNodeType::OUTLINES:
+        emit signalFindOutline();
         break;
-    case KnowledgeGraphNodeType::NOTE:
-        emit signalNoteSelected(static_cast<Note*>(node->getKnowledgeGraphNode()->getThing()));
+    case KnowledgeGraphNodeType::NOTES:
+        emit signalFindNote();
+        break;
+    case KnowledgeGraphNodeType::TAGS:
+        emit signalFindTag();
         break;
     default:
-        emit signalThingSelected();
-        break;
+        // the first batch is shown after the last one
+        if(options.skipped != graph.next) {
+            options.skipped = graph.next;
+            refresh();
+        }
     }
+}
+
+void NavigatorPresenter::showTag(const Tag* tag)
+{
+    trail.push_back(central);
+    goTo(knowledgeGraph().getNode(tag));
+}
+
+void NavigatorPresenter::goTo(const KnowledgeGraphNode& node)
+{
+    setCentral(node);
+
+    const SemanticTarget target =
+        node.target.isValid() ? node.target : knowledgeGraph().getDefinition(node);
+    if(target.isValid()) shown = target;
+    if(target.isNote()) {
+        emit signalNoteSelected(target.note);
+    } else if(target.isValid()) {
+        emit signalOutlineSelected(target.outline);
+    } else {
+        emit signalThingSelected();
+    }
+}
+
+void NavigatorPresenter::slotNodeSelected(const QString& key)
+{
+    const KnowledgeGraphNode* found = graph.find(key.toStdString());
+    if(!found || found == &graph.nodes[0]) {
+        return;
+    }
+    if(found->type == KnowledgeGraphNodeType::GROUP) {
+        options.expandedGroups.insert(found->id);
+        refresh();
+    } else if(found->type == KnowledgeGraphNodeType::MORE) {
+        showMore();
+    } else if(knowledgeGraph().canBeCentral(*found)) {
+        // the graph is going to be replaced
+        const KnowledgeGraphNode node = *found;
+        trail.push_back(central);
+        goTo(node);
+    }
+}
+
+void NavigatorPresenter::slotBack()
+{
+    while(!trail.empty()) {
+        const KnowledgeGraphNode node = trail.back();
+        trail.pop_back();
+        if(knowledgeGraph().canBeCentral(node)) {
+            goTo(node);
+            return;
+        }
+    }
+}
+
+void NavigatorPresenter::slotMind()
+{
+    if(central.type != KnowledgeGraphNodeType::MIND) {
+        trail.push_back(central);
+        goTo(knowledgeGraph().getNode(KnowledgeGraphNodeType::MIND));
+    }
+}
+
+void NavigatorPresenter::setOption(bool& option, bool value)
+{
+    if(option != value) {
+        option = value;
+        options.skipped = 0;
+        refresh();
+    }
+}
+
+void NavigatorPresenter::slotSetTwoSteps(bool twoSteps)
+{
+    setOption(options.twoSteps, twoSteps);
+    // it is changed by a key too
+    emit signalTwoStepsChanged(twoSteps);
+}
+
+void NavigatorPresenter::slotSetRelationships(bool show)
+{
+    setOption(options.relationships, show);
+}
+
+void NavigatorPresenter::slotSetLinks(bool show)
+{
+    setOption(options.links, show);
+}
+
+void NavigatorPresenter::slotSetStructure(bool show)
+{
+    setOption(options.structure, show);
+}
+
+void NavigatorPresenter::slotSetTags(bool show)
+{
+    setOption(options.tags, show);
+}
+
+/*
+ * Card
+ */
+
+QString NavigatorPresenter::card(const string& key) const
+{
+    const KnowledgeGraphNode* node = graph.find(key);
+    if(!node) {
+        return QString{};
+    }
+    switch(node->type) {
+    case KnowledgeGraphNodeType::GROUP:
+        return tr("Click to show them");
+    case KnowledgeGraphNodeType::MORE:
+        return isMoreFound()
+            ? tr("There is no place for them - click to find the one you want")
+            : tr("There is no place for them - click to show the next ones");
+    case KnowledgeGraphNodeType::OUTLINE:
+    case KnowledgeGraphNodeType::NOTE:
+    case KnowledgeGraphNodeType::CLASS:
+    case KnowledgeGraphNodeType::ENTITY:
+        break;
+    default:
+        return QString::fromStdString(node->name).toHtmlEscaped();
+    }
+
+    const string id =
+        node->target.isValid() ? semantics().getClaimId(node->target) : node->id;
+    QString html = "<b>" + QString::fromStdString(node->name).toHtmlEscaped()
+        + "</b><br/>" + TermLook::thingTooltip(semantics(), id);
+    const QStringList attributes = attributesOf(*node);
+    if(!attributes.isEmpty()) {
+        html += "<hr/>" + attributes.join("<br/>");
+    }
+    return html;
+}
+
+QStringList NavigatorPresenter::attributesOf(const KnowledgeGraphNode& node) const
+{
+    const SemanticVocabulary& vocabulary = semantics().getVocabulary();
+    QStringList classes{}, attributes{};
+    auto addClass = [&](const string& id) {
+        classes << TermLook::displayName(
+            vocabulary.getClass(id), CaveId::className(id)).toHtmlEscaped();
+    };
+    auto addAttribute = [&](const string& key, const QString& value) {
+        attributes
+            << TermLook::displayName(vocabulary.getAttribute(key), key).toHtmlEscaped()
+                + ": " + value;
+    };
+
+    size_t relationships{0};
+    if(node.target.isValid()) {
+        // the same content as the Map has
+        const SemanticDiagram diagram =
+            SemanticDiagram::of(semantics(), node.target, false, false);
+        for(const SemanticRow& r:diagram.classes) addClass(r.claim.value);
+        for(const SemanticRow& r:diagram.attributes) {
+            addAttribute(
+                r.claim.key, QString::fromStdString(r.claim.value).toHtmlEscaped());
+        }
+        for(const SemanticExpectation& e:diagram.missing) {
+            addAttribute(e.term, "<i>?</i>");
+        }
+        for(const SemanticDiagram::Relationship& r:diagram.relationships) {
+            relationships += r.things.size() + r.more;
+        }
+    } else {
+        for(const SemanticFact& f:semantics().getFactsAbout(node.id)) {
+            if(f.subject == node.id && !f.key.empty()) {
+                addAttribute(
+                    f.key, QString::fromStdString(f.value).toHtmlEscaped());
+            } else if(f.subject == node.id && f.verb == CAVE_VERB_IS) {
+                addClass(f.value);
+            } else {
+                relationships++;
+            }
+        }
+    }
+
+    if(static_cast<size_t>(attributes.size()) > MAX_CARD_ATTRIBUTES) {
+        const int more = attributes.size() - static_cast<int>(MAX_CARD_ATTRIBUTES);
+        attributes = attributes.mid(0, static_cast<int>(MAX_CARD_ATTRIBUTES));
+        attributes << tr("+ %1 more").arg(more);
+    }
+    classes.removeDuplicates();
+    if(!classes.isEmpty()) attributes.prepend("<b>" + classes.join(", ") + "</b>");
+    if(relationships) attributes << tr("relationships: %1").arg(relationships);
+    return attributes;
 }
 
 } // m8r namespace

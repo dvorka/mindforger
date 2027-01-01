@@ -176,6 +176,7 @@ SOURCES += \
     src/mind/aspect/tag_scope_aspect.cpp \
     src/mind/aspect/mind_scope_aspect.cpp \
     src/mind/knowledge_graph.cpp \
+    src/mind/knowledge_graph_layout.cpp \
     src/representations/markdown/markdown_document_representation.cpp \
     src/representations/markdown/markdown_repository_configuration_representation.cpp \
     src/representations/twiki/twiki_outline_representation.cpp \
@@ -331,6 +332,7 @@ HEADERS += \
     src/mind/aspect/mind_scope_aspect.h \
     src/compilation.h \
     src/mind/knowledge_graph.h \
+    src/mind/knowledge_graph_layout.h \
     src/representations/twiki/twiki_outline_representation.h \
     src/mind/associated_notes.h \
     src/mind/ai/autolinking_preprocessor.h \

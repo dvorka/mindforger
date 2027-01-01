@@ -141,6 +141,7 @@ private:
     FtsDialogPresenter* ftsDialogPresenter;
     FindOutlineByNameDialog* findOutlineByNameDialog;
     FindOutlineByNameDialog* findThingByNameDialog;
+    FindOutlineByNameDialog* findTagByNameDialog;
     FindOutlineByNameDialog* findOutlineForNotebookTreeDialog;
     FindNoteByNameDialog* findNoteByNameDialog;
     FindNoteByNameDialog* moveNoteUnderDialog;
@@ -247,6 +248,8 @@ public slots:
     void doFts(const QString& pattern, bool doSearch=false);
     void doActionFindOutlineByName(const std::string& phrase="");
     void handleFindOutlineByName();
+    void doActionFindTagByName();
+    void handleFindTagByName();
     void handleFindThingByName();
     void doActionFindNoteByName();
     void handleFindNoteByName();
@@ -344,8 +347,6 @@ public slots:
     void doActionNotebookTreeAddOutline();
     void handleNotebookTreeAddOutlineChoice();
     void doActionNotebookTreeRemoveEntry();
-    // navigator
-    void doActionNavigatorShuffle();
     // format
     void doActionFormatBold();
     void doActionFormatItalic();
