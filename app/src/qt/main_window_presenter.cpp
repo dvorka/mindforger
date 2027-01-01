@@ -1251,7 +1251,9 @@ void MainWindowPresenter::handleFindNoteByTag()
     if(findNoteByTagDialog->getChoice()) {
         showFoundNote((Note*)findNoteByTagDialog->getChoice());
     } else {
-        statusBar->showInfo(QString(tr("Note not found")+": ") += findNoteByNameDialog->getSearchedString());
+        statusBar->showInfo(
+            QString(tr("Note not found")+": ")
+                += findNoteByNameDialog->getSearchedString());
     }
 }
 
@@ -1277,12 +1279,19 @@ void MainWindowPresenter::handleRefactorNoteToOutline()
             orloj->showFacetOutline((Outline*)refactorNoteToOutlineDialog->getChoice());
 
             // IMPROVE make this more efficient .arg() + add Note's name
-            statusBar->showInfo(QString(tr("Refactored Note to Notebook '"))+QString::fromStdString(refactorNoteToOutlineDialog->getChoice()->getName())+"'...");
+            statusBar->showInfo(
+                QString(tr("Refactored Note to Notebook '"))
+                + QString::fromStdString(
+                    refactorNoteToOutlineDialog->getChoice()->getName())
+                + "'...");
         } else {
-            statusBar->showInfo(QString(tr("Target Notebook not found")+": ") += refactorNoteToOutlineDialog->getSearchedString());
+            statusBar->showInfo(
+                QString(tr("Target Notebook not found")+": ")
+                    += refactorNoteToOutlineDialog->getSearchedString());
         }
     } else {
-        QMessageBox::critical(&view, tr("Refactor Note"), tr("Note to be refactored not specified!"));
+        QMessageBox::critical(
+            &view, tr("Refactor Note"), tr("Note to be refactored not specified!"));
     }
 }
 
