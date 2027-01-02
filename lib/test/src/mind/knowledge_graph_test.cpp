@@ -201,8 +201,8 @@ TEST(KnowledgeGraphTestCase, Structure)
     KnowledgeSubGraph rmse = graphOf(*mind, note(*mind, "RMSE"));
 
     // THEN
-    EXPECT_EQ(5u, root.nodes.size());
-    EXPECT_EQ(4u, root.edges.size());
+    EXPECT_EQ(6u, root.nodes.size());
+    EXPECT_EQ(5u, root.edges.size());
     for(const char* name:{"notebooks", "Scorers", "Regression", "Gifts", "science"}) {
         EXPECT_TRUE(hasNode(ml, name)) << name;
     }
@@ -215,6 +215,58 @@ TEST(KnowledgeGraphTestCase, Structure)
     }
     EXPECT_TRUE(isFrom(rmse, *edgeOf(rmse, "RMSE", "Scorers"), "Scorers"));
     ASSERT_NE(nullptr, edgeOf(rmse, "Machine Learning", "Scorers"));
+}
+
+TEST(KnowledgeGraphTestCase, Shelves)
+{
+    // GIVEN a shelf w/ one of two Os, and a shelf whose file is missing
+    unique_ptr<Mind> mind = learnRepository();
+    const KnowledgeGraph& graph = *mind->getKnowledgeGraph();
+    RepositoryConfiguration& config =
+        Configuration::getInstance().getRepositoryConfiguration();
+    const string mindDir{REPOSITORY_DIR + "/mind/"};
+    NotebookTree* science = new NotebookTree{"Science", mindDir + "science.md"};
+    NotebookTree* lost = new NotebookTree{"Lost", mindDir + "lost.md"};
+    config.addNotebookTree(science);
+    config.addNotebookTree(lost);
+    Outline* tree = mind->notebookTreeNew(science->getKey(), science->getName());
+    mind->notebookTreeAddOutline(tree, outline(*mind, ML_MD).outline);
+    mind->notebookTreeRemember(tree);
+
+    // WHEN
+    KnowledgeSubGraph root = graph.getRelatedNodes(graph.getNode(NodeType::MIND), {});
+    KnowledgeSubGraph shelves =
+        graph.getRelatedNodes(graph.getNode(NodeType::SHELVES), {});
+    KnowledgeSubGraph shelf = graph.getRelatedNodes(graph.getNode(science), {});
+    KnowledgeSubGraph empty = graph.getRelatedNodes(graph.getNode(lost), {});
+    KnowledgeSubGraph shelved = graphOf(*mind, outline(*mind, ML_MD));
+    KnowledgeSubGraph other = graphOf(*mind, outline(*mind, MANY_MD));
+
+    // THEN Mind > shelves > shelf > O and back
+    ASSERT_TRUE(edgeOf(root, "KNOWLEDGE", "shelves"));
+    EXPECT_EQ(2u, root.nodes[indexOf(root, "shelves")].cardinality);
+    EXPECT_TRUE(edgeOf(shelves, "shelves", "KNOWLEDGE"));
+    ASSERT_TRUE(edgeOf(shelves, "shelves", "Science"));
+    EXPECT_EQ(1u, shelves.nodes[indexOf(shelves, "Science")].cardinality);
+    EXPECT_TRUE(edgeOf(shelf, "Science", "shelves"));
+    EXPECT_TRUE(edgeOf(shelf, "Science", "Machine Learning"));
+    EXPECT_FALSE(hasNode(shelf, "Many"));
+    ASSERT_TRUE(edgeOf(shelved, "Machine Learning", "Science"));
+    EXPECT_TRUE(
+        isFrom(shelved, *edgeOf(shelved, "Machine Learning", "Science"), "Science"));
+    EXPECT_FALSE(hasNode(other, "Science"));
+    // the graph does not write anything
+    EXPECT_EQ(2u, empty.nodes.size());
+    EXPECT_FALSE(isFile(lost->getKey().c_str()));
+
+    // WHEN the shelf is deleted
+    const KnowledgeGraphNode deleted = graph.getNode(science);
+    EXPECT_TRUE(graph.canBeCentral(deleted));
+    config.removeNotebookTree(science);
+
+    // THEN it can't be visited
+    EXPECT_FALSE(graph.canBeCentral(deleted));
+    EXPECT_EQ(2u, graph.getRelatedNodes(deleted, {}).nodes.size());
 }
 
 TEST(KnowledgeGraphTestCase, RelationshipsAndLinks)
@@ -321,7 +373,7 @@ TEST(KnowledgeGraphTestCase, EntityAndClassAreCentral)
     EXPECT_TRUE(hasNode(metric, "classes"));
     EXPECT_TRUE(graph.getDefinition(metric.nodes[0]).isValid());
     EXPECT_TRUE(hasNode(classes, "metric"));
-    EXPECT_TRUE(hasNode(classes, "MIND"));
+    EXPECT_TRUE(hasNode(classes, "KNOWLEDGE"));
 }
 
 TEST(KnowledgeGraphTestCase, RelationshipsOfEntitiesAreShownFromBothSides)
@@ -431,7 +483,7 @@ TEST(KnowledgeGraphTestCase, LimitKeepsWayBack)
 
     // THEN
     EXPECT_EQ(10u, limited.nodes.size());
-    EXPECT_TRUE(edgeOf(limited, "notes", "MIND"));
+    EXPECT_TRUE(edgeOf(limited, "notes", "KNOWLEDGE"));
     const KnowledgeGraphNode* more = nodeOf(limited, NodeType::MORE);
     ASSERT_NE(nullptr, more);
     EXPECT_EQ(notes.cardinality - 7, more->cardinality);
@@ -522,7 +574,7 @@ TEST(KnowledgeGraphTestCase, ListsStartWithTheMostRelevant)
     KnowledgeSubGraph outlines = list(NodeType::OUTLINES);
 
     // THEN what was read recently is the first one
-    EXPECT_EQ("MIND", notes.nodes[1].name);
+    EXPECT_EQ("KNOWLEDGE", notes.nodes[1].name);
     EXPECT_EQ("N17", notes.nodes[2].name);
     EXPECT_EQ("Machine Learning", outlines.nodes[2].name);
     // and there is nothing among items of the list

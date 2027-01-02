@@ -20,6 +20,7 @@
 
 #include <algorithm>
 
+#include "../gear/file_utils.h"
 #include "mind.h"
 #include "semantics/cave_id.h"
 
@@ -60,7 +61,8 @@ bool isThing(const KnowledgeGraphNode& node)
  */
 bool isList(const KnowledgeGraphNode& node)
 {
-    return node.isCore() || node.type == NodeType::TAG;
+    return node.isCore() || node.type == NodeType::TAG
+        || node.type == NodeType::SHELF;
 }
 
 EdgeKind kindOf(const string& verb)
@@ -111,6 +113,7 @@ bool KnowledgeGraphNode::isCore() const
 {
     switch(type) {
     case NodeType::MIND:
+    case NodeType::SHELVES:
     case NodeType::OUTLINES:
     case NodeType::NOTES:
     case NodeType::TAGS:
@@ -516,6 +519,9 @@ bool KnowledgeGraph::isSearched(const KnowledgeGraphNode& node)
 KnowledgeGraphNode KnowledgeGraph::getNode(KnowledgeGraphNodeType type) const
 {
     switch(type) {
+    case NodeType::SHELVES:
+        return newNode(
+            type, "", "shelves", COLOR_CORE, mind->getNotebookTrees().size());
     case NodeType::OUTLINES:
         return newNode(
             type, "", "notebooks", COLOR_CORE, mind->remind().getOutlinesCount());
@@ -529,7 +535,7 @@ KnowledgeGraphNode KnowledgeGraph::getNode(KnowledgeGraphNodeType type) const
         return newNode(type, "", "classes", COLOR_CORE, names.size());
     }
     default:
-        return newNode(NodeType::MIND, "", "MIND", COLOR_MIND);
+        return newNode(NodeType::MIND, "", "KNOWLEDGE", COLOR_MIND);
     }
 }
 
@@ -548,6 +554,31 @@ KnowledgeGraphNode KnowledgeGraph::getNode(const Tag* tag) const
 {
     return newNode(
         NodeType::TAG, tag->getName(), tag->getName(), tag->getColor().asLong());
+}
+
+KnowledgeGraphNode KnowledgeGraph::getNode(NotebookTree* shelf) const
+{
+    return newNode(
+        NodeType::SHELF, shelf->getKey(), shelf->getName(), COLOR_SHELF,
+        getShelved(shelf).size());
+}
+
+NotebookTree* KnowledgeGraph::findShelf(const string& key) const
+{
+    for(NotebookTree* s:mind->getNotebookTrees()) {
+        if(s->getKey() == key) return s;
+    }
+    return nullptr;
+}
+
+vector<Outline*> KnowledgeGraph::getShelved(NotebookTree* shelf) const
+{
+    vector<Outline*> shelved{};
+    // Mind would create the missing file, but the graph only looks
+    if(isFile(shelf->getKey().c_str())) {
+        mind->notebookTreeGetOutlines(mind->notebookTreeGet(shelf->getKey()), shelved);
+    }
+    return shelved;
 }
 
 KnowledgeGraphNode KnowledgeGraph::getNode(const string& id) const
@@ -594,6 +625,8 @@ bool KnowledgeGraph::canBeCentral(const KnowledgeGraphNode& node) const
         return exists(node.target);
     case NodeType::ENTITY:
         return !semantics().isDangling(node.id);
+    case NodeType::SHELF:
+        return findShelf(node.id);
     default:
         return true;
     }
@@ -634,9 +667,20 @@ vector<KnowledgeGraph::Connection> KnowledgeGraph::getMembers(
     switch(central.type) {
     case NodeType::MIND:
         for(NodeType t:{
-            NodeType::OUTLINES, NodeType::NOTES, NodeType::TAGS, NodeType::CLASSES})
+            NodeType::SHELVES, NodeType::OUTLINES, NodeType::NOTES, NodeType::TAGS,
+            NodeType::CLASSES})
         {
             add(getNode(t), CHILD);
+        }
+        break;
+    case NodeType::SHELVES:
+        add(getNode(NodeType::MIND), PARENT);
+        for(NotebookTree* s:mind->getNotebookTrees()) add(getNode(s), CHILD);
+        break;
+    case NodeType::SHELF:
+        add(getNode(NodeType::SHELVES), PARENT);
+        if(NotebookTree* shelf = findShelf(central.id)) {
+            addRecent(getShelved(shelf), {});
         }
         break;
     case NodeType::OUTLINES:
@@ -685,6 +729,14 @@ vector<KnowledgeGraph::Connection> KnowledgeGraph::getMembers(
     }
     case NodeType::OUTLINE: {
         add(getNode(NodeType::OUTLINES), PARENT);
+        for(NotebookTree* s:mind->getNotebookTrees()) {
+            const vector<Outline*> shelved = getShelved(s);
+            if(find(shelved.begin(), shelved.end(), central.target.outline)
+               != shelved.end())
+            {
+                add(getNode(s), PARENT);
+            }
+        }
         vector<Note*> children{};
         central.target.outline->getDirectNoteChildren(children);
         addAll({}, children);

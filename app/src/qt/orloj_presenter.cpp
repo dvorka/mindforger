@@ -119,6 +119,9 @@ OrlojPresenter::OrlojPresenter(
         navigatorPresenter, SIGNAL(signalNoteSelected(Note*)),
         this, SLOT(slotShowNoteNavigator(Note*)));
     QObject::connect(
+        navigatorPresenter, SIGNAL(signalShelfSelected(NotebookTree*)),
+        this, SLOT(slotShowShelfNavigator(NotebookTree*)));
+    QObject::connect(
         navigatorPresenter, SIGNAL(signalThingSelected()),
         this, SLOT(slotShowNavigator()));
     // N editor
@@ -380,6 +383,10 @@ Outline* OrlojPresenter::getOpenedOutline() const
 
 void OrlojPresenter::leaveNavigator()
 {
+    if(currentNotebookTree && !view->getOutlinesMap()->isHidden()) {
+        showNotebookTree(currentNotebookTree);
+        return;
+    }
     const SemanticTarget shown = navigatorPresenter->getLastShown();
     if(!shown.isValid()) {
         slotShowOutlines();
@@ -418,6 +425,7 @@ void OrlojPresenter::showFacetOutlinesMap(Outline* outlinesMap)
 {
     setFacet(OrlojPresenterFacets::FACET_MAP_OUTLINES);
     outlinesMapPresenter->refresh(outlinesMap);
+    view->getOutlinesMap()->setReadOnly(false);
     view->showFacetOutlinesMap();
     mainPresenter->getMainMenu()->showFacetOutlinesMap();
     mainPresenter->getStatusBar()->showMindStatistics();
@@ -593,7 +601,9 @@ void OrlojPresenter::showFacetOutline(Outline* outline)
 void OrlojPresenter::slotMapShowSelectedOutline()
 {
     MF_DEBUG("  -> signal HANDLER @ OrlojPresenter: show O " << activeFacet << std::endl);
-    if(activeFacet == OrlojPresenterFacets::FACET_MAP_OUTLINES){
+    if(activeFacet == OrlojPresenterFacets::FACET_MAP_OUTLINES
+       || activeFacet == OrlojPresenterFacets::FACET_NAVIGATOR)
+    {
         int row = outlinesMapPresenter->getCurrentRow();
         MF_DEBUG("  current row: " << row << std::endl);
         if(row != OutlinesTablePresenter::NO_ROW) {
@@ -1004,6 +1014,20 @@ void OrlojPresenter::slotShowOutlineNavigator(Outline* outline)
         // timestamps are updated by O header view
         showFacetOutline(outline);
     }
+}
+
+void OrlojPresenter::slotShowShelfNavigator(NotebookTree* shelf)
+{
+    // Mind would create the missing file, but the navigator only looks
+    if(!isFile(shelf->getKey().c_str())) {
+        slotShowNavigator();
+        return;
+    }
+    currentNotebookTree = shelf;
+    outlinesMapPresenter->refresh(mind->notebookTreeGet(shelf->getKey()));
+    // actions which change the shelf are for the opened one only
+    view->getOutlinesMap()->setReadOnly(true);
+    view->showFacetNavigatorShelf();
 }
 
 /**

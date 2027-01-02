@@ -587,6 +587,10 @@ public:
      */
 
     /**
+     * @brief Get registered Notebook trees, none if the repository can't have them.
+     */
+    std::vector<NotebookTree*> getNotebookTrees() const;
+    /**
      * @brief Create a new, empty Notebook tree.
      */
     Outline* notebookTreeNew(const std::string& treeKey, const std::string& name);

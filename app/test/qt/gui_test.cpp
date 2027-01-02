@@ -85,6 +85,7 @@ private slots:
     void nodeWhichCannotBeFoundIsNotOffered();
     void linkMovesTheGraph();
     void leavingTheGraphDoesNotCountRead();
+    void shelfIsShownNextToTheGraph();
     void richTextOfTermWithAmpersand();
     void editorShowsIdBelowClaims();
     void exampleOfAdvancedColumnsIsAccepted();
@@ -247,6 +248,58 @@ void GuiTest::leavingTheGraphDoesNotCountRead()
     // AND the next click on a row is not ignored
     orloj->getOutlineView()->selectRowByNote(note("R2"));
     QTRY_COMPARE(orloj->getNoteView()->getCurrentNote(), note("R2"));
+}
+
+void GuiTest::shelfIsShownNextToTheGraph()
+{
+    // GIVEN the graph of shelves, there is one w/ a Notebook
+    OrlojPresenter* orloj = mwp->getOrloj();
+    Mind* mind = mwp->getMind();
+    NotebookTree* shelf = new NotebookTree{"Shelf", repository + "/mind/shelf.md"};
+    Configuration::getInstance().getRepositoryConfiguration().addNotebookTree(shelf);
+    Outline* tree = mind->notebookTreeNew(shelf->getKey(), shelf->getName());
+    mind->notebookTreeAddOutline(tree, outline());
+    mind->notebookTreeRemember(tree);
+    mwp->doActionViewOutlines();
+    orloj->toggleFacetKnowledgeGraphNavigator();
+    orloj->getNavigator()->showInitialView(KnowledgeGraphNodeType::SHELVES);
+    NavigatorView* graph = orloj->getNavigator()->getView();
+    OutlinesMapView* map = orloj->getOutlinesMap()->getView();
+    const QString key =
+        QString::fromStdString(mind->getKnowledgeGraph()->getNode(shelf).getKey());
+
+    // WHEN the shelf is clicked
+    emit graph->signalNodeSelected(key);
+
+    // THEN its outline is on the right of the graph
+    QTRY_VERIFY(map->isVisible());
+    QVERIFY(graph->isVisible());
+    QVERIFY(graph->x() < map->x());
+    QCOMPARE(map->model()->rowCount(), 1);
+
+    // AND it can't be changed there
+    map->selectRow(0);
+    QTest::keyClick(map, Qt::Key_Delete);
+    QCOMPARE(tree->getNotesCount(), size_t{1});
+
+    // WHEN the graph is left THEN the shelf stays and it can be changed again
+    orloj->toggleFacetKnowledgeGraphNavigator();
+    QVERIFY(orloj->isFacetActive(OrlojPresenterFacets::FACET_MAP_OUTLINES));
+    QVERIFY(map->isVisible() && !graph->isVisible());
+
+    // WHEN a Notebook of the shelf is opened next to the graph
+    orloj->toggleFacetKnowledgeGraphNavigator();
+    orloj->getNavigator()->showInitialView(KnowledgeGraphNodeType::SHELVES);
+    emit graph->signalNodeSelected(key);
+    QTRY_VERIFY(map->isVisible());
+    map->selectRow(0);
+    QTest::keyClick(map, Qt::Key_Return);
+
+    // THEN the graph follows it
+    QVERIFY(orloj->isFacetActive(OrlojPresenterFacets::FACET_NAVIGATOR));
+    QVERIFY(graph->isVisible() && !map->isVisible());
+    QCOMPARE(orloj->getNavigator()->getLastShown().outline, outline());
+    orloj->toggleFacetKnowledgeGraphNavigator();
 }
 
 void GuiTest::richTextOfTermWithAmpersand()

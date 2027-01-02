@@ -993,6 +993,13 @@ string Mind::outlineMapKey2Absolute(const string& outlineKey) const
     return resolvedKey;
 }
 
+vector<NotebookTree*> Mind::getNotebookTrees() const
+{
+    return config.hasRepositoryConfiguration()
+        ? config.getRepositoryConfiguration().getNotebookTrees()
+        : vector<NotebookTree*>{};
+}
+
 void Mind::notebookTreeCacheClear()
 {
     MF_DEBUG("Clearing cache of " << notebookTreeCache.size() << " Notebook tree(s)" << endl);

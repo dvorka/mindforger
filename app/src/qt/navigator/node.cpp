@@ -134,6 +134,8 @@ QString NavigatorNode::nameOf(const KnowledgeGraphNode& node, Semantics& semanti
             return QObject::tr("%1 Notes").arg(node.cardinality);
         case KnowledgeGraphNodeType::OUTLINE:
             return QObject::tr("%1 Notebooks").arg(node.cardinality);
+        case KnowledgeGraphNodeType::SHELF:
+            return QObject::tr("%1 shelves").arg(node.cardinality);
         case KnowledgeGraphNodeType::TAG:
             return QObject::tr("%1 tags").arg(node.cardinality);
         case KnowledgeGraphNodeType::CLASS:
@@ -157,6 +159,9 @@ QString NavigatorNode::nameOf(const KnowledgeGraphNode& node, Semantics& semanti
     }
     if(node.type == KnowledgeGraphNodeType::TAG) {
         return "# " + text;
+    }
+    if(node.type == KnowledgeGraphNodeType::SHELF) {
+        return "📚 " + text;
     }
     const string id =
         node.target.isValid() ? semantics.getId(node.target) : node.id;

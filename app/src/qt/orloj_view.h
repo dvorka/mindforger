@@ -174,6 +174,10 @@ public:
      * @brief Knowledge graph navigator
      */
     void showFacetNavigator();
+    /**
+     * @brief Navigator and the outline of the Notebook shelf
+     */
+    void showFacetNavigatorShelf();
     void showFacetNavigatorOutline();
     void showFacetNavigatorNote();
 

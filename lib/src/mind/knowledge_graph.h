@@ -26,6 +26,7 @@
 #include <unordered_map>
 #include <vector>
 
+#include "../model/notebook_tree.h"
 #include "semantics/semantic_diagram.h"
 
 namespace m8r {
@@ -34,6 +35,8 @@ class Mind;
 
 enum class KnowledgeGraphNodeType {
     MIND,
+    SHELVES,
+    SHELF,
     OUTLINES,
     OUTLINE,
     NOTES,
@@ -56,7 +59,7 @@ enum class KnowledgeGraphNodeType {
 struct KnowledgeGraphNode
 {
     KnowledgeGraphNodeType type{KnowledgeGraphNodeType::MIND};
-    // CAVE ID (class, entity), name of the tag or key of the group
+    // CAVE ID (class, entity), name of the tag, key of the shelf or of the group
     std::string id;
     std::string name;
     // name of the O if the name of the N is not enough to recognize it, otherwise empty
@@ -186,6 +189,7 @@ public:
 
     static constexpr unsigned long COLOR_MIND = 0x008C00;
     static constexpr unsigned long COLOR_CORE = 0x000000;
+    static constexpr unsigned long COLOR_SHELF = 0x004444;
     static constexpr unsigned long COLOR_OUTLINE = 0x440000;
     static constexpr unsigned long COLOR_NOTE = 0x000044;
     static constexpr unsigned long COLOR_ENTITY = 0x444444;
@@ -218,10 +222,15 @@ public:
     KnowledgeGraphNode getNode(KnowledgeGraphNodeType type) const;
     KnowledgeGraphNode getNode(const SemanticTarget& target) const;
     KnowledgeGraphNode getNode(const Tag* tag) const;
+    KnowledgeGraphNode getNode(NotebookTree* shelf) const;
     /**
      * @brief Node of the thing w/ CAVE ID: O, N, class or entity.
      */
     KnowledgeGraphNode getNode(const std::string& id) const;
+    /**
+     * @brief Shelf w/ the key, nullptr if there is none (anymore).
+     */
+    NotebookTree* findShelf(const std::string& key) const;
     /**
      * @brief Is the O or N still in the memory?
      */
@@ -247,6 +256,10 @@ public:
 
 private:
     Semantics& semantics() const;
+    /**
+     * @brief Os on the shelf.
+     */
+    std::vector<Outline*> getShelved(NotebookTree* shelf) const;
     /**
      * @brief Number of Ns in the repository which have the name.
      */

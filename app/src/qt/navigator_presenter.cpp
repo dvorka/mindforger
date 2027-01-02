@@ -151,6 +151,10 @@ void NavigatorPresenter::goTo(const KnowledgeGraphNode& node)
         emit signalNoteSelected(target.note);
     } else if(target.isValid()) {
         emit signalOutlineSelected(target.outline);
+    } else if(NotebookTree* shelf = node.type == KnowledgeGraphNodeType::SHELF
+                  ? knowledgeGraph().findShelf(node.id) : nullptr)
+    {
+        emit signalShelfSelected(shelf);
     } else {
         emit signalThingSelected();
     }

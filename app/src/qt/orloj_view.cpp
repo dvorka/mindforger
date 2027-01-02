@@ -43,6 +43,10 @@ OrlojView::OrlojView(QWidget* parent)
     outlinesTable = new OutlinesTableView(this);
     addWidget(outlinesTable);
 
+    // the graph is always on the left, what is shown next to it on the right
+    navigator = new NavigatorView(this);
+    addWidget(navigator);
+
     outlinesMap = new OutlinesMapView(this);
     addWidget(outlinesMap);
 
@@ -51,9 +55,6 @@ OrlojView::OrlojView(QWidget* parent)
 
     recentNotes = new RecentNotesView(this);
     addWidget(recentNotes);
-
-    navigator = new NavigatorView(this);
-    addWidget(navigator);
 
     outlineView = new OutlineViewSplitter(this);
     addWidget(outlineView);
@@ -238,6 +239,12 @@ void OrlojView::showNavigatorChildren(const QSet<QWidget*>& visibleChildren)
 void OrlojView::showFacetNavigator()
 {
     QSet<QWidget*> v; v << navigator;
+    showNavigatorChildren(v);
+}
+
+void OrlojView::showFacetNavigatorShelf()
+{
+    QSet<QWidget*> v; v << navigator << outlinesMap;
     showNavigatorChildren(v);
 }
 

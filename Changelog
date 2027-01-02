@@ -42,7 +42,10 @@
       offers to repair a broken link. Find Note by Name hides them by default.
     * Feature: Knowledge Graph Navigator shows relationships and links, also among
       neighbors, entities, classes and, on hover, attributes. Navigate menu filters
-      them, shows two steps, goes back (Backspace) and to Mind (Home).
+      them, shows two steps, goes back (Backspace) and to Knowledge (Home).
+    * Feature: Knowledge Graph Navigator shows Notebook shelves - Knowledge has shelves,
+      a shelf has its Notebooks and a Notebook the shelves it is on. Outline of the
+      shelf is shown next to the graph.
     * Enhancement: Knowledge Graph Navigator is smooth and readable - names do not
       overlap, only what fits to the window is shown and '+ N more' finds the rest.
       Ctrl+Shift+K leaves it and keeps the viewed Note. Arrows choose a node, Enter

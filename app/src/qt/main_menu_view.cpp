@@ -474,9 +474,9 @@ MainMenuView::MainMenuView(MainWindowView& mainWindowView)
     actionNavigatorShuffle = new QAction(tr("&Shuffle\tSpace"), mainWindow);
     actionNavigatorShuffle->setStatusTip(tr("Shuffle knowledge graph"));
 
-    actionNavigatorMind = new QAction(tr("&Mind\tHome"), mainWindow);
+    actionNavigatorMind = new QAction(tr("K&nowledge\tHome"), mainWindow);
     actionNavigatorMind->setStatusTip(
-        tr("Show Notebooks, Notes, tags and classes in the middle of the graph"));
+        tr("Show shelves, Notebooks, Notes, tags and classes around Knowledge"));
 
     actionNavigatorBack = new QAction(tr("&Back\tBackspace"), mainWindow);
     actionNavigatorBack->setStatusTip(tr("Return to the previous thing"));

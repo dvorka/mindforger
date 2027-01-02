@@ -268,6 +268,7 @@ public slots:
     void slotShowNavigator();
     void slotShowNoteNavigator(Note* note);
     void slotShowOutlineNavigator(Outline* outline);
+    void slotShowShelfNavigator(NotebookTree* shelf);
     void slotGetLinksForPattern(const QString& pattern);
     void slotRefreshCurrentNotePreview();
     void slotOutlinesTableSorted(int column);

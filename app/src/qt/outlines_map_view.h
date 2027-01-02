@@ -77,12 +77,17 @@ private:
     // 4K screen (~88 chars), shown in maximized window on 1920x1080 screen (~110 chars)
     static constexpr int SIMPLIFIED_VIEW_THRESHOLD_WIDTH = 100;
 
+    // entries can be only chosen and opened, neither moved nor removed
+    bool readOnly;
+
 public:
     explicit OutlinesMapView(QWidget* parent);
     OutlinesMapView(const OutlinesMapView&) = delete;
     OutlinesMapView(const OutlinesMapView&&) = delete;
     OutlinesMapView &operator=(const OutlinesMapView&) = delete;
     OutlinesMapView &operator=(const OutlinesMapView&&) = delete;
+
+    void setReadOnly(bool readOnly) { this->readOnly = readOnly; }
 
     virtual void keyPressEvent(QKeyEvent* event) override;
     virtual void mouseDoubleClickEvent(QMouseEvent* event) override;

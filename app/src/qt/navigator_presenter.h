@@ -102,6 +102,7 @@ signals:
     void signalThingSelected();
     void signalOutlineSelected(Outline* outline);
     void signalNoteSelected(Note* note);
+    void signalShelfSelected(NotebookTree* shelf);
     void signalTwoStepsChanged(bool twoSteps);
     // there are too many of them to be shown, the user wants to find one
     void signalFindOutline();
