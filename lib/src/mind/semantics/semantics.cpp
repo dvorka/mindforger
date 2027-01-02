@@ -720,8 +720,24 @@ vector<SemanticRow> Semantics::systemRows(
 vector<SemanticRow> Semantics::getIncomingRows(const SemanticTarget& target)
 {
     refreshFacts(FactsLevel::CUSTOM);
-    auto i = incoming.find(getId(target));
+    const string id = getId(target);
+    auto i = incoming.find(id);
     vector<SemanticRow> rows = i == incoming.end() ? vector<SemanticRow>{} : i->second;
+    // claims of things which are not O/Ns: entities and list items. Claims of a class
+    // are the ones of its definition N, which is among rows already
+    for(const SemanticFact& f:getFactsAbout(id)) {
+        if(!f.key.empty() || f.value != id || f.subject == id
+           || CaveId::isClassId(f.subject) || resolve(f.subject).isValid())
+        {
+            continue;
+        }
+        const string reverse = vocabulary.getReverse(f.verb);
+        rows.push_back(
+            SemanticRow{
+                CaveClaim::relationship(
+                    reverse.empty() ? INCOMING_PREFIX + f.verb : reverse, f.subject),
+                SemanticTarget{}});
+    }
     // class definition: instances of the class and its sub classes (x IS class)
     string clazz = definedClass(frameOf(target));
     if(!clazz.empty()) {

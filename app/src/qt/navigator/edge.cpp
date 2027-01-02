@@ -71,6 +71,7 @@
 #include <QPainter>
 #include <QStyleOptionGraphicsItem>
 
+#include "../gear/qutils.h"
 #include "../semantics/term_look.h"
 #include "navigator_view.h"
 #include "node.h"
@@ -125,7 +126,7 @@ NavigatorEdge::NavigatorEdge(
         label = types.join(", ");
         const QFontMetricsF metrics{navigator->getLabelFont()};
         labelSize = QSizeF{
-            metrics.horizontalAdvance(label) + 2*LABEL_PADDING + 2,
+            stringWidth(metrics, label) + 2*LABEL_PADDING + 2,
             metrics.height()};
     }
 

@@ -53,6 +53,14 @@ bool stringMatchByKeywords(const QString& keywords, const QString& s, bool caseS
     return true;
 }
 
+qreal stringWidth(const QFontMetricsF& metrics, const QString& s)
+{
+#if QT_VERSION >= QT_VERSION_CHECK(5, 11, 0)
+    return metrics.horizontalAdvance(s);
+#else
+    return metrics.width(s);
+#endif
+}
 
 void timetToQDate(const time_t t, QDate& qdate)
 {

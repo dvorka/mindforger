@@ -68,6 +68,7 @@
 
 #include "node.h"
 
+#include "../gear/qutils.h"
 #include "../semantics/term_look.h"
 #include "navigator_view.h"
 
@@ -112,9 +113,9 @@ void NavigatorNode::setNode(
     nameColor = color.lightness() > 150 ? Qt::black : Qt::white;
 
     const QFontMetricsF metrics{navigator->getNodeFont()};
-    nameWidth = metrics.horizontalAdvance(name) + 2;
+    nameWidth = stringWidth(metrics, name) + 2;
     const qreal width =
-        nameWidth + metrics.horizontalAdvance(cardinality) + 2*PADDING_WIDTH;
+        nameWidth + stringWidth(metrics, cardinality) + 2*PADDING_WIDTH;
     const qreal height = metrics.height() + 2*PADDING_HEIGHT;
     box = QRectF{-width/2, -height/2, width, height};
     update();

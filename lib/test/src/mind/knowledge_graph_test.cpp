@@ -324,6 +324,32 @@ TEST(KnowledgeGraphTestCase, EntityAndClassAreCentral)
     EXPECT_TRUE(hasNode(classes, "MIND"));
 }
 
+TEST(KnowledgeGraphTestCase, RelationshipsOfEntitiesAreShownFromBothSides)
+{
+    // GIVEN the entity which claims something about the N
+    unique_ptr<Mind> mind = learnRepository();
+    const KnowledgeGraph& graph = *mind->getKnowledgeGraph();
+    const SemanticTarget rmse = note(*mind, "RMSE");
+    claim(*mind, rmse, {CaveClaim::relationship("IS", "metric")});
+    SemanticFrame frame{};
+    frame.subject = "person/alice";
+    frame.claims.push_back(relationship(*mind, "USES", rmse));
+    rmse.outline->getForeignSemantics().push_back(frame);
+    mind->remind().getSemantics().invalidate();
+
+    // WHEN
+    KnowledgeSubGraph alice = graph.getRelatedNodes(graph.getNode("person/alice"), {});
+    KnowledgeSubGraph related = graphOf(*mind, rmse);
+
+    // THEN
+    for(const KnowledgeSubGraph& g:{alice, related}) {
+        const KnowledgeGraphEdge* edge = edgeOf(g, "person/alice", "RMSE");
+        ASSERT_NE(nullptr, edge);
+        EXPECT_TRUE(isFrom(g, *edge, "person/alice"));
+        EXPECT_EQ(1u, edge->getMainStatements().size());
+    }
+}
+
 TEST(KnowledgeGraphTestCase, ListItems)
 {
     // GIVEN
@@ -441,6 +467,36 @@ TEST(KnowledgeGraphTestCase, KeptNodeIsConnected)
     EXPECT_FALSE(hasNode(unrelated, "N2"));
     options.structure = false;
     EXPECT_FALSE(hasNode(graphOf(*mind, outline(*mind, MANY_MD), options), "N2"));
+}
+
+TEST(KnowledgeGraphTestCase, KeptNodeFitsToTheLimit)
+{
+    // GIVEN N0 > N1 > N2, the user comes from N2 to its O w/ too many Ns
+    unique_ptr<Mind> mind = learnRepository();
+    const KnowledgeGraph& graph = *mind->getKnowledgeGraph();
+    const u_int16_t depth = note(*mind, "N0", MANY_MD).note->getDepth();
+    note(*mind, "N1", MANY_MD).note->setDepth(depth + 1);
+    const SemanticTarget deep = note(*mind, "N2", MANY_MD);
+    deep.note->setDepth(depth + 2);
+    mind->remind().getSemantics().invalidate();
+    const SemanticTarget many = outline(*mind, MANY_MD);
+    KnowledgeGraphOptions options{};
+    options.kept = make_shared<KnowledgeGraphNode>(graph.getNode(deep));
+    const KnowledgeSubGraph grouped = graphOf(*mind, many, options);
+    ASSERT_NE(nullptr, nodeOf(grouped, NodeType::GROUP));
+    options.expandedGroups.insert(nodeOf(grouped, NodeType::GROUP)->id);
+
+    // WHEN
+    options.maxNodes = 10;
+    const KnowledgeSubGraph limited = graphOf(*mind, many, options);
+    options.maxNodes = 2;
+    const KnowledgeSubGraph smallest = graphOf(*mind, many, options);
+
+    // THEN
+    EXPECT_EQ(10u, limited.nodes.size());
+    EXPECT_TRUE(edgeOf(limited, "Many", "N2"));
+    EXPECT_TRUE(nodeOf(limited, NodeType::MORE));
+    EXPECT_EQ(2u, smallest.nodes.size());
 }
 
 TEST(KnowledgeGraphTestCase, ListsStartWithTheMostRelevant)
@@ -778,6 +834,25 @@ TEST(KnowledgeGraphTestCase, LayoutKeepsPositions)
     for(size_t i=0; i<graph.nodes.size(); i++) {
         EXPECT_LT(abs(layout.getPosition(i).x - 500), 1000);
         EXPECT_LT(abs(layout.getPosition(i).y - 300), 1000);
+    }
+}
+
+TEST(KnowledgeGraphTestCase, LayoutSurvivesNodeDroppedOnCenter)
+{
+    // GIVEN
+    const KnowledgeSubGraph graph = star(6);
+    KnowledgeGraphLayout layout = layoutOf(graph);
+    settle(layout);
+
+    // WHEN
+    layout.fix(1, layout.getPosition(0));
+    layout.reheat(0.3);
+    settle(layout);
+
+    // THEN
+    for(size_t i=0; i<graph.nodes.size(); i++) {
+        EXPECT_TRUE(std::isfinite(layout.getPosition(i).x)) << i;
+        EXPECT_TRUE(std::isfinite(layout.getPosition(i).y)) << i;
     }
 }
 

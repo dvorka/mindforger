@@ -402,7 +402,12 @@ void KnowledgeGraphLayout::applyBands()
         Body& b = bodies[band.to];
         double dx = b.position.x + b.velocity.x - a.position.x - a.velocity.x;
         double dy = b.position.y + b.velocity.y - a.position.y - a.velocity.y;
-        const double distance = max(sqrt(dx*dx + dy*dy), 1.0);
+        double distance = sqrt(dx*dx + dy*dy);
+        if(distance < 1e-9) {
+            // nodes at the same place (one was dropped on the other) have no direction
+            dx = distance = 1;
+            dy = 0;
+        }
         dx /= distance;
         dy /= distance;
         // the band is between borders of boxes, not between their centers

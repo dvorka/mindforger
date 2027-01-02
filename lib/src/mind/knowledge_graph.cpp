@@ -216,7 +216,7 @@ public:
             }
         }
         const bool isKeptAdded =
-            options.kept && !indices.count(options.kept->getKey());
+            isKeptMissing() && subgraph.nodes.size() + 1 < options.maxNodes;
         if(isKeptAdded) add(*options.kept);
         if(!central.isCore()) connectNeighbors();
         if(isKeptAdded) connectKept();
@@ -306,6 +306,11 @@ private:
     bool isKept(const KnowledgeGraphNode& node) const
     {
         return options.kept && options.kept->getKey() == node.getKey();
+    }
+
+    bool isKeptMissing() const
+    {
+        return options.kept && !indices.count(options.kept->getKey());
     }
 
     /**
@@ -422,8 +427,12 @@ private:
     bool attachNode(size_t to, const Related& thing)
     {
         auto known = indices.find(thing.node.getKey());
-        // there must be place for the number of things which are left out
-        if(known == indices.end() && subgraph.nodes.size() + 1 >= options.maxNodes) {
+        // there must be place for the number of things which are left out and for the
+        // kept node, which might be connected later
+        const size_t reserved = isKeptMissing() && !isKept(thing.node) ? 2 : 1;
+        if(known == indices.end()
+           && subgraph.nodes.size() + reserved >= options.maxNodes)
+        {
             leave(thing.node);
             return false;
         }
