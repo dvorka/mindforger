@@ -28,6 +28,7 @@ namespace m8r {
 
 class MainMenuView;
 class MainWindowPresenter;
+class NavigatorPresenter;
 
 /**
  * @brief The MindForger main menu.
@@ -58,6 +59,10 @@ public:
     void showFacetOrganizerList();
     void showFacetOrganizer();
     void showFacetNavigator();
+    /**
+     * @brief Connect Navigate menu - Navigator is created after the menu.
+     */
+    void connectNavigator(NavigatorPresenter* navigator);
 
     void showFacetOutlinesMap();
     void showFacetNotebookTreeList();

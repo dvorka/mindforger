@@ -21,11 +21,11 @@
 
 #include <QtWidgets>
 
-#include "find_outline_by_name_dialog.h"
+#include "find_thing_by_name_dialog.h"
 
 namespace m8r {
 
-class RefactorNoteToOutlineDialog : public FindOutlineByNameDialog
+class RefactorNoteToOutlineDialog : public FindThingByNameDialog
 {
     Q_OBJECT
 

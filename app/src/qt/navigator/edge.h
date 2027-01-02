@@ -71,39 +71,91 @@
 
 #include <QGraphicsItem>
 
+#include "../../../../lib/src/mind/knowledge_graph.h"
+
 namespace m8r {
 
 class NavigatorNode;
+class NavigatorView;
 
 /**
  * @brief Knowledge graph navigator edge.
+ *
+ * MindRaider style: line w/ a triangle which points to the target. Relationships have
+ * the type at 1/3 of the line from the neighbor of the central node, where the triangle
+ * of outgoing ones starts - labels of incoming ones would meet at the central node.
  */
 class NavigatorEdge : public QGraphicsItem
 {
- public:
-    NavigatorEdge(NavigatorNode* getSrcNode, NavigatorNode* getDstNode);
+    // smaller labels can't be read
+    static constexpr qreal MIN_LABEL_SCALE = 0.5;
 
-    NavigatorNode* getSrcNode() const;
-    NavigatorNode* getDstNode() const;
+    NavigatorView* navigator;
+    NavigatorNode* from;
+    NavigatorNode* to;
 
-	void adjust();
+    KnowledgeGraphEdgeKind kind;
+    bool pointsToEnd;
+    bool pointsToStart;
+    bool isLabelAtStart;
+    QColor color;
+    QString label;
+    QSizeF labelSize;
+    QString toolTipHtml;
 
-	enum { Type = UserType + 2 };
+    QLineF line;
+    QRectF labelBox;
+    bool labelShown;
+    bool labelForced;
+
+public:
+    explicit NavigatorEdge(
+        const KnowledgeGraphEdge& edge,
+        NavigatorNode* from,
+        NavigatorNode* to,
+        NavigatorView* navigator,
+        Semantics& semantics);
+
+    bool connects(const NavigatorNode* node) const
+    { return from == node || to == node; }
+    NavigatorNode* getOther(const NavigatorNode* node) const
+    { return from == node ? to : from; }
+    const QString& getToolTip() const { return toolTipHtml; }
+
+    bool hasLabel() const { return !label.isEmpty(); }
+    qreal getLabelWidth() const { return labelSize.width(); }
+    const QRectF& getLabelBox() const { return labelBox; }
+    /**
+     * @brief Is the line long enough to have a label?
+     */
+    bool fitsLabel() const;
+    void showLabel(bool show);
+    /**
+     * @brief Show the label even if there is no place for it.
+     */
+    void forceLabel(bool force);
+
+    /**
+     * @brief Nodes were moved.
+     */
+    void adjust();
+
+    enum { Type = UserType + 2 };
     int type() const override { return Type; }
 
- protected:
     QRectF boundingRect() const override;
-    void paint(QPainter* painter, const QStyleOptionGraphicsItem* option, QWidget* widget) override;
+    QPainterPath shape() const override;
+    void paint(
+        QPainter* painter,
+        const QStyleOptionGraphicsItem* option,
+        QWidget* widget) override;
 
- private:
-    NavigatorNode *srcNode, *dstNode;
-
-    QPointF srcPoint;
-    QPointF dstPoint;
-	qreal arrowSize;
-
-    void paintTriangle(QPainter* painter, const QStyleOptionGraphicsItem* option, QWidget* widget);
-    void paintLineWithTwoArrows(QPainter* painter, const QStyleOptionGraphicsItem* option, QWidget* widget);
+private:
+    /**
+     * @brief Say in words how are things connected by the structure.
+     */
+    QString structureToolTip(bool reversed) const;
+    void paintTriangle(QPainter* painter, const QLineF& line) const;
 };
 
 }

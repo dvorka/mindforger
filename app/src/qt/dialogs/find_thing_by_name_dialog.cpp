@@ -1,5 +1,5 @@
 /*
- find_outline_by_name_dialog.cpp     MindForger thinking notebook
+ find_thing_by_name_dialog.cpp     MindForger thinking notebook
 
  Copyright (C) 2016-2026 Martin Dvorak <martin.dvorak@mindforger.com>
 
@@ -16,7 +16,7 @@
  You should have received a copy of the GNU General Public License
  along with this program. If not, see <http://www.gnu.org/licenses/>.
 */
-#include "find_outline_by_name_dialog.h"
+#include "find_thing_by_name_dialog.h"
 
 #include "../gear/qutils.h"
 
@@ -24,14 +24,14 @@ namespace m8r {
 
 using namespace std;
 
-FindOutlineByNameDialog::MyLineEdit::MyLineEdit(
+FindThingByNameDialog::MyLineEdit::MyLineEdit(
         QListView* t,
-        FindOutlineByNameDialog* parent)
+        FindThingByNameDialog* parent)
     : QLineEdit(parent), dialog(parent), target(t)
 {
 }
 
-void FindOutlineByNameDialog::MyLineEdit::keyPressEvent(QKeyEvent* event)
+void FindThingByNameDialog::MyLineEdit::keyPressEvent(QKeyEvent* event)
 {
     if(event->key() == Qt::Key_Down) {
         // debounced filter pass may still be pending -> must be run first otherwise
@@ -52,12 +52,12 @@ void FindOutlineByNameDialog::MyLineEdit::keyPressEvent(QKeyEvent* event)
     QLineEdit::keyPressEvent(event);
 }
 
-FindOutlineByNameDialog::FindOutlineByNameDialog(QWidget *parent)
+FindThingByNameDialog::FindThingByNameDialog(QWidget *parent)
     : QDialog(parent)
 {
     // widgets
     listView = new QListView(this);
-    // list view model must be set - enables the use of string lists controlling its content
+    // list view model must be set - string lists control its content
     proxyModel = new NameFilterProxyModel(this);
     proxyModel->setSourceModel(&listViewModel);
     proxyModel->setNames(&cachedNames);
@@ -84,13 +84,15 @@ FindOutlineByNameDialog::FindOutlineByNameDialog(QWidget *parent)
 
     closeButton = new QPushButton{tr("&Cancel")};
 
-    // debounce expensive filter pass so that fast typing/backspacing collapses to 1 pass
+    // debounce expensive filter pass so that fast typing collapses to 1 pass
     filterDebounceTimer = new QTimer(this);
     filterDebounceTimer->setSingleShot(true);
     filterDebounceTimer->setInterval(60);
 
     // signals
-    connect(lineEdit, SIGNAL(textChanged(const QString &)), this, SLOT(enableFindButton(const QString&)));
+    connect(
+        lineEdit, SIGNAL(textChanged(const QString &)),
+        this, SLOT(enableFindButton(const QString&)));
     connect(filterDebounceTimer, SIGNAL(timeout()), this, SLOT(filterNow()));
     connect(lineEdit, SIGNAL(returnPressed()), this, SLOT(handleReturn()));
     connect(findButton, SIGNAL(clicked()), this, SLOT(handleChoice()));
@@ -121,7 +123,7 @@ FindOutlineByNameDialog::FindOutlineByNameDialog(QWidget *parent)
     setModal(true);
 }
 
-FindOutlineByNameDialog::~FindOutlineByNameDialog()
+FindThingByNameDialog::~FindThingByNameDialog()
 {
     delete label;
     delete lineEdit;
@@ -131,7 +133,7 @@ FindOutlineByNameDialog::~FindOutlineByNameDialog()
     delete closeButton;
 }
 
-void FindOutlineByNameDialog::show(
+void FindThingByNameDialog::show(
         vector<Thing*>& ts,
         vector<string>* customizedNames,
         bool showScopeCheck,
@@ -167,7 +169,7 @@ void FindOutlineByNameDialog::show(
             }
         }
     }
-    // model must be refreshed even when there is nothing to show - avoid displaying old rows
+    // model must be refreshed even if there is nothing to show - no old rows
     listViewModel.setStringList(listViewStrings);
     findButton->setEnabled(things.size());
 
@@ -182,19 +184,19 @@ void FindOutlineByNameDialog::show(
     QDialog::show();
 }
 
-void FindOutlineByNameDialog::enableFindButton(const QString&)
+void FindThingByNameDialog::enableFindButton(const QString&)
 {
     filterDebounceTimer->start();
 }
 
-void FindOutlineByNameDialog::filterNow()
+void FindThingByNameDialog::filterNow()
 {
     bool keywords = keywordsCheckBox->isEnabled() && keywordsCheckBox->isChecked();
     proxyModel->setFilterState(lineEdit->text(), keywords, caseCheckBox->isChecked());
     findButton->setEnabled(proxyModel->rowCount());
 }
 
-bool FindOutlineByNameDialog::NameFilterProxyModel::filterAcceptsRow(
+bool FindThingByNameDialog::NameFilterProxyModel::filterAcceptsRow(
     int sourceRow, const QModelIndex& sourceParent) const
 {
     Q_UNUSED(sourceParent);
@@ -208,13 +210,14 @@ bool FindOutlineByNameDialog::NameFilterProxyModel::filterAcceptsRow(
 
     const QString& s = names->at(sourceRow);
     if(keywordsMode) {
-        return stringMatchByKeywords(filterText, s, caseSensitivity==Qt::CaseInsensitive);
+        return stringMatchByKeywords(
+            filterText, s, caseSensitivity==Qt::CaseInsensitive);
     } else {
         return s.startsWith(filterText, caseSensitivity);
     }
 }
 
-void FindOutlineByNameDialog::flushPendingFilter()
+void FindThingByNameDialog::flushPendingFilter()
 {
     if(filterDebounceTimer->isActive()) {
         filterDebounceTimer->stop();
@@ -222,7 +225,7 @@ void FindOutlineByNameDialog::flushPendingFilter()
     }
 }
 
-Thing* FindOutlineByNameDialog::getThing(const QModelIndex& sourceIndex) const
+Thing* FindThingByNameDialog::getThing(const QModelIndex& sourceIndex) const
 {
     // the proxy model's source rows and things are kept in lockstep by show()
     if(!sourceIndex.isValid()
@@ -230,7 +233,7 @@ Thing* FindOutlineByNameDialog::getThing(const QModelIndex& sourceIndex) const
         || static_cast<size_t>(sourceIndex.row())>=things.size()
     ) {
         MF_DEBUG(
-            "FindOutlineByNameDialog: no thing for source row "
+            "FindThingByNameDialog: no thing for source row "
             << sourceIndex.row() << " of " << things.size() << endl
         );
         return nullptr;
@@ -239,7 +242,7 @@ Thing* FindOutlineByNameDialog::getThing(const QModelIndex& sourceIndex) const
     return things[sourceIndex.row()];
 }
 
-void FindOutlineByNameDialog::handleReturn()
+void FindThingByNameDialog::handleReturn()
 {
     // flush a pending debounced filter so the proxy model below is up to date
     flushPendingFilter();
@@ -255,7 +258,7 @@ void FindOutlineByNameDialog::handleReturn()
     }
 }
 
-void FindOutlineByNameDialog::handleChoice()
+void FindThingByNameDialog::handleChoice()
 {
     // flush a pending debounced filter so the proxy model below is up to date
     flushPendingFilter();

@@ -2171,39 +2171,39 @@ deben tener todas las cosas de la clase - se ofrecerán para rellenarlos</transl
     </message>
 </context>
 <context>
-    <name>m8r::FindOutlineByNameDialog</name>
+    <name>m8r::FindThingByNameDialog</name>
     <message>
-        <location filename="../../../src/qt/dialogs/find_outline_by_name_dialog.cpp" line="68"/>
+        <location filename="../../../src/qt/dialogs/find_thing_by_name_dialog.cpp" line="68"/>
         <source>&amp;Notebook name:</source>
         <translation>&amp;Nombre del cuaderno:</translation>
     </message>
     <message>
-        <location filename="../../../src/qt/dialogs/find_outline_by_name_dialog.cpp" line="72"/>
+        <location filename="../../../src/qt/dialogs/find_thing_by_name_dialog.cpp" line="72"/>
         <source>&amp;ignore case</source>
         <translation>&amp;ignorar mayúsculas</translation>
     </message>
     <message>
-        <location filename="../../../src/qt/dialogs/find_outline_by_name_dialog.cpp" line="74"/>
+        <location filename="../../../src/qt/dialogs/find_thing_by_name_dialog.cpp" line="74"/>
         <source>&amp;keywords match</source>
         <translation>&amp;coincidencia de palabras clave</translation>
     </message>
     <message>
-        <location filename="../../../src/qt/dialogs/find_outline_by_name_dialog.cpp" line="76"/>
+        <location filename="../../../src/qt/dialogs/find_thing_by_name_dialog.cpp" line="76"/>
         <source>&amp;current Notebook&apos;s Notes only</source>
         <translation>solo notas del &amp;cuaderno actual</translation>
     </message>
     <message>
-        <location filename="../../../src/qt/dialogs/find_outline_by_name_dialog.cpp" line="81"/>
+        <location filename="../../../src/qt/dialogs/find_thing_by_name_dialog.cpp" line="81"/>
         <source>&amp;Open Notebook</source>
         <translation>Abrir cuadern&amp;o</translation>
     </message>
     <message>
-        <location filename="../../../src/qt/dialogs/find_outline_by_name_dialog.cpp" line="85"/>
+        <location filename="../../../src/qt/dialogs/find_thing_by_name_dialog.cpp" line="85"/>
         <source>&amp;Cancel</source>
         <translation>&amp;Cancelar</translation>
     </message>
     <message>
-        <location filename="../../../src/qt/dialogs/find_outline_by_name_dialog.cpp" line="118"/>
+        <location filename="../../../src/qt/dialogs/find_thing_by_name_dialog.cpp" line="118"/>
         <source>Find Notebook by Name</source>
         <translation>Buscar cuaderno por nombre</translation>
     </message>
@@ -4856,142 +4856,6 @@ deben tener todas las cosas de la clase - se ofrecerán para rellenarlos</transl
         <translation>Guarde o cancele primero el cuaderno o nota que está editando</translation>
     </message>
     <message>
-        <location filename="../../../src/qt/main_window_presenter.cpp" line="1307"/>
-        <source>Please select a Note in the Notebook.</source>
-        <translation>Seleccione una nota en el cuaderno.</translation>
-    </message>
-    <message>
-        <location filename="../../../src/qt/main_window_presenter.cpp" line="1345"/>
-        <source>Restore Ontology</source>
-        <translation>Restaurar ontología</translation>
-    </message>
-    <message>
-        <location filename="../../../src/qt/main_window_presenter.cpp" line="1346"/>
-        <source>The Ontology Notebook can&apos;t be restored from limbo.</source>
-        <translation>El cuaderno de ontología no se puede restaurar desde el Limbo.</translation>
-    </message>
-    <message>
-        <location filename="../../../src/qt/main_window_presenter.cpp" line="1362"/>
-        <source>%1 · %2 · definitions: %3</source>
-        <translation>%1 · %2 · definiciones: %3</translation>
-    </message>
-    <message>
-        <location filename="../../../src/qt/main_window_presenter.cpp" line="1370"/>
-        <location filename="../../../src/qt/main_window_presenter.cpp" line="1378"/>
-        <source>Choose Ontology Notebook</source>
-        <translation>Elegir cuaderno de ontología</translation>
-    </message>
-    <message>
-        <location filename="../../../src/qt/main_window_presenter.cpp" line="1371"/>
-        <source>No Notebook has definitions of terms. Use Create, or add tag &apos;%1&apos; to your Notebook.</source>
-        <translation>Ningún cuaderno tiene definiciones de términos. Use Crear o añada la etiqueta &apos;%1&apos; a su cuaderno.</translation>
-    </message>
-    <message>
-        <location filename="../../../src/qt/main_window_presenter.cpp" line="1379"/>
-        <source>New terms will be defined in the chosen Notebook. It gets tag &apos;%1&apos;,
-other Notebooks lose the tag - nothing else is changed in them:</source>
-        <translation>Los términos nuevos se definirán en el cuaderno elegido. Recibe la etiqueta &apos;%1&apos;,
-los demás cuadernos la pierden - no se cambia nada más en ellos:</translation>
-    </message>
-    <message>
-        <location filename="../../../src/qt/main_window_presenter.cpp" line="1424"/>
-        <source>New Taxonomy</source>
-        <translation>Taxonomía nueva</translation>
-    </message>
-    <message>
-        <location filename="../../../src/qt/main_window_presenter.cpp" line="1428"/>
-        <source>Name of the area, e.g. Road cycling - its classes will be child Notes:</source>
-        <translation>Nombre del área, p. ej. Road cycling - sus clases serán notas hijas:</translation>
-    </message>
-    <message>
-        <location filename="../../../src/qt/main_window_presenter.cpp" line="1438"/>
-        <source>&apos;%1&apos; can&apos;t be used: such class is defined already, or the name has no Latin letter or digit.
-To make an existing class the root of a taxonomy, add relationship IS mf/taxonomy to its Note.</source>
-        <translation>No se puede usar &apos;%1&apos;: esa clase ya está definida o el nombre no tiene ninguna letra latina ni dígito.
-Para convertir una clase existente en la raíz de una taxonomía, añada la relación IS mf/taxonomy a su nota.</translation>
-    </message>
-    <message>
-        <location filename="../../../src/qt/main_window_presenter.cpp" line="1455"/>
-        <source>Add Thoughts</source>
-        <translation>Añadir pensamientos</translation>
-    </message>
-    <message>
-        <location filename="../../../src/qt/main_window_presenter.cpp" line="1456"/>
-        <source>Nothing to add: all classes of taxonomy Thought are defined already, or you use class &apos;thought&apos; for something else.</source>
-        <translation>No hay nada que añadir: todas las clases de la taxonomía Thought ya están definidas, o usa la clase &apos;thought&apos; para otra cosa.</translation>
-    </message>
-    <message>
-        <location filename="../../../src/qt/main_window_presenter.cpp" line="1479"/>
-        <source>%1 .cave file(s) written</source>
-        <translation>Archivos .cave escritos: %1</translation>
-    </message>
-    <message>
-        <location filename="../../../src/qt/main_window_presenter.cpp" line="1499"/>
-        <source>Remove Claims</source>
-        <translation>Quitar afirmaciones</translation>
-    </message>
-    <message>
-        <location filename="../../../src/qt/main_window_presenter.cpp" line="1500"/>
-        <source>Do you really want to remove %1 claim(s)? It can&apos;t be undone.</source>
-        <translation>¿Realmente desea quitar las afirmaciones (%1)? No se puede deshacer.</translation>
-    </message>
-    <message>
-        <location filename="../../../src/qt/main_window_presenter.cpp" line="1547"/>
-        <source>Wingman provider &apos;%1&apos; does not run on this machine: the titles and text of the Notes (or list items) will be sent to it.</source>
-        <translation>El proveedor del Compañero IA &apos;%1&apos; no se ejecuta en este equipo: se le enviarán los títulos y el texto de las notas (o los elementos de lista).</translation>
-    </message>
-    <message>
-        <location filename="../../../src/qt/main_window_presenter.cpp" line="1549"/>
-        <source>Wingman provider &apos;%1&apos; does not run on this machine: your questions, the Ontology and names of Notebooks and Notes relevant to the questions will be sent to it. The text of your Notes will not.</source>
-        <translation>El proveedor del Compañero IA &apos;%1&apos; no se ejecuta en este equipo: se le enviarán sus preguntas, la ontología y los nombres de los cuadernos y notas relevantes para las preguntas. El texto de sus notas, no.</translation>
-    </message>
-    <message>
-        <location filename="../../../src/qt/main_window_presenter.cpp" line="1556"/>
-        <source>Send Notes to a Remote Provider?</source>
-        <translation>¿Enviar notas a un proveedor remoto?</translation>
-    </message>
-    <message>
-        <location filename="../../../src/qt/main_window_presenter.cpp" line="1557"/>
-        <source>Send Names to a Remote Provider?</source>
-        <translation>¿Enviar nombres a un proveedor remoto?</translation>
-    </message>
-    <message>
-        <location filename="../../../src/qt/main_window_presenter.cpp" line="1559"/>
-        <source>A local ollama provider keeps your knowledge on your machine.
-
-Your answer is valid until MindForger is closed. Continue?</source>
-        <translation>Un proveedor ollama local mantiene su conocimiento en su equipo.
-
-Su respuesta es válida hasta que se cierre MindForger. ¿Continuar?</translation>
-    </message>
-    <message>
-        <location filename="../../../src/qt/main_window_presenter.cpp" line="1567"/>
-        <source>You did not allow to send it to &apos;%1&apos; - restart MindForger to be asked again</source>
-        <translation>No permitió enviarlo a &apos;%1&apos; - reinicie MindForger para que se le vuelva a preguntar</translation>
-    </message>
-    <message>
-        <location filename="../../../src/qt/main_window_presenter.cpp" line="1586"/>
-        <location filename="../../../src/qt/main_window_presenter.cpp" line="2176"/>
-        <source>stopped</source>
-        <translation>detenido</translation>
-    </message>
-    <message>
-        <location filename="../../../src/qt/main_window_presenter.cpp" line="1587"/>
-        <source>Wingman was stopped</source>
-        <translation>El Compañero IA se detuvo</translation>
-    </message>
-    <message>
-        <location filename="../../../src/qt/main_window_presenter.cpp" line="1592"/>
-        <location filename="../../../src/qt/main_window_presenter.cpp" line="1783"/>
-        <source>Wingman failed: %1</source>
-        <translation>El Compañero IA falló: %1</translation>
-    </message>
-    <message>
-        <location filename="../../../src/qt/main_window_presenter.cpp" line="1629"/>
-        <source>Suggestions discarded - an editor was opened while Wingman was running</source>
-        <translation>Sugerencias descartadas - se abrió un editor mientras el Compañero IA trabajaba</translation>
-    </message>
-    <message>
         <location filename="../../../src/qt/main_window_presenter.cpp" line="1647"/>
         <source>Changes were NOT saved: %1</source>
         <translation>Los cambios NO se guardaron: %1</translation>
@@ -5013,271 +4877,6 @@ They are kept only until MindForger is closed. Check free disk space and permiss
 %1
 
 Solo se conservan hasta que se cierre MindForger. Compruebe el espacio libre en disco y los permisos y guarde el cuaderno de nuevo.</translation>
-    </message>
-    <message>
-        <location filename="../../../src/qt/main_window_presenter.cpp" line="1673"/>
-        <source>Nothing to suggest - the class template of the Note expects no missing values with a list of allowed values</source>
-        <translation>Nada que sugerir - la plantilla de clase de la nota no espera valores faltantes con una lista de valores permitidos</translation>
-    </message>
-    <message>
-        <location filename="../../../src/qt/main_window_presenter.cpp" line="1680"/>
-        <source>Wingman is suggesting missing values of &apos;%1&apos;...</source>
-        <translation>El Compañero IA está sugiriendo valores faltantes de &apos;%1&apos;...</translation>
-    </message>
-    <message>
-        <location filename="../../../src/qt/main_window_presenter.cpp" line="1682"/>
-        <location filename="../../../src/qt/main_window_presenter.cpp" line="1725"/>
-        <location filename="../../../src/qt/main_window_presenter.cpp" line="1861"/>
-        <location filename="../../../src/qt/main_window_presenter.cpp" line="2158"/>
-        <location filename="../../../src/qt/main_window_presenter.cpp" line="2188"/>
-        <source>Stop</source>
-        <translation>Detener</translation>
-    </message>
-    <message>
-        <location filename="../../../src/qt/main_window_presenter.cpp" line="1683"/>
-        <location filename="../../../src/qt/main_window_presenter.cpp" line="1727"/>
-        <source>Suggest Missing Values</source>
-        <translation>Sugerir valores faltantes</translation>
-    </message>
-    <message>
-        <location filename="../../../src/qt/main_window_presenter.cpp" line="1688"/>
-        <location filename="../../../src/qt/main_window_presenter.cpp" line="1746"/>
-        <source>Wingman did not suggest any value</source>
-        <translation>El Compañero IA no sugirió ningún valor</translation>
-    </message>
-    <message>
-        <location filename="../../../src/qt/main_window_presenter.cpp" line="1695"/>
-        <source>Wingman suggested values - review them in the Attributes tab or in the Ontology dialog</source>
-        <translation>El Compañero IA sugirió valores - revíselos en la pestaña Atributos o en el diálogo Ontología</translation>
-    </message>
-    <message>
-        <location filename="../../../src/qt/main_window_presenter.cpp" line="1720"/>
-        <source>Nothing to suggest - no Note of the Notebook misses a value with a list of allowed values</source>
-        <translation>Nada que sugerir - a ninguna nota del cuaderno le falta un valor con una lista de valores permitidos</translation>
-    </message>
-    <message>
-        <location filename="../../../src/qt/main_window_presenter.cpp" line="1725"/>
-        <source>Wingman is suggesting missing values...</source>
-        <translation>El Compañero IA está sugiriendo valores faltantes...</translation>
-    </message>
-    <message>
-        <location filename="../../../src/qt/main_window_presenter.cpp" line="1734"/>
-        <source>Wingman is suggesting missing values of Note %1/%2:
-%3</source>
-        <translation>El Compañero IA está sugiriendo valores faltantes de la nota %1/%2:
-%3</translation>
-    </message>
-    <message>
-        <location filename="../../../src/qt/main_window_presenter.cpp" line="1757"/>
-        <source>You did not allow to send names of Notebooks and Notes to Wingman - restart MindForger to be asked again, or use a local provider</source>
-        <translation>No permitió enviar nombres de cuadernos y notas al Compañero IA - reinicie MindForger para que se le vuelva a preguntar, o use un proveedor local</translation>
-    </message>
-    <message>
-        <location filename="../../../src/qt/main_window_presenter.cpp" line="1760"/>
-        <source>Wingman is not available - configure it in the preferences</source>
-        <translation>El Compañero IA no está disponible - configúrelo en las preferencias</translation>
-    </message>
-    <message>
-        <location filename="../../../src/qt/main_window_presenter.cpp" line="1767"/>
-        <source>Wingman</source>
-        <translation>Compañero IA</translation>
-    </message>
-    <message>
-        <location filename="../../../src/qt/main_window_presenter.cpp" line="1782"/>
-        <source>Stopped - you can change the question and ask again</source>
-        <translation>Detenido - puede cambiar la pregunta y volver a preguntar</translation>
-    </message>
-    <message>
-        <location filename="../../../src/qt/main_window_presenter.cpp" line="1794"/>
-        <source>%1 is choosing search words...</source>
-        <translation>%1 está eligiendo palabras de búsqueda...</translation>
-    </message>
-    <message>
-        <location filename="../../../src/qt/main_window_presenter.cpp" line="1804"/>
-        <source>%1 is fixing its queries...</source>
-        <translation>%1 está corrigiendo sus consultas...</translation>
-    </message>
-    <message>
-        <location filename="../../../src/qt/main_window_presenter.cpp" line="1805"/>
-        <source>%1 is writing queries...</source>
-        <translation>%1 está escribiendo consultas...</translation>
-    </message>
-    <message>
-        <location filename="../../../src/qt/main_window_presenter.cpp" line="1820"/>
-        <source>Wingman did not write any query - try to rephrase the question</source>
-        <translation>El Compañero IA no escribió ninguna consulta - intente reformular la pregunta</translation>
-    </message>
-    <message>
-        <location filename="../../../src/qt/main_window_presenter.cpp" line="1824"/>
-        <source>Wingman wrote 1 query</source>
-        <translation>El Compañero IA escribió 1 consulta</translation>
-    </message>
-    <message>
-        <location filename="../../../src/qt/main_window_presenter.cpp" line="1825"/>
-        <source>Wingman wrote %1 queries</source>
-        <translation>El Compañero IA escribió %1 consultas</translation>
-    </message>
-    <message>
-        <location filename="../../../src/qt/main_window_presenter.cpp" line="1826"/>
-        <source>Wingman answered your question - open %1 to see it</source>
-        <translation>El Compañero IA respondió a su pregunta - abra %1 para verla</translation>
-    </message>
-    <message>
-        <location filename="../../../src/qt/main_window_presenter.cpp" line="1849"/>
-        <source>No categories - give classes keywords in the Ontology e.g. book HAS keywords: &quot;book, novel&quot;</source>
-        <translation>No hay categorías - dé palabras clave a las clases en la ontología, p. ej. book HAS keywords: &quot;book, novel&quot;</translation>
-    </message>
-    <message>
-        <location filename="../../../src/qt/main_window_presenter.cpp" line="1851"/>
-        <source>No uncategorized list items - the Notebook needs &apos;extract: list-items&apos; and checkbox items</source>
-        <translation>No hay elementos de lista sin categoría - el cuaderno necesita &apos;extract: list-items&apos; y elementos con casilla</translation>
-    </message>
-    <message>
-        <location filename="../../../src/qt/main_window_presenter.cpp" line="1861"/>
-        <source>Wingman is classifying list items...</source>
-        <translation>El Compañero IA está clasificando elementos de lista...</translation>
-    </message>
-    <message>
-        <location filename="../../../src/qt/main_window_presenter.cpp" line="1863"/>
-        <source>Classify List Items</source>
-        <translation>Clasificar elementos de lista</translation>
-    </message>
-    <message>
-        <location filename="../../../src/qt/main_window_presenter.cpp" line="1868"/>
-        <source>Wingman is classifying list items %1/%2...</source>
-        <translation>El Compañero IA está clasificando elementos de lista %1/%2...</translation>
-    </message>
-    <message>
-        <location filename="../../../src/qt/main_window_presenter.cpp" line="1889"/>
-        <source>Wingman did not suggest any category</source>
-        <translation>El Compañero IA no sugirió ninguna categoría</translation>
-    </message>
-    <message>
-        <location filename="../../../src/qt/main_window_presenter.cpp" line="1895"/>
-        <location filename="../../../src/qt/main_window_presenter.cpp" line="1908"/>
-        <source>Classify Children As</source>
-        <translation>Clasificar hijas como</translation>
-    </message>
-    <message>
-        <location filename="../../../src/qt/main_window_presenter.cpp" line="1909"/>
-        <source>Descendants of &apos;%1&apos; (and its list items) are instances of the class
-- derived, so new children are classified too; exclude a child by EXCLUDES:</source>
-        <translation>Los descendientes de &apos;%1&apos; (y sus elementos de lista) son instancias de la clase
-- se deriva, así que las hijas nuevas también se clasifican; excluya una hija con EXCLUDES:</translation>
-    </message>
-    <message>
-        <location filename="../../../src/qt/main_window_presenter.cpp" line="1925"/>
-        <source>Children of &apos;%1&apos; are %2 now</source>
-        <translation>Las hijas de &apos;%1&apos; son ahora %2</translation>
-    </message>
-    <message>
-        <location filename="../../../src/qt/main_window_presenter.cpp" line="1931"/>
-        <location filename="../../../src/qt/main_window_presenter.cpp" line="1942"/>
-        <location filename="../../../src/qt/main_window_presenter.cpp" line="2190"/>
-        <source>Suggest from Wikidata</source>
-        <translation>Sugerir desde Wikidata</translation>
-    </message>
-    <message>
-        <location filename="../../../src/qt/main_window_presenter.cpp" line="1937"/>
-        <location filename="../../../src/qt/main_window_presenter.cpp" line="3211"/>
-        <source>Wingman is busy - wait for the running request or stop it</source>
-        <translation>El Compañero IA está ocupado - espere a que termine la solicitud en curso o deténgala</translation>
-    </message>
-    <message>
-        <location filename="../../../src/qt/main_window_presenter.cpp" line="1944"/>
-        <source>Wikidata (www.wikidata.org) is a free knowledge base on the Internet.
-Only the text below will be sent to it to find what the Note is about.
-Names in Wikidata are searched in English.</source>
-        <translation>Wikidata (www.wikidata.org) es una base de conocimiento libre en Internet.
-Solo se le enviará el texto de abajo para averiguar de qué trata la nota.
-Los nombres en Wikidata se buscan en inglés.</translation>
-    </message>
-    <message>
-        <location filename="../../../src/qt/main_window_presenter.cpp" line="1953"/>
-        <source>Search for:</source>
-        <translation>Buscar:</translation>
-    </message>
-    <message>
-        <location filename="../../../src/qt/main_window_presenter.cpp" line="1966"/>
-        <source>Nothing was found for &apos;%1&apos;, try another name.</source>
-        <translation>No se encontró nada para &apos;%1&apos;, pruebe otro nombre.</translation>
-    </message>
-    <message>
-        <location filename="../../../src/qt/main_window_presenter.cpp" line="1979"/>
-        <source>What is Note &apos;%1&apos; about?</source>
-        <translation>¿De qué trata la nota &apos;%1&apos;?</translation>
-    </message>
-    <message>
-        <location filename="../../../src/qt/main_window_presenter.cpp" line="2007"/>
-        <source>Wikidata knows nothing new about &apos;%1&apos;</source>
-        <translation>Wikidata no sabe nada nuevo sobre &apos;%1&apos;</translation>
-    </message>
-    <message>
-        <location filename="../../../src/qt/main_window_presenter.cpp" line="2016"/>
-        <source>Wikidata knows a lot about it - only the first %1 claims were taken</source>
-        <translation>Wikidata sabe mucho al respecto - solo se tomaron las primeras %1 afirmaciones</translation>
-    </message>
-    <message>
-        <location filename="../../../src/qt/main_window_presenter.cpp" line="2024"/>
-        <source>Recognize Entities</source>
-        <translation>Reconocer entidades</translation>
-    </message>
-    <message>
-        <location filename="../../../src/qt/main_window_presenter.cpp" line="2027"/>
-        <source>Note &apos;%1&apos;</source>
-        <translation>Nota &apos;%1&apos;</translation>
-    </message>
-    <message>
-        <location filename="../../../src/qt/main_window_presenter.cpp" line="2038"/>
-        <source>Notebook &apos;%1&apos; (%2 Notes)</source>
-        <translation>Cuaderno &apos;%1&apos; (%2 notas)</translation>
-    </message>
-    <message>
-        <location filename="../../../src/qt/main_window_presenter.cpp" line="2085"/>
-        <source>Named entity recognition (NER) did not find any new name</source>
-        <translation>El reconocimiento de entidades nombradas (NER) no encontró ningún nombre nuevo</translation>
-    </message>
-    <message>
-        <location filename="../../../src/qt/main_window_presenter.cpp" line="2103"/>
-        <source>%1 name(s) found by NER were saved</source>
-        <translation>Nombres encontrados por NER y guardados: %1</translation>
-    </message>
-    <message>
-        <location filename="../../../src/qt/main_window_presenter.cpp" line="2158"/>
-        <source>Wingman is finding names...</source>
-        <translation>El Compañero IA está buscando nombres...</translation>
-    </message>
-    <message>
-        <location filename="../../../src/qt/main_window_presenter.cpp" line="2159"/>
-        <source>NER</source>
-        <translation>NER</translation>
-    </message>
-    <message>
-        <location filename="../../../src/qt/main_window_presenter.cpp" line="2163"/>
-        <source>Wingman is finding names %1/%2:
-%3</source>
-        <translation>El Compañero IA está buscando nombres %1/%2:
-%3</translation>
-    </message>
-    <message>
-        <location filename="../../../src/qt/main_window_presenter.cpp" line="2173"/>
-        <source>Wingman searched only %1 of %2 texts: %3</source>
-        <translation>El Compañero IA solo buscó en %1 de %2 textos: %3</translation>
-    </message>
-    <message>
-        <location filename="../../../src/qt/main_window_presenter.cpp" line="2188"/>
-        <source>Reading Wikidata...</source>
-        <translation>Leyendo Wikidata...</translation>
-    </message>
-    <message>
-        <location filename="../../../src/qt/main_window_presenter.cpp" line="2205"/>
-        <source>Reading of Wikidata was stopped</source>
-        <translation>Se detuvo la lectura de Wikidata</translation>
-    </message>
-    <message>
-        <location filename="../../../src/qt/main_window_presenter.cpp" line="2210"/>
-        <source>Unable to read Wikidata: %1</source>
-        <translation>No se puede leer Wikidata: %1</translation>
     </message>
     <message>
         <location filename="../../../src/qt/main_window_presenter.cpp" line="2354"/>
@@ -5933,6 +5532,410 @@ Los términos ya definidos siguen funcionando, no se cambia ni se mueve ninguna 
         <location filename="../../../src/qt/main_window_presenter.cpp" line="5694"/>
         <source>About MindForger</source>
         <translation>Acerca de MindForger</translation>
+    </message>
+</context>
+<context>
+    <name>m8r::SemanticsPresenter</name>
+    <message>
+        <location filename="../../../src/qt/main_window_presenter.cpp" line="1307"/>
+        <source>Please select a Note in the Notebook.</source>
+        <translation>Seleccione una nota en el cuaderno.</translation>
+    </message>
+    <message>
+        <location filename="../../../src/qt/main_window_presenter.cpp" line="1345"/>
+        <source>Restore Ontology</source>
+        <translation>Restaurar ontología</translation>
+    </message>
+    <message>
+        <location filename="../../../src/qt/main_window_presenter.cpp" line="1346"/>
+        <source>The Ontology Notebook can&apos;t be restored from limbo.</source>
+        <translation>El cuaderno de ontología no se puede restaurar desde el Limbo.</translation>
+    </message>
+    <message>
+        <location filename="../../../src/qt/main_window_presenter.cpp" line="1362"/>
+        <source>%1 · %2 · definitions: %3</source>
+        <translation>%1 · %2 · definiciones: %3</translation>
+    </message>
+    <message>
+        <location filename="../../../src/qt/main_window_presenter.cpp" line="1370"/>
+        <location filename="../../../src/qt/main_window_presenter.cpp" line="1378"/>
+        <source>Choose Ontology Notebook</source>
+        <translation>Elegir cuaderno de ontología</translation>
+    </message>
+    <message>
+        <location filename="../../../src/qt/main_window_presenter.cpp" line="1371"/>
+        <source>No Notebook has definitions of terms. Use Create, or add tag &apos;%1&apos; to your Notebook.</source>
+        <translation>Ningún cuaderno tiene definiciones de términos. Use Crear o añada la etiqueta &apos;%1&apos; a su cuaderno.</translation>
+    </message>
+    <message>
+        <location filename="../../../src/qt/main_window_presenter.cpp" line="1379"/>
+        <source>New terms will be defined in the chosen Notebook. It gets tag &apos;%1&apos;,
+other Notebooks lose the tag - nothing else is changed in them:</source>
+        <translation>Los términos nuevos se definirán en el cuaderno elegido. Recibe la etiqueta &apos;%1&apos;,
+los demás cuadernos la pierden - no se cambia nada más en ellos:</translation>
+    </message>
+    <message>
+        <location filename="../../../src/qt/main_window_presenter.cpp" line="1424"/>
+        <source>New Taxonomy</source>
+        <translation>Taxonomía nueva</translation>
+    </message>
+    <message>
+        <location filename="../../../src/qt/main_window_presenter.cpp" line="1428"/>
+        <source>Name of the area, e.g. Road cycling - its classes will be child Notes:</source>
+        <translation>Nombre del área, p. ej. Road cycling - sus clases serán notas hijas:</translation>
+    </message>
+    <message>
+        <location filename="../../../src/qt/main_window_presenter.cpp" line="1438"/>
+        <source>&apos;%1&apos; can&apos;t be used: such class is defined already, or the name has no Latin letter or digit.
+To make an existing class the root of a taxonomy, add relationship IS mf/taxonomy to its Note.</source>
+        <translation>No se puede usar &apos;%1&apos;: esa clase ya está definida o el nombre no tiene ninguna letra latina ni dígito.
+Para convertir una clase existente en la raíz de una taxonomía, añada la relación IS mf/taxonomy a su nota.</translation>
+    </message>
+    <message>
+        <location filename="../../../src/qt/main_window_presenter.cpp" line="1455"/>
+        <source>Add Thoughts</source>
+        <translation>Añadir pensamientos</translation>
+    </message>
+    <message>
+        <location filename="../../../src/qt/main_window_presenter.cpp" line="1456"/>
+        <source>Nothing to add: all classes of taxonomy Thought are defined already, or you use class &apos;thought&apos; for something else.</source>
+        <translation>No hay nada que añadir: todas las clases de la taxonomía Thought ya están definidas, o usa la clase &apos;thought&apos; para otra cosa.</translation>
+    </message>
+    <message>
+        <location filename="../../../src/qt/main_window_presenter.cpp" line="1479"/>
+        <source>%1 .cave file(s) written</source>
+        <translation>Archivos .cave escritos: %1</translation>
+    </message>
+    <message>
+        <location filename="../../../src/qt/main_window_presenter.cpp" line="1499"/>
+        <source>Remove Claims</source>
+        <translation>Quitar afirmaciones</translation>
+    </message>
+    <message>
+        <location filename="../../../src/qt/main_window_presenter.cpp" line="1500"/>
+        <source>Do you really want to remove %1 claim(s)? It can&apos;t be undone.</source>
+        <translation>¿Realmente desea quitar las afirmaciones (%1)? No se puede deshacer.</translation>
+    </message>
+    <message>
+        <location filename="../../../src/qt/main_window_presenter.cpp" line="1547"/>
+        <source>Wingman provider &apos;%1&apos; does not run on this machine: the titles and text of the Notes (or list items) will be sent to it.</source>
+        <translation>El proveedor del Compañero IA &apos;%1&apos; no se ejecuta en este equipo: se le enviarán los títulos y el texto de las notas (o los elementos de lista).</translation>
+    </message>
+    <message>
+        <location filename="../../../src/qt/main_window_presenter.cpp" line="1549"/>
+        <source>Wingman provider &apos;%1&apos; does not run on this machine: your questions, the Ontology and names of Notebooks and Notes relevant to the questions will be sent to it. The text of your Notes will not.</source>
+        <translation>El proveedor del Compañero IA &apos;%1&apos; no se ejecuta en este equipo: se le enviarán sus preguntas, la ontología y los nombres de los cuadernos y notas relevantes para las preguntas. El texto de sus notas, no.</translation>
+    </message>
+    <message>
+        <location filename="../../../src/qt/main_window_presenter.cpp" line="1556"/>
+        <source>Send Notes to a Remote Provider?</source>
+        <translation>¿Enviar notas a un proveedor remoto?</translation>
+    </message>
+    <message>
+        <location filename="../../../src/qt/main_window_presenter.cpp" line="1557"/>
+        <source>Send Names to a Remote Provider?</source>
+        <translation>¿Enviar nombres a un proveedor remoto?</translation>
+    </message>
+    <message>
+        <location filename="../../../src/qt/main_window_presenter.cpp" line="1559"/>
+        <source>A local ollama provider keeps your knowledge on your machine.
+
+Your answer is valid until MindForger is closed. Continue?</source>
+        <translation>Un proveedor ollama local mantiene su conocimiento en su equipo.
+
+Su respuesta es válida hasta que se cierre MindForger. ¿Continuar?</translation>
+    </message>
+    <message>
+        <location filename="../../../src/qt/main_window_presenter.cpp" line="1567"/>
+        <source>You did not allow to send it to &apos;%1&apos; - restart MindForger to be asked again</source>
+        <translation>No permitió enviarlo a &apos;%1&apos; - reinicie MindForger para que se le vuelva a preguntar</translation>
+    </message>
+    <message>
+        <location filename="../../../src/qt/main_window_presenter.cpp" line="1586"/>
+        <location filename="../../../src/qt/main_window_presenter.cpp" line="2176"/>
+        <source>stopped</source>
+        <translation>detenido</translation>
+    </message>
+    <message>
+        <location filename="../../../src/qt/main_window_presenter.cpp" line="1587"/>
+        <source>Wingman was stopped</source>
+        <translation>El Compañero IA se detuvo</translation>
+    </message>
+    <message>
+        <location filename="../../../src/qt/main_window_presenter.cpp" line="1592"/>
+        <location filename="../../../src/qt/main_window_presenter.cpp" line="1783"/>
+        <source>Wingman failed: %1</source>
+        <translation>El Compañero IA falló: %1</translation>
+    </message>
+    <message>
+        <location filename="../../../src/qt/main_window_presenter.cpp" line="1629"/>
+        <source>Suggestions discarded - an editor was opened while Wingman was running</source>
+        <translation>Sugerencias descartadas - se abrió un editor mientras el Compañero IA trabajaba</translation>
+    </message>
+    <message>
+        <location filename="../../../src/qt/main_window_presenter.cpp" line="1673"/>
+        <source>Nothing to suggest - the class template of the Note expects no missing values with a list of allowed values</source>
+        <translation>Nada que sugerir - la plantilla de clase de la nota no espera valores faltantes con una lista de valores permitidos</translation>
+    </message>
+    <message>
+        <location filename="../../../src/qt/main_window_presenter.cpp" line="1680"/>
+        <source>Wingman is suggesting missing values of &apos;%1&apos;...</source>
+        <translation>El Compañero IA está sugiriendo valores faltantes de &apos;%1&apos;...</translation>
+    </message>
+    <message>
+        <location filename="../../../src/qt/main_window_presenter.cpp" line="1682"/>
+        <location filename="../../../src/qt/main_window_presenter.cpp" line="1725"/>
+        <location filename="../../../src/qt/main_window_presenter.cpp" line="1861"/>
+        <location filename="../../../src/qt/main_window_presenter.cpp" line="2158"/>
+        <location filename="../../../src/qt/main_window_presenter.cpp" line="2188"/>
+        <source>Stop</source>
+        <translation>Detener</translation>
+    </message>
+    <message>
+        <location filename="../../../src/qt/main_window_presenter.cpp" line="1683"/>
+        <location filename="../../../src/qt/main_window_presenter.cpp" line="1727"/>
+        <source>Suggest Missing Values</source>
+        <translation>Sugerir valores faltantes</translation>
+    </message>
+    <message>
+        <location filename="../../../src/qt/main_window_presenter.cpp" line="1688"/>
+        <location filename="../../../src/qt/main_window_presenter.cpp" line="1746"/>
+        <source>Wingman did not suggest any value</source>
+        <translation>El Compañero IA no sugirió ningún valor</translation>
+    </message>
+    <message>
+        <location filename="../../../src/qt/main_window_presenter.cpp" line="1695"/>
+        <source>Wingman suggested values - review them in the Attributes tab or in the Ontology dialog</source>
+        <translation>El Compañero IA sugirió valores - revíselos en la pestaña Atributos o en el diálogo Ontología</translation>
+    </message>
+    <message>
+        <location filename="../../../src/qt/main_window_presenter.cpp" line="1720"/>
+        <source>Nothing to suggest - no Note of the Notebook misses a value with a list of allowed values</source>
+        <translation>Nada que sugerir - a ninguna nota del cuaderno le falta un valor con una lista de valores permitidos</translation>
+    </message>
+    <message>
+        <location filename="../../../src/qt/main_window_presenter.cpp" line="1725"/>
+        <source>Wingman is suggesting missing values...</source>
+        <translation>El Compañero IA está sugiriendo valores faltantes...</translation>
+    </message>
+    <message>
+        <location filename="../../../src/qt/main_window_presenter.cpp" line="1734"/>
+        <source>Wingman is suggesting missing values of Note %1/%2:
+%3</source>
+        <translation>El Compañero IA está sugiriendo valores faltantes de la nota %1/%2:
+%3</translation>
+    </message>
+    <message>
+        <location filename="../../../src/qt/main_window_presenter.cpp" line="1757"/>
+        <source>You did not allow to send names of Notebooks and Notes to Wingman - restart MindForger to be asked again, or use a local provider</source>
+        <translation>No permitió enviar nombres de cuadernos y notas al Compañero IA - reinicie MindForger para que se le vuelva a preguntar, o use un proveedor local</translation>
+    </message>
+    <message>
+        <location filename="../../../src/qt/main_window_presenter.cpp" line="1760"/>
+        <source>Wingman is not available - configure it in the preferences</source>
+        <translation>El Compañero IA no está disponible - configúrelo en las preferencias</translation>
+    </message>
+    <message>
+        <location filename="../../../src/qt/main_window_presenter.cpp" line="1767"/>
+        <source>Wingman</source>
+        <translation>Compañero IA</translation>
+    </message>
+    <message>
+        <location filename="../../../src/qt/main_window_presenter.cpp" line="1782"/>
+        <source>Stopped - you can change the question and ask again</source>
+        <translation>Detenido - puede cambiar la pregunta y volver a preguntar</translation>
+    </message>
+    <message>
+        <location filename="../../../src/qt/main_window_presenter.cpp" line="1794"/>
+        <source>%1 is choosing search words...</source>
+        <translation>%1 está eligiendo palabras de búsqueda...</translation>
+    </message>
+    <message>
+        <location filename="../../../src/qt/main_window_presenter.cpp" line="1804"/>
+        <source>%1 is fixing its queries...</source>
+        <translation>%1 está corrigiendo sus consultas...</translation>
+    </message>
+    <message>
+        <location filename="../../../src/qt/main_window_presenter.cpp" line="1805"/>
+        <source>%1 is writing queries...</source>
+        <translation>%1 está escribiendo consultas...</translation>
+    </message>
+    <message>
+        <location filename="../../../src/qt/main_window_presenter.cpp" line="1820"/>
+        <source>Wingman did not write any query - try to rephrase the question</source>
+        <translation>El Compañero IA no escribió ninguna consulta - intente reformular la pregunta</translation>
+    </message>
+    <message>
+        <location filename="../../../src/qt/main_window_presenter.cpp" line="1824"/>
+        <source>Wingman wrote 1 query</source>
+        <translation>El Compañero IA escribió 1 consulta</translation>
+    </message>
+    <message>
+        <location filename="../../../src/qt/main_window_presenter.cpp" line="1825"/>
+        <source>Wingman wrote %1 queries</source>
+        <translation>El Compañero IA escribió %1 consultas</translation>
+    </message>
+    <message>
+        <location filename="../../../src/qt/main_window_presenter.cpp" line="1826"/>
+        <source>Wingman answered your question - open %1 to see it</source>
+        <translation>El Compañero IA respondió a su pregunta - abra %1 para verla</translation>
+    </message>
+    <message>
+        <location filename="../../../src/qt/main_window_presenter.cpp" line="1849"/>
+        <source>No categories - give classes keywords in the Ontology e.g. book HAS keywords: &quot;book, novel&quot;</source>
+        <translation>No hay categorías - dé palabras clave a las clases en la ontología, p. ej. book HAS keywords: &quot;book, novel&quot;</translation>
+    </message>
+    <message>
+        <location filename="../../../src/qt/main_window_presenter.cpp" line="1851"/>
+        <source>No uncategorized list items - the Notebook needs &apos;extract: list-items&apos; and checkbox items</source>
+        <translation>No hay elementos de lista sin categoría - el cuaderno necesita &apos;extract: list-items&apos; y elementos con casilla</translation>
+    </message>
+    <message>
+        <location filename="../../../src/qt/main_window_presenter.cpp" line="1861"/>
+        <source>Wingman is classifying list items...</source>
+        <translation>El Compañero IA está clasificando elementos de lista...</translation>
+    </message>
+    <message>
+        <location filename="../../../src/qt/main_window_presenter.cpp" line="1863"/>
+        <source>Classify List Items</source>
+        <translation>Clasificar elementos de lista</translation>
+    </message>
+    <message>
+        <location filename="../../../src/qt/main_window_presenter.cpp" line="1868"/>
+        <source>Wingman is classifying list items %1/%2...</source>
+        <translation>El Compañero IA está clasificando elementos de lista %1/%2...</translation>
+    </message>
+    <message>
+        <location filename="../../../src/qt/main_window_presenter.cpp" line="1889"/>
+        <source>Wingman did not suggest any category</source>
+        <translation>El Compañero IA no sugirió ninguna categoría</translation>
+    </message>
+    <message>
+        <location filename="../../../src/qt/main_window_presenter.cpp" line="1895"/>
+        <location filename="../../../src/qt/main_window_presenter.cpp" line="1908"/>
+        <source>Classify Children As</source>
+        <translation>Clasificar hijas como</translation>
+    </message>
+    <message>
+        <location filename="../../../src/qt/main_window_presenter.cpp" line="1909"/>
+        <source>Descendants of &apos;%1&apos; (and its list items) are instances of the class
+- derived, so new children are classified too; exclude a child by EXCLUDES:</source>
+        <translation>Los descendientes de &apos;%1&apos; (y sus elementos de lista) son instancias de la clase
+- se deriva, así que las hijas nuevas también se clasifican; excluya una hija con EXCLUDES:</translation>
+    </message>
+    <message>
+        <location filename="../../../src/qt/main_window_presenter.cpp" line="1925"/>
+        <source>Children of &apos;%1&apos; are %2 now</source>
+        <translation>Las hijas de &apos;%1&apos; son ahora %2</translation>
+    </message>
+    <message>
+        <location filename="../../../src/qt/main_window_presenter.cpp" line="1931"/>
+        <location filename="../../../src/qt/main_window_presenter.cpp" line="1942"/>
+        <location filename="../../../src/qt/main_window_presenter.cpp" line="2190"/>
+        <source>Suggest from Wikidata</source>
+        <translation>Sugerir desde Wikidata</translation>
+    </message>
+    <message>
+        <location filename="../../../src/qt/main_window_presenter.cpp" line="1937"/>
+        <location filename="../../../src/qt/main_window_presenter.cpp" line="3211"/>
+        <source>Wingman is busy - wait for the running request or stop it</source>
+        <translation>El Compañero IA está ocupado - espere a que termine la solicitud en curso o deténgala</translation>
+    </message>
+    <message>
+        <location filename="../../../src/qt/main_window_presenter.cpp" line="1944"/>
+        <source>Wikidata (www.wikidata.org) is a free knowledge base on the Internet.
+Only the text below will be sent to it to find what the Note is about.
+Names in Wikidata are searched in English.</source>
+        <translation>Wikidata (www.wikidata.org) es una base de conocimiento libre en Internet.
+Solo se le enviará el texto de abajo para averiguar de qué trata la nota.
+Los nombres en Wikidata se buscan en inglés.</translation>
+    </message>
+    <message>
+        <location filename="../../../src/qt/main_window_presenter.cpp" line="1953"/>
+        <source>Search for:</source>
+        <translation>Buscar:</translation>
+    </message>
+    <message>
+        <location filename="../../../src/qt/main_window_presenter.cpp" line="1966"/>
+        <source>Nothing was found for &apos;%1&apos;, try another name.</source>
+        <translation>No se encontró nada para &apos;%1&apos;, pruebe otro nombre.</translation>
+    </message>
+    <message>
+        <location filename="../../../src/qt/main_window_presenter.cpp" line="1979"/>
+        <source>What is Note &apos;%1&apos; about?</source>
+        <translation>¿De qué trata la nota &apos;%1&apos;?</translation>
+    </message>
+    <message>
+        <location filename="../../../src/qt/main_window_presenter.cpp" line="2007"/>
+        <source>Wikidata knows nothing new about &apos;%1&apos;</source>
+        <translation>Wikidata no sabe nada nuevo sobre &apos;%1&apos;</translation>
+    </message>
+    <message>
+        <location filename="../../../src/qt/main_window_presenter.cpp" line="2016"/>
+        <source>Wikidata knows a lot about it - only the first %1 claims were taken</source>
+        <translation>Wikidata sabe mucho al respecto - solo se tomaron las primeras %1 afirmaciones</translation>
+    </message>
+    <message>
+        <location filename="../../../src/qt/main_window_presenter.cpp" line="2024"/>
+        <source>Recognize Entities</source>
+        <translation>Reconocer entidades</translation>
+    </message>
+    <message>
+        <location filename="../../../src/qt/main_window_presenter.cpp" line="2027"/>
+        <source>Note &apos;%1&apos;</source>
+        <translation>Nota &apos;%1&apos;</translation>
+    </message>
+    <message>
+        <location filename="../../../src/qt/main_window_presenter.cpp" line="2038"/>
+        <source>Notebook &apos;%1&apos; (%2 Notes)</source>
+        <translation>Cuaderno &apos;%1&apos; (%2 notas)</translation>
+    </message>
+    <message>
+        <location filename="../../../src/qt/main_window_presenter.cpp" line="2085"/>
+        <source>Named entity recognition (NER) did not find any new name</source>
+        <translation>El reconocimiento de entidades nombradas (NER) no encontró ningún nombre nuevo</translation>
+    </message>
+    <message>
+        <location filename="../../../src/qt/main_window_presenter.cpp" line="2103"/>
+        <source>%1 name(s) found by NER were saved</source>
+        <translation>Nombres encontrados por NER y guardados: %1</translation>
+    </message>
+    <message>
+        <location filename="../../../src/qt/main_window_presenter.cpp" line="2158"/>
+        <source>Wingman is finding names...</source>
+        <translation>El Compañero IA está buscando nombres...</translation>
+    </message>
+    <message>
+        <location filename="../../../src/qt/main_window_presenter.cpp" line="2159"/>
+        <source>NER</source>
+        <translation>NER</translation>
+    </message>
+    <message>
+        <location filename="../../../src/qt/main_window_presenter.cpp" line="2163"/>
+        <source>Wingman is finding names %1/%2:
+%3</source>
+        <translation>El Compañero IA está buscando nombres %1/%2:
+%3</translation>
+    </message>
+    <message>
+        <location filename="../../../src/qt/main_window_presenter.cpp" line="2173"/>
+        <source>Wingman searched only %1 of %2 texts: %3</source>
+        <translation>El Compañero IA solo buscó en %1 de %2 textos: %3</translation>
+    </message>
+    <message>
+        <location filename="../../../src/qt/main_window_presenter.cpp" line="2188"/>
+        <source>Reading Wikidata...</source>
+        <translation>Leyendo Wikidata...</translation>
+    </message>
+    <message>
+        <location filename="../../../src/qt/main_window_presenter.cpp" line="2205"/>
+        <source>Reading of Wikidata was stopped</source>
+        <translation>Se detuvo la lectura de Wikidata</translation>
+    </message>
+    <message>
+        <location filename="../../../src/qt/main_window_presenter.cpp" line="2210"/>
+        <source>Unable to read Wikidata: %1</source>
+        <translation>No se puede leer Wikidata: %1</translation>
     </message>
 </context>
 <context>

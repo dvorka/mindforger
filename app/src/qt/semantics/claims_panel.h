@@ -29,7 +29,7 @@
 
 namespace m8r {
 
-class FindOutlineByNameDialog;
+class FindThingByNameDialog;
 class FindNoteByNameDialog;
 
 /**
@@ -99,7 +99,6 @@ private:
     QPushButton* pickNotebookButton;
     QPushButton* pickNoteButton;
     QPushButton* pickClassButton;
-    QPushButton* templateButton;
     // warning: new terms can't be defined
     QLabel* problemLabel;
     // the subject of all claims in the panel
@@ -107,7 +106,7 @@ private:
     QPushButton* copyIdButton;
     QCheckBox* advancedCheck;
 
-    FindOutlineByNameDialog* findOutlineDialog;
+    FindThingByNameDialog* findOutlineDialog;
     FindNoteByNameDialog* findNoteDialog;
 
     // parents of new classes chosen by the user (class > parent) - they are defined on
@@ -216,6 +215,10 @@ public:
     QString getObjectDisplay(const QString& id) const;
     void decorateRow(int row);
     /**
+     * @param same the same claim above the row, -1 if there is none.
+     */
+    void decorateRow(int row, int same);
+    /**
      * @brief Warning if the subject or the object is not of the class the verb expects,
      * empty if it fits.
      */
@@ -225,7 +228,6 @@ signals:
     void signalChanged();
     void signalNavigate(Outline* outline, Note* note);
     void signalQuery(const QString& query);
-    void signalMakeTemplate();
     /**
      * @brief Quick-add line got a claim for the other panel (relationship in attributes
      * or vice versa).
@@ -269,6 +271,10 @@ private:
      * none.
      */
     int findDuplicate(const CaveClaim& claim, int end) const;
+    /**
+     * @brief Key which is the same for claims which are duplicates.
+     */
+    std::string duplicateKey(const CaveClaim& claim) const;
     void decorateRows();
     /**
      * @brief Notebooks and Notes can't be picked for IS and EXTENDS - these relate to

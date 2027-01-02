@@ -18,6 +18,10 @@
 */
 #include "main_menu_presenter.h"
 
+#include "semantics/semantics_presenter.h"
+
+#include "navigator_presenter.h"
+
 namespace m8r {
 
 MainMenuPresenter::MainMenuPresenter(MainWindowPresenter* mwp)
@@ -90,31 +94,33 @@ MainMenuPresenter::MainMenuPresenter(MainWindowPresenter* mwp)
     QObject::connect(view->actionFindOutlineByName, SIGNAL(triggered()), mwp, SLOT(doActionFindOutlineByName()));
     QObject::connect(view->actionFindNoteByName, SIGNAL(triggered()), mwp, SLOT(doActionFindNoteByName()));
     QObject::connect(view->actionFindNoteByMetadata, SIGNAL(triggered()), mwp, SLOT(doActionFindNoteByMetadata()));
+    SemanticsPresenter* semantics = mwp->getSemanticsPresenter();
     QObject::connect(
-        view->actionFindSemantic, SIGNAL(triggered()), mwp,
+        view->actionFindSemantic, SIGNAL(triggered()), semantics,
         SLOT(doActionSemanticQuery()));
     QObject::connect(
-        view->actionOutlineWingmanSuggestValues, SIGNAL(triggered()), mwp,
+        view->actionOutlineWingmanSuggestValues, SIGNAL(triggered()), semantics,
         SLOT(doActionSuggestMissingValuesOfNotebook()));
     QObject::connect(
-        view->actionOutlineWingmanClassifyItems, SIGNAL(triggered()), mwp,
+        view->actionOutlineWingmanClassifyItems, SIGNAL(triggered()), semantics,
         SLOT(doActionClassifyListItems()));
     QObject::connect(
-        view->actionNoteWingmanSuggestValues, SIGNAL(triggered()), mwp,
+        view->actionNoteWingmanSuggestValues, SIGNAL(triggered()), semantics,
         SLOT(doActionSuggestMissingValues()));
     QObject::connect(
         view->actionNoteShortcutTarget, SIGNAL(triggered()), mwp,
         SLOT(doActionNoteShortcutTarget()));
     QObject::connect(
-        view->actionNoteClassifyChildren, SIGNAL(triggered()), mwp,
+        view->actionNoteClassifyChildren, SIGNAL(triggered()), semantics,
         SLOT(doActionClassifyChildren()));
     QObject::connect(
-        view->actionNoteSuggestFromWikidata, SIGNAL(triggered()), mwp,
+        view->actionNoteSuggestFromWikidata, SIGNAL(triggered()), semantics,
         SLOT(doActionSuggestFromWikidata()));
     QObject::connect(
-        view->actionNoteNer, SIGNAL(triggered()), mwp, SLOT(doActionNoteNer()));
+        view->actionNoteNer, SIGNAL(triggered()), semantics, SLOT(doActionNoteNer()));
     QObject::connect(
-        view->actionOutlineNer, SIGNAL(triggered()), mwp, SLOT(doActionOutlineNer()));
+        view->actionOutlineNer, SIGNAL(triggered()), semantics,
+        SLOT(doActionOutlineNer()));
     QObject::connect(view->actionFindOutlineByTag, SIGNAL(triggered()), mwp, SLOT(doActionFindOutlineByTag()));
     QObject::connect(view->actionFindNoteByTag, SIGNAL(triggered()), mwp, SLOT(doActionFindNoteByTag()));
 
@@ -135,17 +141,13 @@ MainMenuPresenter::MainMenuPresenter(MainWindowPresenter* mwp)
     QObject::connect(view->actionViewTags, SIGNAL(triggered()), mwp, SLOT(doActionViewTagCloud()));
     QObject::connect(view->actionViewNavigator, SIGNAL(triggered()), mwp, SLOT(doActionViewKnowledgeGraphNavigator()));
     QObject::connect(
-        view->actionViewOntology, SIGNAL(triggered()), mwp,
+        view->actionViewOntology, SIGNAL(triggered()), semantics,
         SLOT(doActionViewOntology()));
     QObject::connect(view->actionViewCli, SIGNAL(triggered()), mwp, SLOT(doActionCli()));
     QObject::connect(view->actionViewRecentNotes, SIGNAL(triggered()), mwp, SLOT(doActionViewRecentNotes()));
     QObject::connect(view->actionViewHoist, SIGNAL(triggered()), mwp, SLOT(doActionNoteHoist()));
     QObject::connect(view->actionViewDistractionFree, SIGNAL(triggered()), mwp, SLOT(doActionViewDistractionFree()));
     QObject::connect(view->actionViewFullscreen, SIGNAL(triggered()), mwp, SLOT(doActionViewFullscreen()));
-
-    // menu: navigator
-    // IMPROVE complete edge shrinking & zooming (skipped as shortcut/mouse wheel is the much more reasonable)
-    QObject::connect(view->actionNavigatorShuffle, SIGNAL(triggered()), mwp, SLOT(doActionNavigatorShuffle()));
 
     // menu: Library
     QObject::connect(view->actionLibraryAdd, SIGNAL(triggered()), mwp, SLOT(doActionLibraryNew()));
@@ -456,6 +458,49 @@ void MainMenuPresenter::showFacetOrganizer()
         config.getActiveRepository()->getMode()==Repository::RepositoryMode::REPOSITORY,
         config.getActiveRepository()->getType()==Repository::RepositoryType::MINDFORGER
     );
+}
+
+void MainMenuPresenter::connectNavigator(NavigatorPresenter* navigator)
+{
+    const NavigatorView* navigatorView = navigator->getView();
+    QObject::connect(
+        view->actionNavigatorEdgesStretch, SIGNAL(triggered()),
+        navigatorView, SLOT(slotStretchEdges()));
+    QObject::connect(
+        view->actionNavigatorEdgesShrink, SIGNAL(triggered()),
+        navigatorView, SLOT(slotShrinkEdges()));
+    QObject::connect(
+        view->actionNavigatorZoomIn, SIGNAL(triggered()),
+        navigatorView, SLOT(slotZoomIn()));
+    QObject::connect(
+        view->actionNavigatorZoomOut, SIGNAL(triggered()),
+        navigatorView, SLOT(slotZoomOut()));
+    QObject::connect(
+        view->actionNavigatorShuffle, SIGNAL(triggered()),
+        navigatorView, SLOT(slotShuffle()));
+
+    QObject::connect(
+        view->actionNavigatorMind, SIGNAL(triggered()), navigator, SLOT(slotMind()));
+    QObject::connect(
+        view->actionNavigatorBack, SIGNAL(triggered()), navigator, SLOT(slotBack()));
+    QObject::connect(
+        view->actionNavigatorTwoSteps, SIGNAL(triggered(bool)),
+        navigator, SLOT(slotSetTwoSteps(bool)));
+    QObject::connect(
+        navigator, SIGNAL(signalTwoStepsChanged(bool)),
+        view->actionNavigatorTwoSteps, SLOT(setChecked(bool)));
+    QObject::connect(
+        view->actionNavigatorRelationships, SIGNAL(triggered(bool)),
+        navigator, SLOT(slotSetRelationships(bool)));
+    QObject::connect(
+        view->actionNavigatorLinks, SIGNAL(triggered(bool)),
+        navigator, SLOT(slotSetLinks(bool)));
+    QObject::connect(
+        view->actionNavigatorStructure, SIGNAL(triggered(bool)),
+        navigator, SLOT(slotSetStructure(bool)));
+    QObject::connect(
+        view->actionNavigatorTags, SIGNAL(triggered(bool)),
+        navigator, SLOT(slotSetTags(bool)));
 }
 
 void MainMenuPresenter::showFacetNavigator()

@@ -67,152 +67,211 @@
  ****************************************************************************/
 
 #include "edge.h"
-#include "node.h"
-
-#include <math.h>
 
 #include <QPainter>
+#include <QStyleOptionGraphicsItem>
+
+#include "../gear/qutils.h"
+#include "../semantics/term_look.h"
+#include "navigator_view.h"
+#include "node.h"
 
 namespace m8r {
 
-static const double PI = 3.14159265358979323846264338327950288419717;
-static double TWO_PI = 2.0*PI;
+using namespace std;
 
-NavigatorEdge::NavigatorEdge(NavigatorNode* source, NavigatorNode* destination)
-	: arrowSize(10)
+namespace {
+
+constexpr qreal TRIANGLE_PART = 1.0/3;
+constexpr qreal TRIANGLE_WIDTH = 4;
+// UML inheritance
+constexpr qreal HOLLOW_LENGTH = 12;
+constexpr qreal HOLLOW_WIDTH = 6;
+constexpr qreal LABEL_PADDING = 3;
+
+const QColor STRUCTURE_COLOR{0x99, 0x99, 0x99};
+const QColor LINK_COLOR{0x80, 0x80, 0x80};
+
+} // anonymous namespace
+
+NavigatorEdge::NavigatorEdge(
+    const KnowledgeGraphEdge& edge,
+    NavigatorNode* from,
+    NavigatorNode* to,
+    NavigatorView* navigator,
+    Semantics& semantics)
+    : navigator(navigator),
+      from(from),
+      to(to),
+      kind{edge.getKind()},
+      pointsToEnd{edge.pointsToEnd()},
+      pointsToStart{edge.pointsToStart()},
+      color{kind == KnowledgeGraphEdgeKind::STRUCTURE ? STRUCTURE_COLOR : LINK_COLOR},
+      labelShown{false},
+      labelForced{false}
 {
-	setAcceptedMouseButtons(Qt::MouseButtons());
-    srcNode = source;
-    dstNode = destination;
-    srcNode->addEdge(this);
-    dstNode->addEdge(this);
-	adjust();
+    // the central node is the first one: label belongs to its neighbor
+    isLabelAtStart = !edge.to || (edge.from && !pointsToEnd);
 
-    // ensure nodes are rendered above edges
+    const SemanticVocabulary& vocabulary = semantics.getVocabulary();
+    if(kind == KnowledgeGraphEdgeKind::RELATIONSHIP) {
+        QStringList types{};
+        for(const KnowledgeGraphStatement& s:edge.getMainStatements()) {
+            const VerbTerm* verb = vocabulary.getVerb(s.verb);
+            const QString type = TermLook::displayName(verb, s.verb);
+            if(!types.contains(type)) types << type;
+            const QColor c{verb ? QString::fromStdString(verb->color) : QString{}};
+            if(types.size() == 1 && c.isValid()) color = c;
+        }
+        label = types.join(", ");
+        const QFontMetricsF metrics{navigator->getLabelFont()};
+        labelSize = QSizeF{
+            stringWidth(metrics, label) + 2*LABEL_PADDING + 2,
+            metrics.height()};
+    }
+
+    QStringList statements{};
+    for(const KnowledgeGraphStatement& s:edge.statements) {
+        if(s.verb.empty()) {
+            statements << structureToolTip(s.reversed);
+            continue;
+        }
+        const QString arrow = s.reversed ? "← " : "→ ";
+        statements << arrow + TermLook::tooltip(vocabulary.getVerb(s.verb), s.verb);
+    }
+    toolTipHtml = TermLook::richText(statements.join("<br/>"));
+
+    setAcceptedMouseButtons(Qt::NoButton);
     setZValue(1);
+    adjust();
 }
 
-NavigatorNode *NavigatorEdge::getSrcNode() const
+QString NavigatorEdge::structureToolTip(bool reversed) const
 {
-    return srcNode;
-}
-
-NavigatorNode *NavigatorEdge::getDstNode() const
-{
-    return dstNode;
+    const NavigatorNode* parent = reversed ? to : from;
+    const NavigatorNode* child = reversed ? from : to;
+    const QString text = child->getNodeType() == KnowledgeGraphNodeType::TAG
+        && parent->getNodeType() != KnowledgeGraphNodeType::TAGS
+            ? QObject::tr("%1 has tag %2") : QObject::tr("%1 contains %2");
+    return text.arg(
+        parent->getName().toHtmlEscaped(), child->getName().toHtmlEscaped());
 }
 
 void NavigatorEdge::adjust()
 {
-    if (!srcNode || !dstNode)
-		return;
+    prepareGeometryChange();
+    const QLineF centers{from->pos(), to->pos()};
+    const qreal length = centers.length();
+    if(length < 1) {
+        line = QLineF{};
+        labelBox = QRectF{};
+        return;
+    }
+    // the line is between borders of boxes, otherwise triangles are below them
+    const qreal dx = centers.dx()/length, dy = centers.dy()/length;
+    const qreal start = KnowledgeGraphLayout::getReach(from->getSize(), dx, dy);
+    const qreal end = KnowledgeGraphLayout::getReach(to->getSize(), dx, dy);
+    line = start + end < length
+        ? QLineF{centers.pointAt(start/length), centers.pointAt(1 - end/length)}
+        : QLineF{};
 
-    QLineF line(mapFromItem(srcNode, 0, 0), mapFromItem(dstNode, 0, 0));
-	qreal length = line.length();
+    const QPointF middle =
+        line.pointAt(isLabelAtStart ? TRIANGLE_PART : 1 - TRIANGLE_PART);
+    labelBox = QRectF{
+        middle - QPointF{labelSize.width()/2, labelSize.height()/2}, labelSize};
+}
 
-	prepareGeometryChange();
+bool NavigatorEdge::fitsLabel() const
+{
+    const qreal length = line.length();
+    // part of the line which is covered by the label
+    const qreal covered = length > 0
+        ? min(
+            labelSize.width()*length/max(abs(line.dx()), 1.0),
+            labelSize.height()*length/max(abs(line.dy()), 1.0))
+        : 0;
+    return hasLabel() && length > covered + 2*HOLLOW_LENGTH;
+}
 
-	if (length > qreal(20.)) {
-		QPointF edgeOffset((line.dx() * 10) / length, (line.dy() * 10) / length);
-        srcPoint = line.p1() + edgeOffset;
-        dstPoint = line.p2() - edgeOffset;
-	} else {
-        srcPoint = dstPoint = line.p1();
-	}
+void NavigatorEdge::showLabel(bool show)
+{
+    if(labelShown != show) {
+        labelShown = show;
+        update();
+    }
+}
+
+void NavigatorEdge::forceLabel(bool force)
+{
+    if(labelForced != force) {
+        labelForced = force;
+        // above labels of other edges
+        setZValue(force ? 3 : 1);
+        update();
+    }
 }
 
 QRectF NavigatorEdge::boundingRect() const
 {
-    if (!srcNode || !dstNode)
-		return QRectF();
-
-	qreal penWidth = 1;
-	qreal extra = (penWidth + arrowSize) / 2.0;
-
-    return QRectF(
-                srcPoint,
-                QSizeF(dstPoint.x() - srcPoint.x(), dstPoint.y() - srcPoint.y()))
-		.normalized()
-		.adjusted(-extra, -extra, extra, extra);
+    QRectF rect =
+        QRectF{line.p1(), line.p2()}.normalized().adjusted(
+            -HOLLOW_WIDTH - 1, -HOLLOW_WIDTH - 1, HOLLOW_WIDTH + 1, HOLLOW_WIDTH + 1);
+    return hasLabel() ? rect.united(labelBox) : rect;
 }
 
-// MindRaider style edge: draw triangle that represents oriented arrow
-void NavigatorEdge::paint(QPainter* painter, const QStyleOptionGraphicsItem*, QWidget*)
+QPainterPath NavigatorEdge::shape() const
 {
-    if (!srcNode || !dstNode)
+    QPainterPath path{line.p1()};
+    path.lineTo(line.p2());
+    QPainterPathStroker stroker{};
+    stroker.setWidth(2*HOLLOW_WIDTH);
+    path = stroker.createStroke(path);
+    if(labelShown || labelForced) path.addRect(labelBox);
+    return path;
+}
+
+void NavigatorEdge::paint(
+    QPainter* painter, const QStyleOptionGraphicsItem*, QWidget*)
+{
+    if(line.isNull()) {
         return;
-
-    // draw arrow: line + 1/3 of edge length tringle
-
-    // line
-    painter->setPen(QPen(Qt::darkGray, 1, Qt::SolidLine, Qt::RoundCap, Qt::RoundJoin));
-    painter->drawLine(srcPoint, dstPoint);
-
-    // 1/3 triangle
-    qreal dx{dstPoint.rx()-srcPoint.rx()};
-    qreal dy{dstPoint.ry()-srcPoint.ry()};
-    qreal ix{}, iy{};
-    dx /= -3.0;
-    dy /= -3.0;
-    QPointF srcTriPoint{dstPoint.rx()+dx, dstPoint.ry()+dy};
-    if(qAbs(dx) < qAbs(dy)) {
-        ix = 5;
-    } else {
-        iy = 5;
     }
-    QPointF s1{srcTriPoint.rx()-ix, srcTriPoint.ry()-iy};
-    QPointF s2{srcTriPoint.rx()+ix, srcTriPoint.ry()+iy};
-
-    painter->setBrush(Qt::darkGray);
-    painter->drawPolygon(QPolygonF() << s1 << s2 << dstPoint);
-}
-
-
-// IMPROVE: NavigateEdge::paintLine ... is simpler than triangle ~ just w/o deltas
-
-void NavigatorEdge::paintTriangle(QPainter* painter, const QStyleOptionGraphicsItem*, QWidget*)
-{
-    if (!srcNode || !dstNode)
-        return;
-
-    QPointF s1{srcPoint.rx()-5, srcPoint.ry()};
-    QPointF s2{srcPoint.rx()+5, srcPoint.ry()};
-    painter->setPen(QPen(Qt::darkGray, 1, Qt::SolidLine, Qt::RoundCap, Qt::RoundJoin));
-    painter->setBrush(Qt::darkGray);
-    painter->drawPolygon(QPolygonF() << s1 << s2 << dstPoint);
-}
-
-// Line w/ two arrows edge
-void NavigatorEdge::paintLineWithTwoArrows(QPainter *painter, const QStyleOptionGraphicsItem *, QWidget *)
-{
-    if (!srcNode || !dstNode)
-		return;
-
-    QLineF line(srcPoint, dstPoint);
-    if (qFuzzyCompare(line.length(), qreal(0.)))
-        return;
-
-    // draw the line itself
-    painter->setPen(QPen(Qt::black, 1, Qt::SolidLine, Qt::RoundCap, Qt::RoundJoin));
+    const qreal width = kind == KnowledgeGraphEdgeKind::RELATIONSHIP ? 1.5 : 1;
+    painter->setPen(
+        QPen{color, width,
+             kind == KnowledgeGraphEdgeKind::LINK ? Qt::DashLine : Qt::SolidLine});
     painter->drawLine(line);
+    painter->setPen(QPen{color, 1});
+    // items of the list have all the same direction
+    if(!from->isListNode() && !to->isListNode()) {
+        if(pointsToEnd) paintTriangle(painter, line);
+        if(pointsToStart) paintTriangle(painter, QLineF{line.p2(), line.p1()});
+    }
 
-    // draw the arrows
-    double angle = ::acos(line.dx() / line.length());
-    if (line.dy() >= 0)
-        angle = TWO_PI - angle;
+    if((labelShown || labelForced)
+       && QStyleOptionGraphicsItem::levelOfDetailFromTransform(
+              painter->worldTransform()) >= MIN_LABEL_SCALE)
+    {
+        painter->fillRect(labelBox, navigator->palette().brush(QPalette::Base));
+        painter->setFont(navigator->getLabelFont());
+        painter->setPen(navigator->palette().color(QPalette::Text));
+        painter->drawText(labelBox, Qt::AlignCenter, label);
+        painter->setPen(QPen{color, 1});
+        painter->drawLine(labelBox.bottomLeft(), labelBox.bottomRight());
+    }
+}
 
-    QPointF sourceArrowP1 = srcPoint + QPointF(sin(angle + PI / 3) * arrowSize,
-                              cos(angle + PI / 3) * arrowSize);
-    QPointF sourceArrowP2 = srcPoint + QPointF(sin(angle + PI - PI / 3) * arrowSize,
-                              cos(angle + PI - PI / 3) * arrowSize);
-    QPointF destArrowP1 = dstPoint + QPointF(sin(angle - PI / 3) * arrowSize,
-                          cos(angle - PI / 3) * arrowSize);
-    QPointF destArrowP2 = dstPoint + QPointF(sin(angle - PI + PI / 3) * arrowSize,
-                          cos(angle - PI + PI / 3) * arrowSize);
-
-    painter->setBrush(Qt::black);
-    painter->drawPolygon(QPolygonF() << line.p1() << sourceArrowP1 << sourceArrowP2);
-    painter->drawPolygon(QPolygonF() << line.p2() << destArrowP1 << destArrowP2);
+void NavigatorEdge::paintTriangle(QPainter* painter, const QLineF& line) const
+{
+    const bool isHollow = kind == KnowledgeGraphEdgeKind::TAXONOMY;
+    const qreal length = line.length();
+    const qreal part = isHollow ? min(HOLLOW_LENGTH/length, 1.0) : TRIANGLE_PART;
+    const qreal width = isHollow ? HOLLOW_WIDTH : TRIANGLE_WIDTH;
+    const QPointF base = line.pointAt(1 - part);
+    const QPointF side{-line.dy()/length*width, line.dx()/length*width};
+    painter->setBrush(
+        isHollow ? navigator->palette().brush(QPalette::Base) : QBrush{color});
+    painter->drawPolygon(QPolygonF{} << line.p2() << base + side << base - side);
 }
 
 } // m8r namespace

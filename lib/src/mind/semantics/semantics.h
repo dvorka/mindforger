@@ -364,7 +364,12 @@ private:
 
     SemanticVocabulary vocabulary;
     bool dirty;
-    std::map<std::string,SemanticTarget> targets;
+    // the index is made from scratch, otherwise results of Os which are not among the
+    // changed ones are reused
+    bool allChanged;
+    std::set<const Outline*> changedOutlines;
+    size_t revision;
+    std::unordered_map<std::string,SemanticTarget> targets;
     std::unordered_map<const void*,std::string> ids;
     // ID used by claims or foreign frames > Os which use it
     std::map<std::string,std::set<Outline*>> references;
@@ -387,7 +392,8 @@ private:
     typedef std::vector<std::pair<bool,std::string>> Links;
     struct TextLinks
     {
-        size_t textHash;
+        // hash of an empty text, which has no links
+        size_t textHash{0};
         Links links;
     };
     std::unordered_map<const void*,TextLinks> textLinks;
@@ -395,6 +401,10 @@ private:
     // fingerprints of Os when they were indexed - save of an O which has the same one
     // keeps the index
     std::unordered_map<const Outline*,size_t> indexedOutlines;
+    // Ns of Os when they were indexed - deleted Ns must not be found in reused results
+    std::unordered_map<const Outline*,std::vector<Note*>> indexedNotes;
+    // N > slug of its name
+    std::unordered_map<const Note*,std::string> slugs;
     // O > anchor > N
     std::map<const Outline*,std::unordered_map<std::string,Note*>> anchors;
     // O/N > O/Ns linked from its description
@@ -416,6 +426,9 @@ private:
     std::set<std::string> itemIds;
     bool itemIdsReady;
     std::map<const Note*,std::vector<CaveClaim>> headerCache;
+    // thing > facts about list items which it is, or which refer to it
+    std::unordered_map<std::string,std::vector<SemanticFact>> itemFacts;
+    bool itemFactsReady;
 
     // repository wide fact base - built lazily: custom claims (cheap), then generated
     // claims (queries)
@@ -448,7 +461,24 @@ public:
     /**
      * @brief Mark index as stale - call after any change of Os/Ns or their claims.
      */
-    void invalidate() { dirty = true; factsLevel = FactsLevel::NONE; }
+    void invalidate()
+    {
+        allChanged = true;
+        markAsStale();
+    }
+    /**
+     * @brief Mark index as stale, but only the given O was changed: what was found out
+     * about the other ones is reused, which is several times faster.
+     */
+    void invalidate(const Outline* changed)
+    {
+        changedOutlines.insert(changed);
+        markAsStale();
+    }
+    /**
+     * @brief Number which is changed by invalidate(): caches of others depend on it.
+     */
+    size_t getRevision() const { return revision; }
     void setIncludeSuggested(bool include) {
         if(include != includeSuggested) {
             includeSuggested = include;
@@ -510,9 +540,9 @@ public:
     std::vector<Note*> getShortcutsTo(const SemanticTarget& target);
     /**
      * @brief List items of the Os which opted in (extract: list-items) w/ their derived
-     * claims.
+     * claims. They are valid until the index is changed.
      */
-    std::vector<SemanticItem> getItems(Outline* outline);
+    const std::vector<SemanticItem>& getItems(Outline* outline);
     /**
      * @brief All #suggested claims of the repository.
      */
@@ -586,6 +616,11 @@ public:
      */
     const std::vector<SemanticFact>& getFacts();
     /**
+     * @brief Claims of the user and extracted list items whose subject or object is the
+     * thing - fast, other generated facts are not needed.
+     */
+    std::vector<SemanticFact> getFactsAbout(const std::string& id);
+    /**
      * @brief Frames of O, its Ns and list items w/ both custom and generated claims.
      *
      * Generated ones are tagged by CAVE_TAG_GENERATED. O and its Ns are not changed.
@@ -606,7 +641,7 @@ public:
      * name.
      *
      * A class w/ more parents is below each of them, classes extending each other start
-     * as a root.
+     * as a root. Children of repeated classes are left out if the tree is huge.
      */
     std::vector<ClassNode> getClassTree();
     /**
@@ -664,7 +699,7 @@ public:
      */
     std::map<Outline*,size_t> getOntologyCandidates() const;
     /**
-     * @brief Can unknown terms and templates be defined? MindForger never guesses which
+     * @brief Can unknown terms be defined? MindForger never guesses which
      * O to use.
      */
     bool canDefine() const {
@@ -735,14 +770,6 @@ public:
      * @return Ontology O which must be remembered (nullptr if nothing changed).
      */
     Outline* repairOntology(const std::vector<OntologyFinding>& findings);
-    /**
-     * @brief Make terms expected by the class (template): class EXPECTS term.
-     *
-     * @return Ontology O which must be remembered (nullptr if nothing changed).
-     */
-    Outline* addExpectations(
-        const std::string& classIdOrName, const std::vector<std::string>& terms);
-
     /**
      * @brief IDs, claims and files which need a decision of the user.
      */
@@ -831,8 +858,21 @@ public:
     std::set<Outline*> classifyChildren(Note* note, const std::string& classIdOrName);
 
 private:
+    void markAsStale()
+    {
+        dirty = true;
+        factsLevel = FactsLevel::NONE;
+        revision++;
+    }
     void refresh();
+    /**
+     * @brief Drop what the index knows about changed Os.
+     *
+     * @return Os whose results are reused.
+     */
+    std::set<const Outline*> forgetChanged();
     void refreshFacts(FactsLevel level);
+    void indexItemFacts();
     /**
      * @brief Uses of terms by the first count facts.
      */

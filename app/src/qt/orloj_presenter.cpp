@@ -30,7 +30,8 @@ OrlojPresenter::OrlojPresenter(
     Mind* mind
 ) : activeFacet{OrlojPresenterFacets::FACET_NONE},
     config{Configuration::getInstance()},
-    skipEditNoteCheck{false}
+    skipEditNoteCheck{false},
+    isLeavingNavigator{false}
 {
     this->currentNotebookTree = nullptr;
     this->mainPresenter = mainPresenter;
@@ -50,7 +51,7 @@ OrlojPresenter::OrlojPresenter(
     this->outlineHeaderEditPresenter = new OutlineHeaderEditPresenter(view->getOutlineHeaderEdit(), mainPresenter, this);
     this->noteViewPresenter = new NoteViewPresenter(view->getNoteView(), this);
     this->noteEditPresenter = new NoteEditPresenter(view->getNoteEdit(), mainPresenter, this);
-    this->navigatorPresenter = new NavigatorPresenter(view->getNavigator(), this, mind->getKnowledgeGraph());
+    this->navigatorPresenter = new NavigatorPresenter(view->getNavigator(), this, mind);
 
     /* Orloj presenter WIRES signals and slots between VIEWS and PRESENTERS.
      *
@@ -117,6 +118,9 @@ OrlojPresenter::OrlojPresenter(
     QObject::connect(
         navigatorPresenter, SIGNAL(signalNoteSelected(Note*)),
         this, SLOT(slotShowNoteNavigator(Note*)));
+    QObject::connect(
+        navigatorPresenter, SIGNAL(signalShelfSelected(NotebookTree*)),
+        this, SLOT(slotShowShelfNavigator(NotebookTree*)));
     QObject::connect(
         navigatorPresenter, SIGNAL(signalThingSelected()),
         this, SLOT(slotShowNavigator()));
@@ -328,40 +332,83 @@ void OrlojPresenter::showFacetKanban(
     );
 }
 
-void OrlojPresenter::showFacetKnowledgeGraphNavigator()
+void OrlojPresenter::toggleFacetKnowledgeGraphNavigator()
 {
-    switch(activeFacet) {
+    if(activeFacet == OrlojPresenterFacets::FACET_NAVIGATOR) {
+        leaveNavigator();
+        return;
+    }
+
+    const OrlojPresenterFacets from = activeFacet;
+    setFacet(OrlojPresenterFacets::FACET_NAVIGATOR);
+    // the graph is calculated for the visible view
+    switch(from) {
     case OrlojPresenterFacets::FACET_VIEW_OUTLINE_HEADER:
-    case OrlojPresenterFacets::FACET_EDIT_OUTLINE_HEADER:
     case OrlojPresenterFacets::FACET_VIEW_OUTLINE:
-        setFacet(OrlojPresenterFacets::FACET_NAVIGATOR);
-        navigatorPresenter->showInitialView(outlineViewPresenter->getCurrentOutline());
-        slotShowOutlineNavigator(outlineViewPresenter->getCurrentOutline());
+        // O or N which is shown already is not rendered again to keep its scroll
+        view->showFacetNavigatorOutline();
+        navigatorPresenter->showInitialView(
+            SemanticTarget::of(outlineViewPresenter->getCurrentOutline()));
         break;
     case OrlojPresenterFacets::FACET_VIEW_NOTE:
-        setFacet(OrlojPresenterFacets::FACET_NAVIGATOR);
-        navigatorPresenter->showInitialView(noteViewPresenter->getCurrentNote());
-        slotShowNoteNavigator(noteViewPresenter->getCurrentNote());
-        break;
-    case OrlojPresenterFacets::FACET_EDIT_NOTE:
-        setFacet(OrlojPresenterFacets::FACET_NAVIGATOR);
-        navigatorPresenter->showInitialView(noteEditPresenter->getCurrentNote());
-        slotShowNoteNavigator(noteEditPresenter->getCurrentNote());
+        view->showFacetNavigatorNote();
+        navigatorPresenter->showInitialView(
+            SemanticTarget::of(noteViewPresenter->getCurrentNote()));
         break;
     case OrlojPresenterFacets::FACET_TAG_CLOUD:
-        setFacet(OrlojPresenterFacets::FACET_NAVIGATOR);
-        navigatorPresenter->showInitialViewTags();
         view->showFacetNavigator();
+        navigatorPresenter->showInitialView(KnowledgeGraphNodeType::TAGS);
         break;
     default:
-        setFacet(OrlojPresenterFacets::FACET_NAVIGATOR);
-        navigatorPresenter->showInitialView();
         view->showFacetNavigator();
+        navigatorPresenter->showInitialView(KnowledgeGraphNodeType::MIND);
         break;
     }
 
     mainPresenter->getMainMenu()->showFacetNavigator();
     mainPresenter->getStatusBar()->showMindStatistics();
+}
+
+Outline* OrlojPresenter::getOpenedOutline() const
+{
+    if(activeFacet == OrlojPresenterFacets::FACET_NAVIGATOR) {
+        // there is only the graph if its center is not O/N, e.g. a tag
+        const bool isGraphOnly = view->getNoteView()->isHidden()
+            && view->getOutlineHeaderView()->isHidden();
+        return isGraphOnly ? nullptr : navigatorPresenter->getLastShown().outline;
+    }
+    return isFacetActiveOutlineOrNoteView() || isFacetActiveOutlineOrNoteEdit()
+        ? outlineViewPresenter->getCurrentOutline() : nullptr;
+}
+
+void OrlojPresenter::leaveNavigator()
+{
+    if(currentNotebookTree && !view->getOutlinesMap()->isHidden()) {
+        showNotebookTree(currentNotebookTree);
+        return;
+    }
+    const SemanticTarget shown = navigatorPresenter->getLastShown();
+    if(!shown.isValid()) {
+        slotShowOutlines();
+        return;
+    }
+
+    // only the graph is replaced by the Notebook: what is next to it is not rendered
+    // again by the selection of its row, so that its scroll is kept and it is not
+    // counted as another read
+    isLeavingNavigator = true;
+    if(outlineViewPresenter->getCurrentOutline() != shown.outline) {
+        outlineViewPresenter->refresh(shown.outline);
+    }
+    if(shown.isNote()) {
+        showFacetNoteView();
+        outlineViewPresenter->selectRowByNote(shown.note);
+    } else {
+        setFacet(OrlojPresenterFacets::FACET_VIEW_OUTLINE);
+        view->showFacetOutlineHeaderView();
+        mainPresenter->getMainMenu()->showFacetOutlineView();
+    }
+    isLeavingNavigator = false;
 }
 
 void OrlojPresenter::showFacetOutlineList(const vector<Outline*>& outlines)
@@ -378,6 +425,7 @@ void OrlojPresenter::showFacetOutlinesMap(Outline* outlinesMap)
 {
     setFacet(OrlojPresenterFacets::FACET_MAP_OUTLINES);
     outlinesMapPresenter->refresh(outlinesMap);
+    view->getOutlinesMap()->setReadOnly(false);
     view->showFacetOutlinesMap();
     mainPresenter->getMainMenu()->showFacetOutlinesMap();
     mainPresenter->getStatusBar()->showMindStatistics();
@@ -533,18 +581,19 @@ void OrlojPresenter::showFacetOutline(Outline* outline)
     if(activeFacet == OrlojPresenterFacets::FACET_NAVIGATOR) {
         outlineHeaderViewPresenter->refresh(outline);
         view->showFacetNavigatorOutline();
+        navigatorPresenter->follow(SemanticTarget::of(outline));
+        mainPresenter->getMainMenu()->showFacetNavigator();
     } else {
         setFacet(OrlojPresenterFacets::FACET_VIEW_OUTLINE);
 
         outlineViewPresenter->refresh(outline);
         outlineHeaderViewPresenter->refresh(outline);
         view->showFacetOutlineHeaderView();
+        mainPresenter->getMainMenu()->showFacetOutlineView();
     }
 
     outline->incReads();
     outline->makeDirty();
-
-    mainPresenter->getMainMenu()->showFacetOutlineView();
 
     mainPresenter->getStatusBar()->showInfo(QString("Notebook '%1'   %2").arg(outline->getName().c_str()).arg(outline->getKey().c_str()));
 }
@@ -552,7 +601,9 @@ void OrlojPresenter::showFacetOutline(Outline* outline)
 void OrlojPresenter::slotMapShowSelectedOutline()
 {
     MF_DEBUG("  -> signal HANDLER @ OrlojPresenter: show O " << activeFacet << std::endl);
-    if(activeFacet == OrlojPresenterFacets::FACET_MAP_OUTLINES){
+    if(activeFacet == OrlojPresenterFacets::FACET_MAP_OUTLINES
+       || activeFacet == OrlojPresenterFacets::FACET_NAVIGATOR)
+    {
         int row = outlinesMapPresenter->getCurrentRow();
         MF_DEBUG("  current row: " << row << std::endl);
         if(row != OutlinesTablePresenter::NO_ROW) {
@@ -705,7 +756,8 @@ void OrlojPresenter::showFacetNoteView(Note* note)
     if(activeFacet == OrlojPresenterFacets::FACET_NAVIGATOR) {
         noteViewPresenter->refresh(note);
         view->showFacetNavigatorNote();
-        mainPresenter->getMainMenu()->showFacetOutlineView();
+        navigatorPresenter->follow(SemanticTarget::of(note));
+        mainPresenter->getMainMenu()->showFacetNavigator();
     } else {
         if(outlineViewPresenter->getCurrentOutline()!=note->getOutline()) {
             showFacetOutline(note->getOutline());
@@ -921,7 +973,7 @@ void OrlojPresenter::slotShowNote(const QItemSelection& selected, const QItemSel
 {
     Q_UNUSED(deselected);
 
-    if(avoidDataLossOnNoteEdit()) return;
+    if(isLeavingNavigator || avoidDataLossOnNoteEdit()) return;
 
     QModelIndexList indices = selected.indexes();
     if(indices.size()) {
@@ -949,7 +1001,7 @@ void OrlojPresenter::slotShowNavigator()
 void OrlojPresenter::slotShowNoteNavigator(Note* note)
 {
     if(note) {
-        note->incReads();
+        // the read is counted by N view
         note->makeDirty();
 
         showFacetNoteView(note);
@@ -962,6 +1014,20 @@ void OrlojPresenter::slotShowOutlineNavigator(Outline* outline)
         // timestamps are updated by O header view
         showFacetOutline(outline);
     }
+}
+
+void OrlojPresenter::slotShowShelfNavigator(NotebookTree* shelf)
+{
+    // Mind would create the missing file, but the navigator only looks
+    if(!isFile(shelf->getKey().c_str())) {
+        slotShowNavigator();
+        return;
+    }
+    currentNotebookTree = shelf;
+    outlinesMapPresenter->refresh(mind->notebookTreeGet(shelf->getKey()));
+    // actions which change the shelf are for the opened one only
+    view->getOutlinesMap()->setReadOnly(true);
+    view->showFacetNavigatorShelf();
 }
 
 /**

@@ -555,6 +555,9 @@ public:
             const std::vector<std::string*>* preamble = nullptr,
             Stencil* outlineStencil = nullptr
     );
+    /**
+     * @brief Remember new O and return its key, which is empty if there is no O.
+     */
     std::string outlineNew(Outline* outline);
 
 
@@ -583,6 +586,10 @@ public:
      * NOTEBOOK TREES
      */
 
+    /**
+     * @brief Get registered Notebook trees, none if the repository can't have them.
+     */
+    std::vector<NotebookTree*> getNotebookTrees() const;
     /**
      * @brief Create a new, empty Notebook tree.
      */

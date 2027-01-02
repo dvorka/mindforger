@@ -26,6 +26,7 @@ Makefile
 Makefile.*
 Release/
 TEST_LOG*.*
+build/sanitize/
 compile_commands.json
 deps/cmark-gfm
 deps/cmark-gfm

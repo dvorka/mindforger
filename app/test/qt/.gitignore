@@ -5,3 +5,5 @@ Makefile
 *.*~
 moc_*.cpp
 qrc_mf-resources.cpp
+*.moc
+moc_predefs.h

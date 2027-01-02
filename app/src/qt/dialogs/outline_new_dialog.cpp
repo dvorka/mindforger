@@ -37,6 +37,10 @@ OutlineNewDialog::GeneralTab::GeneralTab(Ontology& ontology, QWidget *parent)
 
     emojisButton = new QPushButton(tr("&Emojis"), this);
 
+    // TAB order is the order of creation: name, emojis, tags, importance, ...
+    editTagsGroup = new EditTagsPanel{MfWidgetMode::CREATE_MODE, ontology, this};
+    editTagsGroup->refreshOntologyTags();
+
     importanceLabel = new QLabel(tr("Importance")+":", this);
     importanceCombo = new ImportanceComboBox{this};
 
@@ -50,9 +54,6 @@ OutlineNewDialog::GeneralTab::GeneralTab(Ontology& ontology, QWidget *parent)
 
     stencilLabel = new QLabel(tr("Stencil")+":", this);
     stencilCombo = new QComboBox(this);
-
-    editTagsGroup = new EditTagsPanel{MfWidgetMode::CREATE_MODE, ontology, this};
-    editTagsGroup->refreshOntologyTags();
 
     // assembly
     QVBoxLayout* basicLayout = new QVBoxLayout{this};

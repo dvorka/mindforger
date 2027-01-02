@@ -94,6 +94,10 @@ SOURCES += \
     ./src/mind/semantics/cave_id.cpp \
     ./src/mind/semantics/semantic_vocabulary.cpp \
     ./src/mind/semantics/semantics.cpp \
+    ./src/mind/semantics/semantic_ontology.cpp \
+    ./src/mind/semantics/semantic_classes.cpp \
+    ./src/mind/semantics/semantic_extraction.cpp \
+    ./src/mind/semantics/semantic_facts.cpp \
     ./src/mind/semantics/semantic_references.cpp \
     ./src/mind/semantics/semantic_completion.cpp \
     ./src/mind/semantics/semantic_query.cpp \
@@ -141,6 +145,7 @@ SOURCES += \
     src/gear/minimap_geometry.cpp \
     src/mind/ai/llm/wingman.cpp \
     src/mind/ai/llm/mock_wingman.cpp \
+    src/mind/ai/llm/openai_compatible_wingman.cpp \
     src/mind/ai/llm/openai_wingman.cpp \
     src/mind/ai/llm/ollama_wingman.cpp \
     src/mind/ai/llm/openrouter_wingman.cpp \
@@ -176,6 +181,7 @@ SOURCES += \
     src/mind/aspect/tag_scope_aspect.cpp \
     src/mind/aspect/mind_scope_aspect.cpp \
     src/mind/knowledge_graph.cpp \
+    src/mind/knowledge_graph_layout.cpp \
     src/representations/markdown/markdown_document_representation.cpp \
     src/representations/markdown/markdown_repository_configuration_representation.cpp \
     src/representations/twiki/twiki_outline_representation.cpp \
@@ -217,6 +223,7 @@ HEADERS += \
     ./src/mind/semantics/cave_id.h \
     ./src/mind/semantics/semantic_vocabulary.h \
     ./src/mind/semantics/semantics.h \
+    ./src/mind/semantics/semantics_shared.h \
     ./src/mind/semantics/semantic_completion.h \
     ./src/mind/semantics/semantic_query.h \
     ./src/mind/semantics/semantic_diagram.h \
@@ -273,6 +280,7 @@ HEADERS += \
     ./src/mind/dikw/filesystem_information.h \
     src/mind/ai/llm/wingman.h \
     src/mind/ai/llm/mock_wingman.h \
+    src/mind/ai/llm/openai_compatible_wingman.h \
     src/mind/ai/llm/openai_wingman.h \
     src/mind/ai/llm/ollama_wingman.h \
     src/mind/ai/llm/openrouter_wingman.h \
@@ -331,6 +339,7 @@ HEADERS += \
     src/mind/aspect/mind_scope_aspect.h \
     src/compilation.h \
     src/mind/knowledge_graph.h \
+    src/mind/knowledge_graph_layout.h \
     src/representations/twiki/twiki_outline_representation.h \
     src/mind/associated_notes.h \
     src/mind/ai/autolinking_preprocessor.h \

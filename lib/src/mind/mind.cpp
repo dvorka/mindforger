@@ -875,7 +875,7 @@ string Mind::outlineNew(
         throw MindForgerException("Unable to create new Outline!");
     }
 
-    return outline?outline->getKey():nullptr;
+    return outline->getKey();
 }
 
 string Mind::outlineNew(Outline* outline)
@@ -885,7 +885,7 @@ string Mind::outlineNew(Outline* outline)
         onRemembering();
     }
 
-    return outline?outline->getKey():nullptr;
+    return outline ? outline->getKey() : string{};
 }
 
 
@@ -991,6 +991,13 @@ string Mind::outlineMapKey2Absolute(const string& outlineKey) const
     MF_DEBUG("  " << resolvedKey << endl);
 
     return resolvedKey;
+}
+
+vector<NotebookTree*> Mind::getNotebookTrees() const
+{
+    return config.hasRepositoryConfiguration()
+        ? config.getRepositoryConfiguration().getNotebookTrees()
+        : vector<NotebookTree*>{};
 }
 
 void Mind::notebookTreeCacheClear()
@@ -1682,13 +1689,13 @@ void Mind::initWingman()
                 return;
             }
         }
-        wingman = (Wingman*)new OpenAiWingman{effectiveKey};
+        wingman = new OpenAiWingman{effectiveKey};
         wingman->setLlmModel(provider->llmModel);
         break;
     }
     case WingmanLlmProviders::WINGMAN_PROVIDER_OLLAMA:
         MF_DEBUG("  MIND Wingman init: ollama" << endl);
-        wingman = (Wingman*)new OllamaWingman{provider->url};
+        wingman = new OllamaWingman{provider->url};
         wingman->setLlmModel(provider->llmModel);
         break;
     case WingmanLlmProviders::WINGMAN_PROVIDER_OPENROUTER: {
@@ -1705,13 +1712,13 @@ void Mind::initWingman()
                 return;
             }
         }
-        wingman = (Wingman*)new OpenRouterWingman{effectiveKey};
+        wingman = new OpenRouterWingman{effectiveKey};
         wingman->setLlmModel(provider->llmModel);
         break;
     }
     case WingmanLlmProviders::WINGMAN_PROVIDER_MOCK:
         MF_DEBUG("  MIND Wingman init: MOCK" << endl);
-        wingman = (Wingman*)new MockWingman{MockWingman::LLM_MODEL_MOCK};
+        wingman = new MockWingman{MockWingman::LLM_MODEL_MOCK};
         break;
     default:
         MF_DEBUG("  MIND Wingman init: UNKNOWN > NO Wingman" << endl);
@@ -1810,7 +1817,16 @@ CommandWingmanChat Mind::wingmanChat(CommandWingmanChat& command)
     MF_DEBUG("MIND: Wingman chat..." << endl);
 
     if(getWingman()) {
-        getWingman()->chat(command);
+        // it runs in a worker thread: an exception would be rethrown in the UI thread,
+        // where nobody expects it, and close the application
+        try {
+            wingman->chat(command);
+        } catch(const exception& e) {
+            command.status = WingmanStatusCode::WINGMAN_STATUS_CODE_ERROR;
+            command.errorMessage =
+                string{"unexpected answer of the LLM provider: "} + e.what();
+            command.answerMarkdown.clear();
+        }
         MF_DEBUG("MIND: DONE Wingman chat" << endl);
     } else {
         MF_DEBUG("ERROR: MIND Wingman chat - Wingman NOT configured and/or initialized" << endl);

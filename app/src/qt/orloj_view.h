@@ -174,6 +174,10 @@ public:
      * @brief Knowledge graph navigator
      */
     void showFacetNavigator();
+    /**
+     * @brief Navigator and the outline of the Notebook shelf
+     */
+    void showFacetNavigatorShelf();
     void showFacetNavigatorOutline();
     void showFacetNavigatorNote();
 
@@ -200,6 +204,7 @@ private:
      * @brief Split width among children 50%/50% or 40%/60% if narrower child is set.
      */
     void splitWidth(QWidget* narrowerChild);
+    void showNavigatorChildren(const QSet<QWidget*>& visibleChildren);
 };
 
 }

@@ -35,6 +35,11 @@ QString stringFormatIntAsUs(int i);
 // string
 bool stringMatchByKeywords(const QString& keywords, const QString& s, bool caseSensitive=true);
 
+/**
+ * @brief Width of the text: horizontalAdvance() is not available in Qt 5.10 and older.
+ */
+qreal stringWidth(const QFontMetricsF& metrics, const QString& s);
+
 // data and time
 void timetToQDate(const time_t t, QDate& qdate);
 void qdateToTm(const QDate& qdate, struct tm& t);

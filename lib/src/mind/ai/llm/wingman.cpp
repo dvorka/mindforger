@@ -18,9 +18,9 @@
 */
 #include "wingman.h"
 
-#if !defined(__APPLE__) && !defined(_WIN32)
-  #include <curl/curl.h>
-#endif
+#include <iostream>
+
+#include "../../../gear/http_utils.h"
 
 namespace m8r {
 
@@ -40,24 +40,43 @@ Wingman::~Wingman()
 {
 }
 
-#if !defined(__APPLE__) && !defined(_WIN32)
-namespace {
-
-// called by cURL at least once per second, non-zero aborts the request
-int stopCallback(void* command, curl_off_t, curl_off_t, curl_off_t, curl_off_t)
+bool Wingman::postJson(
+    const string& url,
+    const vector<string>& headers,
+    const string& json,
+    CommandWingmanChat& command) const
 {
-    return static_cast<const CommandWingmanChat*>(command)->isStopped() ? 1 : 0;
+    HttpRequest request{};
+    request.url = url;
+    request.headers = headers;
+    request.headers.push_back("Content-Type: application/json");
+    request.body = json;
+    request.isErrorBodyWanted = true;
+    MF_DEBUG("Wingman request to " << url << ":" << endl << json << endl);
+
+    HttpResponse response = httpRequest(request, command.stop.get());
+    if(response.error.empty() && response.body.empty()) {
+        response.error = "the response is empty";
+    }
+    command.httpResponse = response.body;
+    if(!response.error.empty()) {
+        cerr << "Error: Wingman request failed: " << response.error << endl;
+        fail(command, response.error);
+        return false;
+    }
+    MF_DEBUG("Wingman response:" << endl << command.httpResponse << endl);
+    command.status = WingmanStatusCode::WINGMAN_STATUS_CODE_OK;
+    command.errorMessage.clear();
+    return true;
 }
 
-} // anonymous namespace
-
-void Wingman::makeStoppable(void* curl, CommandWingmanChat& command)
+void Wingman::fail(CommandWingmanChat& command, const string& error) const
 {
-    curl_easy_setopt(curl, CURLOPT_NOPROGRESS, 0L);
-    curl_easy_setopt(curl, CURLOPT_NOSIGNAL, 1L);
-    curl_easy_setopt(curl, CURLOPT_XFERINFOFUNCTION, stopCallback);
-    curl_easy_setopt(curl, CURLOPT_XFERINFODATA, &command);
+    command.status = WingmanStatusCode::WINGMAN_STATUS_CODE_ERROR;
+    command.errorMessage = error;
+    command.answerMarkdown.clear();
+    command.answerTokens = 0;
+    command.answerLlmModel = llmModel;
 }
-#endif
 
 } // m8r namespace

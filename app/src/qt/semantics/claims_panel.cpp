@@ -24,7 +24,7 @@
 #include "../../lib/src/mind/semantics/semantic_query.h"
 #include "../../lib/src/representations/cave/cave_parser.h"
 #include "../../lib/src/representations/cave/cave_writer.h"
-#include "../dialogs/find_outline_by_name_dialog.h"
+#include "../dialogs/find_thing_by_name_dialog.h"
 #include "../dialogs/find_note_by_name_dialog.h"
 #include "claim_item_delegate.h"
 #include "pick_class_dialog.h"
@@ -91,7 +91,6 @@ ClaimsPanel::ClaimsPanel(Kind kind, bool editable, QWidget* parent)
       pickNotebookButton{nullptr},
       pickNoteButton{nullptr},
       pickClassButton{nullptr},
-      templateButton{nullptr},
       problemLabel{nullptr},
       selfLabel{nullptr},
       copyIdButton{nullptr},
@@ -108,15 +107,19 @@ ClaimsPanel::ClaimsPanel(Kind kind, bool editable, QWidget* parent)
     selfLabel->setTextFormat(Qt::PlainText);
     selfLabel->setWordWrap(true);
     copyIdButton = new QPushButton{tr("Copy ID"), this};
-    // keyboard keeps controlling the viewer of O/N
-    copyIdButton->setFocusPolicy(Qt::NoFocus);
-    QHBoxLayout* selfLayout = new QHBoxLayout{};
-    selfLayout->addWidget(selfLabel, 1);
-    selfLayout->addWidget(copyIdButton);
     // until there is a target
     selfLabel->hide();
     copyIdButton->hide();
-    layout->addLayout(selfLayout);
+    // the editor has the name above its tabs, ID is the last line there and the button
+    // is among others
+    if(!editable) {
+        // keyboard keeps controlling the viewer of O/N
+        copyIdButton->setFocusPolicy(Qt::NoFocus);
+        QHBoxLayout* selfLayout = new QHBoxLayout{};
+        selfLayout->addWidget(selfLabel, 1);
+        selfLayout->addWidget(copyIdButton);
+        layout->addLayout(selfLayout);
+    }
     QObject::connect(copyIdButton, &QPushButton::clicked, this, [this]() {
         QApplication::clipboard()->setText(
             QString::fromStdString(this->semantics->getClaimId(this->target)));
@@ -231,23 +234,15 @@ ClaimsPanel::ClaimsPanel(Kind kind, bool editable, QWidget* parent)
             QObject::connect(
                 tree->selectionModel(), &QItemSelectionModel::currentChanged, this,
                 [this]() { updatePickers(); });
-        } else {
-            templateButton = new QPushButton{tr("Make &Template..."), this};
-            templateButton->setToolTip(
-                tr("Use this Notebook/Note as an example of its class (IS class): "
-                   "choose which of its attributes\n"
-                   "all things of the class should have - they will be offered to be "
-                   "filled in"));
-            buttons->addWidget(templateButton);
-            QObject::connect(
-                templateButton, SIGNAL(clicked()), this, SIGNAL(signalMakeTemplate()));
         }
         buttons->addWidget(upButton);
         buttons->addWidget(downButton);
         buttons->addWidget(removeButton);
+        buttons->addWidget(copyIdButton);
         buttons->addStretch();
         buttons->addWidget(advancedCheck);
         layout->addLayout(buttons);
+        layout->addWidget(selfLabel);
 
         QObject::connect(removeButton, SIGNAL(clicked()), this, SLOT(slotRemove()));
         QObject::connect(upButton, SIGNAL(clicked()), this, SLOT(slotUp()));
@@ -349,7 +344,11 @@ QList<QStandardItem*> ClaimsPanel::createRow(
     }
     if(claim.isSuggested()) {
         row[COL_TERM]->setToolTip(
-            tr("Suggestion - not a fact until accepted (right click: Accept or Reject)")
+            (editable
+                 ? tr("Suggestion - not a fact until accepted (right click: Accept or "
+                      "Reject)")
+                 : tr("Suggestion - not a fact until accepted (in the editor or in "
+                      "View/Ontology)"))
             + "\n" + cave);
     }
     if(!claim.isAttribute() && semantics) {
@@ -416,6 +415,11 @@ QString ClaimsPanel::getUndefinedTermTooltip(const TermId& term) const
 
 void ClaimsPanel::decorateRow(int row)
 {
+    decorateRow(row, isMissing(row) ? -1 : findDuplicate(customClaim(row), row));
+}
+
+void ClaimsPanel::decorateRow(int row, int same)
+{
     if(!semantics || !customGroup || row < 0 || row >= customGroup->rowCount()) {
         return;
     }
@@ -462,15 +466,12 @@ void ClaimsPanel::decorateRow(int row)
         if(!misfit.isEmpty()) toolTip += "<br/>" + misfit.toHtmlEscaped();
         value->setToolTip(toolTip);
     }
-    if(!isMissing(row)) {
-        const int same = findDuplicate(customClaim(row), row);
-        if(same >= 0) {
-            notices.prepend(
-                customClaim(row) == customClaim(same)
-                    ? tr("it is there twice - only one will be saved")
-                    : tr("it is there twice w/ another source, tags, confidence or "
-                         "comment - remove one"));
-        }
+    if(same >= 0) {
+        notices.prepend(
+            customClaim(row) == customClaim(same)
+                ? tr("it is there twice - only one will be saved")
+                : tr("it is there twice w/ another source, tags, confidence or "
+                     "comment - remove one"));
     }
     value->setData(
         editable && !isMissing(row) ? notices.join("; ") : QString{}, ROLE_NOTICE);
@@ -515,7 +516,16 @@ void ClaimsPanel::decorateRow(int row)
 
 void ClaimsPanel::decorateRows()
 {
-    for(int r=0; customGroup && r<customGroup->rowCount(); r++) decorateRow(r);
+    // it is done after every edit: claims must not be compared one with another
+    map<string,int> first{};
+    for(int r=0; customGroup && r<customGroup->rowCount(); r++) {
+        int same{-1};
+        if(!isMissing(r)) {
+            const auto known = first.emplace(duplicateKey(customClaim(r)), r);
+            if(!known.second) same = known.first->second;
+        }
+        decorateRow(r, same);
+    }
 }
 
 void ClaimsPanel::updateGroupTitles()
@@ -555,7 +565,9 @@ void ClaimsPanel::setTarget(Semantics* semantics, const SemanticTarget& target)
     }
 
     const string claimId = semantics->getClaimId(target);
-    selfLabel->setText(TermLook::self(*semantics, target));
+    selfLabel->setText(
+        editable ? tr("ID: %1").arg(QString::fromStdString(claimId))
+                 : TermLook::self(*semantics, target));
     selfLabel->setToolTip(TermLook::thingTooltip(*semantics, claimId));
     copyIdButton->setToolTip(tr("Copy %1 to use it in claims and queries")
                                  .arg(QString::fromStdString(claimId)));
@@ -594,9 +606,6 @@ void ClaimsPanel::setTarget(Semantics* semantics, const SemanticTarget& target)
     if(quickAddLine) {
         quickAddLine->clear();
         updatePickers();
-    }
-    if(templateButton) {
-        templateButton->setVisible(semantics->canDefine());
     }
     // a single file never has the Ontology - nothing to warn about
     QString problem = semantics->getOntologyState() == OntologyState::UNAVAILABLE
@@ -663,11 +672,20 @@ vector<CaveClaim> ClaimsPanel::getClaims() const
 
 int ClaimsPanel::findDuplicate(const CaveClaim& claim, int end) const
 {
-    const CaveClaim c = normalized(claim);
+    const string key = duplicateKey(claim);
     for(int r=0; r<end; r++) {
-        if(!isMissing(r) && c.isDuplicateOf(normalized(customClaim(r)))) return r;
+        if(!isMissing(r) && duplicateKey(customClaim(r)) == key) return r;
     }
     return -1;
+}
+
+string ClaimsPanel::duplicateKey(const CaveClaim& claim) const
+{
+    const CaveClaim c = normalized(claim);
+    string key{c.negated ? "-" : "+"};
+    for(const string& part:{c.verb, c.key, c.value}) key += part + '\n';
+    for(const string& s:c.getScope()) key += s + '\n';
+    return key;
 }
 
 /*
@@ -1124,7 +1142,7 @@ void ClaimsPanel::slotPickNotebook()
 {
     if(!semantics) return;
     if(!findOutlineDialog) {
-        findOutlineDialog = new FindOutlineByNameDialog{this};
+        findOutlineDialog = new FindThingByNameDialog{this};
         findOutlineDialog->setWindowTitle(tr("Pick Notebook"));
         QObject::connect(
             findOutlineDialog, SIGNAL(searchFinished()), this,

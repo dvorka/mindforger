@@ -149,6 +149,7 @@ SOURCES += \
     ./gear/grid_navigator_test.cpp \
     ./gear/minimap_geometry_test.cpp \
     ./mind/fts_test.cpp \
+    ./mind/knowledge_graph_test.cpp \
     ./mind/memory_test.cpp \
     ./mind/mind_test.cpp \
     ./mind/note_test.cpp \
@@ -160,9 +161,16 @@ SOURCES += \
     ./mind/filesystem_information_test.cpp \
     ./csv/csv_test.cpp \
     ./emoji/emoji_test.cpp \
-    ./semantics/cave_test.cpp
+    ./semantics/cave_test.cpp \
+    ./semantics/semantics_test.cpp \
+    ./semantics/semantic_query_test.cpp \
+    ./semantics/semantic_suggester_test.cpp \
+    ./semantics/semantic_ontology_test.cpp \
+    ./semantics/semantic_index_test.cpp \
+    ./semantics/semantic_references_test.cpp
 
 HEADERS += \
+    ./semantics/semantic_test_utils.h \
     ./test_gear.h
 
 # ########################################

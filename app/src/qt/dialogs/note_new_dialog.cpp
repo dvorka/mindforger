@@ -36,6 +36,10 @@ NoteNewDialog::GeneralTab::GeneralTab(Ontology& ontology, QWidget *parent)
 
     emojisButton = new QPushButton(tr("Emo&jis"), this);
 
+    // TAB order is the order of creation: name, emojis, tags, Shortcut Note, ...
+    editTagsGroup = new EditTagsPanel{MfWidgetMode::CREATE_MODE, ontology, this};
+    editTagsGroup->refreshOntologyTags();
+
     // Shortcut Note is given by the suffix of its name, so that it can be just typed
     shortcutCheck = new QCheckBox{tr("&Shortcut Note >>>"), this};
     shortcutCheck->setToolTip(
@@ -52,10 +56,6 @@ NoteNewDialog::GeneralTab::GeneralTab(Ontology& ontology, QWidget *parent)
         this, SLOT(slotNameChanged(const QString&)));
     QObject::connect(
         shortcutCheck, SIGNAL(toggled(bool)), this, SLOT(slotShortcutToggled(bool)));
-
-    // moving edit tags to this position changes TAB ORDER ~ it's selected as 2nd field
-    editTagsGroup = new EditTagsPanel{MfWidgetMode::CREATE_MODE, ontology, this};
-    editTagsGroup->refreshOntologyTags();
 
     positionLabel = new QLabel(tr("Position")+":", this);
     positionCombo = new QComboBox(this);

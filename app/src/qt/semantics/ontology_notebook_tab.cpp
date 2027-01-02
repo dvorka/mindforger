@@ -82,7 +82,7 @@ QString whereOf(const OntologyFinding& f)
             + QObject::tr("Double click opens the ignored one") + "</i>";
     }
     if(f.definition.isValid()) {
-        return TermLook::place(f.definition) + "<br/><i>"
+        return TermLook::place(f.definition).toHtmlEscaped() + "<br/><i>"
             + QObject::tr("Double click opens it") + "</i>";
     }
     return f.example.empty()

@@ -183,7 +183,7 @@ QString OntologyDialog::lifecycleHtml() const
         + tr("<b>Where they come from:</b> from Wingman, when you run it from menu "
              "<i>Notebook</i> or <i>Note</i>, <i>Wingman LLM</i>. <i>Suggest Missing "
              "Values</i> proposes attributes which the class of a Note expects "
-             "(<i>Make Template...</i> in the editor says which ones), <i>Classify "
+             "(relationships <code>EXPECTS</code> of the class), <i>Classify "
              "List Items</i> proposes classes of checkbox list items. Or from "
              "Wikidata (www.wikidata.org), a free knowledge base on the Internet: menu "
              "<i>Note/Semantics/Suggest from Wikidata...</i> sends the text you search "
@@ -285,9 +285,9 @@ QString OntologyDialog::helpHtml() const
              "<code>notebook</code> - every Notebook has its own, e.g. "
              "<code>action/project-x-ingest-data</code> (default of classes action and "
              "task)")
-        + "</p><h3>" + tr("Write all CAVE") + "</h3><p>"
-        + tr("Tab <i>Ontology</i>, button <i>Write all CAVE</i>: write .cave files of "
-             "all Notebooks including generated relationships and attributes "
+        + "</p><h3>" + tr("Write CAVE") + "</h3><p>"
+        + tr("Tab <i>Ontology</i>, button <i>Write CAVE</i>: write .cave files of all "
+             "Notebooks including generated relationships and attributes "
              "(structure, tags, links, dates, ...), so that AI agents and other "
              "applications can read them. Markdown files are not changed.")
         + "</p><p>"

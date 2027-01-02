@@ -67,370 +67,493 @@
  ****************************************************************************/
 
 #include "navigator_view.h"
+
+#include <algorithm>
+#include <random>
+
 #include "edge.h"
 #include "node.h"
-
-#include <math.h>
-
-#include <QKeyEvent>
 
 namespace m8r {
 
 using namespace std;
 
-NavigatorView::NavigatorView(QWidget* parent, bool isDashboardlet)
+namespace {
+
+// part of the way done by one frame
+constexpr qreal SMOOTHNESS = 0.25;
+// rubber feeling: nodes go ~20 % too far and are at rest in a second
+constexpr qreal SPRING_STRENGTH = 0.04;
+constexpr qreal SPRING_INERTIA = 0.82;
+constexpr qreal DIMMED = 0.2;
+constexpr qreal MARGIN = 30;
+constexpr qreal SCENE_SIZE = 100000;
+constexpr int PIXMAP_CACHE_KB = 64*1024;
+
+constexpr qreal MIN_SCALE = 0.07;
+constexpr qreal MAX_SCALE = 10;
+constexpr qreal MIN_STRETCH = 0.3;
+constexpr qreal MAX_STRETCH = 5;
+
+} // anonymous namespace
+
+NavigatorView::NavigatorView(QWidget* parent)
     : QGraphicsView(parent),
-      timerId{0},
-      w{},
-      h{},
-      garbageItems{},
-      subgraph{}
+      navigatorScene{new QGraphicsScene{this}},
+      nodeFont{font()},
+      labelFont{font()},
+      dragged{nullptr},
+      chosen{nullptr},
+      stretch{1},
+      isCentering{true}
 {
-    // scene is peephole rectangle to the whole view (QGraphicsView)
-    navigatorScene = new QGraphicsScene(this);
+    nodeFont.setPointSize(10);
+    labelFont.setPointSize(9);
+
+    // items are moved all the time: an index would be rebuilt in every frame
     navigatorScene->setItemIndexMethod(QGraphicsScene::NoIndex);
+    // the central node is always in the middle
+    navigatorScene->setSceneRect(
+        -SCENE_SIZE/2, -SCENE_SIZE/2, SCENE_SIZE, SCENE_SIZE);
     setScene(navigatorScene);
 
-	setCacheMode(CacheBackground);
-    setViewportUpdateMode(QGraphicsView::BoundingRectViewportUpdate);
-	setRenderHint(QPainter::Antialiasing);
-	setTransformationAnchor(AnchorUnderMouse);
+    setViewportUpdateMode(QGraphicsView::FullViewportUpdate);
+    setOptimizationFlag(QGraphicsView::DontSavePainterState);
+    setRenderHint(QPainter::Antialiasing);
+    setTransformationAnchor(QGraphicsView::NoAnchor);
+    setDragMode(QGraphicsView::ScrollHandDrag);
+    setHorizontalScrollBarPolicy(Qt::ScrollBarAlwaysOff);
+    setVerticalScrollBarPolicy(Qt::ScrollBarAlwaysOff);
 
-    this->isDashboardlet = isDashboardlet;
-
-    // defaults
-    initialEdgeLenght = isDashboardlet?EDGE_LENGTH_DEFAULT*3:EDGE_LENGTH_DEFAULT;
+    // default limit is too small for images of hundreds of nodes
+    QPixmapCache::setCacheLimit(max(QPixmapCache::cacheLimit(), PIXMAP_CACHE_KB));
 }
 
 NavigatorView::~NavigatorView()
 {
+}
+
+void NavigatorView::clear()
+{
+    timer.stop();
+    resizeTimer.stop();
+    nodes.clear();
+    edges.clear();
+    layout.reset();
+    measured.clear();
+    dragged = chosen = nullptr;
     navigatorScene->clear();
-    clearGarbageItems();
+    origin = viewCenter = QPointF{};
+    resetTransform();
+    isCentering = true;
 }
 
-void NavigatorView::checkAndFixInitialEdgeLength(qreal& l) {
-    if(l < EDGE_LENGTH_MIN) {
-        l = EDGE_LENGTH_MIN;
-    } else if(l > EDGE_LENGTH_MAX) {
-        l = EDGE_LENGTH_MAX;
-    }
-}
-
-void NavigatorView::clearGarbageItems()
+void NavigatorView::setGraph(const KnowledgeSubGraph& graph, Semantics& semantics)
 {
-    for(QGraphicsItem* i:garbageItems) delete i;
-    garbageItems.clear();
-}
+    map<string,NavigatorNode*> former{};
+    for(NavigatorNode* n:nodes) former[n->getKey()] = n;
+    for(NavigatorEdge* e:edges) delete e;
+    edges.clear();
+    nodes.clear();
+    dragged = chosen = nullptr;
+    graphSize = viewport()->size();
 
-void NavigatorView::cleanupBeforeHide() {
-    lock_guard<mutex> criticalSection{refreshMutex};
+    // the central node is moved to [0, 0] together w/ the view: it is not visible
+    auto central = former.find(graph.nodes[0].getKey());
+    const QPointF shift =
+        central == former.end() ? origin : central->second->pos();
+    for(auto& f:former) f.second->setPos(f.second->pos() - shift);
+    origin -= shift;
+    viewCenter -= shift;
+    centerOn(viewCenter);
 
-    // TODO codereview to ensure that there are no memory leaks
-    clearGarbageItems();
-    navigatorScene->clear();
-
-    MF_DEBUG("NAVIGATOR.hide() scene[" << navigatorScene->items().size() << "]" << endl);
-}
-
-void NavigatorView::updateNavigatorView()
-{
-    // IMPROVE: resize scene also on window resize event
-    w = static_cast<QWidget*>(parent())->width();
-    h = static_cast<QWidget*>(parent())->height();
-    // the first two args specify location of the [0,0]
-    navigatorScene->setSceneRect(-w/4, -h/4, w, h);
-
-    // IMPROVE (removed as not needed): scale scene to avoid scroll bars
-    //scale(qreal(0.99), qreal(0.99));
-    //setMinimumSize(WIDTH, HEIGHT);
-}
-
-void NavigatorView::itemMoved()
-{
-    if(!timerId) {
-        // IMPROVE dynamic refresh rate
-        timerId = startTimer(1000/25);
-    }
-}
-
-void NavigatorView::keyPressEvent(QKeyEvent *event)
-{
-	switch (event->key()) {
-
-    // zooming
-    case Qt::Key_Z:
-        if(event->modifiers() & Qt::ShiftModifier) {
-            zoomOut();
+    map<string,KnowledgeGraphLayout::Point> known{};
+    vector<KnowledgeGraphLayout::Size> sizes{};
+    for(const KnowledgeGraphNode& n:graph.nodes) {
+        const string key = n.getKey();
+        auto f = former.find(key);
+        NavigatorNode* node;
+        if(f != former.end()) {
+            node = f->second;
+            known[key] = {node->pos().x(), node->pos().y()};
+            former.erase(f);
         } else {
-            zoomIn();
+            node = new NavigatorNode{key, this};
+            node->setPos(nodes.empty() ? QPointF{} : origin);
+            navigatorScene->addItem(node);
         }
-		break;
+        node->setNode(n, nodes.empty(), semantics);
+        nodes.push_back(node);
+        sizes.push_back(node->getSize());
+    }
+    for(auto& f:former) delete f.second;
 
-    // edge lenght
-    case Qt::Key_E:
-        if(event->modifiers() & Qt::ShiftModifier) {
-            if(initialEdgeLenght>EDGE_LENGTH_MIN) initialEdgeLenght-=EDGE_LENGTH_DELTA;
-        } else {
-            if(initialEdgeLenght<EDGE_LENGTH_MAX) initialEdgeLenght+=EDGE_LENGTH_DELTA;
-        }
-        refreshOnNextTimerTick();
-        break;
-
-    // shuffle
-	case Qt::Key_Space:
-		shuffle();
-		break;
-
-    // IMPROVE choose last selected node and move that selected node
-    //	case Qt::Key_Up:
-    //        mindNode->moveBy(0, -20);
-    //		break;
-    //	case Qt::Key_Down:
-    //        mindNode->moveBy(0, 20);
-    //		break;
-    //	case Qt::Key_Left:
-    //        mindNode->moveBy(-20, 0);
-    //		break;
-    //	case Qt::Key_Right:
-    //        mindNode->moveBy(20, 0);
-    //		break;
-
-	default:
-		QGraphicsView::keyPressEvent(event);
-	}
+    vector<double> labelWidths{};
+    for(const KnowledgeGraphEdge& e:graph.edges) {
+        auto edge =
+            new NavigatorEdge{e, nodes[e.from], nodes[e.to], this, semantics};
+        navigatorScene->addItem(edge);
+        edges.push_back(edge);
+        labelWidths.push_back(edge->getLabelWidth());
+    }
+    layout.reset(
+        new KnowledgeGraphLayout{graph, sizes, labelWidths, known, getArea()});
+    layout->setStretch(stretch);
+    highlight(nullptr);
+    isCentering = true;
+    velocities.assign(nodes.size(), QPointF{});
+    timer.stop();
+    animate();
 }
 
-void NavigatorView::resizeEvent(QResizeEvent *event)
+/*
+ * Animation
+ */
+
+void NavigatorView::animate()
 {
-    UNUSED_ARG(event);
-
-    refreshOnNextTimerTick();
-
-    QGraphicsView::resizeEvent(event);
+    if(layout && !timer.isActive()) {
+        setNodesCached(true);
+        timer.start(FRAME_MS, Qt::PreciseTimer, this);
+    }
 }
 
-void NavigatorView::timerEvent(QTimerEvent *event)
+void NavigatorView::setNodesCached(bool cached)
 {
-    lock_guard<mutex> criticalSection{refreshMutex};
-    Q_UNUSED(event);
-
-    // if subgraph != nullptr then it's a request to draw new scene
-    if(subgraph) {
-
-        //  REMOVE old nodes
-
-        NavigatorNode* selectedNode{};
-        // blank scene > the first (central) node must be created
-        if(navigatorScene->items().isEmpty()) {
-            if(subgraph->getCentralNode()) {
-                MF_DEBUG("  NEW view - CREATING central node: " << subgraph->getCentralNode()->getName() << endl);
-                // empty scene ~ it's save to clear garbage
-                clearGarbageItems();
-
-                selectedNode = new NavigatorNode(subgraph->getCentralNode(), this, subgraph->getCentralNode()->getColor());
-                navigatorScene->addItem(selectedNode);
-                selectedNode->setPos(0, 0);
-            } else {
-                MF_DEBUG("  sub-graph is EMPTY");
-                navigatorScene->clear();
-                return;
-            }
-        } else {
-            if(subgraph->getCentralNode()) {
-                MF_DEBUG("  KILL all except selected node: " << subgraph->getCentralNode()->getName() << endl);
-                MF_DEBUG("  BEFORE scene[" << navigatorScene->items().size() << "]" << endl);
-                for(QGraphicsItem* item:navigatorScene->items()) {
-                    MF_DEBUG("   FDG.destroy()[" << item->childItems().size() << "]" << endl);
-
-                    NavigatorNode* n = qgraphicsitem_cast<NavigatorNode*>(item);
-                    if(n) {
-                        // kill node
-                        if(n->getKnowledgeGraphNode() != subgraph->getCentralNode()) {
-                            MF_DEBUG("    NODE " << n->getName().toStdString() << endl);
-                            navigatorScene->removeItem(n);
-
-                            // mouse events CANNOT be stopped (events go to item being removed) > deleted on navigator view HIDE
-                            garbageItems.push_back(item);
-                        } else {
-                            MF_DEBUG("    SAFE: " << subgraph->getCentralNode()->getName() << endl);
-                            selectedNode = n;
-                        }
-                    } else {
-                        MF_DEBUG("    EDGE " << endl);
-                        // kill edge
-                        navigatorScene->removeItem(item);
-
-                        // mouse events CANNOT be stopped (events go to item being removed) > deleted on navigator view HIDE
-                        garbageItems.push_back(item);
-                    }
-                }
-                MF_DEBUG("  AFTER scene[" << navigatorScene->items().size() << "]" << endl);
-            } else {
-                MF_DEBUG("  sub-graph is EMPTY");
-                navigatorScene->clear();
-                return;
-            }
-        }
-
-        //  ADD new nodes
-
-        NavigatorNode* n;
-        NavigatorEdge* e;
-        std::vector<KnowledgeGraphNode*>& children = subgraph->getChildren();
-        MF_DEBUG("  ADD children[" << children.size() << "]" << endl);
-        // TODO QColor(t->getColor().asLong())
-        for(KnowledgeGraphNode* kn:children) {
-            // newly created nodes and edges will be destroyed by garbage items collector
-            n = new NavigatorNode(kn, this, QColor(kn->getColor()));
-            navigatorScene->addItem(n);
-            e = new NavigatorEdge(selectedNode, n);
-            navigatorScene->addItem(e);
-#if QT_VERSION >= QT_VERSION_CHECK(5, 15, 0)
-            n->setPos(
-                QRandomGenerator::global()->generate() % w/2,
-                QRandomGenerator::global()->generate() % h/2
-            );
-#else
-            n->setPos(
-                qrand() % w/2,
-                qrand() % h/2
-            );
-#endif
-        }
-
-        std::vector<KnowledgeGraphNode*>& parents = subgraph->getParents();
-        MF_DEBUG("  ADD parents[" << parents.size() << "]" << endl);
-        for(KnowledgeGraphNode* kn:parents) {
-            // newly created nodes and edges will be destroyed by garbage items collector
-            n = new NavigatorNode(kn, this, QColor(kn->getColor()));
-            navigatorScene->addItem(n);
-            e = new NavigatorEdge(n, selectedNode);
-            navigatorScene->addItem(e);
-#if QT_VERSION >= QT_VERSION_CHECK(5, 15, 0)
-            n->setPos(
-                QRandomGenerator::global()->generate() % w/2,
-                QRandomGenerator::global()->generate() % h/2
-            );
-#else
-            n->setPos(
-                qrand() % w/2,
-                qrand() % h/2
-            );
-#endif
-        }
-
-        subgraph = nullptr;
-
-        MF_DEBUG("  DONE scene[" << navigatorScene->items().size() << "]" << endl);
+    for(NavigatorNode* n:nodes) {
+        n->setCacheMode(
+            cached ? QGraphicsItem::ItemCoordinateCache : QGraphicsItem::NoCache);
     }
-
-    // RENDER scene
-
-    QList<NavigatorNode*> nodes;
-    foreach(QGraphicsItem *item, navigatorScene->items()) {
-        if(NavigatorNode *node = qgraphicsitem_cast<NavigatorNode *>(item))
-            nodes << node;
-    }
-
-    foreach(NavigatorNode *node, nodes) {
-        node->calculateForces();
-    }
-
-    bool itemsMoved = false;
-    foreach(NavigatorNode *node, nodes) {
-        if(node->moved()) {
-            itemsMoved = true;
-        }
-    }
-
-    if(!itemsMoved) {
-        killTimer(timerId);
-        timerId = 0;
-    }
-
-    // CENTER scene using scroll bars
-    int vCenteringTweak = isDashboardlet?10:2;
-    int hCenteringTweak = isDashboardlet?10:2;
-
-    int scrollRange = (horizontalScrollBar()->maximum()-horizontalScrollBar()->minimum())/hCenteringTweak;
-    horizontalScrollBar()->setValue(horizontalScrollBar()->minimum()+scrollRange);
-
-    scrollRange = (verticalScrollBar()->maximum()-verticalScrollBar()->minimum())/vCenteringTweak;
-    verticalScrollBar()->setValue(verticalScrollBar()->minimum()+scrollRange);
 }
 
-#ifndef QT_NO_WHEELEVENT
-void NavigatorView::wheelEvent(QWheelEvent *event)
+void NavigatorView::timerEvent(QTimerEvent* event)
 {
-    // edge stretching
-#if QT_VERSION >= QT_VERSION_CHECK(5, 15, 0)
-    initialEdgeLenght += event->angleDelta().y()>0?initialEdgeLenght/3:initialEdgeLenght/-3;
-#else
-    initialEdgeLenght += event->delta()>0?initialEdgeLenght/3:initialEdgeLenght/-3;
-#endif
-    checkAndFixInitialEdgeLength(initialEdgeLenght);
-    refreshOnNextTimerTick();
-
-    // zooming
-    // scaleView(pow((double)2, -event->delta() / 240.0));
-}
-#endif
-
-void NavigatorView::scaleView(qreal scaleFactor)
-{
-    qreal factor = transform().scale(scaleFactor, scaleFactor).mapRect(QRectF(0, 0, 1, 1)).width();
-    if (factor < 0.07 || factor > 100) {
+    if(event->timerId() == resizeTimer.timerId()) {
+        resizeTimer.stop();
+        // the graph might have been made after the resize
+        if(viewport()->size() != graphSize) emit signalResized();
+        return;
+    }
+    if(event->timerId() != timer.timerId()) {
+        QGraphicsView::timerEvent(event);
         return;
     }
 
-	scale(scaleFactor, scaleFactor);
-}
-
-void NavigatorView::mousePressEvent(QMouseEvent* mouseEvent)
-{
-    if(isDashboardlet) {
-        emit clickToSwitchFacet();
+    QElapsedTimer elapsed{};
+    elapsed.start();
+    for(int i=0; i<MAX_STEPS_PER_FRAME && elapsed.elapsed() < LAYOUT_MS; i++) {
+        if(!layout->step()) break;
+    }
+    const bool isMoving = followLayout();
+    const bool isViewMoving = isCentering && center();
+    if(isMoving || isViewMoving || !layout->isSettled()) {
+        // labels of neighbors only, collisions are not checked until it is settled
+        for(NavigatorEdge* e:edges) {
+            e->showLabel(e->connects(nodes[0]) && e->fitsLabel());
+        }
     } else {
-        QGraphicsView::mousePressEvent(mouseEvent);
+        timer.stop();
+        setNodesCached(false);
+        placeLabels();
     }
 }
 
-void NavigatorView::shuffle()
+bool NavigatorView::followLayout()
 {
-    foreach (QGraphicsItem *item, navigatorScene->items()) {
-        if (qgraphicsitem_cast<NavigatorNode *>(item))
-            item->setPos(
-                -150
-#if QT_VERSION >= QT_VERSION_CHECK(5, 15, 0)
-                + QRandomGenerator::global()->generate()
-#else
-                + qrand()
-#endif
-                % 300,
-                -150
-#if QT_VERSION >= QT_VERSION_CHECK(5, 15, 0)
-                + QRandomGenerator::global()->generate()
-#else
-                + qrand()
-#endif
-                % 300
-            );
-	}
+    bool moved{false};
+    for(size_t i=0; i<nodes.size(); i++) {
+        const auto position = layout->getPosition(i);
+        const QPointF way = QPointF{position.x, position.y} - nodes[i]->pos();
+        QPointF& velocity = velocities[i];
+        if(way.isNull() && velocity.isNull()) continue;
+        moved = true;
+        velocity = velocity*SPRING_INERTIA + way*SPRING_STRENGTH;
+        const bool isThere = nodes[i] == dragged
+            || (way.manhattanLength() < 0.5 && velocity.manhattanLength() < 0.5);
+        if(isThere) velocity = QPointF{};
+        nodes[i]->setPos(nodes[i]->pos() + (isThere ? way : velocity));
+    }
+    if(moved) for(NavigatorEdge* e:edges) e->adjust();
+    return moved;
 }
 
-void NavigatorView::zoomIn()
+bool NavigatorView::center()
 {
-    scaleView(qreal(1.2));
+    QRectF graph{};
+    for(NavigatorNode* n:nodes) graph = graph.united(n->getSceneBox());
+    // bigger graph can be moved by the user, start w/ what is around the central node
+    const QPointF middle{
+        graph.width() > viewport()->width() ? 0 : graph.center().x(),
+        graph.height() > viewport()->height() ? 0 : graph.center().y()};
+
+    const qreal scale = transform().m11();
+    const QPointF way = middle - viewCenter;
+    if(abs(scale - 1) < 0.002 && way.manhattanLength() < 1) {
+        // text is sharp only if it is not scaled at all
+        resetTransform();
+        centerOn(viewCenter);
+        return false;
+    }
+    const qreal newScale = scale + (1 - scale)*SMOOTHNESS;
+    viewCenter += way*SMOOTHNESS;
+    setTransform(QTransform::fromScale(newScale, newScale));
+    centerOn(viewCenter);
+    return true;
 }
 
-void NavigatorView::zoomOut()
+KnowledgeGraphLayout::Size NavigatorView::getArea() const
 {
-    scaleView(1 / qreal(1.2));
+    return {
+        static_cast<double>(viewport()->width()),
+        static_cast<double>(viewport()->height())};
 }
 
-void NavigatorView::iWasSelected(NavigatorNode* selectedNode)
+const KnowledgeGraphLayout::Size& NavigatorView::measure(
+    const KnowledgeGraphNode& node, Semantics& semantics)
 {
-    emit nodeSelectedSignal(selectedNode);
+    // name of the Notebook and numbers are parts of the text
+    const string key =
+        node.getKey() + "|" + node.notebook + "|" + to_string(node.cardinality);
+    auto known = measured.find(key);
+    if(known == measured.end()) {
+        NavigatorNode item{key, this};
+        item.setNode(node, false, semantics);
+        known = measured.emplace(key, item.getSize()).first;
+    }
+    return known->second;
 }
 
-}  // m8r namespace
+size_t NavigatorView::countFitting(const KnowledgeSubGraph& graph, Semantics& semantics)
+{
+    vector<KnowledgeGraphLayout::Size> sizes{};
+    for(const KnowledgeGraphNode& n:graph.nodes) {
+        sizes.push_back(measure(n, semantics));
+    }
+    const vector<double> noLabels(graph.edges.size(), 0);
+    return KnowledgeGraphLayout{graph, sizes, noLabels, {}, getArea()}.countFitting();
+}
+
+void NavigatorView::placeLabels()
+{
+    vector<QRectF> taken{};
+    for(NavigatorNode* n:nodes) taken.push_back(n->getSceneBox());
+    for(bool isCentral:{true, false}) {
+        for(NavigatorEdge* e:edges) {
+            if(!e->hasLabel() || e->connects(nodes[0]) != isCentral) continue;
+            const QRectF& box = e->getLabelBox();
+            const bool fits = e->fitsLabel() && none_of(
+                taken.begin(), taken.end(),
+                [&box](const QRectF& t) { return t.intersects(box); });
+            e->showLabel(fits);
+            if(fits) taken.push_back(box);
+        }
+    }
+}
+
+/*
+ * Nodes
+ */
+
+void NavigatorView::selectNode(NavigatorNode* node)
+{
+    origin = node->pos();
+    emit signalNodeSelected(QString::fromStdString(node->getKey()));
+}
+
+void NavigatorView::dragNode(NavigatorNode* node, const QPointF& position)
+{
+    dragged = node;
+    // the view would run away from the mouse
+    isCentering = false;
+    const size_t index = std::find(nodes.begin(), nodes.end(), node) - nodes.begin();
+    layout->fix(index, {position.x(), position.y()});
+    layout->reheat(0.3);
+    animate();
+}
+
+void NavigatorView::dropNode()
+{
+    dragged = nullptr;
+}
+
+void NavigatorView::highlight(const NavigatorNode* node)
+{
+    if(dragged) return;
+    if(!node) node = chosen;
+    for(NavigatorNode* n:nodes) n->setOpacity(node && n != node ? DIMMED : 1);
+    for(NavigatorEdge* e:edges) {
+        const bool isConnected = node && e->connects(node);
+        e->setOpacity(node && !isConnected ? DIMMED : 1);
+        e->forceLabel(isConnected && e->hasLabel());
+        if(isConnected) e->getOther(node)->setOpacity(1);
+    }
+}
+
+/*
+ * User
+ */
+
+NavigatorNode* NavigatorView::findNext(Qt::Key direction) const
+{
+    const QPointF from = (chosen ? chosen : nodes[0])->pos();
+    NavigatorNode* next{nullptr};
+    qreal nearest{0};
+    for(NavigatorNode* n:nodes) {
+        const QPointF way = n->pos() - from;
+        const bool isHorizontal =
+            direction == Qt::Key_Left || direction == Qt::Key_Right;
+        const bool isBack = direction == Qt::Key_Left || direction == Qt::Key_Up;
+        const qreal ahead = (isHorizontal ? way.x() : way.y())*(isBack ? -1 : 1);
+        const qreal aside = abs(isHorizontal ? way.y() : way.x());
+        // every node is in one of 4 directions
+        if(ahead < 1 || aside > ahead) continue;
+        const qreal distance = ahead + 2*aside;
+        if(!next || distance < nearest) {
+            next = n;
+            nearest = distance;
+        }
+    }
+    return next;
+}
+
+void NavigatorView::choose(NavigatorNode* node)
+{
+    if(chosen) chosen->setChosen(false);
+    chosen = node;
+    if(chosen) {
+        chosen->setChosen(true);
+        const QRect box = mapFromScene(chosen->getSceneBox()).boundingRect();
+        if(!viewport()->rect().contains(box)) {
+            isCentering = false;
+            viewCenter = chosen->pos();
+            centerOn(viewCenter);
+        }
+    }
+    highlight(nullptr);
+}
+
+void NavigatorView::slotShuffle()
+{
+    if(layout) {
+        layout->shuffle(random_device{}());
+        isCentering = true;
+        animate();
+    }
+}
+
+void NavigatorView::zoom(qreal factor)
+{
+    const qreal scale = transform().m11()*factor;
+    if(scale < MIN_SCALE || scale > MAX_SCALE) return;
+    isCentering = false;
+    viewCenter = mapToScene(viewport()->rect().center());
+    setTransform(QTransform::fromScale(scale, scale));
+    centerOn(viewCenter);
+}
+
+void NavigatorView::stretchEdges(qreal factor)
+{
+    stretch = qBound(MIN_STRETCH, stretch*factor, MAX_STRETCH);
+    if(layout) {
+        layout->setStretch(stretch);
+        animate();
+    }
+}
+
+void NavigatorView::keyPressEvent(QKeyEvent* event)
+{
+    if(event->modifiers()
+       & (Qt::ControlModifier | Qt::AltModifier | Qt::MetaModifier))
+    {
+        // Ctrl+Z, Alt+1, ... are not shortcuts of the graph
+        QGraphicsView::keyPressEvent(event);
+        return;
+    }
+    const bool isShift = event->modifiers() & Qt::ShiftModifier;
+    switch(event->key()) {
+    case Qt::Key_Left:
+    case Qt::Key_Right:
+    case Qt::Key_Up:
+    case Qt::Key_Down:
+        if(!nodes.empty()) {
+            NavigatorNode* next = findNext(static_cast<Qt::Key>(event->key()));
+            if(next) choose(next);
+        }
+        break;
+    case Qt::Key_Return:
+    case Qt::Key_Enter:
+        if(chosen) selectNode(chosen);
+        break;
+    case Qt::Key_Escape:
+        choose(nullptr);
+        break;
+    case Qt::Key_Z:
+        zoom(isShift ? 1/1.2 : 1.2);
+        break;
+    case Qt::Key_E:
+        isShift ? slotShrinkEdges() : slotStretchEdges();
+        break;
+    case Qt::Key_Space:
+        slotShuffle();
+        break;
+    case Qt::Key_Backspace:
+        emit signalBack();
+        break;
+    case Qt::Key_Home:
+        emit signalMind();
+        break;
+    case Qt::Key_1:
+        emit signalTwoSteps(false);
+        break;
+    case Qt::Key_2:
+        emit signalTwoSteps(true);
+        break;
+    default:
+        QGraphicsView::keyPressEvent(event);
+    }
+}
+
+void NavigatorView::wheelEvent(QWheelEvent* event)
+{
+    if(event->angleDelta().y()) {
+        stretchEdges(event->angleDelta().y() > 0 ? 1.15 : 1/1.15);
+    }
+    event->accept();
+}
+
+void NavigatorView::mouseMoveEvent(QMouseEvent* event)
+{
+    QGraphicsView::mouseMoveEvent(event);
+    if(event->buttons() & Qt::LeftButton) {
+        // the user moves the view (or a node)
+        isCentering = false;
+        viewCenter = mapToScene(viewport()->rect().center());
+    }
+}
+
+void NavigatorView::resizeEvent(QResizeEvent* event)
+{
+    QGraphicsView::resizeEvent(event);
+    centerOn(viewCenter);
+    if(layout) resizeTimer.start(RESIZE_MS, this);
+}
+
+bool NavigatorView::viewportEvent(QEvent* event)
+{
+    if(event->type() != QEvent::ToolTip) {
+        return QGraphicsView::viewportEvent(event);
+    }
+    const QHelpEvent* help = static_cast<QHelpEvent*>(event);
+    QString text{};
+    const QGraphicsItem* item = itemAt(help->pos());
+    if(auto node = qgraphicsitem_cast<const NavigatorNode*>(item)) {
+        // made on demand - it is not needed for most of nodes
+        if(cards) text = cards(node->getKey());
+    } else if(auto edge = qgraphicsitem_cast<const NavigatorEdge*>(item)) {
+        text = edge->getToolTip();
+    }
+    QToolTip::showText(help->globalPos(), text, viewport());
+    return true;
+}
+
+} // m8r namespace

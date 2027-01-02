@@ -21,6 +21,10 @@
 #ifdef _WIN32
   #include <ShlObj.h>
   #include <KnownFolders.h>
+#else
+  #include <cerrno>
+  #include <fcntl.h>
+  #include <unistd.h>
 #endif // _WIN32
 
 using namespace std;
@@ -385,6 +389,26 @@ bool replaceFile(const string& from, const string& to)
 #endif
 }
 
+/**
+ * @brief Wait until the content is on the disk: w/o it the replaced file might be empty
+ * after a loss of power.
+ */
+bool flushToDisk(const string& filename)
+{
+#ifdef _WIN32
+    // MOVEFILE_WRITE_THROUGH of replaceFile() does it
+    UNUSED_ARG(filename);
+    return true;
+#else
+    const int file = open(filename.c_str(), O_RDONLY);
+    if(file < 0) return false;
+    // some file systems do not support it
+    const bool flushed = !fsync(file) || errno == EINVAL || errno == ENOTSUP;
+    close(file);
+    return flushed;
+#endif
+}
+
 bool writeFile(const string& filename, const string& content)
 {
     ofstream out(filename);
@@ -411,7 +435,8 @@ bool stringToFile(const string& filename, const string& content)
     const string path = replaceablePath(filename);
     const string temporary = path + ".mf-tmp";
     if(!path.empty() && createTemporaryFile(temporary, path)) {
-        if(writeFile(temporary, content) && replaceFile(temporary, path)) {
+        if(writeFile(temporary, content) && flushToDisk(temporary)
+           && replaceFile(temporary, path)) {
             return true;
         }
         remove(temporary.c_str());

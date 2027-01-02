@@ -336,9 +336,8 @@ QString SemanticQueryDialog::helpHtml() const
              "of up to %1 Notebooks and Notes which match the search words are sent to "
              "the configured Wingman, the text of your Notes is not. If Wingman does "
              "not run on this machine, you are asked once whether they can be sent - "
-             "the answer is valid until MindForger is closed. Check <i>Show "
-             "communication with Wingman</i> to see exactly what was sent and "
-             "answered.")
+             "the answer is valid until MindForger is closed. Check <i>verbose</i> "
+             "to see exactly what was sent and answered.")
               .arg(SemanticSuggester::QUESTION_NAMES)
         + "</p><h3>" + tr("Query") + "</h3><p>"
         + TermLook::claimDefinition() + " "

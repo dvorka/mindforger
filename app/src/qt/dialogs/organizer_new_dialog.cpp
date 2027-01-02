@@ -119,7 +119,7 @@ OrganizerNewDialog::OrganizerNewDialog(Ontology& ontology, QWidget* parent)
     setLayout(mainLayout);
 
     // dialogs
-    findOutlineByNameDialog = new FindOutlineByNameDialog{this};
+    findOutlineByNameDialog = new FindThingByNameDialog{this};
     findOutlineByNameDialog->setWindowTitle(tr("Find Notebook as Scope"));
 
     // signals

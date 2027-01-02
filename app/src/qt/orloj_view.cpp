@@ -43,6 +43,10 @@ OrlojView::OrlojView(QWidget* parent)
     outlinesTable = new OutlinesTableView(this);
     addWidget(outlinesTable);
 
+    // the graph is always on the left, what is shown next to it on the right
+    navigator = new NavigatorView(this);
+    addWidget(navigator);
+
     outlinesMap = new OutlinesMapView(this);
     addWidget(outlinesMap);
 
@@ -51,9 +55,6 @@ OrlojView::OrlojView(QWidget* parent)
 
     recentNotes = new RecentNotesView(this);
     addWidget(recentNotes);
-
-    navigator = new NavigatorView(this);
-    addWidget(navigator);
 
     outlineView = new OutlineViewSplitter(this);
     addWidget(outlineView);
@@ -227,22 +228,36 @@ void OrlojView::showFacetNoteEdit()
     }
 }
 
+void OrlojView::showNavigatorChildren(const QSet<QWidget*>& visibleChildren)
+{
+    hideChildren(visibleChildren);
+    // just shown child has no width until events are processed, but the graph is
+    // calculated for the size of the view
+    splitWidth(nullptr);
+}
+
 void OrlojView::showFacetNavigator()
 {
     QSet<QWidget*> v; v << navigator;
-    hideChildren(v);
+    showNavigatorChildren(v);
+}
+
+void OrlojView::showFacetNavigatorShelf()
+{
+    QSet<QWidget*> v; v << navigator << outlinesMap;
+    showNavigatorChildren(v);
 }
 
 void OrlojView::showFacetNavigatorOutline()
 {
     QSet<QWidget*> v; v << navigator << outlineHeaderView;
-    hideChildren(v);
+    showNavigatorChildren(v);
 }
 
 void OrlojView::showFacetNavigatorNote()
 {
     QSet<QWidget*> v; v << navigator << noteView;
-    hideChildren(v);
+    showNavigatorChildren(v);
 }
 
 /*

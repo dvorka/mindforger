@@ -21,7 +21,8 @@
 namespace m8r {
 
 OutlinesMapView::OutlinesMapView(QWidget* parent)
-    : QTableView(parent)
+    : QTableView(parent),
+      readOnly{false}
 {
     verticalHeader()->setVisible(false);
 
@@ -41,6 +42,14 @@ OutlinesMapView::OutlinesMapView(QWidget* parent)
 
 void OutlinesMapView::keyPressEvent(QKeyEvent* event)
 {
+    if(readOnly
+       && (event->modifiers() & (Qt::ControlModifier | Qt::AltModifier)
+           || event->key() == Qt::Key_Delete || event->key() == Qt::Key_Left))
+    {
+        event->ignore();
+        return;
+    }
+
     // leave note view navigation
 #ifndef __APPLE__
     if(event->modifiers() & Qt::AltModifier) {

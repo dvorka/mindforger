@@ -162,6 +162,13 @@ public:
     QAction* actionNavigatorEdgesStretch;
     QAction* actionNavigatorEdgesShrink;
     QAction* actionNavigatorShuffle;
+    QAction* actionNavigatorMind;
+    QAction* actionNavigatorBack;
+    QAction* actionNavigatorTwoSteps;
+    QAction* actionNavigatorRelationships;
+    QAction* actionNavigatorLinks;
+    QAction* actionNavigatorStructure;
+    QAction* actionNavigatorTags;
 
     // menu: Outline
     QAction* actionOutlineNew;

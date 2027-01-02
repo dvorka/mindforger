@@ -18,6 +18,8 @@
 */
 #include "outline_header_edit_presenter.h"
 
+#include "semantics/semantics_presenter.h"
+
 using namespace std;
 
 namespace m8r {
@@ -48,7 +50,7 @@ OutlineHeaderEditPresenter::OutlineHeaderEditPresenter(
         this, SLOT(slotSaveAndCloseEditor()));
     QObject::connect(
         view->getSemanticTabs(), SIGNAL(signalQuery(QString)),
-        mwp, SLOT(doActionSemanticQuery(QString)));
+        mwp->getSemanticsPresenter(), SLOT(doActionSemanticQuery(QString)));
 }
 
 OutlineHeaderEditPresenter::~OutlineHeaderEditPresenter()

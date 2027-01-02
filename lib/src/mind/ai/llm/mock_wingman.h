@@ -26,7 +26,7 @@ namespace m8r {
 /**
  * Mock Wingman implementation.
  */
-class MockWingman: Wingman
+class MockWingman : public Wingman
 {
 public:
     static constexpr const auto LLM_MODEL_MOCK = "mock-llm-model";

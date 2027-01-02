@@ -18,6 +18,8 @@
 */
 #include "outline_view_presenter.h"
 
+#include "semantics/semantics_presenter.h"
+
 #include "main_window_presenter.h"
 
 namespace m8r {
@@ -89,7 +91,7 @@ void OutlineViewPresenter::slotNavigate(Outline* outline, Note* note)
 
 void OutlineViewPresenter::slotQuery(const QString& query)
 {
-    orloj->getMainPresenter()->doActionSemanticQuery(query);
+    orloj->getMainPresenter()->getSemanticsPresenter()->doActionSemanticQuery(query);
 }
 
 OutlineViewPresenter::~OutlineViewPresenter()
