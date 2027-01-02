@@ -161,7 +161,10 @@ vector<string> tokenize(const string& text)
         if(token.size() >= 2 && (token[0] == '"' || token[0] == '`')
            && token.back() == token[0])
         {
+            const string quote{token[0]};
             token = token.substr(1, token.size()-2);
+            // doubled quote is the quote itself
+            replaceAll(quote + quote, quote, token);
         }
         if(!token.empty()) tokens.push_back(token);
     }
@@ -173,6 +176,26 @@ string join(const vector<string>& tokens, size_t from)
     string s{};
     for(size_t i=from; i<tokens.size(); i++) s += (s.empty() ? "" : " ") + tokens[i];
     return s;
+}
+
+/**
+ * @brief Text as one token of the query - the opposite of tokenize().
+ */
+string quote(const string& text)
+{
+    string quoted{text};
+    replaceAll("\"", "\"\"", quoted);
+    return "\"" + quoted + "\"";
+}
+
+/**
+ * @brief Would the text be split or changed if it is written to the query as it is?
+ */
+bool isQuoteNeeded(const string& text)
+{
+    return text.find_first_of(",\"`\n\t") != string::npos
+        || text.find("  ") != string::npos || text.front() == ' ' || text.back() == ' '
+        || SemanticQuery::isOperator(text.substr(0, text.find(' ')));
 }
 
 bool parsePremise(const string& text, Premise& p, string& error)
@@ -694,10 +717,8 @@ string SemanticQuery::similarTo(const CaveClaim& claim)
 {
     if(claim.isAttribute()) {
         if(claim.value.empty()) return "?x HAS " + claim.key;
-        // quote values which would split the query
-        const bool quote = claim.value.find(',') != string::npos;
         return "?x HAS " + claim.key + ": "
-            + (quote ? "\"" + claim.value + "\"" : claim.value);
+            + (isQuoteNeeded(claim.value) ? quote(claim.value) : claim.value);
     }
     if(claim.value.empty()) {
         return "?x " + claim.verb + " ?y";

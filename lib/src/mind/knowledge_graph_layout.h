@@ -101,8 +101,11 @@ private:
     double heat;
     double stretch;
     int untangling;
-    // the next node to be swapped
+    // the node to be swapped and the next node to try, 0 if all of them were tried
     size_t swapped;
+    size_t candidate;
+    // pairs of bands compared so far
+    size_t compared;
     // view to fit to, zero if it is not limited
     Size area;
     bool isList;
@@ -132,7 +135,8 @@ public:
     size_t countFitting() const { return fitting; }
 
     /**
-     * @brief Move nodes a bit.
+     * @brief Move nodes a bit. A dense graph needs more calls for one move, so that the
+     * caller can paint between them.
      *
      * @return false if the layout is finished.
      */
@@ -176,8 +180,15 @@ private:
     /**
      * @brief Swap one node w/ others if it makes fewer bands cross. Every step takes
      * the next node, all of them at once would be slow.
+     *
+     * @return false if it was interrupted, the next call continues.
      */
-    void uncross();
+    bool uncross();
+    bool isSwappable(size_t a, size_t b) const;
+    /**
+     * @brief Finish the step: remove overlaps and cool down.
+     */
+    void cool();
     /**
      * @brief Number of crossings of bands which are connected to any of the nodes.
      */

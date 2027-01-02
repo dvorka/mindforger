@@ -2171,39 +2171,39 @@ all things of the class should have - they will be offered to be filled in</sour
     </message>
 </context>
 <context>
-    <name>m8r::FindOutlineByNameDialog</name>
+    <name>m8r::FindThingByNameDialog</name>
     <message>
-        <location filename="../../../src/qt/dialogs/find_outline_by_name_dialog.cpp" line="68"/>
+        <location filename="../../../src/qt/dialogs/find_thing_by_name_dialog.cpp" line="68"/>
         <source>&amp;Notebook name:</source>
         <translation>नोटबुक का नाम(&amp;N):</translation>
     </message>
     <message>
-        <location filename="../../../src/qt/dialogs/find_outline_by_name_dialog.cpp" line="72"/>
+        <location filename="../../../src/qt/dialogs/find_thing_by_name_dialog.cpp" line="72"/>
         <source>&amp;ignore case</source>
         <translation>अक्षर-रूप अनदेखा करें(&amp;I)</translation>
     </message>
     <message>
-        <location filename="../../../src/qt/dialogs/find_outline_by_name_dialog.cpp" line="74"/>
+        <location filename="../../../src/qt/dialogs/find_thing_by_name_dialog.cpp" line="74"/>
         <source>&amp;keywords match</source>
         <translation>कीवर्ड मिलान(&amp;K)</translation>
     </message>
     <message>
-        <location filename="../../../src/qt/dialogs/find_outline_by_name_dialog.cpp" line="76"/>
+        <location filename="../../../src/qt/dialogs/find_thing_by_name_dialog.cpp" line="76"/>
         <source>&amp;current Notebook&apos;s Notes only</source>
         <translation>केवल वर्तमान नोटबुक के नोट(&amp;C)</translation>
     </message>
     <message>
-        <location filename="../../../src/qt/dialogs/find_outline_by_name_dialog.cpp" line="81"/>
+        <location filename="../../../src/qt/dialogs/find_thing_by_name_dialog.cpp" line="81"/>
         <source>&amp;Open Notebook</source>
         <translation>नोटबुक खोलें(&amp;O)</translation>
     </message>
     <message>
-        <location filename="../../../src/qt/dialogs/find_outline_by_name_dialog.cpp" line="85"/>
+        <location filename="../../../src/qt/dialogs/find_thing_by_name_dialog.cpp" line="85"/>
         <source>&amp;Cancel</source>
         <translation>रद्द करें(&amp;C)</translation>
     </message>
     <message>
-        <location filename="../../../src/qt/dialogs/find_outline_by_name_dialog.cpp" line="118"/>
+        <location filename="../../../src/qt/dialogs/find_thing_by_name_dialog.cpp" line="118"/>
         <source>Find Notebook by Name</source>
         <translation>नाम से नोटबुक खोजें</translation>
     </message>
@@ -4856,142 +4856,6 @@ all things of the class should have - they will be offered to be filled in</sour
         <translation>कृपया पहले संपादित की जा रही नोटबुक या नोट को सहेजें या रद्द करें</translation>
     </message>
     <message>
-        <location filename="../../../src/qt/main_window_presenter.cpp" line="1307"/>
-        <source>Please select a Note in the Notebook.</source>
-        <translation>कृपया नोटबुक में एक नोट चुनें।</translation>
-    </message>
-    <message>
-        <location filename="../../../src/qt/main_window_presenter.cpp" line="1345"/>
-        <source>Restore Ontology</source>
-        <translation>ऑन्टोलॉजी पुनर्स्थापित करें</translation>
-    </message>
-    <message>
-        <location filename="../../../src/qt/main_window_presenter.cpp" line="1346"/>
-        <source>The Ontology Notebook can&apos;t be restored from limbo.</source>
-        <translation>ऑन्टोलॉजी नोटबुक को Limbo से पुनर्स्थापित नहीं किया जा सकता।</translation>
-    </message>
-    <message>
-        <location filename="../../../src/qt/main_window_presenter.cpp" line="1362"/>
-        <source>%1 · %2 · definitions: %3</source>
-        <translation>%1 · %2 · परिभाषाएँ: %3</translation>
-    </message>
-    <message>
-        <location filename="../../../src/qt/main_window_presenter.cpp" line="1370"/>
-        <location filename="../../../src/qt/main_window_presenter.cpp" line="1378"/>
-        <source>Choose Ontology Notebook</source>
-        <translation>ऑन्टोलॉजी नोटबुक चुनें</translation>
-    </message>
-    <message>
-        <location filename="../../../src/qt/main_window_presenter.cpp" line="1371"/>
-        <source>No Notebook has definitions of terms. Use Create, or add tag &apos;%1&apos; to your Notebook.</source>
-        <translation>किसी नोटबुक में पदों की परिभाषाएँ नहीं हैं। बनाएँ का उपयोग करें, या अपनी नोटबुक में टैग &apos;%1&apos; जोड़ें।</translation>
-    </message>
-    <message>
-        <location filename="../../../src/qt/main_window_presenter.cpp" line="1379"/>
-        <source>New terms will be defined in the chosen Notebook. It gets tag &apos;%1&apos;,
-other Notebooks lose the tag - nothing else is changed in them:</source>
-        <translation>नए पद चुनी हुई नोटबुक में परिभाषित किए जाएँगे। उसे टैग &apos;%1&apos; मिलता है,
-अन्य नोटबुक से यह टैग हट जाता है - उनमें और कुछ नहीं बदलता:</translation>
-    </message>
-    <message>
-        <location filename="../../../src/qt/main_window_presenter.cpp" line="1424"/>
-        <source>New Taxonomy</source>
-        <translation>नया वर्गीकरण</translation>
-    </message>
-    <message>
-        <location filename="../../../src/qt/main_window_presenter.cpp" line="1428"/>
-        <source>Name of the area, e.g. Road cycling - its classes will be child Notes:</source>
-        <translation>क्षेत्र का नाम, जैसे Road cycling - इसके वर्ग चाइल्ड नोट होंगे:</translation>
-    </message>
-    <message>
-        <location filename="../../../src/qt/main_window_presenter.cpp" line="1438"/>
-        <source>&apos;%1&apos; can&apos;t be used: such class is defined already, or the name has no Latin letter or digit.
-To make an existing class the root of a taxonomy, add relationship IS mf/taxonomy to its Note.</source>
-        <translation>&apos;%1&apos; का उपयोग नहीं किया जा सकता: ऐसा वर्ग पहले से परिभाषित है, या नाम में कोई लैटिन अक्षर या अंक नहीं है।
-किसी मौजूदा वर्ग को वर्गीकरण का मूल बनाने के लिए उसके नोट में रिश्ता IS mf/taxonomy जोड़ें।</translation>
-    </message>
-    <message>
-        <location filename="../../../src/qt/main_window_presenter.cpp" line="1455"/>
-        <source>Add Thoughts</source>
-        <translation>विचार जोड़ें</translation>
-    </message>
-    <message>
-        <location filename="../../../src/qt/main_window_presenter.cpp" line="1456"/>
-        <source>Nothing to add: all classes of taxonomy Thought are defined already, or you use class &apos;thought&apos; for something else.</source>
-        <translation>जोड़ने के लिए कुछ नहीं: वर्गीकरण Thought के सभी वर्ग पहले से परिभाषित हैं, या आप वर्ग &apos;thought&apos; का उपयोग किसी और चीज़ के लिए करते हैं।</translation>
-    </message>
-    <message>
-        <location filename="../../../src/qt/main_window_presenter.cpp" line="1479"/>
-        <source>%1 .cave file(s) written</source>
-        <translation>%1 .cave फ़ाइलें लिखी गईं</translation>
-    </message>
-    <message>
-        <location filename="../../../src/qt/main_window_presenter.cpp" line="1499"/>
-        <source>Remove Claims</source>
-        <translation>कथन हटाएँ</translation>
-    </message>
-    <message>
-        <location filename="../../../src/qt/main_window_presenter.cpp" line="1500"/>
-        <source>Do you really want to remove %1 claim(s)? It can&apos;t be undone.</source>
-        <translation>क्या आप सचमुच %1 कथन हटाना चाहते हैं? इसे पूर्ववत नहीं किया जा सकता।</translation>
-    </message>
-    <message>
-        <location filename="../../../src/qt/main_window_presenter.cpp" line="1547"/>
-        <source>Wingman provider &apos;%1&apos; does not run on this machine: the titles and text of the Notes (or list items) will be sent to it.</source>
-        <translation>AI साथी का प्रदाता &apos;%1&apos; इस कंप्यूटर पर नहीं चलता: नोट के शीर्षक और पाठ (या सूची आइटम) उसे भेजे जाएँगे।</translation>
-    </message>
-    <message>
-        <location filename="../../../src/qt/main_window_presenter.cpp" line="1549"/>
-        <source>Wingman provider &apos;%1&apos; does not run on this machine: your questions, the Ontology and names of Notebooks and Notes relevant to the questions will be sent to it. The text of your Notes will not.</source>
-        <translation>AI साथी का प्रदाता &apos;%1&apos; इस कंप्यूटर पर नहीं चलता: आपके प्रश्न, ऑन्टोलॉजी और प्रश्नों से संबंधित नोटबुक और नोट के नाम उसे भेजे जाएँगे। आपके नोट का पाठ नहीं भेजा जाएगा।</translation>
-    </message>
-    <message>
-        <location filename="../../../src/qt/main_window_presenter.cpp" line="1556"/>
-        <source>Send Notes to a Remote Provider?</source>
-        <translation>नोट किसी रिमोट प्रदाता को भेजें?</translation>
-    </message>
-    <message>
-        <location filename="../../../src/qt/main_window_presenter.cpp" line="1557"/>
-        <source>Send Names to a Remote Provider?</source>
-        <translation>नाम किसी रिमोट प्रदाता को भेजें?</translation>
-    </message>
-    <message>
-        <location filename="../../../src/qt/main_window_presenter.cpp" line="1559"/>
-        <source>A local ollama provider keeps your knowledge on your machine.
-
-Your answer is valid until MindForger is closed. Continue?</source>
-        <translation>स्थानीय ollama प्रदाता आपका ज्ञान आपके कंप्यूटर पर ही रखता है।
-
-आपका उत्तर MindForger बंद होने तक मान्य है। जारी रखें?</translation>
-    </message>
-    <message>
-        <location filename="../../../src/qt/main_window_presenter.cpp" line="1567"/>
-        <source>You did not allow to send it to &apos;%1&apos; - restart MindForger to be asked again</source>
-        <translation>आपने इसे &apos;%1&apos; को भेजने की अनुमति नहीं दी - दोबारा पूछे जाने के लिए MindForger पुनः प्रारंभ करें</translation>
-    </message>
-    <message>
-        <location filename="../../../src/qt/main_window_presenter.cpp" line="1586"/>
-        <location filename="../../../src/qt/main_window_presenter.cpp" line="2176"/>
-        <source>stopped</source>
-        <translation>रोका गया</translation>
-    </message>
-    <message>
-        <location filename="../../../src/qt/main_window_presenter.cpp" line="1587"/>
-        <source>Wingman was stopped</source>
-        <translation>AI साथी को रोका गया</translation>
-    </message>
-    <message>
-        <location filename="../../../src/qt/main_window_presenter.cpp" line="1592"/>
-        <location filename="../../../src/qt/main_window_presenter.cpp" line="1783"/>
-        <source>Wingman failed: %1</source>
-        <translation>AI साथी विफल रहा: %1</translation>
-    </message>
-    <message>
-        <location filename="../../../src/qt/main_window_presenter.cpp" line="1629"/>
-        <source>Suggestions discarded - an editor was opened while Wingman was running</source>
-        <translation>सुझाव छोड़ दिए गए - AI साथी के चलते समय संपादक खोला गया</translation>
-    </message>
-    <message>
         <location filename="../../../src/qt/main_window_presenter.cpp" line="1647"/>
         <source>Changes were NOT saved: %1</source>
         <translation>परिवर्तन सहेजे नहीं गए: %1</translation>
@@ -5013,271 +4877,6 @@ They are kept only until MindForger is closed. Check free disk space and permiss
 %1
 
 वे केवल MindForger बंद होने तक रखे जाते हैं। डिस्क का खाली स्थान और अनुमतियाँ जाँचें, फिर नोटबुक दोबारा सहेजें।</translation>
-    </message>
-    <message>
-        <location filename="../../../src/qt/main_window_presenter.cpp" line="1673"/>
-        <source>Nothing to suggest - the class template of the Note expects no missing values with a list of allowed values</source>
-        <translation>सुझाने के लिए कुछ नहीं - नोट के वर्ग टेम्पलेट को अनुमत मानों की सूची वाले किसी अनुपस्थित मान की अपेक्षा नहीं है</translation>
-    </message>
-    <message>
-        <location filename="../../../src/qt/main_window_presenter.cpp" line="1680"/>
-        <source>Wingman is suggesting missing values of &apos;%1&apos;...</source>
-        <translation>AI साथी &apos;%1&apos; के अनुपस्थित मान सुझा रहा है...</translation>
-    </message>
-    <message>
-        <location filename="../../../src/qt/main_window_presenter.cpp" line="1682"/>
-        <location filename="../../../src/qt/main_window_presenter.cpp" line="1725"/>
-        <location filename="../../../src/qt/main_window_presenter.cpp" line="1861"/>
-        <location filename="../../../src/qt/main_window_presenter.cpp" line="2158"/>
-        <location filename="../../../src/qt/main_window_presenter.cpp" line="2188"/>
-        <source>Stop</source>
-        <translation>रोकें</translation>
-    </message>
-    <message>
-        <location filename="../../../src/qt/main_window_presenter.cpp" line="1683"/>
-        <location filename="../../../src/qt/main_window_presenter.cpp" line="1727"/>
-        <source>Suggest Missing Values</source>
-        <translation>अनुपस्थित मान सुझाएँ</translation>
-    </message>
-    <message>
-        <location filename="../../../src/qt/main_window_presenter.cpp" line="1688"/>
-        <location filename="../../../src/qt/main_window_presenter.cpp" line="1746"/>
-        <source>Wingman did not suggest any value</source>
-        <translation>AI साथी ने कोई मान नहीं सुझाया</translation>
-    </message>
-    <message>
-        <location filename="../../../src/qt/main_window_presenter.cpp" line="1695"/>
-        <source>Wingman suggested values - review them in the Attributes tab or in the Ontology dialog</source>
-        <translation>AI साथी ने मान सुझाए - उनकी समीक्षा विशेषताएँ टैब या ऑन्टोलॉजी संवाद में करें</translation>
-    </message>
-    <message>
-        <location filename="../../../src/qt/main_window_presenter.cpp" line="1720"/>
-        <source>Nothing to suggest - no Note of the Notebook misses a value with a list of allowed values</source>
-        <translation>सुझाने के लिए कुछ नहीं - नोटबुक के किसी नोट में अनुमत मानों की सूची वाला मान अनुपस्थित नहीं है</translation>
-    </message>
-    <message>
-        <location filename="../../../src/qt/main_window_presenter.cpp" line="1725"/>
-        <source>Wingman is suggesting missing values...</source>
-        <translation>AI साथी अनुपस्थित मान सुझा रहा है...</translation>
-    </message>
-    <message>
-        <location filename="../../../src/qt/main_window_presenter.cpp" line="1734"/>
-        <source>Wingman is suggesting missing values of Note %1/%2:
-%3</source>
-        <translation>AI साथी नोट %1/%2 के अनुपस्थित मान सुझा रहा है:
-%3</translation>
-    </message>
-    <message>
-        <location filename="../../../src/qt/main_window_presenter.cpp" line="1757"/>
-        <source>You did not allow to send names of Notebooks and Notes to Wingman - restart MindForger to be asked again, or use a local provider</source>
-        <translation>आपने नोटबुक और नोट के नाम AI साथी को भेजने की अनुमति नहीं दी - दोबारा पूछे जाने के लिए MindForger पुनः प्रारंभ करें, या स्थानीय प्रदाता का उपयोग करें</translation>
-    </message>
-    <message>
-        <location filename="../../../src/qt/main_window_presenter.cpp" line="1760"/>
-        <source>Wingman is not available - configure it in the preferences</source>
-        <translation>AI साथी उपलब्ध नहीं है - इसे प्राथमिकताओं में कॉन्फ़िगर करें</translation>
-    </message>
-    <message>
-        <location filename="../../../src/qt/main_window_presenter.cpp" line="1767"/>
-        <source>Wingman</source>
-        <translation>AI साथी</translation>
-    </message>
-    <message>
-        <location filename="../../../src/qt/main_window_presenter.cpp" line="1782"/>
-        <source>Stopped - you can change the question and ask again</source>
-        <translation>रोका गया - आप प्रश्न बदलकर दोबारा पूछ सकते हैं</translation>
-    </message>
-    <message>
-        <location filename="../../../src/qt/main_window_presenter.cpp" line="1794"/>
-        <source>%1 is choosing search words...</source>
-        <translation>%1 खोज के शब्द चुन रहा है...</translation>
-    </message>
-    <message>
-        <location filename="../../../src/qt/main_window_presenter.cpp" line="1804"/>
-        <source>%1 is fixing its queries...</source>
-        <translation>%1 अपनी क्वेरी ठीक कर रहा है...</translation>
-    </message>
-    <message>
-        <location filename="../../../src/qt/main_window_presenter.cpp" line="1805"/>
-        <source>%1 is writing queries...</source>
-        <translation>%1 क्वेरी लिख रहा है...</translation>
-    </message>
-    <message>
-        <location filename="../../../src/qt/main_window_presenter.cpp" line="1820"/>
-        <source>Wingman did not write any query - try to rephrase the question</source>
-        <translation>AI साथी ने कोई क्वेरी नहीं लिखी - प्रश्न को दूसरे शब्दों में लिखकर देखें</translation>
-    </message>
-    <message>
-        <location filename="../../../src/qt/main_window_presenter.cpp" line="1824"/>
-        <source>Wingman wrote 1 query</source>
-        <translation>AI साथी ने 1 क्वेरी लिखी</translation>
-    </message>
-    <message>
-        <location filename="../../../src/qt/main_window_presenter.cpp" line="1825"/>
-        <source>Wingman wrote %1 queries</source>
-        <translation>AI साथी ने %1 क्वेरी लिखीं</translation>
-    </message>
-    <message>
-        <location filename="../../../src/qt/main_window_presenter.cpp" line="1826"/>
-        <source>Wingman answered your question - open %1 to see it</source>
-        <translation>AI साथी ने आपके प्रश्न का उत्तर दिया - उसे देखने के लिए %1 खोलें</translation>
-    </message>
-    <message>
-        <location filename="../../../src/qt/main_window_presenter.cpp" line="1849"/>
-        <source>No categories - give classes keywords in the Ontology e.g. book HAS keywords: &quot;book, novel&quot;</source>
-        <translation>कोई श्रेणी नहीं - ऑन्टोलॉजी में वर्गों को कीवर्ड दें, जैसे book HAS keywords: &quot;book, novel&quot;</translation>
-    </message>
-    <message>
-        <location filename="../../../src/qt/main_window_presenter.cpp" line="1851"/>
-        <source>No uncategorized list items - the Notebook needs &apos;extract: list-items&apos; and checkbox items</source>
-        <translation>बिना श्रेणी वाला कोई सूची आइटम नहीं - नोटबुक में &apos;extract: list-items&apos; और चेकबॉक्स आइटम चाहिए</translation>
-    </message>
-    <message>
-        <location filename="../../../src/qt/main_window_presenter.cpp" line="1861"/>
-        <source>Wingman is classifying list items...</source>
-        <translation>AI साथी सूची आइटम वर्गीकृत कर रहा है...</translation>
-    </message>
-    <message>
-        <location filename="../../../src/qt/main_window_presenter.cpp" line="1863"/>
-        <source>Classify List Items</source>
-        <translation>सूची आइटम वर्गीकृत करें</translation>
-    </message>
-    <message>
-        <location filename="../../../src/qt/main_window_presenter.cpp" line="1868"/>
-        <source>Wingman is classifying list items %1/%2...</source>
-        <translation>AI साथी सूची आइटम वर्गीकृत कर रहा है %1/%2...</translation>
-    </message>
-    <message>
-        <location filename="../../../src/qt/main_window_presenter.cpp" line="1889"/>
-        <source>Wingman did not suggest any category</source>
-        <translation>AI साथी ने कोई श्रेणी नहीं सुझाई</translation>
-    </message>
-    <message>
-        <location filename="../../../src/qt/main_window_presenter.cpp" line="1895"/>
-        <location filename="../../../src/qt/main_window_presenter.cpp" line="1908"/>
-        <source>Classify Children As</source>
-        <translation>चाइल्ड को इस रूप में वर्गीकृत करें</translation>
-    </message>
-    <message>
-        <location filename="../../../src/qt/main_window_presenter.cpp" line="1909"/>
-        <source>Descendants of &apos;%1&apos; (and its list items) are instances of the class
-- derived, so new children are classified too; exclude a child by EXCLUDES:</source>
-        <translation>&apos;%1&apos; के वंशज (और उसके सूची आइटम) इस वर्ग के उदाहरण हैं
-- यह व्युत्पन्न होता है, इसलिए नए चाइल्ड भी वर्गीकृत होते हैं; किसी चाइल्ड को EXCLUDES से बाहर रखें:</translation>
-    </message>
-    <message>
-        <location filename="../../../src/qt/main_window_presenter.cpp" line="1925"/>
-        <source>Children of &apos;%1&apos; are %2 now</source>
-        <translation>&apos;%1&apos; के चाइल्ड अब %2 हैं</translation>
-    </message>
-    <message>
-        <location filename="../../../src/qt/main_window_presenter.cpp" line="1931"/>
-        <location filename="../../../src/qt/main_window_presenter.cpp" line="1942"/>
-        <location filename="../../../src/qt/main_window_presenter.cpp" line="2190"/>
-        <source>Suggest from Wikidata</source>
-        <translation>Wikidata से सुझाएँ</translation>
-    </message>
-    <message>
-        <location filename="../../../src/qt/main_window_presenter.cpp" line="1937"/>
-        <location filename="../../../src/qt/main_window_presenter.cpp" line="3211"/>
-        <source>Wingman is busy - wait for the running request or stop it</source>
-        <translation>AI साथी व्यस्त है - चल रहे अनुरोध की प्रतीक्षा करें या उसे रोकें</translation>
-    </message>
-    <message>
-        <location filename="../../../src/qt/main_window_presenter.cpp" line="1944"/>
-        <source>Wikidata (www.wikidata.org) is a free knowledge base on the Internet.
-Only the text below will be sent to it to find what the Note is about.
-Names in Wikidata are searched in English.</source>
-        <translation>Wikidata (www.wikidata.org) इंटरनेट पर एक मुक्त ज्ञानकोष है।
-नोट किस बारे में है यह जानने के लिए उसे केवल नीचे का पाठ भेजा जाएगा।
-Wikidata में नाम अंग्रेज़ी में खोजे जाते हैं।</translation>
-    </message>
-    <message>
-        <location filename="../../../src/qt/main_window_presenter.cpp" line="1953"/>
-        <source>Search for:</source>
-        <translation>खोजें:</translation>
-    </message>
-    <message>
-        <location filename="../../../src/qt/main_window_presenter.cpp" line="1966"/>
-        <source>Nothing was found for &apos;%1&apos;, try another name.</source>
-        <translation>&apos;%1&apos; के लिए कुछ नहीं मिला, दूसरा नाम आज़माएँ।</translation>
-    </message>
-    <message>
-        <location filename="../../../src/qt/main_window_presenter.cpp" line="1979"/>
-        <source>What is Note &apos;%1&apos; about?</source>
-        <translation>नोट &apos;%1&apos; किस बारे में है?</translation>
-    </message>
-    <message>
-        <location filename="../../../src/qt/main_window_presenter.cpp" line="2007"/>
-        <source>Wikidata knows nothing new about &apos;%1&apos;</source>
-        <translation>Wikidata को &apos;%1&apos; के बारे में कुछ नया नहीं पता</translation>
-    </message>
-    <message>
-        <location filename="../../../src/qt/main_window_presenter.cpp" line="2016"/>
-        <source>Wikidata knows a lot about it - only the first %1 claims were taken</source>
-        <translation>Wikidata को इसके बारे में बहुत कुछ पता है - केवल पहले %1 कथन लिए गए</translation>
-    </message>
-    <message>
-        <location filename="../../../src/qt/main_window_presenter.cpp" line="2024"/>
-        <source>Recognize Entities</source>
-        <translation>इकाइयाँ पहचानें</translation>
-    </message>
-    <message>
-        <location filename="../../../src/qt/main_window_presenter.cpp" line="2027"/>
-        <source>Note &apos;%1&apos;</source>
-        <translation>नोट &apos;%1&apos;</translation>
-    </message>
-    <message>
-        <location filename="../../../src/qt/main_window_presenter.cpp" line="2038"/>
-        <source>Notebook &apos;%1&apos; (%2 Notes)</source>
-        <translation>नोटबुक &apos;%1&apos; (%2 नोट)</translation>
-    </message>
-    <message>
-        <location filename="../../../src/qt/main_window_presenter.cpp" line="2085"/>
-        <source>Named entity recognition (NER) did not find any new name</source>
-        <translation>नामित इकाई पहचान (NER) को कोई नया नाम नहीं मिला</translation>
-    </message>
-    <message>
-        <location filename="../../../src/qt/main_window_presenter.cpp" line="2103"/>
-        <source>%1 name(s) found by NER were saved</source>
-        <translation>NER द्वारा खोजे गए %1 नाम सहेजे गए</translation>
-    </message>
-    <message>
-        <location filename="../../../src/qt/main_window_presenter.cpp" line="2158"/>
-        <source>Wingman is finding names...</source>
-        <translation>AI साथी नाम खोज रहा है...</translation>
-    </message>
-    <message>
-        <location filename="../../../src/qt/main_window_presenter.cpp" line="2159"/>
-        <source>NER</source>
-        <translation>NER</translation>
-    </message>
-    <message>
-        <location filename="../../../src/qt/main_window_presenter.cpp" line="2163"/>
-        <source>Wingman is finding names %1/%2:
-%3</source>
-        <translation>AI साथी नाम खोज रहा है %1/%2:
-%3</translation>
-    </message>
-    <message>
-        <location filename="../../../src/qt/main_window_presenter.cpp" line="2173"/>
-        <source>Wingman searched only %1 of %2 texts: %3</source>
-        <translation>AI साथी ने %2 में से केवल %1 पाठ खोजे: %3</translation>
-    </message>
-    <message>
-        <location filename="../../../src/qt/main_window_presenter.cpp" line="2188"/>
-        <source>Reading Wikidata...</source>
-        <translation>Wikidata पढ़ा जा रहा है...</translation>
-    </message>
-    <message>
-        <location filename="../../../src/qt/main_window_presenter.cpp" line="2205"/>
-        <source>Reading of Wikidata was stopped</source>
-        <translation>Wikidata पढ़ना रोक दिया गया</translation>
-    </message>
-    <message>
-        <location filename="../../../src/qt/main_window_presenter.cpp" line="2210"/>
-        <source>Unable to read Wikidata: %1</source>
-        <translation>Wikidata पढ़ा नहीं जा सका: %1</translation>
     </message>
     <message>
         <location filename="../../../src/qt/main_window_presenter.cpp" line="2354"/>
@@ -5933,6 +5532,410 @@ Terms which are already defined keep working, no Note is changed or moved.</sour
         <location filename="../../../src/qt/main_window_presenter.cpp" line="5694"/>
         <source>About MindForger</source>
         <translation>MindForger के बारे में</translation>
+    </message>
+</context>
+<context>
+    <name>m8r::SemanticsPresenter</name>
+    <message>
+        <location filename="../../../src/qt/main_window_presenter.cpp" line="1307"/>
+        <source>Please select a Note in the Notebook.</source>
+        <translation>कृपया नोटबुक में एक नोट चुनें।</translation>
+    </message>
+    <message>
+        <location filename="../../../src/qt/main_window_presenter.cpp" line="1345"/>
+        <source>Restore Ontology</source>
+        <translation>ऑन्टोलॉजी पुनर्स्थापित करें</translation>
+    </message>
+    <message>
+        <location filename="../../../src/qt/main_window_presenter.cpp" line="1346"/>
+        <source>The Ontology Notebook can&apos;t be restored from limbo.</source>
+        <translation>ऑन्टोलॉजी नोटबुक को Limbo से पुनर्स्थापित नहीं किया जा सकता।</translation>
+    </message>
+    <message>
+        <location filename="../../../src/qt/main_window_presenter.cpp" line="1362"/>
+        <source>%1 · %2 · definitions: %3</source>
+        <translation>%1 · %2 · परिभाषाएँ: %3</translation>
+    </message>
+    <message>
+        <location filename="../../../src/qt/main_window_presenter.cpp" line="1370"/>
+        <location filename="../../../src/qt/main_window_presenter.cpp" line="1378"/>
+        <source>Choose Ontology Notebook</source>
+        <translation>ऑन्टोलॉजी नोटबुक चुनें</translation>
+    </message>
+    <message>
+        <location filename="../../../src/qt/main_window_presenter.cpp" line="1371"/>
+        <source>No Notebook has definitions of terms. Use Create, or add tag &apos;%1&apos; to your Notebook.</source>
+        <translation>किसी नोटबुक में पदों की परिभाषाएँ नहीं हैं। बनाएँ का उपयोग करें, या अपनी नोटबुक में टैग &apos;%1&apos; जोड़ें।</translation>
+    </message>
+    <message>
+        <location filename="../../../src/qt/main_window_presenter.cpp" line="1379"/>
+        <source>New terms will be defined in the chosen Notebook. It gets tag &apos;%1&apos;,
+other Notebooks lose the tag - nothing else is changed in them:</source>
+        <translation>नए पद चुनी हुई नोटबुक में परिभाषित किए जाएँगे। उसे टैग &apos;%1&apos; मिलता है,
+अन्य नोटबुक से यह टैग हट जाता है - उनमें और कुछ नहीं बदलता:</translation>
+    </message>
+    <message>
+        <location filename="../../../src/qt/main_window_presenter.cpp" line="1424"/>
+        <source>New Taxonomy</source>
+        <translation>नया वर्गीकरण</translation>
+    </message>
+    <message>
+        <location filename="../../../src/qt/main_window_presenter.cpp" line="1428"/>
+        <source>Name of the area, e.g. Road cycling - its classes will be child Notes:</source>
+        <translation>क्षेत्र का नाम, जैसे Road cycling - इसके वर्ग चाइल्ड नोट होंगे:</translation>
+    </message>
+    <message>
+        <location filename="../../../src/qt/main_window_presenter.cpp" line="1438"/>
+        <source>&apos;%1&apos; can&apos;t be used: such class is defined already, or the name has no Latin letter or digit.
+To make an existing class the root of a taxonomy, add relationship IS mf/taxonomy to its Note.</source>
+        <translation>&apos;%1&apos; का उपयोग नहीं किया जा सकता: ऐसा वर्ग पहले से परिभाषित है, या नाम में कोई लैटिन अक्षर या अंक नहीं है।
+किसी मौजूदा वर्ग को वर्गीकरण का मूल बनाने के लिए उसके नोट में रिश्ता IS mf/taxonomy जोड़ें।</translation>
+    </message>
+    <message>
+        <location filename="../../../src/qt/main_window_presenter.cpp" line="1455"/>
+        <source>Add Thoughts</source>
+        <translation>विचार जोड़ें</translation>
+    </message>
+    <message>
+        <location filename="../../../src/qt/main_window_presenter.cpp" line="1456"/>
+        <source>Nothing to add: all classes of taxonomy Thought are defined already, or you use class &apos;thought&apos; for something else.</source>
+        <translation>जोड़ने के लिए कुछ नहीं: वर्गीकरण Thought के सभी वर्ग पहले से परिभाषित हैं, या आप वर्ग &apos;thought&apos; का उपयोग किसी और चीज़ के लिए करते हैं।</translation>
+    </message>
+    <message>
+        <location filename="../../../src/qt/main_window_presenter.cpp" line="1479"/>
+        <source>%1 .cave file(s) written</source>
+        <translation>%1 .cave फ़ाइलें लिखी गईं</translation>
+    </message>
+    <message>
+        <location filename="../../../src/qt/main_window_presenter.cpp" line="1499"/>
+        <source>Remove Claims</source>
+        <translation>कथन हटाएँ</translation>
+    </message>
+    <message>
+        <location filename="../../../src/qt/main_window_presenter.cpp" line="1500"/>
+        <source>Do you really want to remove %1 claim(s)? It can&apos;t be undone.</source>
+        <translation>क्या आप सचमुच %1 कथन हटाना चाहते हैं? इसे पूर्ववत नहीं किया जा सकता।</translation>
+    </message>
+    <message>
+        <location filename="../../../src/qt/main_window_presenter.cpp" line="1547"/>
+        <source>Wingman provider &apos;%1&apos; does not run on this machine: the titles and text of the Notes (or list items) will be sent to it.</source>
+        <translation>AI साथी का प्रदाता &apos;%1&apos; इस कंप्यूटर पर नहीं चलता: नोट के शीर्षक और पाठ (या सूची आइटम) उसे भेजे जाएँगे।</translation>
+    </message>
+    <message>
+        <location filename="../../../src/qt/main_window_presenter.cpp" line="1549"/>
+        <source>Wingman provider &apos;%1&apos; does not run on this machine: your questions, the Ontology and names of Notebooks and Notes relevant to the questions will be sent to it. The text of your Notes will not.</source>
+        <translation>AI साथी का प्रदाता &apos;%1&apos; इस कंप्यूटर पर नहीं चलता: आपके प्रश्न, ऑन्टोलॉजी और प्रश्नों से संबंधित नोटबुक और नोट के नाम उसे भेजे जाएँगे। आपके नोट का पाठ नहीं भेजा जाएगा।</translation>
+    </message>
+    <message>
+        <location filename="../../../src/qt/main_window_presenter.cpp" line="1556"/>
+        <source>Send Notes to a Remote Provider?</source>
+        <translation>नोट किसी रिमोट प्रदाता को भेजें?</translation>
+    </message>
+    <message>
+        <location filename="../../../src/qt/main_window_presenter.cpp" line="1557"/>
+        <source>Send Names to a Remote Provider?</source>
+        <translation>नाम किसी रिमोट प्रदाता को भेजें?</translation>
+    </message>
+    <message>
+        <location filename="../../../src/qt/main_window_presenter.cpp" line="1559"/>
+        <source>A local ollama provider keeps your knowledge on your machine.
+
+Your answer is valid until MindForger is closed. Continue?</source>
+        <translation>स्थानीय ollama प्रदाता आपका ज्ञान आपके कंप्यूटर पर ही रखता है।
+
+आपका उत्तर MindForger बंद होने तक मान्य है। जारी रखें?</translation>
+    </message>
+    <message>
+        <location filename="../../../src/qt/main_window_presenter.cpp" line="1567"/>
+        <source>You did not allow to send it to &apos;%1&apos; - restart MindForger to be asked again</source>
+        <translation>आपने इसे &apos;%1&apos; को भेजने की अनुमति नहीं दी - दोबारा पूछे जाने के लिए MindForger पुनः प्रारंभ करें</translation>
+    </message>
+    <message>
+        <location filename="../../../src/qt/main_window_presenter.cpp" line="1586"/>
+        <location filename="../../../src/qt/main_window_presenter.cpp" line="2176"/>
+        <source>stopped</source>
+        <translation>रोका गया</translation>
+    </message>
+    <message>
+        <location filename="../../../src/qt/main_window_presenter.cpp" line="1587"/>
+        <source>Wingman was stopped</source>
+        <translation>AI साथी को रोका गया</translation>
+    </message>
+    <message>
+        <location filename="../../../src/qt/main_window_presenter.cpp" line="1592"/>
+        <location filename="../../../src/qt/main_window_presenter.cpp" line="1783"/>
+        <source>Wingman failed: %1</source>
+        <translation>AI साथी विफल रहा: %1</translation>
+    </message>
+    <message>
+        <location filename="../../../src/qt/main_window_presenter.cpp" line="1629"/>
+        <source>Suggestions discarded - an editor was opened while Wingman was running</source>
+        <translation>सुझाव छोड़ दिए गए - AI साथी के चलते समय संपादक खोला गया</translation>
+    </message>
+    <message>
+        <location filename="../../../src/qt/main_window_presenter.cpp" line="1673"/>
+        <source>Nothing to suggest - the class template of the Note expects no missing values with a list of allowed values</source>
+        <translation>सुझाने के लिए कुछ नहीं - नोट के वर्ग टेम्पलेट को अनुमत मानों की सूची वाले किसी अनुपस्थित मान की अपेक्षा नहीं है</translation>
+    </message>
+    <message>
+        <location filename="../../../src/qt/main_window_presenter.cpp" line="1680"/>
+        <source>Wingman is suggesting missing values of &apos;%1&apos;...</source>
+        <translation>AI साथी &apos;%1&apos; के अनुपस्थित मान सुझा रहा है...</translation>
+    </message>
+    <message>
+        <location filename="../../../src/qt/main_window_presenter.cpp" line="1682"/>
+        <location filename="../../../src/qt/main_window_presenter.cpp" line="1725"/>
+        <location filename="../../../src/qt/main_window_presenter.cpp" line="1861"/>
+        <location filename="../../../src/qt/main_window_presenter.cpp" line="2158"/>
+        <location filename="../../../src/qt/main_window_presenter.cpp" line="2188"/>
+        <source>Stop</source>
+        <translation>रोकें</translation>
+    </message>
+    <message>
+        <location filename="../../../src/qt/main_window_presenter.cpp" line="1683"/>
+        <location filename="../../../src/qt/main_window_presenter.cpp" line="1727"/>
+        <source>Suggest Missing Values</source>
+        <translation>अनुपस्थित मान सुझाएँ</translation>
+    </message>
+    <message>
+        <location filename="../../../src/qt/main_window_presenter.cpp" line="1688"/>
+        <location filename="../../../src/qt/main_window_presenter.cpp" line="1746"/>
+        <source>Wingman did not suggest any value</source>
+        <translation>AI साथी ने कोई मान नहीं सुझाया</translation>
+    </message>
+    <message>
+        <location filename="../../../src/qt/main_window_presenter.cpp" line="1695"/>
+        <source>Wingman suggested values - review them in the Attributes tab or in the Ontology dialog</source>
+        <translation>AI साथी ने मान सुझाए - उनकी समीक्षा विशेषताएँ टैब या ऑन्टोलॉजी संवाद में करें</translation>
+    </message>
+    <message>
+        <location filename="../../../src/qt/main_window_presenter.cpp" line="1720"/>
+        <source>Nothing to suggest - no Note of the Notebook misses a value with a list of allowed values</source>
+        <translation>सुझाने के लिए कुछ नहीं - नोटबुक के किसी नोट में अनुमत मानों की सूची वाला मान अनुपस्थित नहीं है</translation>
+    </message>
+    <message>
+        <location filename="../../../src/qt/main_window_presenter.cpp" line="1725"/>
+        <source>Wingman is suggesting missing values...</source>
+        <translation>AI साथी अनुपस्थित मान सुझा रहा है...</translation>
+    </message>
+    <message>
+        <location filename="../../../src/qt/main_window_presenter.cpp" line="1734"/>
+        <source>Wingman is suggesting missing values of Note %1/%2:
+%3</source>
+        <translation>AI साथी नोट %1/%2 के अनुपस्थित मान सुझा रहा है:
+%3</translation>
+    </message>
+    <message>
+        <location filename="../../../src/qt/main_window_presenter.cpp" line="1757"/>
+        <source>You did not allow to send names of Notebooks and Notes to Wingman - restart MindForger to be asked again, or use a local provider</source>
+        <translation>आपने नोटबुक और नोट के नाम AI साथी को भेजने की अनुमति नहीं दी - दोबारा पूछे जाने के लिए MindForger पुनः प्रारंभ करें, या स्थानीय प्रदाता का उपयोग करें</translation>
+    </message>
+    <message>
+        <location filename="../../../src/qt/main_window_presenter.cpp" line="1760"/>
+        <source>Wingman is not available - configure it in the preferences</source>
+        <translation>AI साथी उपलब्ध नहीं है - इसे प्राथमिकताओं में कॉन्फ़िगर करें</translation>
+    </message>
+    <message>
+        <location filename="../../../src/qt/main_window_presenter.cpp" line="1767"/>
+        <source>Wingman</source>
+        <translation>AI साथी</translation>
+    </message>
+    <message>
+        <location filename="../../../src/qt/main_window_presenter.cpp" line="1782"/>
+        <source>Stopped - you can change the question and ask again</source>
+        <translation>रोका गया - आप प्रश्न बदलकर दोबारा पूछ सकते हैं</translation>
+    </message>
+    <message>
+        <location filename="../../../src/qt/main_window_presenter.cpp" line="1794"/>
+        <source>%1 is choosing search words...</source>
+        <translation>%1 खोज के शब्द चुन रहा है...</translation>
+    </message>
+    <message>
+        <location filename="../../../src/qt/main_window_presenter.cpp" line="1804"/>
+        <source>%1 is fixing its queries...</source>
+        <translation>%1 अपनी क्वेरी ठीक कर रहा है...</translation>
+    </message>
+    <message>
+        <location filename="../../../src/qt/main_window_presenter.cpp" line="1805"/>
+        <source>%1 is writing queries...</source>
+        <translation>%1 क्वेरी लिख रहा है...</translation>
+    </message>
+    <message>
+        <location filename="../../../src/qt/main_window_presenter.cpp" line="1820"/>
+        <source>Wingman did not write any query - try to rephrase the question</source>
+        <translation>AI साथी ने कोई क्वेरी नहीं लिखी - प्रश्न को दूसरे शब्दों में लिखकर देखें</translation>
+    </message>
+    <message>
+        <location filename="../../../src/qt/main_window_presenter.cpp" line="1824"/>
+        <source>Wingman wrote 1 query</source>
+        <translation>AI साथी ने 1 क्वेरी लिखी</translation>
+    </message>
+    <message>
+        <location filename="../../../src/qt/main_window_presenter.cpp" line="1825"/>
+        <source>Wingman wrote %1 queries</source>
+        <translation>AI साथी ने %1 क्वेरी लिखीं</translation>
+    </message>
+    <message>
+        <location filename="../../../src/qt/main_window_presenter.cpp" line="1826"/>
+        <source>Wingman answered your question - open %1 to see it</source>
+        <translation>AI साथी ने आपके प्रश्न का उत्तर दिया - उसे देखने के लिए %1 खोलें</translation>
+    </message>
+    <message>
+        <location filename="../../../src/qt/main_window_presenter.cpp" line="1849"/>
+        <source>No categories - give classes keywords in the Ontology e.g. book HAS keywords: &quot;book, novel&quot;</source>
+        <translation>कोई श्रेणी नहीं - ऑन्टोलॉजी में वर्गों को कीवर्ड दें, जैसे book HAS keywords: &quot;book, novel&quot;</translation>
+    </message>
+    <message>
+        <location filename="../../../src/qt/main_window_presenter.cpp" line="1851"/>
+        <source>No uncategorized list items - the Notebook needs &apos;extract: list-items&apos; and checkbox items</source>
+        <translation>बिना श्रेणी वाला कोई सूची आइटम नहीं - नोटबुक में &apos;extract: list-items&apos; और चेकबॉक्स आइटम चाहिए</translation>
+    </message>
+    <message>
+        <location filename="../../../src/qt/main_window_presenter.cpp" line="1861"/>
+        <source>Wingman is classifying list items...</source>
+        <translation>AI साथी सूची आइटम वर्गीकृत कर रहा है...</translation>
+    </message>
+    <message>
+        <location filename="../../../src/qt/main_window_presenter.cpp" line="1863"/>
+        <source>Classify List Items</source>
+        <translation>सूची आइटम वर्गीकृत करें</translation>
+    </message>
+    <message>
+        <location filename="../../../src/qt/main_window_presenter.cpp" line="1868"/>
+        <source>Wingman is classifying list items %1/%2...</source>
+        <translation>AI साथी सूची आइटम वर्गीकृत कर रहा है %1/%2...</translation>
+    </message>
+    <message>
+        <location filename="../../../src/qt/main_window_presenter.cpp" line="1889"/>
+        <source>Wingman did not suggest any category</source>
+        <translation>AI साथी ने कोई श्रेणी नहीं सुझाई</translation>
+    </message>
+    <message>
+        <location filename="../../../src/qt/main_window_presenter.cpp" line="1895"/>
+        <location filename="../../../src/qt/main_window_presenter.cpp" line="1908"/>
+        <source>Classify Children As</source>
+        <translation>चाइल्ड को इस रूप में वर्गीकृत करें</translation>
+    </message>
+    <message>
+        <location filename="../../../src/qt/main_window_presenter.cpp" line="1909"/>
+        <source>Descendants of &apos;%1&apos; (and its list items) are instances of the class
+- derived, so new children are classified too; exclude a child by EXCLUDES:</source>
+        <translation>&apos;%1&apos; के वंशज (और उसके सूची आइटम) इस वर्ग के उदाहरण हैं
+- यह व्युत्पन्न होता है, इसलिए नए चाइल्ड भी वर्गीकृत होते हैं; किसी चाइल्ड को EXCLUDES से बाहर रखें:</translation>
+    </message>
+    <message>
+        <location filename="../../../src/qt/main_window_presenter.cpp" line="1925"/>
+        <source>Children of &apos;%1&apos; are %2 now</source>
+        <translation>&apos;%1&apos; के चाइल्ड अब %2 हैं</translation>
+    </message>
+    <message>
+        <location filename="../../../src/qt/main_window_presenter.cpp" line="1931"/>
+        <location filename="../../../src/qt/main_window_presenter.cpp" line="1942"/>
+        <location filename="../../../src/qt/main_window_presenter.cpp" line="2190"/>
+        <source>Suggest from Wikidata</source>
+        <translation>Wikidata से सुझाएँ</translation>
+    </message>
+    <message>
+        <location filename="../../../src/qt/main_window_presenter.cpp" line="1937"/>
+        <location filename="../../../src/qt/main_window_presenter.cpp" line="3211"/>
+        <source>Wingman is busy - wait for the running request or stop it</source>
+        <translation>AI साथी व्यस्त है - चल रहे अनुरोध की प्रतीक्षा करें या उसे रोकें</translation>
+    </message>
+    <message>
+        <location filename="../../../src/qt/main_window_presenter.cpp" line="1944"/>
+        <source>Wikidata (www.wikidata.org) is a free knowledge base on the Internet.
+Only the text below will be sent to it to find what the Note is about.
+Names in Wikidata are searched in English.</source>
+        <translation>Wikidata (www.wikidata.org) इंटरनेट पर एक मुक्त ज्ञानकोष है।
+नोट किस बारे में है यह जानने के लिए उसे केवल नीचे का पाठ भेजा जाएगा।
+Wikidata में नाम अंग्रेज़ी में खोजे जाते हैं।</translation>
+    </message>
+    <message>
+        <location filename="../../../src/qt/main_window_presenter.cpp" line="1953"/>
+        <source>Search for:</source>
+        <translation>खोजें:</translation>
+    </message>
+    <message>
+        <location filename="../../../src/qt/main_window_presenter.cpp" line="1966"/>
+        <source>Nothing was found for &apos;%1&apos;, try another name.</source>
+        <translation>&apos;%1&apos; के लिए कुछ नहीं मिला, दूसरा नाम आज़माएँ।</translation>
+    </message>
+    <message>
+        <location filename="../../../src/qt/main_window_presenter.cpp" line="1979"/>
+        <source>What is Note &apos;%1&apos; about?</source>
+        <translation>नोट &apos;%1&apos; किस बारे में है?</translation>
+    </message>
+    <message>
+        <location filename="../../../src/qt/main_window_presenter.cpp" line="2007"/>
+        <source>Wikidata knows nothing new about &apos;%1&apos;</source>
+        <translation>Wikidata को &apos;%1&apos; के बारे में कुछ नया नहीं पता</translation>
+    </message>
+    <message>
+        <location filename="../../../src/qt/main_window_presenter.cpp" line="2016"/>
+        <source>Wikidata knows a lot about it - only the first %1 claims were taken</source>
+        <translation>Wikidata को इसके बारे में बहुत कुछ पता है - केवल पहले %1 कथन लिए गए</translation>
+    </message>
+    <message>
+        <location filename="../../../src/qt/main_window_presenter.cpp" line="2024"/>
+        <source>Recognize Entities</source>
+        <translation>इकाइयाँ पहचानें</translation>
+    </message>
+    <message>
+        <location filename="../../../src/qt/main_window_presenter.cpp" line="2027"/>
+        <source>Note &apos;%1&apos;</source>
+        <translation>नोट &apos;%1&apos;</translation>
+    </message>
+    <message>
+        <location filename="../../../src/qt/main_window_presenter.cpp" line="2038"/>
+        <source>Notebook &apos;%1&apos; (%2 Notes)</source>
+        <translation>नोटबुक &apos;%1&apos; (%2 नोट)</translation>
+    </message>
+    <message>
+        <location filename="../../../src/qt/main_window_presenter.cpp" line="2085"/>
+        <source>Named entity recognition (NER) did not find any new name</source>
+        <translation>नामित इकाई पहचान (NER) को कोई नया नाम नहीं मिला</translation>
+    </message>
+    <message>
+        <location filename="../../../src/qt/main_window_presenter.cpp" line="2103"/>
+        <source>%1 name(s) found by NER were saved</source>
+        <translation>NER द्वारा खोजे गए %1 नाम सहेजे गए</translation>
+    </message>
+    <message>
+        <location filename="../../../src/qt/main_window_presenter.cpp" line="2158"/>
+        <source>Wingman is finding names...</source>
+        <translation>AI साथी नाम खोज रहा है...</translation>
+    </message>
+    <message>
+        <location filename="../../../src/qt/main_window_presenter.cpp" line="2159"/>
+        <source>NER</source>
+        <translation>NER</translation>
+    </message>
+    <message>
+        <location filename="../../../src/qt/main_window_presenter.cpp" line="2163"/>
+        <source>Wingman is finding names %1/%2:
+%3</source>
+        <translation>AI साथी नाम खोज रहा है %1/%2:
+%3</translation>
+    </message>
+    <message>
+        <location filename="../../../src/qt/main_window_presenter.cpp" line="2173"/>
+        <source>Wingman searched only %1 of %2 texts: %3</source>
+        <translation>AI साथी ने %2 में से केवल %1 पाठ खोजे: %3</translation>
+    </message>
+    <message>
+        <location filename="../../../src/qt/main_window_presenter.cpp" line="2188"/>
+        <source>Reading Wikidata...</source>
+        <translation>Wikidata पढ़ा जा रहा है...</translation>
+    </message>
+    <message>
+        <location filename="../../../src/qt/main_window_presenter.cpp" line="2205"/>
+        <source>Reading of Wikidata was stopped</source>
+        <translation>Wikidata पढ़ना रोक दिया गया</translation>
+    </message>
+    <message>
+        <location filename="../../../src/qt/main_window_presenter.cpp" line="2210"/>
+        <source>Unable to read Wikidata: %1</source>
+        <translation>Wikidata पढ़ा नहीं जा सका: %1</translation>
     </message>
 </context>
 <context>

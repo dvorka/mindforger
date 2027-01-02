@@ -70,6 +70,7 @@
 #define M8R_NAVIGATOR_VIEW_H
 
 #include <functional>
+#include <map>
 #include <memory>
 #include <string>
 #include <vector>
@@ -132,6 +133,12 @@ private:
     // where new nodes grow from
     QPointF origin;
     NavigatorNode* dragged;
+    // node chosen by arrows, nullptr if there is none
+    NavigatorNode* chosen;
+    // size of the view which the graph was made for
+    QSize graphSize;
+    // sizes of nodes in this visit: the same ones are measured again and again
+    std::map<std::string,KnowledgeGraphLayout::Size> measured;
     qreal stretch;
     // the graph is in the middle until the user zooms or moves it
     bool isCentering;
@@ -165,7 +172,8 @@ public:
     void dragNode(NavigatorNode* node, const QPointF& position);
     void dropNode();
     /**
-     * @brief Dim everything but the node and its neighbors, nullptr cancels it.
+     * @brief Dim everything but the node and its neighbors, nullptr returns to the one
+     * chosen by arrows, if there is any.
      */
     void highlight(const NavigatorNode* node);
 
@@ -194,6 +202,13 @@ protected:
 
 private:
     void animate();
+    /**
+     * @brief Choose the nearest node in the direction, nullptr if there is none.
+     */
+    NavigatorNode* findNext(Qt::Key direction) const;
+    void choose(NavigatorNode* node);
+    const KnowledgeGraphLayout::Size& measure(
+        const KnowledgeGraphNode& node, Semantics& semantics);
     /**
      * @brief Moving nodes are painted from cached images: icons (emojis) are slow to
      * paint. Settled ones are painted directly to be sharp.

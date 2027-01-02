@@ -385,7 +385,7 @@ TEST(KnowledgeGraphTestCase, Groups)
     const KnowledgeGraphNode kept =
         mind->getKnowledgeGraph()->getNode(note(*mind, "N0", MANY_MD));
     options = KnowledgeGraphOptions{};
-    options.kept = &kept;
+    options.kept = make_shared<KnowledgeGraphNode>(kept);
     related = graphOf(*mind, rmse, options);
     EXPECT_TRUE(edgeOf(related, "RMSE", "N0"));
     EXPECT_FALSE(hasNode(related, "N1"));
@@ -424,7 +424,7 @@ TEST(KnowledgeGraphTestCase, KeptNodeIsConnected)
     mind->remind().getSemantics().invalidate();
     const KnowledgeGraphNode kept = graph.getNode(deep);
     KnowledgeGraphOptions options{};
-    options.kept = &kept;
+    options.kept = make_shared<KnowledgeGraphNode>(kept);
 
     // WHEN
     KnowledgeSubGraph notebook = graphOf(*mind, outline(*mind, MANY_MD), options);
@@ -571,6 +571,69 @@ TEST(KnowledgeGraphTestCase, FiltersAndTwoSteps)
     EXPECT_TRUE(edgeOf(graphOf(*mind, rmse, options), "MAE", "person/alice"));
 }
 
+TEST(KnowledgeGraphTestCase, ThingsLeftOutAreCountedOnce)
+{
+    // GIVEN 3 neighbors of RMSE which are connected to the same 20 things
+    unique_ptr<Mind> mind = learnRepository();
+    const SemanticTarget rmse = note(*mind, "RMSE");
+    const vector<string> names{"MAE", "Regression", "Gifts"};
+    constexpr size_t THINGS{20};
+    vector<CaveClaim> used{}, shared{};
+    for(const string& n:names)
+        used.push_back(relationship(*mind, "USES", note(*mind, n)));
+    for(size_t i=0; i<THINGS; i++) {
+        // various types of relationships are not collapsed to a group
+        shared.push_back(
+            CaveClaim::relationship(
+                "VERB" + string(1, static_cast<char>('A' + i)),
+                "thing/t" + std::to_string(i)));
+    }
+    claim(*mind, rmse, used);
+    for(const string& n:names) claim(*mind, note(*mind, n), shared);
+    KnowledgeGraphOptions options{};
+    options.twoSteps = true;
+    options.structure = options.tags = options.links = false;
+    ASSERT_EQ(1 + names.size() + THINGS, graphOf(*mind, rmse, options).nodes.size());
+
+    // WHEN there is no place for all of them
+    options.maxNodes = 10;
+    const KnowledgeSubGraph graph = graphOf(*mind, rmse, options);
+
+    // THEN what is missing is counted once, and nothing promises the next batch:
+    // batches are made of neighbors only
+    const KnowledgeGraphNode* more = nodeOf(graph, NodeType::MORE);
+    ASSERT_NE(nullptr, more);
+    const size_t shown = graph.nodes.size() - 1;
+    EXPECT_EQ(1 + names.size() + THINGS - shown, more->cardinality);
+    EXPECT_EQ(options.skipped, graph.next);
+    EXPECT_FALSE(more->isReachable);
+
+    // WHEN neighbors themselves do not fit THEN there is the next batch
+    options.maxNodes = 4;
+    const KnowledgeSubGraph small = graphOf(*mind, rmse, options);
+    ASSERT_NE(nullptr, nodeOf(small, NodeType::MORE));
+    EXPECT_NE(options.skipped, small.next);
+    EXPECT_TRUE(nodeOf(small, NodeType::MORE)->isReachable);
+}
+
+TEST(KnowledgeGraphTestCase, LookingDoesNotCreateTags)
+{
+    // GIVEN node of a tag which does not exist anymore
+    unique_ptr<Mind> mind = learnRepository();
+    KnowledgeGraphNode node{};
+    node.type = NodeType::TAG;
+    node.id = node.name = "forgotten";
+    const size_t tags = mind->getTags().size();
+
+    // WHEN
+    const KnowledgeSubGraph graph =
+        mind->getKnowledgeGraph()->getRelatedNodes(node, KnowledgeGraphOptions{});
+
+    // THEN
+    EXPECT_EQ(tags, mind->getTags().size());
+    EXPECT_TRUE(hasNode(graph, "tags"));
+}
+
 TEST(KnowledgeGraphTestCase, ForgottenThingsAreNotCentral)
 {
     // GIVEN
@@ -628,6 +691,41 @@ TEST(KnowledgeGraphTestCase, LayoutUncrossesLines)
     EXPECT_EQ(8u, right[0] + right[1]);
     EXPECT_EQ(8u, right[2] + right[3]);
     for(size_t i:right) EXPECT_GT(layout.getPosition(i).x, 0);
+}
+
+TEST(KnowledgeGraphTestCase, StepsOfDenseLayoutAreShort)
+{
+    // GIVEN 60 nodes which are all connected to 12 others
+    constexpr size_t NODES{60};
+    KnowledgeSubGraph graph{};
+    for(size_t i=0; i<NODES; i++) {
+        KnowledgeGraphNode n{};
+        n.type = NodeType::ENTITY;
+        n.id = std::to_string(i);
+        graph.nodes.push_back(n);
+    }
+    for(size_t i=0; i<NODES; i++) {
+        for(size_t j=1; j<=6; j++) {
+            const size_t other = (i*7 + j*11) % NODES;
+            if(other != i) graph.edges.push_back(KnowledgeGraphEdge{i, other, {}});
+        }
+    }
+    const vector<KnowledgeGraphLayout::Size> sizes(NODES, {60, 20});
+    const vector<double> labels(graph.edges.size(), 0);
+    KnowledgeGraphLayout whole{graph, sizes, labels};
+    KnowledgeGraphLayout again{graph, sizes, labels};
+
+    // WHEN
+    size_t steps{0};
+    while(whole.step()) steps++;
+    while(again.step()) {}
+
+    // THEN moves are divided to more steps, and the result is still the same
+    EXPECT_GT(steps, 1u*KnowledgeGraphLayout::COOLING_STEPS);
+    for(size_t i=0; i<NODES; i++) {
+        EXPECT_EQ(whole.getPosition(i).x, again.getPosition(i).x);
+        EXPECT_EQ(whole.getPosition(i).y, again.getPosition(i).y);
+    }
 }
 
 TEST(KnowledgeGraphTestCase, LayoutHasMeaning)

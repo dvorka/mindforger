@@ -21,7 +21,7 @@
 namespace m8r {
 
 RefactorNoteToOutlineDialog::RefactorNoteToOutlineDialog(QWidget *parent)
-    : FindOutlineByNameDialog(parent)
+    : FindThingByNameDialog(parent)
 {
     findButton->setText(tr("Refactor"));
 

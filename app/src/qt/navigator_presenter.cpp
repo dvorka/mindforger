@@ -28,7 +28,8 @@ using namespace std;
 NavigatorPresenter::NavigatorPresenter(NavigatorView* view, QObject* parent, Mind* mind)
     : QObject(parent),
       view{view},
-      mind{mind}
+      mind{mind},
+      isGoing{false}
 {
     view->setCards([this](const string& key) { return card(key); });
     // the clicked node might be deleted, but it still handles the click
@@ -64,10 +65,11 @@ void NavigatorPresenter::startVisit(
 
 void NavigatorPresenter::follow(const SemanticTarget& target)
 {
-    if(shown == target) {
+    shown = target;
+    // what is already in the middle stays there, e.g. a class whose definition it is
+    if(isGoing || textOf(central) == target) {
         return;
     }
-    shown = target;
     trail.push_back(central);
     setCentral(knowledgeGraph().getNode(target));
 }
@@ -90,7 +92,7 @@ void NavigatorPresenter::refresh()
     options.maxNodes = static_cast<size_t>(
         max(Configuration::getInstance().getNavigatorMaxNodes(), 2));
     options.kept = trail.empty() || !knowledgeGraph().canBeCentral(trail.back())
-        ? nullptr : &trail.back();
+        ? nullptr : make_shared<KnowledgeGraphNode>(trail.back());
     graph = knowledgeGraph().getRelatedNodes(central, options);
     // sizes of nodes are known only to the view
     size_t fitting = view->countFitting(graph, semantics());
@@ -105,13 +107,6 @@ void NavigatorPresenter::refresh()
 void NavigatorPresenter::slotResized()
 {
     if(view->isVisible()) refresh();
-}
-
-bool NavigatorPresenter::isMoreFound() const
-{
-    return central.type == KnowledgeGraphNodeType::OUTLINES
-        || central.type == KnowledgeGraphNodeType::NOTES
-        || central.type == KnowledgeGraphNodeType::TAGS;
 }
 
 void NavigatorPresenter::showMore()
@@ -141,13 +136,17 @@ void NavigatorPresenter::showTag(const Tag* tag)
     goTo(knowledgeGraph().getNode(tag));
 }
 
+SemanticTarget NavigatorPresenter::textOf(const KnowledgeGraphNode& node) const
+{
+    return node.target.isValid() ? node.target : knowledgeGraph().getDefinition(node);
+}
+
 void NavigatorPresenter::goTo(const KnowledgeGraphNode& node)
 {
-    setCentral(node);
-
-    const SemanticTarget target =
-        node.target.isValid() ? node.target : knowledgeGraph().getDefinition(node);
+    // the text is shown or hidden first: it changes the size of the graph
+    const SemanticTarget target = textOf(node);
     if(target.isValid()) shown = target;
+    isGoing = true;
     if(target.isNote()) {
         emit signalNoteSelected(target.note);
     } else if(target.isValid()) {
@@ -155,6 +154,8 @@ void NavigatorPresenter::goTo(const KnowledgeGraphNode& node)
     } else {
         emit signalThingSelected();
     }
+    isGoing = false;
+    setCentral(node);
 }
 
 void NavigatorPresenter::slotNodeSelected(const QString& key)
@@ -246,7 +247,11 @@ QString NavigatorPresenter::card(const string& key) const
     case KnowledgeGraphNodeType::GROUP:
         return tr("Click to show them");
     case KnowledgeGraphNodeType::MORE:
-        return isMoreFound()
+        if(!node->isReachable) {
+            return tr("There is no place for them - click a node to see what is "
+                      "around it");
+        }
+        return KnowledgeGraph::isSearched(central)
             ? tr("There is no place for them - click to find the one you want")
             : tr("There is no place for them - click to show the next ones");
     case KnowledgeGraphNodeType::OUTLINE:
@@ -255,7 +260,7 @@ QString NavigatorPresenter::card(const string& key) const
     case KnowledgeGraphNodeType::ENTITY:
         break;
     default:
-        return QString::fromStdString(node->name).toHtmlEscaped();
+        return TermLook::richText(QString::fromStdString(node->name).toHtmlEscaped());
     }
 
     const string id =

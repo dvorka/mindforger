@@ -20,8 +20,10 @@
 #define M8R_KNOWLEDGE_GRAPH_H
 
 #include <map>
+#include <memory>
 #include <set>
 #include <string>
+#include <unordered_map>
 #include <vector>
 
 #include "semantics/semantic_diagram.h"
@@ -66,6 +68,8 @@ struct KnowledgeGraphNode
     SemanticTarget target;
     // type of things in the group
     KnowledgeGraphNodeType memberType{KnowledgeGraphNodeType::MIND};
+    // is there a way to see what was left out? MORE only
+    bool isReachable{true};
 
     /**
      * @brief Identity of the node among all nodes of the knowledge graph.
@@ -146,7 +150,7 @@ struct KnowledgeGraphOptions
     std::set<std::string> expandedGroups;
     // node which is shown even if it is connected only indirectly (N deep in the O),
     // nullptr if there is none
-    const KnowledgeGraphNode* kept{nullptr};
+    std::shared_ptr<const KnowledgeGraphNode> kept{};
 };
 
 /**
@@ -188,6 +192,9 @@ public:
 
 private:
     Mind* mind;
+    // name > number of Ns which have it, valid for the revision of semantic memory
+    mutable std::unordered_map<std::string,size_t> nameCounts;
+    mutable size_t nameCountsRevision;
 
     struct Connection
     {
@@ -198,7 +205,7 @@ private:
     class Builder;
 
 public:
-    explicit KnowledgeGraph(Mind* mind) : mind{mind} {}
+    explicit KnowledgeGraph(Mind* mind) : mind{mind}, nameCountsRevision{0} {}
     KnowledgeGraph(const KnowledgeGraph&) = delete;
     KnowledgeGraph(const KnowledgeGraph&&) = delete;
     KnowledgeGraph& operator=(const KnowledgeGraph&) = delete;
@@ -225,6 +232,12 @@ public:
     bool canBeCentral(const KnowledgeGraphNode& node) const;
 
     /**
+     * @brief Does the node list so many things that the user rather finds one than goes
+     * through all of them?
+     */
+    static bool isSearched(const KnowledgeGraphNode& node);
+
+    /**
      * @brief N which defines the class, invalid if there is none.
      */
     SemanticTarget getDefinition(const KnowledgeGraphNode& node) const;
@@ -234,6 +247,10 @@ public:
 
 private:
     Semantics& semantics() const;
+    /**
+     * @brief Number of Ns in the repository which have the name.
+     */
+    size_t countNotes(const std::string& name) const;
     /**
      * @brief Everything what the thing is connected to by claims, links and its parent.
      */

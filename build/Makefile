@@ -103,6 +103,8 @@ clean: ## clean build artifacts
 	rm -vf ../lib/test/src/mindforger-lib-unit-tests
 	cd .. && make clean
 	cd ../lib/test && make clean
+	rm -rf $(CURDIR)/sanitize
+	cd ../app/test/qt && rm -f mindforger-gui-tests Makefile *.o *.moc moc_predefs.h
 
 
 .PHONY: clean-app
@@ -390,17 +392,25 @@ test-lib-valgrind: clean ## compile and run lib/ unit tests w/ Valgrind to check
 
 # static analysis and sanitizers - LINT_BASE is the branch to compare with
 # (uncommitted changes and new files which are not in Git yet are checked too)
-LINT_BASE ?= master
+# the same as in CI (.github/workflows/build-ubuntu.yml): lines which pass against
+# another branch might fail there
+LINT_BASE ?= origin/master
 LINT_CPUS ?= 4
 TEST ?= *
-SANITIZE_DIR ?= $(CURDIR)/../../mindforger-sanitize
+# inside of the repository and ignored by Git: nothing is created outside of it
+SANITIZE_DIR ?= $(CURDIR)/sanitize
 SANITIZE_FLAGS = -O0 -g1 -fsanitize=address,undefined -fno-omit-frame-pointer
 LINT_STYLE_FILES = 'lib/*.cpp' 'lib/*.h' 'app/*.cpp' 'app/*.h'
 LINT_FILES = $(shell cd .. && git diff --merge-base --name-only --diff-filter=d $(LINT_BASE) -- 'lib/src/*.cpp'; git ls-files -o --exclude-standard -- 'lib/src/*.cpp')
 LINT_CXX_DIRS = $(shell echo | g++ -xc++ -E -v - 2>&1 | sed -n '/<...>/,/End of/p' | grep '^ ' | sed 's/^ /-isystem /')
 
+.PHONY: lint-base
+lint-base: # comparison w/ a branch which does not exist would find no errors
+	@git rev-parse -q --verify '$(LINT_BASE)^{commit}' > /dev/null || { echo "ERROR: LINT_BASE $(LINT_BASE) not found"; exit 1; }
+
+
 .PHONY: lint-style
-lint-style: ## check lines added since LINT_BASE=master: length, tabs, trailing whitespace
+lint-style: lint-base ## check lines added since LINT_BASE=origin/master: length, tabs, trailing whitespace
 	@cd .. && { git diff --merge-base -U0 $(LINT_BASE) -- $(LINT_STYLE_FILES); \
 	    git ls-files -o -z --exclude-standard -- $(LINT_STYLE_FILES) \
 	        | xargs -0 -r -I{} git diff --no-index -U0 /dev/null {}; } | awk '\
@@ -412,7 +422,7 @@ lint-style: ## check lines added since LINT_BASE=master: length, tabs, trailing 
 
 
 .PHONY: lint-tidy
-lint-tidy: ## clang-tidy of lib/ files changed since LINT_BASE=master
+lint-tidy: lint-base ## clang-tidy of lib/ files changed since LINT_BASE=origin/master
 	@command -v clang-tidy > /dev/null || { echo "ERROR: clang-tidy not found"; exit 1; }
 	cd .. && printf '%s\n' $(LINT_FILES) | xargs -P $(LINT_CPUS) -I{} clang-tidy --quiet \
 	    --checks='-*,clang-analyzer-*,bugprone-*,performance-*,-clang-analyzer-optin.performance.Padding,-bugprone-easily-swappable-parameters,-bugprone-narrowing-conversions,-bugprone-implicit-widening-of-multiplication-result,-bugprone-branch-clone,-performance-noexcept-move-constructor' \
@@ -435,6 +445,13 @@ test-lib-memcheck: ## Valgrind of selected lib/ unit tests w/o clean: TEST='Cave
 	cd ../lib/test && $(MAKE) -j $(LINT_CPUS)
 	cd ../lib/test/src && M8R_GIT_PATH=$(abspath $(CURDIR)/..) valgrind -q --leak-check=full \
 	    --errors-for-leak-kinds=definite --error-exitcode=1 ./mindforger-lib-unit-tests --gtest_filter='$(TEST)'
+
+
+.PHONY: test-app
+test-app: ## incremental build + offscreen GUI tests (Linux only)
+	cd .. && $(MAKE) -j $(LINT_CPUS)
+	cd ../app/test/qt && qmake mindforger-gui-tests.pro && rm -f mindforger-gui-tests && $(MAKE)
+	cd ../app/test/qt && ./mindforger-gui-tests
 
 
 .PHONY: verify

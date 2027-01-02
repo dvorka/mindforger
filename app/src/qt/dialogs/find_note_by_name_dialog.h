@@ -25,11 +25,11 @@
 
 #include "../../lib/src/model/outline.h"
 
-#include "find_outline_by_name_dialog.h"
+#include "find_thing_by_name_dialog.h"
 
 namespace m8r {
 
-class FindNoteByNameDialog : public FindOutlineByNameDialog
+class FindNoteByNameDialog : public FindThingByNameDialog
 {
     Q_OBJECT
 

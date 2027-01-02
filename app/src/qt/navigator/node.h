@@ -105,6 +105,7 @@ class NavigatorNode : public QGraphicsItem
     Qt::PenStyle border;
     bool isList;
     bool isCentral;
+    bool isChosen;
     qreal nameWidth;
     QRectF box;
 
@@ -120,6 +121,11 @@ public:
      * @brief Show the thing as it is now.
      */
     void setNode(const KnowledgeGraphNode& node, bool isCentral, Semantics& semantics);
+
+    /**
+     * @brief Show that the node was chosen by the keyboard.
+     */
+    void setChosen(bool chosen);
 
     const std::string& getKey() const { return key; }
     const QString& getName() const { return name; }

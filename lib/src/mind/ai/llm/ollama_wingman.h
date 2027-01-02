@@ -21,13 +21,6 @@
 
 #include <string>
 
-// HTTP client: CURL on Linux, Qt Network on macOS and Win
-#if defined(_WIN32) || defined(__APPLE__)
-  #include <QtNetwork>
-#else
-  #include "curl/curl.h"
-#endif
-
 #include "wingman.h"
 
 namespace m8r {
@@ -39,16 +32,14 @@ namespace m8r {
  * @see: https://ollama.com/library/llama2
  * @see: https://ollama.com/library/mistral
  */
-class OllamaWingman: Wingman
+class OllamaWingman : public Wingman
 {
 private:
     std::string url;
     std::vector<std::string> llmModels;
     bool lastListModelsSucceeded;
 
-    void listModelsHttpGet();
-    void chatHttpPost(CommandWingmanChat& command);
-    void embeddingsHttpPost(CommandWingmanEmbeddings& command);
+    std::string endpoint(const std::string& name) const;
 
 public:
     /**
@@ -62,7 +53,7 @@ public:
     OllamaWingman(const OllamaWingman&&) = delete;
     OllamaWingman& operator =(const OllamaWingman&) = delete;
     OllamaWingman& operator =(const OllamaWingman&&) = delete;
-    ~OllamaWingman() override;
+    ~OllamaWingman() override = default;
 
     virtual std::vector<std::string>& listModels() override;
 

@@ -21,8 +21,22 @@
 
 #include <atomic>
 #include <string>
+#include <vector>
 
 namespace m8r {
+
+struct HttpRequest
+{
+    std::string url;
+    // "Name: value"
+    std::vector<std::string> headers{};
+    // the request is POST if it has a body, GET otherwise
+    std::string body{};
+    // 0 is no limit: LLM might think for minutes
+    int timeoutSeconds{0};
+    // body of an error (HTTP 4xx, 5xx) says what is wrong: it is returned as any other
+    bool isErrorBodyWanted{false};
+};
 
 struct HttpResponse
 {
@@ -31,9 +45,20 @@ struct HttpResponse
     std::string error{};
 };
 
+// a wrong server must not use all the memory
+constexpr size_t HTTP_MAX_RESPONSE_BYTES = 16*1024*1024;
+
 /**
- * @brief HTTP GET - blocks the calling thread until the response is read, the request
- * is stopped (from any thread), or it times out.
+ * @brief HTTP GET or POST - blocks the calling thread until the response is read, the
+ * request is stopped (from any thread), it times out or the response is too big.
+ *
+ * @param stop might be nullptr
+ */
+HttpResponse httpRequest(const HttpRequest& request, const std::atomic<bool>* stop);
+
+/**
+ * @brief HTTP GET of a public service - blocks the calling thread until the response
+ * is read, the request is stopped (from any thread), or it times out.
  */
 HttpResponse httpGet(const std::string& url, const std::atomic<bool>& stop);
 

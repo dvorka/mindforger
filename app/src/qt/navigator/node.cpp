@@ -82,6 +82,7 @@ NavigatorNode::NavigatorNode(const string& key, NavigatorView* navigator)
       border{Qt::SolidLine},
       isList{false},
       isCentral{false},
+      isChosen{false},
       nameWidth{0},
       dragging{false}
 {
@@ -106,6 +107,8 @@ void NavigatorNode::setNode(
     cardinality = node.cardinality && border == Qt::SolidLine
         ? "  " + QString::number(node.cardinality) : QString{};
     color = colorOf(node, semantics);
+    isChosen = false;
+    setCursor(node.isReachable ? Qt::PointingHandCursor : Qt::ArrowCursor);
     nameColor = color.lightness() > 150 ? Qt::black : Qt::white;
 
     const QFontMetricsF metrics{navigator->getNodeFont()};
@@ -120,7 +123,9 @@ void NavigatorNode::setNode(
 QString NavigatorNode::nameOf(const KnowledgeGraphNode& node, Semantics& semantics)
 {
     if(node.type == KnowledgeGraphNodeType::MORE) {
-        return QObject::tr("+ %1 more").arg(node.cardinality);
+        return (node.isReachable ? QObject::tr("+ %1 more")
+                                 : QObject::tr("%1 not shown"))
+            .arg(node.cardinality);
     }
     if(node.type == KnowledgeGraphNodeType::GROUP) {
         switch(node.memberType) {
@@ -182,10 +187,16 @@ QRectF NavigatorNode::boundingRect() const
     return box.adjusted(-2, -2, 2, 2);
 }
 
+void NavigatorNode::setChosen(bool chosen)
+{
+    isChosen = chosen;
+    update();
+}
+
 void NavigatorNode::paint(
     QPainter* painter, const QStyleOptionGraphicsItem*, QWidget*)
 {
-    const QPen pen = isCentral
+    const QPen pen = isCentral || isChosen
         ? QPen{navigator->palette().color(QPalette::Highlight), 3}
         : QPen{Qt::gray, 1, border};
     painter->setPen(pen);

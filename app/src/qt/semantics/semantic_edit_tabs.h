@@ -91,6 +91,7 @@ private:
     QStringList getClasses() const;
     void rotateTabs(int offset);
     QString helpHtml() const;
+    QString advancedColumnsHelpHtml() const;
 
 public slots:
     void slotPreviousTab();
@@ -101,7 +102,6 @@ private slots:
      * @brief Classes (IS class) might have changed > show what they expect (template).
      */
     void slotRefreshExpectations();
-    void slotMakeTemplate();
     void slotRefreshLabels();
 };
 

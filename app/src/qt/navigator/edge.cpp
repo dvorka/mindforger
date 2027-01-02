@@ -138,7 +138,7 @@ NavigatorEdge::NavigatorEdge(
         const QString arrow = s.reversed ? "← " : "→ ";
         statements << arrow + TermLook::tooltip(vocabulary.getVerb(s.verb), s.verb);
     }
-    toolTipHtml = statements.join("<br/>");
+    toolTipHtml = TermLook::richText(statements.join("<br/>"));
 
     setAcceptedMouseButtons(Qt::NoButton);
     setZValue(1);

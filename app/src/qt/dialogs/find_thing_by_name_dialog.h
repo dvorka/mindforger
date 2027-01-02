@@ -1,5 +1,5 @@
 /*
- find_outline_by_name_dialog.h     MindForger thinking notebook
+ find_thing_by_name_dialog.h     MindForger thinking notebook
 
  Copyright (C) 2016-2026 Martin Dvorak <martin.dvorak@mindforger.com>
 
@@ -16,8 +16,8 @@
  You should have received a copy of the GNU General Public License
  along with this program. If not, see <http://www.gnu.org/licenses/>.
 */
-#ifndef M8RUI_FIND_OUTLINE_BY_NAME_DIALOG_H
-#define M8RUI_FIND_OUTLINE_BY_NAME_DIALOG_H
+#ifndef M8RUI_FIND_THING_BY_NAME_DIALOG_H
+#define M8RUI_FIND_THING_BY_NAME_DIALOG_H
 
 #include <vector>
 
@@ -27,17 +27,17 @@
 
 namespace m8r {
 
-class FindOutlineByNameDialog : public QDialog
+class FindThingByNameDialog : public QDialog
 {
     Q_OBJECT
 
     class MyLineEdit : public QLineEdit
     {
     private:
-        FindOutlineByNameDialog* dialog;
+        FindThingByNameDialog* dialog;
         QListView* target;
     public:
-        explicit MyLineEdit(QListView* t, FindOutlineByNameDialog* parent);
+        explicit MyLineEdit(QListView* t, FindThingByNameDialog* parent);
         void keyPressEvent(QKeyEvent* event) override;
     };
 
@@ -45,7 +45,8 @@ class FindOutlineByNameDialog : public QDialog
     class NameFilterProxyModel : public QSortFilterProxyModel
     {
     public:
-        explicit NameFilterProxyModel(QObject* parent) : QSortFilterProxyModel(parent) {}
+        explicit NameFilterProxyModel(QObject* parent)
+            : QSortFilterProxyModel(parent) {}
 
         void setNames(const QVector<QString>* n) { names = n; }
 
@@ -57,7 +58,8 @@ class FindOutlineByNameDialog : public QDialog
         }
 
     protected:
-        bool filterAcceptsRow(int sourceRow, const QModelIndex& sourceParent) const override;
+        bool filterAcceptsRow(
+            int sourceRow, const QModelIndex& sourceParent) const override;
 
     private:
         const QVector<QString>* names{};
@@ -94,12 +96,12 @@ protected:
     QPushButton* findButton;
 
 public:
-    explicit FindOutlineByNameDialog(QWidget* parent);
-    FindOutlineByNameDialog(const FindOutlineByNameDialog&) = delete;
-    FindOutlineByNameDialog(const FindOutlineByNameDialog&&) = delete;
-    FindOutlineByNameDialog &operator=(const FindOutlineByNameDialog&) = delete;
-    FindOutlineByNameDialog &operator=(const FindOutlineByNameDialog&&) = delete;
-    ~FindOutlineByNameDialog();
+    explicit FindThingByNameDialog(QWidget* parent);
+    FindThingByNameDialog(const FindThingByNameDialog&) = delete;
+    FindThingByNameDialog(const FindThingByNameDialog&&) = delete;
+    FindThingByNameDialog &operator=(const FindThingByNameDialog&) = delete;
+    FindThingByNameDialog &operator=(const FindThingByNameDialog&&) = delete;
+    ~FindThingByNameDialog();
 
     QString getSearchedString() const { return lineEdit->text(); }
     void setSearchedString(const QString& text) {lineEdit->setText(text); }
@@ -126,4 +128,4 @@ private slots:
 };
 
 }
-#endif // M8RUI_FIND_OUTLINE_BY_NAME_DIALOG_H
+#endif // M8RUI_FIND_THING_BY_NAME_DIALOG_H

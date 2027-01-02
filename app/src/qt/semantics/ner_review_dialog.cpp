@@ -158,8 +158,11 @@ NerReviewDialog::NerReviewDialog(
             const bool checked = item->checkState() == Qt::Checked;
             if(name != r.entity.name && r.entity.isNew()) {
                 this->ner.rename(r.entity, name);
-                r.rejected = false;
-                r.accepted = r.entity.isDecided();
+                // a name w/o any letter is ignored: showRow() returns the former one
+                if(r.entity.name == name) {
+                    r.rejected = false;
+                    r.accepted = r.entity.isDecided();
+                }
             } else if(checked != r.accepted) {
                 // undecided thing can't be saved: the user has to choose first
                 r.accepted = checked && r.entity.isDecided();

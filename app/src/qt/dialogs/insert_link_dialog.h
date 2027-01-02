@@ -26,7 +26,7 @@
 
 #include <QtWidgets>
 
-#include "find_outline_by_name_dialog.h"
+#include "find_thing_by_name_dialog.h"
 #include "find_note_by_name_dialog.h"
 
 namespace m8r {
@@ -41,7 +41,7 @@ private:
     std::vector<Thing*> outlines;
     std::vector<Note*> notes;
 
-    FindOutlineByNameDialog* findOutlineByNameDialog;
+    FindThingByNameDialog* findOutlineByNameDialog;
     FindNoteByNameDialog* findNoteByNameDialog;
 
     QLabel* linkTextLabel;

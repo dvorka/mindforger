@@ -37,11 +37,15 @@ constexpr int TIMEOUT_SECONDS = 30;
 // public services ask clients to say who they are, there is nothing about the user
 constexpr const char* USER_AGENT =
     MINDFORGER_APP_NAME "/" MINDFORGER_VERSION_STRING " (" MINDFORGER_APP_URL ")";
+constexpr const char* TOO_BIG = "the response is too big";
 
 #if !defined(_WIN32) && !defined(__APPLE__)
+// returned number which differs from the size aborts the request
 size_t writeCallback(void* contents, size_t size, size_t count, void* body)
 {
-    static_cast<string*>(body)->append(static_cast<char*>(contents), size * count);
+    string* text = static_cast<string*>(body);
+    if(text->size() + size * count > HTTP_MAX_RESPONSE_BYTES) return 0;
+    text->append(static_cast<char*>(contents), size * count);
     return size * count;
 }
 
@@ -56,28 +60,53 @@ int stopCallback(void* stop, curl_off_t, curl_off_t, curl_off_t, curl_off_t)
 
 #if defined(_WIN32) || defined(__APPLE__)
 
-HttpResponse httpGet(const string& url, const atomic<bool>& stop)
+HttpResponse httpRequest(const HttpRequest& request, const atomic<bool>* stop)
 {
     HttpResponse response{};
     QNetworkAccessManager manager;
-    QNetworkRequest request(QUrl::fromEncoded(QByteArray::fromStdString(url)));
-    request.setHeader(QNetworkRequest::UserAgentHeader, USER_AGENT);
-    QNetworkReply* reply = manager.get(request);
+    QNetworkRequest qRequest(
+        QUrl::fromEncoded(QByteArray::fromStdString(request.url)));
+    for(const string& header:request.headers) {
+        const QByteArray line = QByteArray::fromStdString(header);
+        const int colon = static_cast<int>(line.indexOf(':'));
+        qRequest.setRawHeader(line.left(colon), line.mid(colon + 1).trimmed());
+    }
+    QNetworkReply* reply = request.body.empty()
+        ? manager.get(qRequest)
+        : manager.post(qRequest, QByteArray::fromStdString(request.body));
+
     QEventLoop loop;
     QObject::connect(reply, &QNetworkReply::finished, &loop, &QEventLoop::quit);
+    bool isAborted{false}, isTooBig{false};
+    QObject::connect(reply, &QNetworkReply::readyRead, reply, [&]() {
+        if(reply->bytesAvailable() > static_cast<qint64>(HTTP_MAX_RESPONSE_BYTES)) {
+            isAborted = isTooBig = true;
+            reply->abort();
+        }
+    });
     QElapsedTimer elapsed;
     elapsed.start();
     QTimer timer;
-    QObject::connect(&timer, &QTimer::timeout, reply, [&stop, &elapsed, reply]() {
-        if(stop || elapsed.elapsed() > TIMEOUT_SECONDS * 1000) reply->abort();
+    QObject::connect(&timer, &QTimer::timeout, reply, [&]() {
+        const bool isLate =
+            request.timeoutSeconds && elapsed.elapsed() > request.timeoutSeconds*1000;
+        if(isLate || (stop && *stop)) {
+            isAborted = true;
+            reply->abort();
+        }
     });
     timer.start(250);
     loop.exec();
     timer.stop();
-    if(reply->error() == QNetworkReply::NoError) {
+
+    const bool isHttpError = !isAborted && reply->error() != QNetworkReply::NoError
+        && reply->attribute(QNetworkRequest::HttpStatusCodeAttribute).toInt() >= 400;
+    if(reply->error() == QNetworkReply::NoError
+       || (isHttpError && request.isErrorBodyWanted && reply->bytesAvailable()))
+    {
         response.body = reply->readAll().toStdString();
     } else {
-        response.error = reply->errorString().toStdString();
+        response.error = isTooBig ? TOO_BIG : reply->errorString().toStdString();
     }
     reply->deleteLater();
     return response;
@@ -85,7 +114,7 @@ HttpResponse httpGet(const string& url, const atomic<bool>& stop)
 
 #else
 
-HttpResponse httpGet(const string& url, const atomic<bool>& stop)
+HttpResponse httpRequest(const HttpRequest& request, const atomic<bool>* stop)
 {
     HttpResponse response{};
     CURL* curl = curl_easy_init();
@@ -93,28 +122,51 @@ HttpResponse httpGet(const string& url, const atomic<bool>& stop)
         response.error = "unable to initialize the HTTP client";
         return response;
     }
-    curl_easy_setopt(curl, CURLOPT_URL, url.c_str());
-    curl_easy_setopt(curl, CURLOPT_USERAGENT, USER_AGENT);
-    curl_easy_setopt(curl, CURLOPT_TIMEOUT, static_cast<long>(TIMEOUT_SECONDS));
+    curl_slist* headers{nullptr};
+    for(const string& header:request.headers) {
+        headers = curl_slist_append(headers, header.c_str());
+    }
+    curl_easy_setopt(curl, CURLOPT_URL, request.url.c_str());
+    curl_easy_setopt(curl, CURLOPT_HTTPHEADER, headers);
+    if(!request.body.empty()) {
+        curl_easy_setopt(
+            curl, CURLOPT_POSTFIELDSIZE, static_cast<long>(request.body.size()));
+        curl_easy_setopt(curl, CURLOPT_POSTFIELDS, request.body.c_str());
+    }
+    curl_easy_setopt(
+        curl, CURLOPT_TIMEOUT, static_cast<long>(request.timeoutSeconds));
     curl_easy_setopt(curl, CURLOPT_NOSIGNAL, 1L);
-    curl_easy_setopt(curl, CURLOPT_FAILONERROR, 1L);
+    curl_easy_setopt(curl, CURLOPT_FAILONERROR, request.isErrorBodyWanted ? 0L : 1L);
     // any compression which is supported
     curl_easy_setopt(curl, CURLOPT_ACCEPT_ENCODING, "");
     curl_easy_setopt(curl, CURLOPT_WRITEFUNCTION, writeCallback);
     curl_easy_setopt(curl, CURLOPT_WRITEDATA, &response.body);
-    curl_easy_setopt(curl, CURLOPT_NOPROGRESS, 0L);
-    curl_easy_setopt(curl, CURLOPT_XFERINFOFUNCTION, stopCallback);
-    curl_easy_setopt(curl, CURLOPT_XFERINFODATA, &stop);
+    if(stop) {
+        curl_easy_setopt(curl, CURLOPT_NOPROGRESS, 0L);
+        curl_easy_setopt(curl, CURLOPT_XFERINFOFUNCTION, stopCallback);
+        curl_easy_setopt(curl, CURLOPT_XFERINFODATA, stop);
+    }
     const CURLcode code = curl_easy_perform(curl);
     if(code != CURLE_OK) {
         response.body.clear();
-        response.error = curl_easy_strerror(code);
+        response.error =
+            code == CURLE_WRITE_ERROR ? TOO_BIG : curl_easy_strerror(code);
     }
     curl_easy_cleanup(curl);
+    curl_slist_free_all(headers);
     return response;
 }
 
 #endif
+
+HttpResponse httpGet(const string& url, const atomic<bool>& stop)
+{
+    HttpRequest request{};
+    request.url = url;
+    request.headers.push_back(string{"User-Agent: "} + USER_AGENT);
+    request.timeoutSeconds = TIMEOUT_SECONDS;
+    return httpRequest(request, &stop);
+}
 
 string urlEncode(const string& text)
 {

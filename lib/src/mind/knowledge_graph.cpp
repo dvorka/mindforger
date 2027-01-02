@@ -82,6 +82,17 @@ bool isIgnored(const string& verb)
     return IGNORED.count(verb);
 }
 
+/**
+ * @brief The first ones are the most recently read: sorting of all of them is slow.
+ */
+template <typename THING>
+void sortRecent(vector<THING*>& things, size_t count)
+{
+    partial_sort(
+        things.begin(), things.begin() + static_cast<ptrdiff_t>(count), things.end(),
+        [](const THING* a, const THING* b) { return a->getRead() > b->getRead(); });
+}
+
 } // anonymous namespace
 
 /*
@@ -172,18 +183,22 @@ class KnowledgeGraph::Builder
     map<pair<size_t,size_t>,size_t> edgeIndices;
     // node index > its visible connections
     map<size_t,vector<Connection>> connections;
-    size_t left;
+    // things which there is no place for (key > their number): more neighbors might be
+    // connected to the same one
+    map<string,size_t> left;
+    // items of the list which were not even made
+    size_t omitted;
 
 public:
     Builder(const KnowledgeGraph& graph, const KnowledgeGraphOptions& options)
-        : graph(graph), options(options), left{0} {}
+        : graph(graph), options(options), omitted{0} {}
 
     KnowledgeSubGraph build(const KnowledgeGraphNode& central)
     {
         add(central);
         vector<Connection> all = connectionsOf(0);
         const size_t limit = options.skipped + options.maxNodes;
-        for(const Connection& c:graph.getMembers(central, limit, left)) {
+        for(const Connection& c:graph.getMembers(central, limit, omitted)) {
             if(isList(central) || isVisible(c)) all.push_back(c);
         }
         attach(0, all);
@@ -205,9 +220,11 @@ public:
         if(isKeptAdded) add(*options.kept);
         if(!central.isCore()) connectNeighbors();
         if(isKeptAdded) connectKept();
-        if(left) {
-            const size_t more = add(newNode(NodeType::MORE, "", "", COLOR_CORE, left));
-            connect(0, more, CHILD);
+        if(const size_t count = countLeft()) {
+            KnowledgeGraphNode more =
+                newNode(NodeType::MORE, "", "", COLOR_CORE, count);
+            more.isReachable = isSearched(central) || subgraph.next != options.skipped;
+            connect(0, add(more), CHILD);
         }
         if(isList(central)) addNotebooks();
         return move(subgraph);
@@ -256,19 +273,8 @@ private:
      */
     void addNotebooks()
     {
-        map<string,size_t> counts{};
-        for(const KnowledgeGraphNode& n:subgraph.nodes) {
-            if(n.type == NodeType::NOTE) counts[n.name] = 0;
-        }
-        if(counts.empty()) return;
-        for(const Outline* o:graph.mind->getOutlines()) {
-            for(const Note* n:o->getNotes()) {
-                auto count = counts.find(n->getName());
-                if(count != counts.end()) count->second++;
-            }
-        }
         for(KnowledgeGraphNode& n:subgraph.nodes) {
-            if(n.type == NodeType::NOTE && counts[n.name] > 1) {
+            if(n.type == NodeType::NOTE && graph.countNotes(n.name) > 1) {
                 n.notebook = n.target.outline->getName();
             }
         }
@@ -397,7 +403,17 @@ private:
 
     void leave(const KnowledgeGraphNode& node)
     {
-        left += node.type == NodeType::GROUP ? node.cardinality : 1;
+        left[node.getKey()] = node.type == NodeType::GROUP ? node.cardinality : 1;
+    }
+
+    size_t countLeft() const
+    {
+        size_t count{omitted};
+        for(const auto& l:left) {
+            // it might be connected also to a neighbor which there was a place for
+            if(!indices.count(l.first)) count += l.second;
+        }
+        return count;
     }
 
     /**
@@ -432,9 +448,9 @@ private:
         };
         if(isConnected()) return;
 
-        size_t omitted{0};
+        size_t ignored{0};
         for(const Connection& c:graph.getMembers(
-            *options.kept, options.maxNodes, omitted))
+            *options.kept, options.maxNodes, ignored))
         {
             auto other = indices.find(c.node.getKey());
             if(other != indices.end() && isVisible(c)) {
@@ -466,6 +482,26 @@ private:
 Semantics& KnowledgeGraph::semantics() const
 {
     return mind->remind().getSemantics();
+}
+
+size_t KnowledgeGraph::countNotes(const string& name) const
+{
+    const size_t revision = semantics().getRevision();
+    if(nameCounts.empty() || nameCountsRevision != revision) {
+        nameCounts.clear();
+        for(const Outline* o:mind->getOutlines()) {
+            for(const Note* n:o->getNotes()) nameCounts[n->getName()]++;
+        }
+        nameCountsRevision = revision;
+    }
+    auto count = nameCounts.find(name);
+    return count == nameCounts.end() ? 0 : count->second;
+}
+
+bool KnowledgeGraph::isSearched(const KnowledgeGraphNode& node)
+{
+    return node.type == NodeType::OUTLINES || node.type == NodeType::NOTES
+        || node.type == NodeType::TAGS;
 }
 
 KnowledgeGraphNode KnowledgeGraph::getNode(KnowledgeGraphNodeType type) const
@@ -576,10 +612,10 @@ vector<KnowledgeGraph::Connection> KnowledgeGraph::getMembers(
     };
     // the user most likely looks for what was read recently
     auto addRecent = [&](vector<Outline*> os, vector<Note*> ns) {
-        Outline::sortByRead(os);
-        Outline::sortByRead(ns);
         const size_t shownOs = min(os.size(), limit);
         const size_t shownNs = min(ns.size(), limit - shownOs);
+        sortRecent(os, shownOs);
+        sortRecent(ns, shownNs);
         omitted += os.size() - shownOs + ns.size() - shownNs;
         os.resize(shownOs);
         ns.resize(shownNs);
@@ -628,8 +664,9 @@ vector<KnowledgeGraph::Connection> KnowledgeGraph::getMembers(
         break;
     case NodeType::TAG: {
         add(getNode(NodeType::TAGS), PARENT);
-        const vector<const Tag*> tags{
-            mind->getOntology().findOrCreateTag(central.name)};
+        const Tag* tag = mind->getTags().get(central.name);
+        if(!tag) break;
+        const vector<const Tag*> tags{tag};
         vector<Outline*> outlines{};
         mind->findOutlinesByTags(tags, outlines);
         vector<Note*> notes{};

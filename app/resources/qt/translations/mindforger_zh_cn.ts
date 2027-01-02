@@ -2172,39 +2172,39 @@ all things of the class should have - they will be offered to be filled in</sour
     </message>
 </context>
 <context>
-    <name>m8r::FindOutlineByNameDialog</name>
+    <name>m8r::FindThingByNameDialog</name>
     <message>
-        <location filename="../../../src/qt/dialogs/find_outline_by_name_dialog.cpp" line="68"/>
+        <location filename="../../../src/qt/dialogs/find_thing_by_name_dialog.cpp" line="68"/>
         <source>&amp;Notebook name:</source>
         <translation>笔记本名称(&amp;N)：</translation>
     </message>
     <message>
-        <location filename="../../../src/qt/dialogs/find_outline_by_name_dialog.cpp" line="72"/>
+        <location filename="../../../src/qt/dialogs/find_thing_by_name_dialog.cpp" line="72"/>
         <source>&amp;ignore case</source>
         <translation>忽略大小写(&amp;I)</translation>
     </message>
     <message>
-        <location filename="../../../src/qt/dialogs/find_outline_by_name_dialog.cpp" line="74"/>
+        <location filename="../../../src/qt/dialogs/find_thing_by_name_dialog.cpp" line="74"/>
         <source>&amp;keywords match</source>
         <translation>关键词匹配(&amp;K)</translation>
     </message>
     <message>
-        <location filename="../../../src/qt/dialogs/find_outline_by_name_dialog.cpp" line="76"/>
+        <location filename="../../../src/qt/dialogs/find_thing_by_name_dialog.cpp" line="76"/>
         <source>&amp;current Notebook&apos;s Notes only</source>
         <translation>仅当前笔记本的笔记(&amp;C)</translation>
     </message>
     <message>
-        <location filename="../../../src/qt/dialogs/find_outline_by_name_dialog.cpp" line="81"/>
+        <location filename="../../../src/qt/dialogs/find_thing_by_name_dialog.cpp" line="81"/>
         <source>&amp;Open Notebook</source>
         <translation>打开笔记本(&amp;O)</translation>
     </message>
     <message>
-        <location filename="../../../src/qt/dialogs/find_outline_by_name_dialog.cpp" line="85"/>
+        <location filename="../../../src/qt/dialogs/find_thing_by_name_dialog.cpp" line="85"/>
         <source>&amp;Cancel</source>
         <translation>取消(&amp;C)</translation>
     </message>
     <message>
-        <location filename="../../../src/qt/dialogs/find_outline_by_name_dialog.cpp" line="118"/>
+        <location filename="../../../src/qt/dialogs/find_thing_by_name_dialog.cpp" line="118"/>
         <source>Find Notebook by Name</source>
         <translation>按名称查找笔记本</translation>
     </message>
@@ -4757,142 +4757,6 @@ all things of the class should have - they will be offered to be filled in</sour
         <translation>请先保存或取消正在编辑的笔记本或笔记</translation>
     </message>
     <message>
-        <location filename="../../../src/qt/main_window_presenter.cpp" line="1307"/>
-        <source>Please select a Note in the Notebook.</source>
-        <translation>请在笔记本中选择一个笔记。</translation>
-    </message>
-    <message>
-        <location filename="../../../src/qt/main_window_presenter.cpp" line="1345"/>
-        <source>Restore Ontology</source>
-        <translation>恢复本体</translation>
-    </message>
-    <message>
-        <location filename="../../../src/qt/main_window_presenter.cpp" line="1346"/>
-        <source>The Ontology Notebook can&apos;t be restored from limbo.</source>
-        <translation>无法从 Limbo 恢复本体笔记本。</translation>
-    </message>
-    <message>
-        <location filename="../../../src/qt/main_window_presenter.cpp" line="1362"/>
-        <source>%1 · %2 · definitions: %3</source>
-        <translation>%1 · %2 · 定义：%3</translation>
-    </message>
-    <message>
-        <location filename="../../../src/qt/main_window_presenter.cpp" line="1370"/>
-        <location filename="../../../src/qt/main_window_presenter.cpp" line="1378"/>
-        <source>Choose Ontology Notebook</source>
-        <translation>选择本体笔记本</translation>
-    </message>
-    <message>
-        <location filename="../../../src/qt/main_window_presenter.cpp" line="1371"/>
-        <source>No Notebook has definitions of terms. Use Create, or add tag &apos;%1&apos; to your Notebook.</source>
-        <translation>没有笔记本包含术语定义。请使用“创建”，或为您的笔记本添加标签 &apos;%1&apos;。</translation>
-    </message>
-    <message>
-        <location filename="../../../src/qt/main_window_presenter.cpp" line="1379"/>
-        <source>New terms will be defined in the chosen Notebook. It gets tag &apos;%1&apos;,
-other Notebooks lose the tag - nothing else is changed in them:</source>
-        <translation>新术语将在所选笔记本中定义。它将获得标签 &apos;%1&apos;，
-其他笔记本将失去该标签 - 其他内容不变：</translation>
-    </message>
-    <message>
-        <location filename="../../../src/qt/main_window_presenter.cpp" line="1424"/>
-        <source>New Taxonomy</source>
-        <translation>新分类体系</translation>
-    </message>
-    <message>
-        <location filename="../../../src/qt/main_window_presenter.cpp" line="1428"/>
-        <source>Name of the area, e.g. Road cycling - its classes will be child Notes:</source>
-        <translation>领域名称，例如 Road cycling - 其类将是子笔记：</translation>
-    </message>
-    <message>
-        <location filename="../../../src/qt/main_window_presenter.cpp" line="1438"/>
-        <source>&apos;%1&apos; can&apos;t be used: such class is defined already, or the name has no Latin letter or digit.
-To make an existing class the root of a taxonomy, add relationship IS mf/taxonomy to its Note.</source>
-        <translation>无法使用 &apos;%1&apos;：该类已定义，或名称中没有拉丁字母或数字。
-要将现有类设为分类体系的根，请为其笔记添加关系 IS mf/taxonomy。</translation>
-    </message>
-    <message>
-        <location filename="../../../src/qt/main_window_presenter.cpp" line="1455"/>
-        <source>Add Thoughts</source>
-        <translation>添加思维类</translation>
-    </message>
-    <message>
-        <location filename="../../../src/qt/main_window_presenter.cpp" line="1456"/>
-        <source>Nothing to add: all classes of taxonomy Thought are defined already, or you use class &apos;thought&apos; for something else.</source>
-        <translation>没有可添加的内容：分类体系 Thought 的所有类都已定义，或您已将类 &apos;thought&apos; 用于其他用途。</translation>
-    </message>
-    <message>
-        <location filename="../../../src/qt/main_window_presenter.cpp" line="1479"/>
-        <source>%1 .cave file(s) written</source>
-        <translation>已写入 %1 个 .cave 文件</translation>
-    </message>
-    <message>
-        <location filename="../../../src/qt/main_window_presenter.cpp" line="1499"/>
-        <source>Remove Claims</source>
-        <translation>移除陈述</translation>
-    </message>
-    <message>
-        <location filename="../../../src/qt/main_window_presenter.cpp" line="1500"/>
-        <source>Do you really want to remove %1 claim(s)? It can&apos;t be undone.</source>
-        <translation>确定要移除 %1 条陈述吗？此操作无法撤销。</translation>
-    </message>
-    <message>
-        <location filename="../../../src/qt/main_window_presenter.cpp" line="1547"/>
-        <source>Wingman provider &apos;%1&apos; does not run on this machine: the titles and text of the Notes (or list items) will be sent to it.</source>
-        <translation>AI 助手提供方 &apos;%1&apos; 不在本机运行：笔记的标题和文本（或列表项）将发送给它。</translation>
-    </message>
-    <message>
-        <location filename="../../../src/qt/main_window_presenter.cpp" line="1549"/>
-        <source>Wingman provider &apos;%1&apos; does not run on this machine: your questions, the Ontology and names of Notebooks and Notes relevant to the questions will be sent to it. The text of your Notes will not.</source>
-        <translation>AI 助手提供方 &apos;%1&apos; 不在本机运行：您的问题、本体以及与问题相关的笔记本和笔记名称将发送给它。笔记文本不会发送。</translation>
-    </message>
-    <message>
-        <location filename="../../../src/qt/main_window_presenter.cpp" line="1556"/>
-        <source>Send Notes to a Remote Provider?</source>
-        <translation>将笔记发送给远程提供方？</translation>
-    </message>
-    <message>
-        <location filename="../../../src/qt/main_window_presenter.cpp" line="1557"/>
-        <source>Send Names to a Remote Provider?</source>
-        <translation>将名称发送给远程提供方？</translation>
-    </message>
-    <message>
-        <location filename="../../../src/qt/main_window_presenter.cpp" line="1559"/>
-        <source>A local ollama provider keeps your knowledge on your machine.
-
-Your answer is valid until MindForger is closed. Continue?</source>
-        <translation>使用本地 ollama 提供方可让您的知识保留在本机。
-
-您的回答在 MindForger 关闭前有效。是否继续？</translation>
-    </message>
-    <message>
-        <location filename="../../../src/qt/main_window_presenter.cpp" line="1567"/>
-        <source>You did not allow to send it to &apos;%1&apos; - restart MindForger to be asked again</source>
-        <translation>您未允许发送给 &apos;%1&apos; - 重新启动 MindForger 后将再次询问</translation>
-    </message>
-    <message>
-        <location filename="../../../src/qt/main_window_presenter.cpp" line="1586"/>
-        <location filename="../../../src/qt/main_window_presenter.cpp" line="2176"/>
-        <source>stopped</source>
-        <translation>已停止</translation>
-    </message>
-    <message>
-        <location filename="../../../src/qt/main_window_presenter.cpp" line="1587"/>
-        <source>Wingman was stopped</source>
-        <translation>AI 助手已停止</translation>
-    </message>
-    <message>
-        <location filename="../../../src/qt/main_window_presenter.cpp" line="1592"/>
-        <location filename="../../../src/qt/main_window_presenter.cpp" line="1783"/>
-        <source>Wingman failed: %1</source>
-        <translation>AI 助手失败：%1</translation>
-    </message>
-    <message>
-        <location filename="../../../src/qt/main_window_presenter.cpp" line="1629"/>
-        <source>Suggestions discarded - an editor was opened while Wingman was running</source>
-        <translation>建议已丢弃 - AI 助手运行时打开了编辑器</translation>
-    </message>
-    <message>
         <location filename="../../../src/qt/main_window_presenter.cpp" line="1647"/>
         <source>Changes were NOT saved: %1</source>
         <translation>更改未保存：%1</translation>
@@ -4914,271 +4778,6 @@ They are kept only until MindForger is closed. Check free disk space and permiss
 %1
 
 更改仅保留到 MindForger 关闭为止。请检查磁盘可用空间和权限，然后重新保存笔记本。</translation>
-    </message>
-    <message>
-        <location filename="../../../src/qt/main_window_presenter.cpp" line="1673"/>
-        <source>Nothing to suggest - the class template of the Note expects no missing values with a list of allowed values</source>
-        <translation>没有可建议的内容 - 笔记的类模板没有缺失带允许值列表的值</translation>
-    </message>
-    <message>
-        <location filename="../../../src/qt/main_window_presenter.cpp" line="1680"/>
-        <source>Wingman is suggesting missing values of &apos;%1&apos;...</source>
-        <translation>AI 助手正在为 &apos;%1&apos; 建议缺失的值...</translation>
-    </message>
-    <message>
-        <location filename="../../../src/qt/main_window_presenter.cpp" line="1682"/>
-        <location filename="../../../src/qt/main_window_presenter.cpp" line="1725"/>
-        <location filename="../../../src/qt/main_window_presenter.cpp" line="1861"/>
-        <location filename="../../../src/qt/main_window_presenter.cpp" line="2158"/>
-        <location filename="../../../src/qt/main_window_presenter.cpp" line="2188"/>
-        <source>Stop</source>
-        <translation>停止</translation>
-    </message>
-    <message>
-        <location filename="../../../src/qt/main_window_presenter.cpp" line="1683"/>
-        <location filename="../../../src/qt/main_window_presenter.cpp" line="1727"/>
-        <source>Suggest Missing Values</source>
-        <translation>建议缺失的值</translation>
-    </message>
-    <message>
-        <location filename="../../../src/qt/main_window_presenter.cpp" line="1688"/>
-        <location filename="../../../src/qt/main_window_presenter.cpp" line="1746"/>
-        <source>Wingman did not suggest any value</source>
-        <translation>AI 助手没有建议任何值</translation>
-    </message>
-    <message>
-        <location filename="../../../src/qt/main_window_presenter.cpp" line="1695"/>
-        <source>Wingman suggested values - review them in the Attributes tab or in the Ontology dialog</source>
-        <translation>AI 助手已建议一些值 - 请在“属性”选项卡或“本体”对话框中审核</translation>
-    </message>
-    <message>
-        <location filename="../../../src/qt/main_window_presenter.cpp" line="1720"/>
-        <source>Nothing to suggest - no Note of the Notebook misses a value with a list of allowed values</source>
-        <translation>没有可建议的内容 - 笔记本中没有笔记缺少带允许值列表的值</translation>
-    </message>
-    <message>
-        <location filename="../../../src/qt/main_window_presenter.cpp" line="1725"/>
-        <source>Wingman is suggesting missing values...</source>
-        <translation>AI 助手正在建议缺失的值...</translation>
-    </message>
-    <message>
-        <location filename="../../../src/qt/main_window_presenter.cpp" line="1734"/>
-        <source>Wingman is suggesting missing values of Note %1/%2:
-%3</source>
-        <translation>AI 助手正在为笔记 %1/%2 建议缺失的值：
-%3</translation>
-    </message>
-    <message>
-        <location filename="../../../src/qt/main_window_presenter.cpp" line="1757"/>
-        <source>You did not allow to send names of Notebooks and Notes to Wingman - restart MindForger to be asked again, or use a local provider</source>
-        <translation>您未允许将笔记本和笔记的名称发送给 AI 助手 - 重新启动 MindForger 后将再次询问，或使用本地提供方</translation>
-    </message>
-    <message>
-        <location filename="../../../src/qt/main_window_presenter.cpp" line="1760"/>
-        <source>Wingman is not available - configure it in the preferences</source>
-        <translation>AI 助手不可用 - 请在首选项中配置</translation>
-    </message>
-    <message>
-        <location filename="../../../src/qt/main_window_presenter.cpp" line="1767"/>
-        <source>Wingman</source>
-        <translation>AI 助手</translation>
-    </message>
-    <message>
-        <location filename="../../../src/qt/main_window_presenter.cpp" line="1782"/>
-        <source>Stopped - you can change the question and ask again</source>
-        <translation>已停止 - 您可以修改问题后重新提问</translation>
-    </message>
-    <message>
-        <location filename="../../../src/qt/main_window_presenter.cpp" line="1794"/>
-        <source>%1 is choosing search words...</source>
-        <translation>%1 正在选择搜索词...</translation>
-    </message>
-    <message>
-        <location filename="../../../src/qt/main_window_presenter.cpp" line="1804"/>
-        <source>%1 is fixing its queries...</source>
-        <translation>%1 正在修正其查询...</translation>
-    </message>
-    <message>
-        <location filename="../../../src/qt/main_window_presenter.cpp" line="1805"/>
-        <source>%1 is writing queries...</source>
-        <translation>%1 正在编写查询...</translation>
-    </message>
-    <message>
-        <location filename="../../../src/qt/main_window_presenter.cpp" line="1820"/>
-        <source>Wingman did not write any query - try to rephrase the question</source>
-        <translation>AI 助手没有写出任何查询 - 请尝试换一种问法</translation>
-    </message>
-    <message>
-        <location filename="../../../src/qt/main_window_presenter.cpp" line="1824"/>
-        <source>Wingman wrote 1 query</source>
-        <translation>AI 助手写了 1 条查询</translation>
-    </message>
-    <message>
-        <location filename="../../../src/qt/main_window_presenter.cpp" line="1825"/>
-        <source>Wingman wrote %1 queries</source>
-        <translation>AI 助手写了 %1 条查询</translation>
-    </message>
-    <message>
-        <location filename="../../../src/qt/main_window_presenter.cpp" line="1826"/>
-        <source>Wingman answered your question - open %1 to see it</source>
-        <translation>AI 助手已回答您的问题 - 打开%1查看</translation>
-    </message>
-    <message>
-        <location filename="../../../src/qt/main_window_presenter.cpp" line="1849"/>
-        <source>No categories - give classes keywords in the Ontology e.g. book HAS keywords: &quot;book, novel&quot;</source>
-        <translation>没有类别 - 请在本体中为类添加关键词，例如 book HAS keywords: &quot;book, novel&quot;</translation>
-    </message>
-    <message>
-        <location filename="../../../src/qt/main_window_presenter.cpp" line="1851"/>
-        <source>No uncategorized list items - the Notebook needs &apos;extract: list-items&apos; and checkbox items</source>
-        <translation>没有未分类的列表项 - 笔记本需要 &apos;extract: list-items&apos; 和复选框项</translation>
-    </message>
-    <message>
-        <location filename="../../../src/qt/main_window_presenter.cpp" line="1861"/>
-        <source>Wingman is classifying list items...</source>
-        <translation>AI 助手正在对列表项分类...</translation>
-    </message>
-    <message>
-        <location filename="../../../src/qt/main_window_presenter.cpp" line="1863"/>
-        <source>Classify List Items</source>
-        <translation>对列表项分类</translation>
-    </message>
-    <message>
-        <location filename="../../../src/qt/main_window_presenter.cpp" line="1868"/>
-        <source>Wingman is classifying list items %1/%2...</source>
-        <translation>AI 助手正在对列表项分类 %1/%2...</translation>
-    </message>
-    <message>
-        <location filename="../../../src/qt/main_window_presenter.cpp" line="1889"/>
-        <source>Wingman did not suggest any category</source>
-        <translation>AI 助手没有建议任何类别</translation>
-    </message>
-    <message>
-        <location filename="../../../src/qt/main_window_presenter.cpp" line="1895"/>
-        <location filename="../../../src/qt/main_window_presenter.cpp" line="1908"/>
-        <source>Classify Children As</source>
-        <translation>将子笔记分类为</translation>
-    </message>
-    <message>
-        <location filename="../../../src/qt/main_window_presenter.cpp" line="1909"/>
-        <source>Descendants of &apos;%1&apos; (and its list items) are instances of the class
-- derived, so new children are classified too; exclude a child by EXCLUDES:</source>
-        <translation>&apos;%1&apos; 的后代（及其列表项）是该类的实例
-- 自动推导，因此新的子笔记也会被分类；用 EXCLUDES 排除某个子笔记：</translation>
-    </message>
-    <message>
-        <location filename="../../../src/qt/main_window_presenter.cpp" line="1925"/>
-        <source>Children of &apos;%1&apos; are %2 now</source>
-        <translation>&apos;%1&apos; 的子笔记现在是 %2</translation>
-    </message>
-    <message>
-        <location filename="../../../src/qt/main_window_presenter.cpp" line="1931"/>
-        <location filename="../../../src/qt/main_window_presenter.cpp" line="1942"/>
-        <location filename="../../../src/qt/main_window_presenter.cpp" line="2190"/>
-        <source>Suggest from Wikidata</source>
-        <translation>从 Wikidata 获取建议</translation>
-    </message>
-    <message>
-        <location filename="../../../src/qt/main_window_presenter.cpp" line="1937"/>
-        <location filename="../../../src/qt/main_window_presenter.cpp" line="3211"/>
-        <source>Wingman is busy - wait for the running request or stop it</source>
-        <translation>AI 助手正忙 - 请等待当前请求完成或将其停止</translation>
-    </message>
-    <message>
-        <location filename="../../../src/qt/main_window_presenter.cpp" line="1944"/>
-        <source>Wikidata (www.wikidata.org) is a free knowledge base on the Internet.
-Only the text below will be sent to it to find what the Note is about.
-Names in Wikidata are searched in English.</source>
-        <translation>Wikidata (www.wikidata.org) 是互联网上的自由知识库。
-只会将下面的文本发送给它，以查明笔记的内容。
-Wikidata 中的名称以英文搜索。</translation>
-    </message>
-    <message>
-        <location filename="../../../src/qt/main_window_presenter.cpp" line="1953"/>
-        <source>Search for:</source>
-        <translation>搜索：</translation>
-    </message>
-    <message>
-        <location filename="../../../src/qt/main_window_presenter.cpp" line="1966"/>
-        <source>Nothing was found for &apos;%1&apos;, try another name.</source>
-        <translation>未找到与 &apos;%1&apos; 相关的内容，请尝试其他名称。</translation>
-    </message>
-    <message>
-        <location filename="../../../src/qt/main_window_presenter.cpp" line="1979"/>
-        <source>What is Note &apos;%1&apos; about?</source>
-        <translation>笔记 &apos;%1&apos; 是关于什么的？</translation>
-    </message>
-    <message>
-        <location filename="../../../src/qt/main_window_presenter.cpp" line="2007"/>
-        <source>Wikidata knows nothing new about &apos;%1&apos;</source>
-        <translation>Wikidata 没有关于 &apos;%1&apos; 的新信息</translation>
-    </message>
-    <message>
-        <location filename="../../../src/qt/main_window_presenter.cpp" line="2016"/>
-        <source>Wikidata knows a lot about it - only the first %1 claims were taken</source>
-        <translation>Wikidata 中有大量相关信息 - 仅采用了前 %1 条陈述</translation>
-    </message>
-    <message>
-        <location filename="../../../src/qt/main_window_presenter.cpp" line="2024"/>
-        <source>Recognize Entities</source>
-        <translation>识别实体</translation>
-    </message>
-    <message>
-        <location filename="../../../src/qt/main_window_presenter.cpp" line="2027"/>
-        <source>Note &apos;%1&apos;</source>
-        <translation>笔记 &apos;%1&apos;</translation>
-    </message>
-    <message>
-        <location filename="../../../src/qt/main_window_presenter.cpp" line="2038"/>
-        <source>Notebook &apos;%1&apos; (%2 Notes)</source>
-        <translation>笔记本 &apos;%1&apos;（%2 个笔记）</translation>
-    </message>
-    <message>
-        <location filename="../../../src/qt/main_window_presenter.cpp" line="2085"/>
-        <source>Named entity recognition (NER) did not find any new name</source>
-        <translation>命名实体识别 (NER) 未找到任何新名称</translation>
-    </message>
-    <message>
-        <location filename="../../../src/qt/main_window_presenter.cpp" line="2103"/>
-        <source>%1 name(s) found by NER were saved</source>
-        <translation>已保存 NER 找到的 %1 个名称</translation>
-    </message>
-    <message>
-        <location filename="../../../src/qt/main_window_presenter.cpp" line="2158"/>
-        <source>Wingman is finding names...</source>
-        <translation>AI 助手正在查找名称...</translation>
-    </message>
-    <message>
-        <location filename="../../../src/qt/main_window_presenter.cpp" line="2159"/>
-        <source>NER</source>
-        <translation>NER</translation>
-    </message>
-    <message>
-        <location filename="../../../src/qt/main_window_presenter.cpp" line="2163"/>
-        <source>Wingman is finding names %1/%2:
-%3</source>
-        <translation>AI 助手正在查找名称 %1/%2：
-%3</translation>
-    </message>
-    <message>
-        <location filename="../../../src/qt/main_window_presenter.cpp" line="2173"/>
-        <source>Wingman searched only %1 of %2 texts: %3</source>
-        <translation>AI 助手仅搜索了 %2 段文本中的 %1 段：%3</translation>
-    </message>
-    <message>
-        <location filename="../../../src/qt/main_window_presenter.cpp" line="2188"/>
-        <source>Reading Wikidata...</source>
-        <translation>正在读取 Wikidata...</translation>
-    </message>
-    <message>
-        <location filename="../../../src/qt/main_window_presenter.cpp" line="2205"/>
-        <source>Reading of Wikidata was stopped</source>
-        <translation>已停止读取 Wikidata</translation>
-    </message>
-    <message>
-        <location filename="../../../src/qt/main_window_presenter.cpp" line="2210"/>
-        <source>Unable to read Wikidata: %1</source>
-        <translation>无法读取 Wikidata：%1</translation>
     </message>
     <message>
         <location filename="../../../src/qt/main_window_presenter.cpp" line="2354"/>
@@ -5934,6 +5533,410 @@ Terms which are already defined keep working, no Note is changed or moved.</sour
         <location filename="../../../src/qt/main_window_presenter.cpp" line="5694"/>
         <source>About MindForger</source>
         <translation>关于 MindForger</translation>
+    </message>
+</context>
+<context>
+    <name>m8r::SemanticsPresenter</name>
+    <message>
+        <location filename="../../../src/qt/main_window_presenter.cpp" line="1307"/>
+        <source>Please select a Note in the Notebook.</source>
+        <translation>请在笔记本中选择一个笔记。</translation>
+    </message>
+    <message>
+        <location filename="../../../src/qt/main_window_presenter.cpp" line="1345"/>
+        <source>Restore Ontology</source>
+        <translation>恢复本体</translation>
+    </message>
+    <message>
+        <location filename="../../../src/qt/main_window_presenter.cpp" line="1346"/>
+        <source>The Ontology Notebook can&apos;t be restored from limbo.</source>
+        <translation>无法从 Limbo 恢复本体笔记本。</translation>
+    </message>
+    <message>
+        <location filename="../../../src/qt/main_window_presenter.cpp" line="1362"/>
+        <source>%1 · %2 · definitions: %3</source>
+        <translation>%1 · %2 · 定义：%3</translation>
+    </message>
+    <message>
+        <location filename="../../../src/qt/main_window_presenter.cpp" line="1370"/>
+        <location filename="../../../src/qt/main_window_presenter.cpp" line="1378"/>
+        <source>Choose Ontology Notebook</source>
+        <translation>选择本体笔记本</translation>
+    </message>
+    <message>
+        <location filename="../../../src/qt/main_window_presenter.cpp" line="1371"/>
+        <source>No Notebook has definitions of terms. Use Create, or add tag &apos;%1&apos; to your Notebook.</source>
+        <translation>没有笔记本包含术语定义。请使用“创建”，或为您的笔记本添加标签 &apos;%1&apos;。</translation>
+    </message>
+    <message>
+        <location filename="../../../src/qt/main_window_presenter.cpp" line="1379"/>
+        <source>New terms will be defined in the chosen Notebook. It gets tag &apos;%1&apos;,
+other Notebooks lose the tag - nothing else is changed in them:</source>
+        <translation>新术语将在所选笔记本中定义。它将获得标签 &apos;%1&apos;，
+其他笔记本将失去该标签 - 其他内容不变：</translation>
+    </message>
+    <message>
+        <location filename="../../../src/qt/main_window_presenter.cpp" line="1424"/>
+        <source>New Taxonomy</source>
+        <translation>新分类体系</translation>
+    </message>
+    <message>
+        <location filename="../../../src/qt/main_window_presenter.cpp" line="1428"/>
+        <source>Name of the area, e.g. Road cycling - its classes will be child Notes:</source>
+        <translation>领域名称，例如 Road cycling - 其类将是子笔记：</translation>
+    </message>
+    <message>
+        <location filename="../../../src/qt/main_window_presenter.cpp" line="1438"/>
+        <source>&apos;%1&apos; can&apos;t be used: such class is defined already, or the name has no Latin letter or digit.
+To make an existing class the root of a taxonomy, add relationship IS mf/taxonomy to its Note.</source>
+        <translation>无法使用 &apos;%1&apos;：该类已定义，或名称中没有拉丁字母或数字。
+要将现有类设为分类体系的根，请为其笔记添加关系 IS mf/taxonomy。</translation>
+    </message>
+    <message>
+        <location filename="../../../src/qt/main_window_presenter.cpp" line="1455"/>
+        <source>Add Thoughts</source>
+        <translation>添加思维类</translation>
+    </message>
+    <message>
+        <location filename="../../../src/qt/main_window_presenter.cpp" line="1456"/>
+        <source>Nothing to add: all classes of taxonomy Thought are defined already, or you use class &apos;thought&apos; for something else.</source>
+        <translation>没有可添加的内容：分类体系 Thought 的所有类都已定义，或您已将类 &apos;thought&apos; 用于其他用途。</translation>
+    </message>
+    <message>
+        <location filename="../../../src/qt/main_window_presenter.cpp" line="1479"/>
+        <source>%1 .cave file(s) written</source>
+        <translation>已写入 %1 个 .cave 文件</translation>
+    </message>
+    <message>
+        <location filename="../../../src/qt/main_window_presenter.cpp" line="1499"/>
+        <source>Remove Claims</source>
+        <translation>移除陈述</translation>
+    </message>
+    <message>
+        <location filename="../../../src/qt/main_window_presenter.cpp" line="1500"/>
+        <source>Do you really want to remove %1 claim(s)? It can&apos;t be undone.</source>
+        <translation>确定要移除 %1 条陈述吗？此操作无法撤销。</translation>
+    </message>
+    <message>
+        <location filename="../../../src/qt/main_window_presenter.cpp" line="1547"/>
+        <source>Wingman provider &apos;%1&apos; does not run on this machine: the titles and text of the Notes (or list items) will be sent to it.</source>
+        <translation>AI 助手提供方 &apos;%1&apos; 不在本机运行：笔记的标题和文本（或列表项）将发送给它。</translation>
+    </message>
+    <message>
+        <location filename="../../../src/qt/main_window_presenter.cpp" line="1549"/>
+        <source>Wingman provider &apos;%1&apos; does not run on this machine: your questions, the Ontology and names of Notebooks and Notes relevant to the questions will be sent to it. The text of your Notes will not.</source>
+        <translation>AI 助手提供方 &apos;%1&apos; 不在本机运行：您的问题、本体以及与问题相关的笔记本和笔记名称将发送给它。笔记文本不会发送。</translation>
+    </message>
+    <message>
+        <location filename="../../../src/qt/main_window_presenter.cpp" line="1556"/>
+        <source>Send Notes to a Remote Provider?</source>
+        <translation>将笔记发送给远程提供方？</translation>
+    </message>
+    <message>
+        <location filename="../../../src/qt/main_window_presenter.cpp" line="1557"/>
+        <source>Send Names to a Remote Provider?</source>
+        <translation>将名称发送给远程提供方？</translation>
+    </message>
+    <message>
+        <location filename="../../../src/qt/main_window_presenter.cpp" line="1559"/>
+        <source>A local ollama provider keeps your knowledge on your machine.
+
+Your answer is valid until MindForger is closed. Continue?</source>
+        <translation>使用本地 ollama 提供方可让您的知识保留在本机。
+
+您的回答在 MindForger 关闭前有效。是否继续？</translation>
+    </message>
+    <message>
+        <location filename="../../../src/qt/main_window_presenter.cpp" line="1567"/>
+        <source>You did not allow to send it to &apos;%1&apos; - restart MindForger to be asked again</source>
+        <translation>您未允许发送给 &apos;%1&apos; - 重新启动 MindForger 后将再次询问</translation>
+    </message>
+    <message>
+        <location filename="../../../src/qt/main_window_presenter.cpp" line="1586"/>
+        <location filename="../../../src/qt/main_window_presenter.cpp" line="2176"/>
+        <source>stopped</source>
+        <translation>已停止</translation>
+    </message>
+    <message>
+        <location filename="../../../src/qt/main_window_presenter.cpp" line="1587"/>
+        <source>Wingman was stopped</source>
+        <translation>AI 助手已停止</translation>
+    </message>
+    <message>
+        <location filename="../../../src/qt/main_window_presenter.cpp" line="1592"/>
+        <location filename="../../../src/qt/main_window_presenter.cpp" line="1783"/>
+        <source>Wingman failed: %1</source>
+        <translation>AI 助手失败：%1</translation>
+    </message>
+    <message>
+        <location filename="../../../src/qt/main_window_presenter.cpp" line="1629"/>
+        <source>Suggestions discarded - an editor was opened while Wingman was running</source>
+        <translation>建议已丢弃 - AI 助手运行时打开了编辑器</translation>
+    </message>
+    <message>
+        <location filename="../../../src/qt/main_window_presenter.cpp" line="1673"/>
+        <source>Nothing to suggest - the class template of the Note expects no missing values with a list of allowed values</source>
+        <translation>没有可建议的内容 - 笔记的类模板没有缺失带允许值列表的值</translation>
+    </message>
+    <message>
+        <location filename="../../../src/qt/main_window_presenter.cpp" line="1680"/>
+        <source>Wingman is suggesting missing values of &apos;%1&apos;...</source>
+        <translation>AI 助手正在为 &apos;%1&apos; 建议缺失的值...</translation>
+    </message>
+    <message>
+        <location filename="../../../src/qt/main_window_presenter.cpp" line="1682"/>
+        <location filename="../../../src/qt/main_window_presenter.cpp" line="1725"/>
+        <location filename="../../../src/qt/main_window_presenter.cpp" line="1861"/>
+        <location filename="../../../src/qt/main_window_presenter.cpp" line="2158"/>
+        <location filename="../../../src/qt/main_window_presenter.cpp" line="2188"/>
+        <source>Stop</source>
+        <translation>停止</translation>
+    </message>
+    <message>
+        <location filename="../../../src/qt/main_window_presenter.cpp" line="1683"/>
+        <location filename="../../../src/qt/main_window_presenter.cpp" line="1727"/>
+        <source>Suggest Missing Values</source>
+        <translation>建议缺失的值</translation>
+    </message>
+    <message>
+        <location filename="../../../src/qt/main_window_presenter.cpp" line="1688"/>
+        <location filename="../../../src/qt/main_window_presenter.cpp" line="1746"/>
+        <source>Wingman did not suggest any value</source>
+        <translation>AI 助手没有建议任何值</translation>
+    </message>
+    <message>
+        <location filename="../../../src/qt/main_window_presenter.cpp" line="1695"/>
+        <source>Wingman suggested values - review them in the Attributes tab or in the Ontology dialog</source>
+        <translation>AI 助手已建议一些值 - 请在“属性”选项卡或“本体”对话框中审核</translation>
+    </message>
+    <message>
+        <location filename="../../../src/qt/main_window_presenter.cpp" line="1720"/>
+        <source>Nothing to suggest - no Note of the Notebook misses a value with a list of allowed values</source>
+        <translation>没有可建议的内容 - 笔记本中没有笔记缺少带允许值列表的值</translation>
+    </message>
+    <message>
+        <location filename="../../../src/qt/main_window_presenter.cpp" line="1725"/>
+        <source>Wingman is suggesting missing values...</source>
+        <translation>AI 助手正在建议缺失的值...</translation>
+    </message>
+    <message>
+        <location filename="../../../src/qt/main_window_presenter.cpp" line="1734"/>
+        <source>Wingman is suggesting missing values of Note %1/%2:
+%3</source>
+        <translation>AI 助手正在为笔记 %1/%2 建议缺失的值：
+%3</translation>
+    </message>
+    <message>
+        <location filename="../../../src/qt/main_window_presenter.cpp" line="1757"/>
+        <source>You did not allow to send names of Notebooks and Notes to Wingman - restart MindForger to be asked again, or use a local provider</source>
+        <translation>您未允许将笔记本和笔记的名称发送给 AI 助手 - 重新启动 MindForger 后将再次询问，或使用本地提供方</translation>
+    </message>
+    <message>
+        <location filename="../../../src/qt/main_window_presenter.cpp" line="1760"/>
+        <source>Wingman is not available - configure it in the preferences</source>
+        <translation>AI 助手不可用 - 请在首选项中配置</translation>
+    </message>
+    <message>
+        <location filename="../../../src/qt/main_window_presenter.cpp" line="1767"/>
+        <source>Wingman</source>
+        <translation>AI 助手</translation>
+    </message>
+    <message>
+        <location filename="../../../src/qt/main_window_presenter.cpp" line="1782"/>
+        <source>Stopped - you can change the question and ask again</source>
+        <translation>已停止 - 您可以修改问题后重新提问</translation>
+    </message>
+    <message>
+        <location filename="../../../src/qt/main_window_presenter.cpp" line="1794"/>
+        <source>%1 is choosing search words...</source>
+        <translation>%1 正在选择搜索词...</translation>
+    </message>
+    <message>
+        <location filename="../../../src/qt/main_window_presenter.cpp" line="1804"/>
+        <source>%1 is fixing its queries...</source>
+        <translation>%1 正在修正其查询...</translation>
+    </message>
+    <message>
+        <location filename="../../../src/qt/main_window_presenter.cpp" line="1805"/>
+        <source>%1 is writing queries...</source>
+        <translation>%1 正在编写查询...</translation>
+    </message>
+    <message>
+        <location filename="../../../src/qt/main_window_presenter.cpp" line="1820"/>
+        <source>Wingman did not write any query - try to rephrase the question</source>
+        <translation>AI 助手没有写出任何查询 - 请尝试换一种问法</translation>
+    </message>
+    <message>
+        <location filename="../../../src/qt/main_window_presenter.cpp" line="1824"/>
+        <source>Wingman wrote 1 query</source>
+        <translation>AI 助手写了 1 条查询</translation>
+    </message>
+    <message>
+        <location filename="../../../src/qt/main_window_presenter.cpp" line="1825"/>
+        <source>Wingman wrote %1 queries</source>
+        <translation>AI 助手写了 %1 条查询</translation>
+    </message>
+    <message>
+        <location filename="../../../src/qt/main_window_presenter.cpp" line="1826"/>
+        <source>Wingman answered your question - open %1 to see it</source>
+        <translation>AI 助手已回答您的问题 - 打开%1查看</translation>
+    </message>
+    <message>
+        <location filename="../../../src/qt/main_window_presenter.cpp" line="1849"/>
+        <source>No categories - give classes keywords in the Ontology e.g. book HAS keywords: &quot;book, novel&quot;</source>
+        <translation>没有类别 - 请在本体中为类添加关键词，例如 book HAS keywords: &quot;book, novel&quot;</translation>
+    </message>
+    <message>
+        <location filename="../../../src/qt/main_window_presenter.cpp" line="1851"/>
+        <source>No uncategorized list items - the Notebook needs &apos;extract: list-items&apos; and checkbox items</source>
+        <translation>没有未分类的列表项 - 笔记本需要 &apos;extract: list-items&apos; 和复选框项</translation>
+    </message>
+    <message>
+        <location filename="../../../src/qt/main_window_presenter.cpp" line="1861"/>
+        <source>Wingman is classifying list items...</source>
+        <translation>AI 助手正在对列表项分类...</translation>
+    </message>
+    <message>
+        <location filename="../../../src/qt/main_window_presenter.cpp" line="1863"/>
+        <source>Classify List Items</source>
+        <translation>对列表项分类</translation>
+    </message>
+    <message>
+        <location filename="../../../src/qt/main_window_presenter.cpp" line="1868"/>
+        <source>Wingman is classifying list items %1/%2...</source>
+        <translation>AI 助手正在对列表项分类 %1/%2...</translation>
+    </message>
+    <message>
+        <location filename="../../../src/qt/main_window_presenter.cpp" line="1889"/>
+        <source>Wingman did not suggest any category</source>
+        <translation>AI 助手没有建议任何类别</translation>
+    </message>
+    <message>
+        <location filename="../../../src/qt/main_window_presenter.cpp" line="1895"/>
+        <location filename="../../../src/qt/main_window_presenter.cpp" line="1908"/>
+        <source>Classify Children As</source>
+        <translation>将子笔记分类为</translation>
+    </message>
+    <message>
+        <location filename="../../../src/qt/main_window_presenter.cpp" line="1909"/>
+        <source>Descendants of &apos;%1&apos; (and its list items) are instances of the class
+- derived, so new children are classified too; exclude a child by EXCLUDES:</source>
+        <translation>&apos;%1&apos; 的后代（及其列表项）是该类的实例
+- 自动推导，因此新的子笔记也会被分类；用 EXCLUDES 排除某个子笔记：</translation>
+    </message>
+    <message>
+        <location filename="../../../src/qt/main_window_presenter.cpp" line="1925"/>
+        <source>Children of &apos;%1&apos; are %2 now</source>
+        <translation>&apos;%1&apos; 的子笔记现在是 %2</translation>
+    </message>
+    <message>
+        <location filename="../../../src/qt/main_window_presenter.cpp" line="1931"/>
+        <location filename="../../../src/qt/main_window_presenter.cpp" line="1942"/>
+        <location filename="../../../src/qt/main_window_presenter.cpp" line="2190"/>
+        <source>Suggest from Wikidata</source>
+        <translation>从 Wikidata 获取建议</translation>
+    </message>
+    <message>
+        <location filename="../../../src/qt/main_window_presenter.cpp" line="1937"/>
+        <location filename="../../../src/qt/main_window_presenter.cpp" line="3211"/>
+        <source>Wingman is busy - wait for the running request or stop it</source>
+        <translation>AI 助手正忙 - 请等待当前请求完成或将其停止</translation>
+    </message>
+    <message>
+        <location filename="../../../src/qt/main_window_presenter.cpp" line="1944"/>
+        <source>Wikidata (www.wikidata.org) is a free knowledge base on the Internet.
+Only the text below will be sent to it to find what the Note is about.
+Names in Wikidata are searched in English.</source>
+        <translation>Wikidata (www.wikidata.org) 是互联网上的自由知识库。
+只会将下面的文本发送给它，以查明笔记的内容。
+Wikidata 中的名称以英文搜索。</translation>
+    </message>
+    <message>
+        <location filename="../../../src/qt/main_window_presenter.cpp" line="1953"/>
+        <source>Search for:</source>
+        <translation>搜索：</translation>
+    </message>
+    <message>
+        <location filename="../../../src/qt/main_window_presenter.cpp" line="1966"/>
+        <source>Nothing was found for &apos;%1&apos;, try another name.</source>
+        <translation>未找到与 &apos;%1&apos; 相关的内容，请尝试其他名称。</translation>
+    </message>
+    <message>
+        <location filename="../../../src/qt/main_window_presenter.cpp" line="1979"/>
+        <source>What is Note &apos;%1&apos; about?</source>
+        <translation>笔记 &apos;%1&apos; 是关于什么的？</translation>
+    </message>
+    <message>
+        <location filename="../../../src/qt/main_window_presenter.cpp" line="2007"/>
+        <source>Wikidata knows nothing new about &apos;%1&apos;</source>
+        <translation>Wikidata 没有关于 &apos;%1&apos; 的新信息</translation>
+    </message>
+    <message>
+        <location filename="../../../src/qt/main_window_presenter.cpp" line="2016"/>
+        <source>Wikidata knows a lot about it - only the first %1 claims were taken</source>
+        <translation>Wikidata 中有大量相关信息 - 仅采用了前 %1 条陈述</translation>
+    </message>
+    <message>
+        <location filename="../../../src/qt/main_window_presenter.cpp" line="2024"/>
+        <source>Recognize Entities</source>
+        <translation>识别实体</translation>
+    </message>
+    <message>
+        <location filename="../../../src/qt/main_window_presenter.cpp" line="2027"/>
+        <source>Note &apos;%1&apos;</source>
+        <translation>笔记 &apos;%1&apos;</translation>
+    </message>
+    <message>
+        <location filename="../../../src/qt/main_window_presenter.cpp" line="2038"/>
+        <source>Notebook &apos;%1&apos; (%2 Notes)</source>
+        <translation>笔记本 &apos;%1&apos;（%2 个笔记）</translation>
+    </message>
+    <message>
+        <location filename="../../../src/qt/main_window_presenter.cpp" line="2085"/>
+        <source>Named entity recognition (NER) did not find any new name</source>
+        <translation>命名实体识别 (NER) 未找到任何新名称</translation>
+    </message>
+    <message>
+        <location filename="../../../src/qt/main_window_presenter.cpp" line="2103"/>
+        <source>%1 name(s) found by NER were saved</source>
+        <translation>已保存 NER 找到的 %1 个名称</translation>
+    </message>
+    <message>
+        <location filename="../../../src/qt/main_window_presenter.cpp" line="2158"/>
+        <source>Wingman is finding names...</source>
+        <translation>AI 助手正在查找名称...</translation>
+    </message>
+    <message>
+        <location filename="../../../src/qt/main_window_presenter.cpp" line="2159"/>
+        <source>NER</source>
+        <translation>NER</translation>
+    </message>
+    <message>
+        <location filename="../../../src/qt/main_window_presenter.cpp" line="2163"/>
+        <source>Wingman is finding names %1/%2:
+%3</source>
+        <translation>AI 助手正在查找名称 %1/%2：
+%3</translation>
+    </message>
+    <message>
+        <location filename="../../../src/qt/main_window_presenter.cpp" line="2173"/>
+        <source>Wingman searched only %1 of %2 texts: %3</source>
+        <translation>AI 助手仅搜索了 %2 段文本中的 %1 段：%3</translation>
+    </message>
+    <message>
+        <location filename="../../../src/qt/main_window_presenter.cpp" line="2188"/>
+        <source>Reading Wikidata...</source>
+        <translation>正在读取 Wikidata...</translation>
+    </message>
+    <message>
+        <location filename="../../../src/qt/main_window_presenter.cpp" line="2205"/>
+        <source>Reading of Wikidata was stopped</source>
+        <translation>已停止读取 Wikidata</translation>
+    </message>
+    <message>
+        <location filename="../../../src/qt/main_window_presenter.cpp" line="2210"/>
+        <source>Unable to read Wikidata: %1</source>
+        <translation>无法读取 Wikidata：%1</translation>
     </message>
 </context>
 <context>

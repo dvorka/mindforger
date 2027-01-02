@@ -47,6 +47,10 @@ constexpr int MAX_UNTANGLING = 300;
 // bands are uncrossed when nodes are almost in place, but still can adapt to the swap
 constexpr double UNCROSS_FROM = 0.5;
 constexpr double UNCROSS_TO = 0.02;
+// compared pairs of bands in one step (~2 ms) and in total (~0.5 s): a dense graph has
+// to settle soon too, its bands can't be untangled anyway
+constexpr size_t MAX_COMPARED = 500000;
+constexpr size_t MAX_COMPARED_TOTAL = 100000000;
 // part of the area which can be covered by nodes, the rest is for lines and labels
 constexpr double MAX_COVERED = 0.3;
 
@@ -126,6 +130,8 @@ KnowledgeGraphLayout::KnowledgeGraphLayout(
       stretch{1},
       untangling{0},
       swapped{0},
+      candidate{0},
+      compared{0},
       area(area),
       isList{!graph.nodes.empty() && graph.nodes[0].isCore()},
       fitting{sizes.size()}
@@ -298,21 +304,34 @@ bool KnowledgeGraphLayout::step()
         return !isSettled();
     }
 
+    if(candidate) {
+        if(uncross()) cool();
+        return true;
+    }
+
     applyBands();
     applyMagnets();
     applySides();
     for(Body& b:bodies) {
+        if(b.fixed) {
+            // bands use the velocity: the one of a node which does not move is 0
+            b.velocity = Point{0, 0};
+            continue;
+        }
         b.velocity = Point{b.velocity.x*FRICTION, b.velocity.y*FRICTION};
-        if(b.fixed) continue;
         b.position.x += b.velocity.x;
         b.position.y += b.velocity.y;
     }
     applyWalls();
-    if(heat < UNCROSS_FROM && heat > UNCROSS_TO) uncross();
+    if(heat >= UNCROSS_FROM || heat <= UNCROSS_TO || uncross()) cool();
+    return true;
+}
+
+void KnowledgeGraphLayout::cool()
+{
     sortSweep();
     separate();
     heat *= pow(COLD, 1.0/COOLING_STEPS);
-    return true;
 }
 
 void KnowledgeGraphLayout::reheat(double heat)
@@ -342,6 +361,7 @@ void KnowledgeGraphLayout::shuffle(unsigned seed)
         bodies[i].velocity = Point{0, 0};
         bodies[i].fixed = false;
     }
+    candidate = compared = 0;
     if(isList) {
         for(size_t i=1; i<order.size(); i++) {
             swap(order[i], order[1 + static_cast<size_t>(next()*i)]);
@@ -430,22 +450,43 @@ void KnowledgeGraphLayout::applySides()
     }
 }
 
-void KnowledgeGraphLayout::uncross()
+bool KnowledgeGraphLayout::isSwappable(size_t a, size_t b) const
 {
-    if(++swapped >= bodies.size()) swapped = 1;
-    if(swapped >= bodies.size() || !countCrossings(swapped, swapped)) return;
-    Body& a = bodies[swapped];
-    if(a.fixed) return;
-    for(size_t i=1; i<bodies.size(); i++) {
-        Body& b = bodies[i];
-        // side of the node has a meaning, it must not be changed
-        if(i == swapped || b.fixed || a.side.x != b.side.x || a.side.y != b.side.y) {
-            continue;
-        }
-        const int crossings = countCrossings(swapped, i);
-        swap(a.position, b.position);
-        if(countCrossings(swapped, i) >= crossings) swap(a.position, b.position);
+    const Body& x = bodies[a];
+    const Body& y = bodies[b];
+    // side of the node has a meaning, it must not be changed
+    return a != b && !x.fixed && !y.fixed && x.side.x == y.side.x
+        && x.side.y == y.side.y;
+}
+
+bool KnowledgeGraphLayout::uncross()
+{
+    if(compared > MAX_COMPARED_TOTAL) {
+        candidate = 0;
+        return true;
     }
+    if(!candidate) {
+        if(++swapped >= bodies.size()) swapped = 1;
+        if(swapped >= bodies.size() || !countCrossings(swapped, swapped)) return true;
+        candidate = 1;
+    }
+    // crossings are counted twice, all bands are compared w/ bands of both nodes
+    const size_t comparedByOne = 8*bands.size()*bands.size()/bodies.size() + 1;
+    const size_t limit = compared + MAX_COMPARED;
+    for(; candidate<bodies.size(); candidate++) {
+        if(!isSwappable(swapped, candidate)) continue;
+        if(compared > limit) return false;
+        compared += comparedByOne;
+        Body& a = bodies[swapped];
+        Body& b = bodies[candidate];
+        const int crossings = countCrossings(swapped, candidate);
+        swap(a.position, b.position);
+        if(countCrossings(swapped, candidate) >= crossings) {
+            swap(a.position, b.position);
+        }
+    }
+    candidate = 0;
+    return true;
 }
 
 int KnowledgeGraphLayout::countCrossings(size_t a, size_t b) const

@@ -170,13 +170,20 @@ protected:
     // for long
     static constexpr int LIST_MODELS_TIMEOUT_SECONDS = 10;
 
-#if !defined(__APPLE__) && !defined(_WIN32)
     /**
-     * @brief Abort the cURL request when the command is stopped - the command must
-     * outlive the request.
+     * @brief Send JSON to the LLM provider, its answer is command.httpResponse.
+     *
+     * @return false if it failed, the command says why.
      */
-    static void makeStoppable(void* curl, CommandWingmanChat& command);
-#endif
+    bool postJson(
+        const std::string& url,
+        const std::vector<std::string>& headers,
+        const std::string& json,
+        CommandWingmanChat& command) const;
+    /**
+     * @brief There is no answer because of the error.
+     */
+    void fail(CommandWingmanChat& command, const std::string& error) const;
 
 public:
     explicit Wingman(WingmanLlmProviders llmProvider);
@@ -211,6 +218,9 @@ public:
 
     /**
      * @brief Chat with LLM model specified by the 'command'.
+     *
+     * @throws nlohmann::json::exception if the provider answers something unexpected -
+     * Mind::wingmanChat() makes it an error of the command.
      */
     virtual void chat(CommandWingmanChat& command) = 0;
 

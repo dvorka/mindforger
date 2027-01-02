@@ -18,6 +18,8 @@
 */
 #include "main_menu_presenter.h"
 
+#include "semantics/semantics_presenter.h"
+
 #include "navigator_presenter.h"
 
 namespace m8r {
@@ -92,31 +94,33 @@ MainMenuPresenter::MainMenuPresenter(MainWindowPresenter* mwp)
     QObject::connect(view->actionFindOutlineByName, SIGNAL(triggered()), mwp, SLOT(doActionFindOutlineByName()));
     QObject::connect(view->actionFindNoteByName, SIGNAL(triggered()), mwp, SLOT(doActionFindNoteByName()));
     QObject::connect(view->actionFindNoteByMetadata, SIGNAL(triggered()), mwp, SLOT(doActionFindNoteByMetadata()));
+    SemanticsPresenter* semantics = mwp->getSemanticsPresenter();
     QObject::connect(
-        view->actionFindSemantic, SIGNAL(triggered()), mwp,
+        view->actionFindSemantic, SIGNAL(triggered()), semantics,
         SLOT(doActionSemanticQuery()));
     QObject::connect(
-        view->actionOutlineWingmanSuggestValues, SIGNAL(triggered()), mwp,
+        view->actionOutlineWingmanSuggestValues, SIGNAL(triggered()), semantics,
         SLOT(doActionSuggestMissingValuesOfNotebook()));
     QObject::connect(
-        view->actionOutlineWingmanClassifyItems, SIGNAL(triggered()), mwp,
+        view->actionOutlineWingmanClassifyItems, SIGNAL(triggered()), semantics,
         SLOT(doActionClassifyListItems()));
     QObject::connect(
-        view->actionNoteWingmanSuggestValues, SIGNAL(triggered()), mwp,
+        view->actionNoteWingmanSuggestValues, SIGNAL(triggered()), semantics,
         SLOT(doActionSuggestMissingValues()));
     QObject::connect(
         view->actionNoteShortcutTarget, SIGNAL(triggered()), mwp,
         SLOT(doActionNoteShortcutTarget()));
     QObject::connect(
-        view->actionNoteClassifyChildren, SIGNAL(triggered()), mwp,
+        view->actionNoteClassifyChildren, SIGNAL(triggered()), semantics,
         SLOT(doActionClassifyChildren()));
     QObject::connect(
-        view->actionNoteSuggestFromWikidata, SIGNAL(triggered()), mwp,
+        view->actionNoteSuggestFromWikidata, SIGNAL(triggered()), semantics,
         SLOT(doActionSuggestFromWikidata()));
     QObject::connect(
-        view->actionNoteNer, SIGNAL(triggered()), mwp, SLOT(doActionNoteNer()));
+        view->actionNoteNer, SIGNAL(triggered()), semantics, SLOT(doActionNoteNer()));
     QObject::connect(
-        view->actionOutlineNer, SIGNAL(triggered()), mwp, SLOT(doActionOutlineNer()));
+        view->actionOutlineNer, SIGNAL(triggered()), semantics,
+        SLOT(doActionOutlineNer()));
     QObject::connect(view->actionFindOutlineByTag, SIGNAL(triggered()), mwp, SLOT(doActionFindOutlineByTag()));
     QObject::connect(view->actionFindNoteByTag, SIGNAL(triggered()), mwp, SLOT(doActionFindNoteByTag()));
 
@@ -137,7 +141,7 @@ MainMenuPresenter::MainMenuPresenter(MainWindowPresenter* mwp)
     QObject::connect(view->actionViewTags, SIGNAL(triggered()), mwp, SLOT(doActionViewTagCloud()));
     QObject::connect(view->actionViewNavigator, SIGNAL(triggered()), mwp, SLOT(doActionViewKnowledgeGraphNavigator()));
     QObject::connect(
-        view->actionViewOntology, SIGNAL(triggered()), mwp,
+        view->actionViewOntology, SIGNAL(triggered()), semantics,
         SLOT(doActionViewOntology()));
     QObject::connect(view->actionViewCli, SIGNAL(triggered()), mwp, SLOT(doActionCli()));
     QObject::connect(view->actionViewRecentNotes, SIGNAL(triggered()), mwp, SLOT(doActionViewRecentNotes()));

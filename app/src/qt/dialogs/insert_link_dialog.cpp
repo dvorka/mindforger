@@ -46,7 +46,7 @@ InsertLinkDialog::InsertLinkDialog(QWidget* parent)
     closeButton = new QPushButton{tr("&Cancel")};
 
     // dialogs
-    findOutlineByNameDialog = new FindOutlineByNameDialog{this};
+    findOutlineByNameDialog = new FindThingByNameDialog{this};
     findOutlineByNameDialog->setWindowTitle(tr("Find Notebook as Link Target"));
     findNoteByNameDialog = new FindNoteByNameDialog{this};
     findNoteByNameDialog->setWindowTitle(tr("Find Note as Link Target"));

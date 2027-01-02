@@ -50,6 +50,8 @@ class NavigatorPresenter : public QObject
     std::vector<KnowledgeGraphNode> trail;
     // the last O/N shown next to the graph
     SemanticTarget shown;
+    // the presenter itself shows the text, the graph must not follow it
+    bool isGoing;
 
 public:
     explicit NavigatorPresenter(NavigatorView* view, QObject* parent, Mind* mind);
@@ -113,6 +115,10 @@ private:
     void startVisit(const KnowledgeGraphNode& node, const SemanticTarget& target);
     void setCentral(const KnowledgeGraphNode& node);
     /**
+     * @brief O/N whose text is shown next to the node, invalid if there is none.
+     */
+    SemanticTarget textOf(const KnowledgeGraphNode& node) const;
+    /**
      * @brief Make the node central and show its text.
      */
     void goTo(const KnowledgeGraphNode& node);
@@ -125,7 +131,6 @@ private:
      * @brief Show what there is no place for: find it or show the next batch.
      */
     void showMore();
-    bool isMoreFound() const;
 
     /**
      * @brief Rich text shown on hover: what the thing is and its attributes.

@@ -103,6 +103,7 @@ NavigatorView::NavigatorView(QWidget* parent)
       nodeFont{font()},
       labelFont{font()},
       dragged{nullptr},
+      chosen{nullptr},
       stretch{1},
       isCentering{true}
 {
@@ -139,7 +140,8 @@ void NavigatorView::clear()
     nodes.clear();
     edges.clear();
     layout.reset();
-    dragged = nullptr;
+    measured.clear();
+    dragged = chosen = nullptr;
     navigatorScene->clear();
     origin = viewCenter = QPointF{};
     resetTransform();
@@ -153,7 +155,8 @@ void NavigatorView::setGraph(const KnowledgeSubGraph& graph, Semantics& semantic
     for(NavigatorEdge* e:edges) delete e;
     edges.clear();
     nodes.clear();
-    dragged = nullptr;
+    dragged = chosen = nullptr;
+    graphSize = viewport()->size();
 
     // the central node is moved to [0, 0] together w/ the view: it is not visible
     auto central = former.find(graph.nodes[0].getKey());
@@ -227,7 +230,8 @@ void NavigatorView::timerEvent(QTimerEvent* event)
 {
     if(event->timerId() == resizeTimer.timerId()) {
         resizeTimer.stop();
-        emit signalResized();
+        // the graph might have been made after the resize
+        if(viewport()->size() != graphSize) emit signalResized();
         return;
     }
     if(event->timerId() != timer.timerId()) {
@@ -304,13 +308,26 @@ KnowledgeGraphLayout::Size NavigatorView::getArea() const
         static_cast<double>(viewport()->height())};
 }
 
+const KnowledgeGraphLayout::Size& NavigatorView::measure(
+    const KnowledgeGraphNode& node, Semantics& semantics)
+{
+    // name of the Notebook and numbers are parts of the text
+    const string key =
+        node.getKey() + "|" + node.notebook + "|" + to_string(node.cardinality);
+    auto known = measured.find(key);
+    if(known == measured.end()) {
+        NavigatorNode item{key, this};
+        item.setNode(node, false, semantics);
+        known = measured.emplace(key, item.getSize()).first;
+    }
+    return known->second;
+}
+
 size_t NavigatorView::countFitting(const KnowledgeSubGraph& graph, Semantics& semantics)
 {
     vector<KnowledgeGraphLayout::Size> sizes{};
     for(const KnowledgeGraphNode& n:graph.nodes) {
-        NavigatorNode node{n.getKey(), this};
-        node.setNode(n, false, semantics);
-        sizes.push_back(node.getSize());
+        sizes.push_back(measure(n, semantics));
     }
     const vector<double> noLabels(graph.edges.size(), 0);
     return KnowledgeGraphLayout{graph, sizes, noLabels, {}, getArea()}.countFitting();
@@ -362,6 +379,7 @@ void NavigatorView::dropNode()
 void NavigatorView::highlight(const NavigatorNode* node)
 {
     if(dragged) return;
+    if(!node) node = chosen;
     for(NavigatorNode* n:nodes) n->setOpacity(node && n != node ? DIMMED : 1);
     for(NavigatorEdge* e:edges) {
         const bool isConnected = node && e->connects(node);
@@ -374,6 +392,45 @@ void NavigatorView::highlight(const NavigatorNode* node)
 /*
  * User
  */
+
+NavigatorNode* NavigatorView::findNext(Qt::Key direction) const
+{
+    const QPointF from = (chosen ? chosen : nodes[0])->pos();
+    NavigatorNode* next{nullptr};
+    qreal nearest{0};
+    for(NavigatorNode* n:nodes) {
+        const QPointF way = n->pos() - from;
+        const bool isHorizontal =
+            direction == Qt::Key_Left || direction == Qt::Key_Right;
+        const bool isBack = direction == Qt::Key_Left || direction == Qt::Key_Up;
+        const qreal ahead = (isHorizontal ? way.x() : way.y())*(isBack ? -1 : 1);
+        const qreal aside = abs(isHorizontal ? way.y() : way.x());
+        // every node is in one of 4 directions
+        if(ahead < 1 || aside > ahead) continue;
+        const qreal distance = ahead + 2*aside;
+        if(!next || distance < nearest) {
+            next = n;
+            nearest = distance;
+        }
+    }
+    return next;
+}
+
+void NavigatorView::choose(NavigatorNode* node)
+{
+    if(chosen) chosen->setChosen(false);
+    chosen = node;
+    if(chosen) {
+        chosen->setChosen(true);
+        const QRect box = mapFromScene(chosen->getSceneBox()).boundingRect();
+        if(!viewport()->rect().contains(box)) {
+            isCentering = false;
+            viewCenter = chosen->pos();
+            centerOn(viewCenter);
+        }
+    }
+    highlight(nullptr);
+}
 
 void NavigatorView::slotShuffle()
 {
@@ -405,8 +462,31 @@ void NavigatorView::stretchEdges(qreal factor)
 
 void NavigatorView::keyPressEvent(QKeyEvent* event)
 {
+    if(event->modifiers()
+       & (Qt::ControlModifier | Qt::AltModifier | Qt::MetaModifier))
+    {
+        // Ctrl+Z, Alt+1, ... are not shortcuts of the graph
+        QGraphicsView::keyPressEvent(event);
+        return;
+    }
     const bool isShift = event->modifiers() & Qt::ShiftModifier;
     switch(event->key()) {
+    case Qt::Key_Left:
+    case Qt::Key_Right:
+    case Qt::Key_Up:
+    case Qt::Key_Down:
+        if(!nodes.empty()) {
+            NavigatorNode* next = findNext(static_cast<Qt::Key>(event->key()));
+            if(next) choose(next);
+        }
+        break;
+    case Qt::Key_Return:
+    case Qt::Key_Enter:
+        if(chosen) selectNode(chosen);
+        break;
+    case Qt::Key_Escape:
+        choose(nullptr);
+        break;
     case Qt::Key_Z:
         zoom(isShift ? 1/1.2 : 1.2);
         break;

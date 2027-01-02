@@ -555,6 +555,9 @@ public:
             const std::vector<std::string*>* preamble = nullptr,
             Stencil* outlineStencil = nullptr
     );
+    /**
+     * @brief Remember new O and return its key, which is empty if there is no O.
+     */
     std::string outlineNew(Outline* outline);
 
 

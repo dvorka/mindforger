@@ -265,7 +265,7 @@ HEADERS += \
     ./src/qt/dialogs/note_new_dialog.h \
     ./src/qt/dialogs/outline_new_dialog.h \
     ./src/qt/dialogs/fts_dialog.h \
-    ./src/qt/dialogs/find_outline_by_name_dialog.h \
+    ./src/qt/dialogs/find_thing_by_name_dialog.h \
     ./src/qt/dialogs/find_note_by_name_dialog.h \
     ./src/qt/dialogs/find_note_by_metadata_dialog.h \
     ./src/qt/dialogs/note_edit_dialog.h \
@@ -282,6 +282,7 @@ HEADERS += \
     ./src/qt/semantics/semantic_completer.h \
     ./src/qt/semantics/semantic_query_dialog.h \
     ./src/qt/semantics/ontology_dialog.h \
+    ./src/qt/semantics/semantics_presenter.h \
     ./src/qt/semantics/ontology_tab.h \
     ./src/qt/semantics/ontology_terms_tab.h \
     ./src/qt/semantics/ontology_notebook_tab.h \
@@ -413,7 +414,7 @@ SOURCES += \
     ./src/qt/dialogs/note_new_dialog.cpp \
     ./src/qt/dialogs/outline_new_dialog.cpp \
     ./src/qt/dialogs/fts_dialog.cpp \
-    ./src/qt/dialogs/find_outline_by_name_dialog.cpp \
+    ./src/qt/dialogs/find_thing_by_name_dialog.cpp \
     ./src/qt/dialogs/find_note_by_name_dialog.cpp \
     ./src/qt/dialogs/find_note_by_metadata_dialog.cpp \
     ./src/qt/dialogs/note_edit_dialog.cpp \
@@ -430,6 +431,7 @@ SOURCES += \
     ./src/qt/semantics/semantic_completer.cpp \
     ./src/qt/semantics/semantic_query_dialog.cpp \
     ./src/qt/semantics/ontology_dialog.cpp \
+    ./src/qt/semantics/semantics_presenter.cpp \
     ./src/qt/semantics/ontology_tab.cpp \
     ./src/qt/semantics/ontology_terms_tab.cpp \
     ./src/qt/semantics/ontology_notebook_tab.cpp \

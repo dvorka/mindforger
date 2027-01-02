@@ -128,6 +128,8 @@ private:
     NavigatorPresenter* navigatorPresenter;
 
     bool skipEditNoteCheck;
+    // N is shown already, selection of its row must not show it again
+    bool isLeavingNavigator;
 
 public:
     explicit OrlojPresenter(MainWindowPresenter* mainPresenter,

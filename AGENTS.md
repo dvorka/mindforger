@@ -37,6 +37,12 @@ for Linux, Windows and macOS).
 - **l10n**: wrap user-visible strings in `tr()`, but do NOT run `make l10n*`
   targets - translations are refreshed at release time. Mind the nerd and normal
   terminology (see *UI terminologies* in Architecture).
+- **Never create files or directories outside of this repository** (siblings like
+  `../mindforger-sanitize`, `$HOME`, ...), neither by a command nor by a `Makefile`
+  target or script which you write. Build output belongs to a directory inside of the
+  repository which is in `.gitignore` and which `make clean` deletes, temporary files
+  to the scratchpad of the agent or `/tmp/mf-unit-*` of tests. Delete what you created
+  when you are done.
 - Do NOT run the application to test UI changes - a clean build plus green
   library tests is sufficient.
 
@@ -53,12 +59,23 @@ cd lib/test/src && ./mindforger-lib-unit-tests    # all unit tests
 
 - A change is done when it compiles **without warnings** and the relevant tests
   pass.
-- Semantic memory only: `--gtest_filter='CaveTestCase.*'` (101 tests, ~1 s). Tests
-  use fixed `/tmp/mf-unit-*` paths: never run 2 instances at the same time.
-- Before a push: `cd build && make verify` = `lint-style` (added lines: 88 columns, tabs,
-  trailing whitespace), `lint-tidy` and `test-lib-sanitize` (ASAN, UBSAN
-  and leaks, `TEST='CaveTestCase.*'` selects tests). `test-lib-memcheck` is Valgrind.
-  `LINT_BASE` is the branch to compare with (default `master`).
+- Semantic memory only: `--gtest_filter='CaveTestCase.*'` (~1 s), Navigator:
+  `'KnowledgeGraphTestCase.*'`. Tests use fixed `/tmp/mf-unit-*` paths: never run 2
+  instances at the same time.
+- **Before you hand over sources** (the maintainer pushes them as they are) run
+  `cd build && make verify` **after your last edit**, comments and tests included, and
+  fix what it finds. It is what the CI job `verify` runs: `lint-style` (added lines: 88
+  columns, tabs, trailing whitespace), `lint-tidy` and `test-lib-sanitize` (ASAN, UBSAN
+  and leaks, `TEST='CaveTestCase.*'` selects tests). Say in the summary that it passed,
+  or why it was not run.
+- Do NOT set `LINT_BASE`: the default `origin/master` is what CI compares with, also for
+  branches made from `dev/*`. The same code can pass against `dev/3.0.0` and fail in CI,
+  because Git chooses other lines as the added ones.
+- `test-lib-memcheck` is Valgrind. Sanitizer build is in `build/sanitize/` (ignored by
+  Git, deleted by `make clean`).
+- GUI tests (focus, keyboard, switching of views) are in `app/test/qt/gui_test.cpp`:
+  `cd build && make test-app` builds the application and runs them offscreen w/ their
+  own `HOME` and repository (Linux only). They are not a part of `make verify`.
 - `build/Makefile` is the Swiss knife for everything else (`cd build && make
   help`): `build-dev`, `test-lib` (clean full rebuild - slow), `l10n-*`,
   `api-reference` (Doxygen - always build docs using this target), `distro-*`,
@@ -130,21 +147,39 @@ queries; `.cave` file next to `.md`):
 - `lib/src/representations/cave/` - parser, writer and load/save of `.cave`;
   `lib/src/model/semantic_frame.h` - claims owned by `Outline` and `Note`.
 - `lib/src/mind/semantics/` - `Semantics` is the facade (IDs, index, facts,
-  ontology, `commit()`), `semantic_vocabulary` terms, `semantic_query` queries,
+  ontology, `commit()`) whose methods are in `semantics.cpp` (index, IDs),
+  `semantic_facts`, `semantic_classes` (taxonomies, templates), `semantic_ontology`,
+  `semantic_extraction` (anchors, list items, suggestions) and `semantic_references`
+  `.cpp`. `semantic_vocabulary` terms, `semantic_query` queries,
   `semantic_rules` extraction w/o AI, `semantic_suggester` Wingman prompts,
-  `wikidata` suggestions from Wikidata.
+  `wikidata` suggestions from Wikidata, `semantic_ner` named entity recognition.
+  Answers of a model are always checked against the text and the vocabulary.
 - MindForger never connects anywhere unless the user asks for it by an action.
-- `app/src/qt/semantics/` - `ClaimsPanel` (view and editor), `OntologyDialog`,
-  `SemanticQueryDialog`; `TermLook` is the only place which renders terms.
-- Generated and derived claims are **never** stored (only *Write all CAVE* writes them
+- `lib/src/mind/ai/llm/` - `OpenAiCompatibleWingman` is the client of OpenAI,
+  OpenRouter and ollama, subclasses only say what differs.
+- `app/src/qt/semantics/` - `SemanticsPresenter` (actions, Wingman and Wikidata
+  requests), `ClaimsPanel` (view and editor), `OntologyDialog`,
+  `SemanticQueryDialog`, `NerDialog` > `NerReviewDialog`; `TermLook` is the only place
+  which renders terms.
+- HTTP: `lib/src/gear/http_utils` (cURL on Linux, Qt Network on Windows and macOS -
+  change both). Requests run in a worker thread: use `runWingmanRequest()` or
+  `readWikidata()` of `SemanticsPresenter`, ask `confirmRemoteProvider()` before text
+  or names of Notes are sent, and do not let an exception leave the worker.
+- Generated and derived claims are **never** stored (only *Write CAVE* writes them
   tagged `#mf/generated`, they are dropped on load); `#suggested` claims are not
   facts. Uncertain references are reported to the user, never guessed.
 - Call `Semantics::invalidate()` after a change of the model outside of
   `Memory`; the index and facts are rebuilt lazily (facts take ~1 s on 25k Notes).
+  `invalidate(outline)` is 3x faster, use it only if no other Notebook was changed.
+  Everything new in the index must be covered by `semantic_index_test.cpp`: the index
+  of a changed Notebook must be the same as the one made from scratch.
 - What the parser does not understand must survive load + save: every change of
   the parser or writer needs a round trip test.
+- Do not add features to `main_window_presenter.cpp` and `claims_panel.cpp`: they are
+  too big, prefer a new file. Tests are in `lib/test/src/semantics/` by module, all of
+  them are `CaveTestCase` and share `semantic_test_utils.h`.
 - Say "semantic memory" and "relationship type", see `SM_GLOSSARY.md`.
-- Technical documentation is in `skunkworks/semantic-memory/` (~45k words). Do NOT
+- Technical documentation is in `skunkworks/semantic-memory/` (~60k words). Do NOT
   load all of it: open its `README.md` (index and backlog) and then only the section
   you need, e.g. `grep -n '^##' skunkworks/semantic-memory/SM_DESIGN.md`. Design
   changes are recorded in its decision log (§13); do not renumber its sections, code
@@ -153,17 +188,28 @@ queries; `.cave` file next to `.md`):
   ignores it. It might be missing (public clones): work without it then. Never copy
   its content to the public repository, and commit to each repository separately.
 
+Knowledge Graph Navigator (`SM_SPIDERS.md`, budgets in its §10):
+
+- `lib/src/mind/knowledge_graph` - what is shown (nodes, lines, groups, limit);
+  `knowledge_graph_layout` - where (rings for lists, forces for others). No Qt there.
+- `app/src/qt/navigator/` - `NavigatorView` with nodes and edges;
+  `navigator_presenter` - what is in the middle (`central`), the way back (`trail`)
+  and what is shown next to the graph (`shown`). These 3 are different things.
+- Nodes have a fixed size, the number of nodes is what adapts to the window.
+- Never call `Semantics::getFacts()` there (~1 s), `getFactsAbout()` is enough.
+
 Checklists:
 
 - **New menu action**: declare in `main_menu_view.h`, create + add to menu +
   enable/disable it in every `showFacet*()` where its siblings are in
   `main_menu_view.cpp`, connect it in `main_menu_presenter.cpp`, implement
-  the slot in `main_window_presenter.{h,cpp}`. Accelerators (`&`) must be unique
+  the slot in `main_window_presenter.{h,cpp}` (semantic memory: in
+  `semantics/semantics_presenter.{h,cpp}`). Accelerators (`&`) must be unique
   within the menu; check shortcut collisions w/ `grep -rn 'Key_<X>' app/src`
   (including `MF_WIP` code).
 - **New source file** (prefer reusing existing classes): `app/` file goes to
-  `app/app.pro` AND `app/test/qt/mindforger-gui-tests.pro`; `lib/` file goes
-  to `lib/lib.pro`; new test file goes to `lib/test/src/src.pro`.
+  `app/app.pro`; `lib/` file goes to `lib/lib.pro`; new test file goes to
+  `lib/test/src/src.pro`.
 - **New icon**: SVG in `app/resources/...` registered in `app/mf-resources.qrc`;
   match the style of neighboring icons; keep license/author metadata of icons
   derived from existing ones.
@@ -189,7 +235,8 @@ Full style guide: `CONTRIBUTING.md`; reference code style: `lib/src` and
 - Deterministic tests; use the existing sandbox helpers (e.g. `TestSandbox` in
   `lib/test/src/test_utils.h`) or `/tmp/mf-unit-*` directories.
 - Add tests for every new/changed `lib/` behavior and for every fixed bug.
-- Pure Qt UI wiring (menus, dialogs, presenters) is verified by a clean build.
+- Pure Qt UI wiring (menus, dialogs, presenters) is verified by a clean build, bugs of
+  focus, keyboard and switching of views by a GUI test.
 - Use text like DONE, ERROR, WIP in output - never Unicode marks like ✓ or ✗.
 
 ## Git

@@ -18,6 +18,8 @@
 */
 #include "note_edit_presenter.h"
 
+#include "semantics/semantics_presenter.h"
+
 #include "look_n_feel.h"
 
 using namespace std;
@@ -50,7 +52,7 @@ NoteEditPresenter::NoteEditPresenter(
         this, SLOT(slotSaveAndCloseEditor()));
     QObject::connect(
         view->getSemanticTabs(), SIGNAL(signalQuery(QString)),
-        mwp, SLOT(doActionSemanticQuery(QString)));
+        mwp->getSemanticsPresenter(), SLOT(doActionSemanticQuery(QString)));
 }
 
 NoteEditPresenter::~NoteEditPresenter()

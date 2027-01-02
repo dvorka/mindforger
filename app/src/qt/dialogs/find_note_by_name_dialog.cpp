@@ -23,7 +23,7 @@ namespace m8r {
 using namespace std;
 
 FindNoteByNameDialog::FindNoteByNameDialog(QWidget *parent)
-    : FindOutlineByNameDialog(parent),
+    : FindThingByNameDialog(parent),
       scope{nullptr}
 {
     // widgets
@@ -88,7 +88,7 @@ void FindNoteByNameDialog::showThings(bool init)
                   : n->getName() + " (" + n->getOutline()->getName() + ")");
     }
 
-    FindOutlineByNameDialog::show(things, &names, scope!=nullptr, init);
+    FindThingByNameDialog::show(things, &names, scope!=nullptr, init);
 }
 
 } // m8r namespace

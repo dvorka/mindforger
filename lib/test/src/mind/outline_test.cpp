@@ -131,6 +131,32 @@ TEST(OutlineTestCase, NewOutlineFromStencil) {
     EXPECT_EQ(3, mind.remind().getNotesCount());
 }
 
+TEST(OutlineTestCase, NoOutlineHasNoKey) {
+    // GIVEN
+    string repositoryDir{"/tmp/mf-unit-repository-o"};
+    m8r::removeDirectoryRecursively(repositoryDir.c_str());
+    m8r::Installer installer{};
+    installer.createEmptyMindForgerRepository(repositoryDir);
+    m8r::MarkdownRepositoryConfigurationRepresentation repositoryConfigRepresentation{};
+    m8r::Configuration& config = m8r::Configuration::getInstance();
+    config.clear();
+    config.setConfigFilePath("/tmp/cfg-otc-nohnk.md");
+    config.setActiveRepository(
+        config.addRepository(
+            m8r::RepositoryIndexer::getRepositoryForPath(repositoryDir)),
+        repositoryConfigRepresentation
+    );
+    m8r::Mind mind{config};
+    mind.learn();
+
+    // WHEN
+    string key = mind.outlineNew(static_cast<m8r::Outline*>(nullptr));
+
+    // THEN
+    EXPECT_TRUE(key.empty());
+    EXPECT_EQ(0, mind.remind().getOutlinesCount());
+}
+
 TEST(OutlineTestCase, CloneOutline) {
     // prepare M8R repository and let the mind think...
     string repositoryDir{"/tmp/mf-unit-repository-o"};

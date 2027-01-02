@@ -370,8 +370,8 @@ QString TermLook::thingTooltip(Semantics& semantics, const string& id)
     case ThingKind::AMBIGUOUS:
         html += "<br/>"
             + QObject::tr(
-                    "more Notebooks or Notes have this ID, choose one in Ontology > "
-                    "References");
+                    "more Notebooks or Notes have this ID, choose one in "
+                    "View/Ontology, tab Claims/References");
         break;
     default:
         html += "<br/>"

@@ -46,6 +46,11 @@ public:
     static constexpr auto ICON_TAXONOMY = "🌳";
 
     /**
+     * @brief Make sure that Qt shows the (escaped) text as a rich one: it guesses by
+     * tags, and text w/o any is shown w/ entities (Q&amp;A).
+     */
+    static QString richText(const QString& html) { return "<span>" + html + "</span>"; }
+    /**
      * @brief Small square of the color (#rrggbb), null icon for no/invalid color.
      */
     static QIcon colorIcon(const std::string& color);
